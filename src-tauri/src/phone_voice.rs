@@ -283,11 +283,11 @@ impl Backend for Real {
 
     async fn speak_main(&self, text: &str) -> AppResult<Audio> {
         let (url, voice) = main_voice(&self.app);
-        from_data_url(&crate::voice::voice_speak_server(url, voice, text.to_string(), 1.0, None).await?)
+        from_data_url(&crate::voice::voice_speak_server(url, voice, text.to_string(), 1.0, None, None).await?)
     }
 
     async fn speak_fast(&self, text: &str) -> AppResult<Audio> {
-        from_data_url(&crate::voice_tts::voice_tts_local(self.app.clone(), text.to_string(), FAST_SID, 1.0).await?)
+        from_data_url(&crate::voice_tts::voice_tts_local(self.app.clone(), text.to_string(), FAST_SID, 1.0, None).await?)
     }
 }
 

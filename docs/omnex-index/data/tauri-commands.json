@@ -7169,7 +7169,7 @@
   "module": "voice",
   "file": "src-tauri/src/voice.rs",
   "registered": true,
-  "doc": "One reply from the local speech server, as a data URL to play. Nothing is saved; nothing leaves the PC.",
+  "doc": "One reply from the local speech server, as a data URL to play. Nothing is saved; nothing leaves the PC. `checked` (the speaker, when the quick voice is ready): a short line the reply cache doesn't have, or a take the server's check failed, comes back as a `QUICK_VOICE` error so that line is said with Kokoro instead of playing a cut-off or babbling take.",
   "async": true
  },
  {
@@ -7880,7 +7880,7 @@
   "module": "voice_tts",
   "file": "src-tauri/src/voice_tts.rs",
   "registered": true,
-  "doc": "Speaks one sentence with the natural voice and returns it as a WAV data URL (deleted after reading).",
+  "doc": "Speaks one sentence with the natural voice and returns it as a WAV data URL (deleted after reading). `ahead`: the whole reply (sent with its first sentence), so every new word is added to the extra lexicon at once.",
   "async": true
  },
  {

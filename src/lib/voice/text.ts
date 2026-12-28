@@ -152,3 +152,13 @@ export function confirmReply(text: string): "yes" | "no" | null {
   if (YES.test(t)) return "yes";
   return null;
 }
+
+/** Starts the main voice's error for a line it hands to the quick voice (voice.rs QUICK_VOICE): a short line
+ *  the reply cache doesn't have, or a take that failed the server's check (cut off, babble at the end). */
+export const QUICK_VOICE_MARK = "[quick voice]";
+
+/** True when a main-voice error asks for this line in the quick voice (Kokoro) instead. */
+export function wantsQuickVoice(e: unknown): boolean {
+  const msg = typeof e === "string" ? e : e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e ?? "");
+  return msg.includes(QUICK_VOICE_MARK);
+}

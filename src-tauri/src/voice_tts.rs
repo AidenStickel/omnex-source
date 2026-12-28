@@ -21,6 +21,11 @@ use crate::error::{AppError, AppResult};
 use crate::server::install::Progress;
 use crate::storage::Db;
 
+pub mod cmudict; // the CMU pronouncing dictionary as the first fallback for missing words (owner's copy)
+mod lexfix; // words the Kokoro lexicon lacks: suffix rules, GB -> US, acronyms (2026-12-28)
+mod normalize; // numbers, units, symbols, quotes and paths as plain words for Kokoro
+pub mod prepare;
+
 /// Per computer (device.* never syncs): the folder that holds the program and the voices.
 pub const DIR_SETTING: &str = "device.voice.naturalDir";
 
@@ -211,8 +216,9 @@ pub fn find_exe_in(roots: &[PathBuf]) -> Option<PathBuf> {
     roots.iter().find_map(|r| walk(r, 4))
 }
 
-/// The program's arguments for one sentence. `speed` 0.5–2 (1 = normal).
-pub fn tts_args(model: &VoiceModel, text: &str, sid: u32, speed: f64, out: &Path) -> Vec<String> {
+/// The program's arguments for one sentence. `speed` 0.5–2 (1 = normal). `extra`: Omnex's extra lexicon
+/// (words the base lexicon lacks), read after the base files.
+pub fn tts_args(model: &VoiceModel, text: &str, sid: u32, speed: f64, out: &Path, extra: Option<&Path>) -> Vec<String> {
     let dir = Path::new(&model.dir);
     let f = |n: &str| dir.join(n).display().to_string();
     let threads = std::thread::available_parallelism().map(|n| n.get().clamp(1, 4)).unwrap_or(2);
@@ -228,6 +234,9 @@ pub fn tts_args(model: &VoiceModel, text: &str, sid: u32, speed: f64, out: &Path
         let mut lex: Vec<String> = [if british { "lexicon-gb-en.txt" } else { "lexicon-us-en.txt" }, "lexicon-zh.txt"].iter().filter(|n| dir.join(n).exists()).map(|n| f(n)).collect();
         if lex.is_empty() && dir.join("lexicon-us-en.txt").exists() {
             lex.push(f("lexicon-us-en.txt"));
+        }
+        if let Some(x) = extra.filter(|x| !lex.is_empty() && x.is_file()) {
+            lex.push(x.display().to_string());
         }
         if !lex.is_empty() {
             a.push(format!("--kokoro-lexicon={}", lex.join(",")));
@@ -322,8 +331,9 @@ pub async fn natural_voice_status(app: AppHandle, root: Option<String>) -> AppRe
 }
 
 /// Speaks one sentence with the natural voice and returns it as a WAV data URL (deleted after reading).
+/// `ahead`: the whole reply (sent with its first sentence), so every new word is added to the extra lexicon at once.
 #[tauri::command]
-pub async fn voice_tts_local(app: AppHandle, text: String, sid: u32, speed: f64) -> AppResult<String> {
+pub async fn voice_tts_local(app: AppHandle, text: String, sid: u32, speed: f64, ahead: Option<String>) -> AppResult<String> {
     let text = clean_text(&text);
     if text.is_empty() {
         return Err(AppError::Invalid("Nothing to say.".into()));
@@ -335,10 +345,22 @@ pub async fn voice_tts_local(app: AppHandle, text: String, sid: u32, speed: f64)
     let (Some(exe), Some(model)) = (st.exe.clone(), st.models.first().cloned()) else {
         return Err(AppError::Invalid("The natural voice isn't set up: get it in Installs → Natural voice, or pick its folder in Settings → General → Voice control.".into()));
     };
+    // Numbers, symbols and words the lexicon lacks become words Kokoro can say (it skips the rest).
+    let ready = {
+        let data = crate::versions::data_dir(app.path()).ok().map(|d| d.join("voice"));
+        let dict = cmudict::path_from(app.state::<Db>().setting_get(cmudict::SETTING).ok().flatten().as_deref());
+        let (model, text) = (model.clone(), text.clone());
+        tauri::async_runtime::spawn_blocking(move || prepare::ready(&model, sid, &text, ahead.as_deref(), data.as_deref(), dict.as_deref())).await.map_err(|e| AppError::Invalid(e.to_string()))?
+    };
+    if ready.text.is_empty() {
+        // Only symbols or emoji: a moment of quiet, so the rest of the reply still plays.
+        return Ok(format!("data:audio/wav;base64,{}", base64::engine::general_purpose::STANDARD.encode(wav_bytes(&[0.0; 1200], 24_000))));
+    }
+    let text = ready.text.clone();
     // Fast path: the model stays loaded in memory (C API). Falls back to running the program.
     let warm = {
-        let (exe, model, text) = (PathBuf::from(&exe), model.clone(), text.clone());
-        tauri::async_runtime::spawn_blocking(move || say_warm(&exe, &model, &text, sid, speed)).await.ok().flatten()
+        let (exe, model, text, ready) = (PathBuf::from(&exe), model.clone(), text.clone(), ready.clone());
+        tauri::async_runtime::spawn_blocking(move || say_warm(&exe, &model, &text, sid, speed, &ready)).await.ok().flatten()
     };
     if let Some(Ok(bytes)) = warm {
         return Ok(format!("data:audio/wav;base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)));
@@ -346,7 +368,7 @@ pub async fn voice_tts_local(app: AppHandle, text: String, sid: u32, speed: f64)
     let tmp = Path::new(&model.dir).parent().unwrap_or(Path::new(&model.dir)).join(".omnex-tmp");
     std::fs::create_dir_all(&tmp)?;
     let out = tmp.join(format!("say-{}-{}.wav", std::process::id(), crate::storage::now_ms()));
-    let args = tts_args(&model, &text, sid, speed, &out);
+    let args = tts_args(&model, &text, sid, speed, &out, ready.extra.as_deref());
     let exe = PathBuf::from(exe);
     let mut c = crate::server::cmd::command(&exe, &args);
     if let Some(dir) = exe.parent() {
@@ -520,13 +542,16 @@ static ENGINE: std::sync::Mutex<Option<warm::Engine>> = std::sync::Mutex::new(No
 
 /// N207: lets go of the warm natural voice (frees its memory; the next reply loads it again).
 pub fn release_warm() -> bool {
+    lexfix::release();
+    cmudict::release();
     ENGINE.lock().unwrap_or_else(|e| e.into_inner()).take().is_some()
 }
 /// Set after a failed warm load, so later replies go straight to the program instead.
 static WARM_OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// One sentence with the warm engine; None when it can't be used (then the program is run instead).
-fn say_warm(exe: &Path, model: &VoiceModel, text: &str, sid: u32, speed: f64) -> Option<Result<Vec<u8>, String>> {
+/// One sentence with the warm engine; None when it can't be used (then the program is run instead). The engine
+/// reloads when the extra lexicon gained words (`ready.entries`), at most once per reply.
+fn say_warm(exe: &Path, model: &VoiceModel, text: &str, sid: u32, speed: f64, ready: &prepare::Ready) -> Option<Result<Vec<u8>, String>> {
     if WARM_OFF.load(std::sync::atomic::Ordering::Relaxed) {
         return None;
     }
@@ -536,7 +561,11 @@ fn say_warm(exe: &Path, model: &VoiceModel, text: &str, sid: u32, speed: f64) ->
     let sid = if kokoro { sid.min(model.voices.len().saturating_sub(1) as u32) } else { 0 };
     let british = kokoro && model.voices.get(sid as usize).is_some_and(|v| v.starts_with('b'));
     let lexicon = if kokoro {
-        [if british { "lexicon-gb-en.txt" } else { "lexicon-us-en.txt" }, "lexicon-zh.txt"].iter().filter(|n| dir.join(n).exists()).map(|n| dir.join(n).display().to_string()).collect::<Vec<_>>().join(",")
+        let mut l: Vec<String> = [if british { "lexicon-gb-en.txt" } else { "lexicon-us-en.txt" }, "lexicon-zh.txt"].iter().filter(|n| dir.join(n).exists()).map(|n| dir.join(n).display().to_string()).collect();
+        if let Some(x) = ready.extra.as_ref().filter(|x| !l.is_empty() && x.is_file()) {
+            l.push(x.display().to_string());
+        }
+        l.join(",")
     } else if dir.join("lexicon.txt").exists() {
         dir.join("lexicon.txt").display().to_string()
     } else {
@@ -547,7 +576,7 @@ fn say_warm(exe: &Path, model: &VoiceModel, text: &str, sid: u32, speed: f64) ->
     } else {
         std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x == "onnx"))?
     };
-    let key = format!("{}|{lexicon}", model.dir);
+    let key = format!("{}|{lexicon}|{}", model.dir, ready.entries);
     let mut guard = ENGINE.lock().unwrap_or_else(|e| e.into_inner());
     if guard.as_ref().is_none_or(|e| e.key != key) {
         *guard = None;
@@ -733,15 +762,22 @@ mod tests {
             std::fs::write(k.join(f), "x").unwrap();
         }
         let m = VoiceModel { kind: "kokoro".into(), dir: k.display().to_string(), name: "kokoro-multi-lang-v1_0".into(), voices: KOKORO_V1_VOICES.iter().map(|v| v.to_string()).collect() };
-        let a = tts_args(&m, "- Hello there.", 3, 1.0, Path::new("out.wav"));
+        let a = tts_args(&m, "- Hello there.", 3, 1.0, Path::new("out.wav"), None);
         assert!(a.iter().any(|x| x == "--sid=3"));
         assert!(a.iter().any(|x| x.starts_with("--kokoro-lexicon=") && x.contains("lexicon-us-en.txt")));
         assert!(a.iter().any(|x| x == "--kokoro-length-scale=1.00"));
         assert_eq!(a.last().unwrap(), "Hello there.", "the text is one last argument, without a leading dash");
-        let brit = tts_args(&m, "Hi", 21, 2.0, Path::new("o.wav"));
+        let brit = tts_args(&m, "Hi", 21, 2.0, Path::new("o.wav"), None);
         assert!(brit.iter().any(|x| x.contains("lexicon-gb-en.txt")), "British voice, British lexicon");
         assert!(brit.iter().any(|x| x == "--kokoro-length-scale=0.50"), "twice as fast");
-        assert!(tts_args(&m, "x", 999, 1.0, Path::new("o.wav")).iter().any(|x| x == "--sid=27"), "speaker id kept in range");
+        assert!(tts_args(&m, "x", 999, 1.0, Path::new("o.wav"), None).iter().any(|x| x == "--sid=27"), "speaker id kept in range");
+        // Omnex's extra lexicon goes last, after the base files (sherpa adds its words).
+        let extra = k.join("kokoro-extra-us.txt");
+        std::fs::write(&extra, "opened ˈ O p ᵊ n d\n").unwrap();
+        let lex = tts_args(&m, "Opened.", 3, 1.0, Path::new("o.wav"), Some(&extra)).into_iter().find(|x| x.starts_with("--kokoro-lexicon=")).unwrap();
+        assert!(lex.ends_with("kokoro-extra-us.txt") && lex.contains("lexicon-us-en.txt,"), "{lex}");
+        let none = tts_args(&m, "Opened.", 3, 1.0, Path::new("o.wav"), Some(&k.join("missing.txt"))).into_iter().find(|x| x.starts_with("--kokoro-lexicon=")).unwrap();
+        assert!(!none.contains("missing"), "a missing extra file is left out");
         let _ = std::fs::remove_dir_all(&k);
     }
 
@@ -765,10 +801,11 @@ mod tests {
         let exe = PathBuf::from(st.exe.unwrap());
         let model = st.models[0].clone();
         let t0 = std::time::Instant::now();
-        let first = say_warm(&exe, &model, "Opened Notes.", 3, 1.0).expect("warm engine available").expect("speech");
+        let r = prepare::Ready { text: String::new(), extra: None, entries: 0 };
+        let first = say_warm(&exe, &model, "Opened Notes.", 3, 1.0, &r).expect("warm engine available").expect("speech");
         let load = t0.elapsed();
         let t1 = std::time::Instant::now();
-        let second = say_warm(&exe, &model, "Okay, this is the second reply.", 3, 1.0).unwrap().unwrap();
+        let second = say_warm(&exe, &model, "Okay, this is the second reply.", 3, 1.0, &r).unwrap().unwrap();
         let next = t1.elapsed();
         eprintln!("first (load + speak): {load:?}, next: {next:?}, bytes {} {}", first.len(), second.len());
         assert!(first.len() > 1000 && second.len() > 1000);

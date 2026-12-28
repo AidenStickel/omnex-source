@@ -253,13 +253,83 @@ pub async fn voice_server_info(url: String) -> AppResult<ServerInfo> {
     Ok(ServerInfo { ready: true, voices: vec![] })
 }
 
+/// Starts an error that asks the speaker to say this line with the quick voice (Kokoro) instead.
+pub const QUICK_VOICE: &str = "[quick voice]";
+/// Lines this short fail the gated clone most ("Okay.", "Opened."): 4 of 8 in the 2026-12-27 log.
+pub const SHORT_LINE: usize = 12;
+
+/// Whether the gated clone API kept a failed take, from its `x-gate` header (one entry per try: chunk, ok,
+/// reasons). A chunk failed when none of its tries passed, or when it was "kept without checks after early
+/// stops". Returns the failed take's reasons. The server cuts the header at 4,000 characters: then only the
+/// chunks seen whole are judged.
+pub fn gate_failed(header: &str) -> Option<String> {
+    let h = header.trim();
+    let (entries, cut) = match serde_json::from_str::<Value>(h) {
+        Ok(Value::Array(a)) => (a, false),
+        Ok(_) => return None,
+        Err(_) => {
+            // Keep the whole entries before the cut ("...},{" at the top level).
+            let mut found = None;
+            let mut end = h.len();
+            for _ in 0..40 {
+                let Some(i) = h[..end].rfind("},") else { break };
+                if let Ok(Value::Array(a)) = serde_json::from_str::<Value>(&format!("{}}}]", &h[..i])) {
+                    found = Some(a);
+                    break;
+                }
+                end = i;
+            }
+            (found?, true)
+        }
+    };
+    let chunk = |g: &Value| g.get("chunk").and_then(Value::as_i64).unwrap_or(0);
+    let last_chunk = entries.iter().map(chunk).max()?;
+    let mut chunks: std::collections::BTreeMap<i64, (bool, String)> = std::collections::BTreeMap::new();
+    for g in &entries {
+        let c = chunk(g);
+        if cut && c == last_chunk {
+            continue;
+        }
+        let reasons: Vec<&str> = g.get("reasons").and_then(Value::as_array).map(|r| r.iter().filter_map(Value::as_str).collect()).unwrap_or_default();
+        if reasons.iter().any(|r| r.contains("kept without checks")) {
+            return Some(reasons.join("; "));
+        }
+        let e = chunks.entry(c).or_insert((false, String::new()));
+        e.0 |= g.get("ok").and_then(Value::as_bool) == Some(true);
+        e.1 = reasons.join("; ");
+    }
+    chunks.into_values().find(|(ok, _)| !ok).map(|(_, why)| if why.is_empty() { "failed the check".into() } else { why })
+}
+
+/// A line this short goes to the quick voice unless the reply cache has it (the cache answers only at speed 1).
+pub fn short_needs_quick(text: &str, speed: f64, cached: bool) -> bool {
+    text.chars().count() <= SHORT_LINE && !(cached && (speed - 1.0).abs() < 0.01)
+}
+
+/// Whether the voice lab's reply cache has this line (asked before a short line; false when it can't tell).
+async fn in_reply_cache(base: &str, voice: &str, text: &str, tone: Option<&str>) -> bool {
+    let mut q = vec![("voice", voice.trim()), ("text", text)];
+    if let Some(t) = tone.filter(|t| !t.trim().is_empty()) {
+        q.push(("tone", t));
+    }
+    let Ok(r) = crate::providers::http().get(format!("{base}/v1/cache/lookup")).query(&q).timeout(Duration::from_secs(2)).send().await else { return false };
+    r.status().is_success() && r.json::<Value>().await.ok().and_then(|v| v.get("hit").and_then(Value::as_bool)) == Some(true)
+}
+
 /// One reply from the local speech server, as a data URL to play. Nothing is saved; nothing leaves the PC.
+/// `checked` (the speaker, when the quick voice is ready): a short line the reply cache doesn't have, or a take
+/// the server's check failed, comes back as a `QUICK_VOICE` error so that line is said with Kokoro instead of
+/// playing a cut-off or babbling take.
 #[tauri::command]
-pub async fn voice_speak_server(url: String, voice: String, text: String, speed: f64, tone: Option<String>) -> AppResult<String> {
+pub async fn voice_speak_server(url: String, voice: String, text: String, speed: f64, tone: Option<String>, checked: Option<bool>) -> AppResult<String> {
     let base = server_base(&url).map_err(AppError::Invalid)?;
     let text: String = text.trim().chars().take(MAX_SAY).collect();
     if text.is_empty() {
         return Err(AppError::Invalid("Nothing to say.".into()));
+    }
+    let checked = checked == Some(true);
+    if checked && text.chars().count() <= SHORT_LINE && short_needs_quick(&text, speed, in_reply_cache(&base, &voice, &text, tone.as_deref()).await) {
+        return Err(AppError::Invalid(format!("{QUICK_VOICE} a short line the reply cache doesn't have")));
     }
     let mut body = json!({ "model": "tts-1", "input": text, "voice": voice.trim(), "response_format": "wav", "speed": speed.clamp(0.5, 2.0) });
     with_tone(&mut body, tone.as_deref());
@@ -272,6 +342,12 @@ pub async fn voice_speak_server(url: String, voice: String, text: String, speed:
         .map_err(|_| AppError::Invalid(format!("The speech server at {base} didn't answer. Start it, or pick another voice.")))?;
     let status = r.status();
     let mime = r.headers().get("content-type").and_then(|h| h.to_str().ok()).filter(|m| m.starts_with("audio/")).unwrap_or("audio/wav").to_string();
+    if checked
+        && status.is_success()
+        && let Some(why) = r.headers().get("x-gate").and_then(|h| h.to_str().ok()).and_then(gate_failed)
+    {
+        return Err(AppError::Invalid(format!("{QUICK_VOICE} the main voice's take failed its check ({})", why.chars().take(160).collect::<String>())));
+    }
     if !status.is_success() {
         let msg = r.text().await.unwrap_or_default();
         return Err(AppError::Invalid(format!("The speech server answered {status}: {}", msg.chars().take(160).collect::<String>())));
@@ -314,6 +390,44 @@ pub fn voice_save_clip(app: AppHandle, wav_base64: String) -> AppResult<Option<S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_final_take_is_found_in_the_gate_header() {
+        // Passed (first try, or a retry that passed), or a cache hit.
+        assert_eq!(gate_failed(r#"[{"chunk":0,"attempt":1,"ok":true,"reasons":[]}]"#), None);
+        assert_eq!(gate_failed(r#"[{"chunk":0,"attempt":1,"ok":false,"reasons":["odd pauses"]},{"chunk":0,"attempt":2,"ok":true,"reasons":[]}]"#), None);
+        assert_eq!(gate_failed("[]"), None);
+        assert_eq!(gate_failed("not json"), None);
+        // Every try failed: the kept take is bad.
+        let bad = r#"[{"chunk":0,"attempt":1,"ok":false,"reasons":["voice drift (timbre 9.13 dB)"]},{"chunk":0,"attempt":2,"ok":false,"reasons":["transcript match 0 (missing opened)","extra speech (1 words)"]}]"#;
+        assert_eq!(gate_failed(bad).as_deref(), Some("transcript match 0 (missing opened); extra speech (1 words)"));
+        // Early stops only, then one take kept without checks.
+        let early = r#"[{"chunk":0,"attempt":1,"ok":false,"early":true,"reasons":["opening: voice drift (timbre 13.17 dB)"]},{"chunk":0,"attempt":2,"ok":false,"reasons":["kept without checks after early stops"]}]"#;
+        assert_eq!(gate_failed(early).as_deref(), Some("kept without checks after early stops"));
+        // Two chunks: the second failed.
+        let two = r#"[{"chunk":0,"attempt":1,"ok":true,"reasons":[]},{"chunk":1,"attempt":2,"ok":false,"reasons":["cut off mid-sound (-10.6 dB at the end)"]}]"#;
+        assert_eq!(gate_failed(two).as_deref(), Some("cut off mid-sound (-10.6 dB at the end)"));
+    }
+
+    #[test]
+    fn a_cut_header_judges_only_the_chunks_seen_whole() {
+        let full = r#"[{"chunk":0,"attempt":1,"ok":false,"reasons":["odd pauses"]},{"chunk":1,"attempt":2,"ok":true,"reasons":[]},{"chunk":1,"attempt":3,"ok":true,"reasons":["(tone) too fl"#;
+        assert_eq!(gate_failed(full).as_deref(), Some("odd pauses"), "chunk 0 is whole and failed");
+        let last_only = r#"[{"chunk":0,"attempt":1,"ok":false,"reasons":["odd pauses"]},{"chunk":0,"attempt":2,"ok":fa"#;
+        assert_eq!(gate_failed(last_only), None, "the last chunk may have passed after the cut");
+    }
+
+    #[test]
+    fn short_lines_go_to_the_quick_voice_unless_cached() {
+        assert!(short_needs_quick("Okay.", 1.0, false));
+        assert!(short_needs_quick("Opened.", 1.0, false));
+        assert!(!short_needs_quick("Okay.", 1.0, true), "the reply cache answers at once, in the main voice");
+        assert!(short_needs_quick("Okay.", 1.2, true), "the cache answers only at normal speed");
+        assert!(!short_needs_quick("This line is long enough.", 1.0, false));
+        assert_eq!(SHORT_LINE, 12);
+        assert!(short_needs_quick("Twelve chars", 1.0, false));
+        assert!(!short_needs_quick("Thirteen char", 1.0, false));
+    }
 
     #[test]
     fn tone_is_passed_only_when_it_looks_like_a_tone() {

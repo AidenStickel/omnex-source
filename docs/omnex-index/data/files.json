@@ -216,7 +216,8 @@
    "files": [
     "src-tauri/src/elevenlabs.rs",
     "src-tauri/src/voice.rs",
-    "src-tauri/src/voice3/extras.rs"
+    "src-tauri/src/voice3/extras.rs",
+    "src-tauri/src/voice_tts.rs"
    ],
    "doc": "Keeps a command's recording in the Omnex data folder (voice/commands) when the owner turned that on. Returns the file's path, or nothing when saving is off."
   },
