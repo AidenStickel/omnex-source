@@ -2,6 +2,16 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-28-automation-widget",
+      "date": "2026-12-28",
+      "title": "Floating Automation button",
+      "summary": "A small button you can drag to any monitor: automation on or off, a switch, and what it is working on.",
+      "part": "2026-12-28-automation-widget.html",
+      "commits": [
+        "674be02"
+      ]
+    },
+    {
       "id": "2026-12-28-beginner-glove-guide",
       "date": "2026-12-28",
       "title": "Beginner glove guide: one no-solder test glove",
