@@ -1,10 +1,12 @@
-// Builds docs/Omnex_Overhaul_10_Looks.pdf from the clickable preview in docs/overhaul-looks/preview.
+// Builds docs/Omnex_Overhaul_10_Looks.pdf (round 1) or, with --r2, docs/Omnex_Overhaul_Finalists.pdf (round 2: 3 finalists x 3
+// variations) from the clickable preview in docs/overhaul-looks/preview.
 // Deterministic, no network, no AI. Headless Microsoft Edge (through playwright-core) draws the same HTML/CSS
 // screens the preview shows, as vector pages (1500 x 1040 px, landscape), with in-document links between hubs.
 //
 //   PLAYWRIGHT_CORE=<path to playwright-core> node docs/overhaul-looks/build.mjs            -> writes the PDF
 //   ... build.mjs --png DIR [--only 1,3-chat,5-light]                                        -> PNGs + layout checks
 //   ... build.mjs --pages DIR [--first N --last M]                                            -> PNGs of PDF pages
+//   add --r2 to any of these for round 2 (--only takes ids like CS-A or CS-A-chat; --adv checks Advanced mode)
 // Temp files go to G:\OmnexWork\tmp (owner's rule). Read-only on every app source file.
 import { createRequire } from "node:module";
 import fs from "node:fs";
@@ -13,7 +15,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const preview = path.join(here, "preview");
-const out = path.resolve(here, "..", "Omnex_Overhaul_10_Looks.pdf");
+const R2 = process.argv.includes("--r2");
+const out = path.resolve(here, "..", R2 ? "Omnex_Overhaul_Finalists.pdf" : "Omnex_Overhaul_10_Looks.pdf");
+// Round 2 loads the round-1 base (shared atoms, Home bits, hub bodies used as helpers) plus its own files.
+const R2_CSS = ["base.css", "looks-a.css", "r2-core.css", "r2-cs.css", "r2-la.css", "r2-or.css"];
+const R2_JS = ["icons.js", "data.js", "parts.js", "hubs.js", "render.js", "looks-a.js", "r2-core.js", ...["cs", "la", "or"].flatMap((f) => ["a", "b", "c"].map((x) => `r2-${f}-${x}.js`))];
 const PW = process.env.PLAYWRIGHT_CORE;
 if (!PW) throw new Error("Set PLAYWRIGHT_CORE to the playwright-core folder");
 const { chromium } = createRequire(import.meta.url)(PW);
@@ -42,7 +48,7 @@ const CHECK = `(() => {
     if (/(hidden|clip)/.test(cs.overflowY + cs.overflow) && el.scrollHeight > el.clientHeight + 3 && el.clientHeight > 24 && !el.matches(".scr,.stg-desk,.cam-view,.thread,.meter,.hero,.ix-th,.lc-prev")) out.push("clipped-y " + (el.scrollHeight - el.clientHeight) + "px: " + name(el));
     if (/(hidden|clip)/.test(cs.overflowX + cs.overflow) && el.scrollWidth > el.clientWidth + 3 && cs.textOverflow !== "ellipsis" && el.clientWidth > 24 && !el.matches(".scr,.stg-desk,.cam-view,.meter,.hero")) out.push("clipped-x " + (el.scrollWidth - el.clientWidth) + "px: " + name(el));
   }
-  for (const el of document.querySelectorAll(".pn, .pg-b > *, .pn-b, .h1-col, .ag-r, .cam-r, .cam-l, .sys-l, .sys-r, .ai-l, .ai-r, .h3-l, .h3-r, .h6-side, .h7-side, .h8-r, .bt, .tr, .set-body, .ap-th")) {
+  for (const el of document.querySelectorAll(".pn, .pg-b > *, .pn-b, .ck, .ck > *, .soft, .r2 .pg-b, .h1-col, .ag-r, .cam-r, .cam-l, .sys-l, .sys-r, .ai-l, .ai-r, .h3-l, .h3-r, .h6-side, .h7-side, .h8-r, .bt, .tr, .set-body, .ap-th")) {
     if (el.scrollHeight > el.clientHeight + 2) out.push("overflow " + (el.scrollHeight - el.clientHeight) + "px: " + name(el) + " '" + txt(el) + "'");
   }
   const th = document.querySelector(".thread"); if (th && th.scrollHeight > th.clientHeight + 3) out.push("thread hides " + (th.scrollHeight - th.clientHeight) + "px");
@@ -50,8 +56,31 @@ const CHECK = `(() => {
 })()`;
 
 const url = (q) => pathToFileURL(path.join(preview, "look.html")).href + "?" + new URLSearchParams({ ...q, bare: "1" });
+const vurl = (q) => pathToFileURL(path.join(preview, "finalist.html")).href + "?" + new URLSearchParams({ ...q, bare: "1" });
 
-if (arg("--png")) {
+if (R2 && arg("--png")) {
+  const dir = arg("--png");
+  fs.mkdirSync(dir, { recursive: true });
+  const only = arg("--only") ? arg("--only").split(",") : null;
+  await page.goto(vurl({}));
+  const vars = await page.evaluate(() => window.OX.V.map((v) => ({ id: v.id, light: v.light, lightQ: v.lightQ || {} })));
+  let bad = 0;
+  for (const V of vars) {
+    for (const h of [...HUBS, "light"]) {
+      const nm = `${V.id}-${h}`;
+      if (only && !only.some((o) => nm === o || V.id === o)) continue;
+      const light = h === "light";
+      const adv = process.argv.includes("--adv") ? { m: "adv" } : {};
+      await page.goto(vurl(light ? { v: V.id, h: V.light, t: "light", ...V.lightQ, ...adv } : { v: V.id, h, ...adv }));
+      await page.evaluate(() => document.fonts.ready);
+      const issues = await page.evaluate(CHECK).catch((e) => ["error: " + e.message]);
+      await page.screenshot({ path: path.join(dir, nm + ".png") });
+      if (issues.length) bad++;
+      console.log(nm + (issues.length ? "\n  " + issues.join("\n  ") : "  ok"));
+    }
+  }
+  console.log(bad ? `${bad} screens with issues` : "all screens ok");
+} else if (arg("--png")) {
   const dir = arg("--png");
   fs.mkdirSync(dir, { recursive: true });
   const only = arg("--only") ? arg("--only").split(",") : null;
@@ -80,13 +109,14 @@ if (arg("--png")) {
     return c.toDataURL("image/png");
   }, pathToFileURL(path.resolve(here, "..", "..", "src", "assets", "omnex-logo.png")).href);
   const f = (n) => pathToFileURL(path.join(preview, n)).href;
-  const css = ["base.css", "looks-a.css", "looks-b.css"].map((n) => `<link rel="stylesheet" href="${f(n)}">`).join("");
-  const js = ["icons.js", "data.js", "parts.js", "hubs.js", "render.js", "looks-a.js", "looks-b.js"].map((n) => `<script src="${f(n)}"></script>`).join("");
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Omnex Overhaul: 10 Whole-App Looks</title>${css}
-    <link rel="stylesheet" href="${pathToFileURL(path.join(here, "pdf.css")).href}"></head><body>
+  const css = (R2 ? R2_CSS : ["base.css", "looks-a.css", "looks-b.css"]).map((n) => `<link rel="stylesheet" href="${f(n)}">`).join("");
+  const js = (R2 ? R2_JS : ["icons.js", "data.js", "parts.js", "hubs.js", "render.js", "looks-a.js", "looks-b.js"]).map((n) => `<script src="${f(n)}"></script>`).join("");
+  const own = (n) => pathToFileURL(path.join(here, n)).href;
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${R2 ? "Omnex Overhaul: The 3 Finalists, 3 Versions Each" : "Omnex Overhaul: 10 Whole-App Looks"}</title>${css}
+    <link rel="stylesheet" href="${own("pdf.css")}">${R2 ? `<link rel="stylesheet" href="${own("pdf-r2.css")}">` : ""}</head><body>
     <script>window.OX_PDF = true; window.OX_ASSET_BASE = ${JSON.stringify(f("") )}; window.OX_LOGO = ${JSON.stringify(logo)};</script>${js}
-    <script src="${pathToFileURL(path.join(here, "pdf-doc.js")).href}"></script></body></html>`;
-  const tmpHtml = path.join(TMP, "pdf.html");
+    <script src="${own(R2 ? "pdf-doc-r2.js" : "pdf-doc.js")}"></script></body></html>`;
+  const tmpHtml = path.join(TMP, R2 ? "pdf-r2.html" : "pdf.html");
   fs.writeFileSync(tmpHtml, html);
   await page.goto(pathToFileURL(tmpHtml).href);
   await page.evaluate(() => document.fonts.ready);

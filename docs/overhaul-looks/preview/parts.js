@@ -31,15 +31,19 @@
   const link = (t) => `<span class="lnk">${t}</span>`;
 
   // ---------- links (preview: other screens; PDF: in-document anchors) ----------
+  // Round 2 (finalists) screens carry ctx.v (e.g. "CS-A") and open finalist.html; round 1 screens open look.html.
+  const who = (ctx) => (ctx.v ? { v: ctx.v } : { l: ctx.l });
+  const pdfId = (ctx, h) => (ctx.v ? `#v${ctx.v}-${h}` : `#l${ctx.l}-${h}`);
+  const page = (ctx) => (ctx.v ? "finalist.html" : "look.html");
   const href = (ctx, h, extra = {}) => {
-    if (window.OX_PDF) return `#l${ctx.l}-${h}`;
-    const q = new URLSearchParams({ l: ctx.l, h, ...(ctx.t === "light" ? { t: "light" } : {}), ...(ctx.adv ? { m: "adv" } : {}), ...extra });
-    return `look.html?${q}`;
+    if (window.OX_PDF) return pdfId(ctx, h);
+    const q = new URLSearchParams({ ...who(ctx), h, ...(ctx.t === "light" ? { t: "light" } : {}), ...(ctx.adv ? { m: "adv" } : {}), ...extra });
+    return `${page(ctx)}?${q}`;
   };
   const toggleHref = (ctx, adv) => {
-    if (window.OX_PDF) return `#l${ctx.l}-${ctx.h}`;
-    const q = new URLSearchParams({ l: ctx.l, h: ctx.h, ...(ctx.t === "light" ? { t: "light" } : {}), ...(adv ? { m: "adv" } : {}), ...(ctx.c ? { c: ctx.c } : {}) });
-    return `look.html?${q}`;
+    if (window.OX_PDF) return pdfId(ctx, ctx.h);
+    const q = new URLSearchParams({ ...who(ctx), h: ctx.h, ...(ctx.t === "light" ? { t: "light" } : {}), ...(adv ? { m: "adv" } : {}), ...(ctx.c ? { c: ctx.c } : {}) });
+    return `${page(ctx)}?${q}`;
   };
   const navA = (ctx, h, inner, cls = "") => `<a class="${cls} ${ctx.h === h ? "on" : ""}" href="${href(ctx, h)}">${inner}</a>`;
   const simpleAdv = (ctx, cls = "") => `<span class="sa ${cls}" title="Simple hides advanced buttons and tabs"><a class="${ctx.adv ? "" : "on"}" href="${toggleHref(ctx, false)}">Simple</a><a class="${ctx.adv ? "on" : ""}" href="${toggleHref(ctx, true)}">Advanced</a></span>`;
