@@ -197,7 +197,8 @@
   "kind": "Tauri event (between windows and the backend)",
   "files": [
    "src/lib/argus/talk/settings.ts",
-   "src/lib/companion/settings.ts"
+   "src/lib/companion/settings.ts",
+   "src/lib/voice/v3/clapWake.ts"
   ],
   "doc": "Sent when a Talk setting is saved (the companion window and the main window's bridge reload)."
  },

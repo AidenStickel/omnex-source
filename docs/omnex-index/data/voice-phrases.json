@@ -2938,6 +2938,27 @@
   "source": "src/lib/argus/talk/talkCommands.ts"
  },
  {
+  "id": "voice:companion:argus-stop-the-welcome-song",
+  "group": "Companion",
+  "describe": "Argus: stop the welcome song",
+  "example": "stop the song",
+  "phrases": [
+   "[hey] [argus|hologram|companion] (stop|pause|end) (the|that|your|my) song"
+  ],
+  "source": "src/lib/argus/talk/talkCommands.ts"
+ },
+ {
+  "id": "voice:companion:argus-welcome-home",
+  "group": "Companion",
+  "describe": "Argus: welcome home",
+  "example": "wake up daddys home",
+  "phrases": [
+   "[hey] [argus|hologram|companion] wake up [its] (daddys|dads|daddy is|dad is) home",
+   "[hey] [argus|hologram|companion] (daddys|daddy is|dads) home"
+  ],
+  "source": "src/lib/argus/talk/talkCommands.ts"
+ },
+ {
   "id": "voice:companion:argus-whisper-mode",
   "group": "Companion",
   "describe": "Argus: whisper mode",
@@ -3133,6 +3154,17 @@
    "[hey] [crt bot|crt|robot|bot|companion|buddy] smile for me"
   ],
   "source": "src/lib/voice/companionCommandsMood.ts"
+ },
+ {
+  "id": "voice:companion:clear-the-block-tower",
+  "group": "Companion",
+  "describe": "clear the block tower",
+  "example": "knock down your tower",
+  "phrases": [
+   "[hey] [crt bot|crt|robot|bot|companion|buddy] (knock down|clear|remove|get rid of|put away) [your|the] (tower|blocks|block tower)",
+   "[hey] [crt bot|crt|robot|bot|companion|buddy] no more blocks"
+  ],
+  "source": "src/lib/voice/companionCommands1d.ts"
  },
  {
   "id": "voice:companion:climb-a-window",

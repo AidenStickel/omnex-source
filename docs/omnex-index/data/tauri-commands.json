@@ -666,6 +666,15 @@
   "async": true
  },
  {
+  "id": "tauri:argus_talk::song::argus_song",
+  "name": "argus_song",
+  "module": "argus_talk::song",
+  "file": "src-tauri/src/argus_talk/song.rs",
+  "registered": true,
+  "doc": "The song as base64 plus its MIME type.",
+  "async": false
+ },
+ {
   "id": "tauri:argus_talk::voiceprint::argus_voiceprint",
   "name": "argus_voiceprint",
   "module": "argus_talk::voiceprint",

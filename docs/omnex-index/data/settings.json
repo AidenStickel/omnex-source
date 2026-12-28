@@ -4289,6 +4289,17 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.welcomeSong",
+  "key": "device.argus.welcomeSong",
+  "field": "SONG_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/talk/song.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.backupRepoDir",
   "key": "device.backupRepoDir",
   "field": "REPO_SETTING",
