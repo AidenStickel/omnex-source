@@ -2,7 +2,8 @@
 // (G:\OmnexWork\hologram\demo\holo.js). One companion that morphs: Pulse Core rings while idle, listening and
 // thinking; it unfolds into the wave ring while it speaks and folds back after. draw.ts paints this state.
 // Every ease is frame-rate independent (the demo's per-frame lerps, scaled to 60 fps). Tests:
-// tests/ui/companionHolo.test.mjs.
+// tests/ui/companionHolo.test.mjs. The welcome-home celebration is celebrate.ts.
+import { celebrateStart, celebrateStep } from "./celebrate.ts";
 
 export type HoloState = "idle" | "listen" | "think" | "speak" | "error";
 export type HoloMood = "calm" | "neutral" | "excited" | "sorry";
@@ -152,12 +153,21 @@ export class HoloModel {
   trail: TrailDot[] = [];
   ripples: Ripple[] = [];
   inward: Inward[] = [];
+  /** The welcome-home celebration: seconds left, and until the next pulse burst. */
+  cele = 0;
+  celeBeat = 0;
   private tmp = new Float32Array(NB);
   private rising = true;
 
   /** Starts the boot-up again (it appeared). */
   reboot() {
     this.boot = 0;
+    this.rising = true;
+  }
+
+  /** "Wake up, daddy's home": the boot-up again with bright pulse bursts for ~3 s (celebrate.ts). */
+  celebrate() {
+    celebrateStart(this);
     this.rising = true;
   }
 
@@ -222,6 +232,7 @@ export class HoloModel {
     this.trail = this.trail.filter((p) => (p.a -= dt * 2.2) > 0);
     for (const r of this.ripples) r.k += dt * 1.6;
     this.ripples = this.ripples.filter((r) => r.k < 1);
+    celebrateStep(this, dt, i.awake);
   }
 
   /** The pointer moved it to (x, y) on screen at (vx, vy) px per ms: tilt toward the move, leave a trail. */
@@ -246,6 +257,6 @@ export class HoloModel {
 
   /** Busy enough to need every frame (otherwise asleep and settled: a few frames a second). */
   lively(): boolean {
-    return this.boot > 0.001 || this.ripples.length > 0 || this.trail.length > 0 || this.dragging;
+    return this.boot > 0.001 || this.cele > 0 || this.ripples.length > 0 || this.trail.length > 0 || this.dragging;
   }
 }

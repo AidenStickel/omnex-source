@@ -472,3 +472,63 @@ on, character `hologram`).
 **Not verified on real hardware:** the head-yaw steps on the owner's four monitors with the camera on monitor 2,
 how reliably 1-4 finger counts read at desk distance (false moves while gesturing), pinch vs. the air pen, and the
 glide across monitors with different scaling.
+
+### Welcome home routine (as built)
+
+Owner, 2026-12-27: clap twice to wake Argus, then "wake up, daddy's home" makes him say "Welcome home, sir." and play
+a song. The owner gave ten answers for what follows, and all are built. Clap wake stays Argus-only (`clapWakeOn`). The
+phrase works any time: after a clap, after "Hey Argus" or inside a conversation. It never runs by itself when the
+owner comes back.
+
+**Step by step** (`src/lib/argus/talk/welcomePlan.ts` `runWelcome`, wired in `welcomeRun.ts`; `talkOps.ts` case
+`atalkhome` returns the line quietly for the bubble and starts the routine without waiting for it):
+1. Argus says the line in his main voice (`speakText`). The routine **waits until the line is finished** (the fixed
+   1.8 s delay is gone).
+2. The song starts at the set volume (`device.argus.welcomeVolume`, 0-100, default 60). At the same moment:
+   - **Boot-up celebration:** a `celebrate` companion order (TELL_EVENT). `holoDrive.ts` wakes him if he is asleep and
+     calls `HoloModel.celebrate()`. For about 3 s (`holo/celebrate.ts`) his layers draw in again from almost nothing,
+     faster than the 1.8 s boot, and end in the normal ignite pulse. A burst beats every 0.4 s (a flash, a pop and an
+     outward shockwave ripple). The color runs near white and the rings spin faster, then it settles.
+   - **Cyan lights sweep** (`src/lib/argus/control/welcomeSweep.ts`, not waited for): reads SignalRGB's current scene
+     through the local API, dims, applies Solid Color #2fe6ff through the effect link and sweeps the brightness from
+     10 to 100 in five steps. It holds 1.8 s, then restores the scene it read (effect, brightness, on/off), even when
+     a step failed. With Control's SignalRGB switch off, or no answer from the API, it is skipped quietly. It never
+     changes the remembered "last color" that "lights on" uses.
+3. **About 30 s of intro**, then a **3 s fade** in 30 steps, then the song stops. A shorter song goes straight on.
+4. **Away briefing:** "Here's what happened while you were away." It adds the same items as "I'm back" (finished
+   downloads, reminders that rang, the Guardian's away lines; `ops1bMore.ts` `whileAwayNow`) and up to two lines
+   Argus held back while the owner was away (`say.ts` `heldLines`). It is at most 4 sentences. With nothing to tell
+   it says "Nothing much happened while you were away." It shows in the bubble and, with HUD panels on, as a panel.
+
+With no song set, or a song that fails to load, the line, the celebration and the lights still run, and the briefing
+follows 1.5 s later. "Stop the song", or saying the phrase again, cancels the rest of the routine and skips the
+briefing.
+
+**Ducking:** while the song plays, a mixer (every 50 ms, plus the controller's `subscribe`) drops it to 25% of the set
+volume. It ducks while Argus speaks (the speech meter), works on something, asks or confirms. It also ducks while the
+owner talks to him ("Listening... speak now" after "Hey Argus" or a clap, or live words coming in). The quiet
+follow-up window right after the line does not duck. The volume eases down in about 150 ms and back up in about
+400 ms. Claps do not wake voice control while the song plays (`clapPause.song`), since the song's drums can sound
+like claps.
+
+**Wallpaper:** the owner's own wallpaper watcher, outside the repo, already sets Argus's wallpaper whenever Omnex
+runs. The routine never touches the wallpaper, so the two never fight.
+
+**Settings card** (`src/components/argus/WelcomeSong.tsx`, lazy inside Companion, Argus: talk): it shows the song's
+file name and has "Choose song..." (Rust `argus_song_pick`, a native dialog filtered to MP3, WAV, OGG, M4A, FLAC, AAC
+and Opus, the same list `argus_song` accepts). "Test" plays the song at the set volume and reads "Stop" while it
+plays. Leaving the page stops a test but never the routine's song. "Clear" forgets the song. The volume slider also
+changes a test that is playing.
+
+**Start-up budget:** nothing new loads at start-up. The routine, the sweep and the card are lazy. The celebration
+lives in the companion window's holo chunk.
+
+**Tests:** `tests/ui/welcomeHome.test.mjs` covers step order and timings with a fake clock (slow line, short song, no
+song, cancel), ducking per phase, gain and easing, volume parsing, the away briefing, the sweep (skipped without
+SignalRGB, restored after a failure) and the celebration over time. `tests/ui/welcomeSongScreen.test.mjs` covers the
+card's setting writes. `src-tauri/src/argus_talk/song.rs` covers audio-only reads.
+
+**Not verified on real hardware:** whether the song leaks into the microphone during follow-up listening (the
+window's echo cancellation should remove it); how SignalRGB's `apply` by id restores a Solid Color scene's own color;
+how the celebration looks at the owner's ring size; how long the main voice takes to make the line (the song waits
+for it).

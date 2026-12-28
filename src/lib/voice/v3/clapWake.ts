@@ -18,6 +18,9 @@ export interface ClapTune {
   coolMs: number;
 }
 
+/** Claps don't wake it while the welcome-home song plays (its drums can sound like claps). */
+export const clapPause = { song: false };
+
 export const CLAP_TUNE: ClapTune = { peak: 0.3, jump: 6, decay: 0.3, gapMin: 150, gapMax: 700, coolMs: 1500 };
 
 /** Feed microphone frames; push() returns true on a double clap. */
@@ -99,7 +102,7 @@ export async function installClapWake(ctl: Waker, raw: Record<string, string>) {
   let on = clapWakeOn(raw);
   const det = new ClapDetector();
   micTaps.add((s, rate) => {
-    if (!on) return;
+    if (!on || clapPause.song) return;
     if (det.push(s, rate) && ctl.ui.phase === "wake") void ctl.listen(true);
   });
   void listen("omnex://companion-settings", () => void api.settingsAll().then((r) => (on = clapWakeOn(r))).catch(() => {}));
