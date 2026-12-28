@@ -1,5 +1,5 @@
 // Smarter conversation: what the local brain is told and which model answers (owner's answers 2, 4, 5, 8, 9, 10,
-// 12, 13 and 20, 2026-12-27). The model is picked per sentence: simple chat goes to the quick model (qwen3:1.7b,
+// 12, 13 and 20, 2026-12-27). The model is picked per sentence: simple chat goes to the quick model (qwen3:4b,
 // under a second), questions that need thinking to the strong one (qwen4:35b-a3b, 2–5 s, with "One moment" first),
 // and kinds the nightly tune moved (bad ratings on the quick model) always go strong. Knowledge questions look
 // things up with Argus Mind's web search by default; the backup choice is the local AI checked against the offline
@@ -76,6 +76,8 @@ export interface ChatPrompt {
   /** Web results or the offline Wikipedia excerpt to use. */
   facts?: string;
   factsFrom?: "web" | "wiki";
+  /** The clock now: without it the model makes up the date ("the year 2023"). */
+  now?: Date;
   /** Replies the owner said not to use. */
   avoid?: string[];
 }
@@ -105,10 +107,12 @@ export function chatSystem(p: ChatPrompt): string {
   else if (p.askBack === "often") parts.push("End with one short follow-up question when it fits (never more than one).");
   else parts.push("Now and then you may end with one short question back, never more than one.");
   if (p.mood === "tired" || p.mood === "stressed" || p.mood === "sad") parts.push(`The owner seems ${p.mood}: be gentle and brief, never preachy.`);
-  parts.push("You are only talking: never claim you did something on the PC. If you don't know, say so briefly.");
+  parts.push("You are only talking: never claim you did something on the PC. You can't see or hear the owner's surroundings, and you only know about their life what they told you. If you don't know, or don't recognize a name, say so briefly instead of guessing.");
   if (p.avoid?.length) parts.push(`Never say these again: ${p.avoid.slice(-5).map((a) => `“${a.slice(0, 80)}”`).join(" ")}`);
   let s = parts.join(" ");
   if (p.facts) s += `\n\n${p.factsFrom === "wiki" ? "From the offline Wikipedia (prefer it over memory; mention it only if asked):" : "From a web search just now (use it; don't read out addresses or numbers in brackets):"}\n${p.facts.slice(0, 1700)}`;
+  // After the fixed part (Ollama reuses what didn't change) and before the talk.
+  if (p.now) s += `\n\nIt is now ${p.now.toLocaleString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })}.`;
   if (p.history) s += `\n\nThe conversation so far (oldest first):\n${p.history.slice(-1400)}`;
   return s.slice(0, 3900);
 }

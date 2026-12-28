@@ -274,6 +274,8 @@ test("monitors: head turn to a monitor, attention, dwell, same spot, home visits
 
 test("voice phrases: each example matches its entry, only while Argus is out", () => {
   talkLive.argus = true;
+  // "Stop the song" is Argus's only while his welcome song is on.
+  talkLive.song = true;
   for (const e of ARGUS_TALK) {
     const ok = e.phrases.some((p) => compilePhrase(p).test(normalize(e.example)));
     assert.ok(ok, `example matches: ${e.example}`);
@@ -285,6 +287,7 @@ test("voice phrases: each example matches its entry, only while Argus is out", (
   talkLive.convo = false;
   assert.equal(end.to({}), null, "with conversations off, “that's all” keeps its old meaning");
   talkLive.convo = true;
+  talkLive.song = false;
   talkLive.argus = false;
   assert.equal(ARGUS_TALK[0].to({}), null, "CRT Bot: falls through");
   talkLive.argus = true;

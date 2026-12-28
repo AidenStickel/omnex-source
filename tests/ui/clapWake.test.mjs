@@ -111,7 +111,11 @@ test("'wake up, daddy's home' and 'stop the song' are Argus phrases", async () =
   };
   assert.deepEqual(opOf("wake up, daddy's home"), { op: "atalkhome" });
   assert.deepEqual(opOf("daddy's home"), { op: "atalkhome" });
+  const { matchCommand } = await import("../../src/lib/voice/commands.ts");
+  assert.equal(matchCommand("stop the song").action, "media", "no welcome song: the PC's music");
+  talkLive.song = true;
   assert.deepEqual(opOf("stop the song"), { op: "atalkhome", arg: "stop" });
+  talkLive.song = false;
   assert.equal(opOf("stop the music"), null, "media pause stays the music player's");
   talkLive.argus = false;
   assert.equal(opOf("daddy's home") ?? null, null, "only while Argus is out");

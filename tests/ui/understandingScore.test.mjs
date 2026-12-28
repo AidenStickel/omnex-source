@@ -42,15 +42,16 @@ test("grading: actions by action and key details; chat, small talk and noise by 
 });
 
 test("scored with the rules only, then with a mocked model: per area and overall, and the model only helps", async () => {
-  const cases = fx.cases.filter((c) => ["lights", "noise", "volume"].includes(c.area));
+  const cases = fx.cases.filter((c) => ["apps", "lights", "noise", "volume"].includes(c.area));
   const rules = await score(cases, null);
   assert.equal(rules.n, cases.length);
   assert.ok(rules.areas.lights && rules.areas.noise && rules.areas.volume);
-  // A mocked model that understands the lights phrases (and nothing else).
-  const LIGHTS = { "make it brighter in here": "brighten the lights", "it's way too bright": "dim the lights", "make the room darker": "dim the lights", "i want purple lighting": "set the lights to purple", "turn on rainbow mode": "rainbow mode", "shuffle the lighting effects": "shuffle the lights", "could you brighten things up a bit": "brighten the lights" };
+  // A mocked model that understands one wording the plain rules (intent/plainer.ts) don't, and nothing else.
+  const LIGHTS = { "i need the calculator": "open the calculator" };
   const chat = async (req) => (req.system === REWRITE_SYSTEM ? { content: JSON.stringify(LIGHTS[req.text] ? { kind: "command", command: LIGHTS[req.text] } : { kind: "none" }) } : null);
   const after = await score(cases, await scorerIntent(chat, { quick: "q", hard: "" }, []));
-  assert.ok(after.areas.lights.pct > rules.areas.lights.pct, `${after.areas.lights.pct} vs ${rules.areas.lights.pct}`);
+  assert.ok(after.areas.apps.pct > rules.areas.apps.pct, `${after.areas.apps.pct} vs ${rules.areas.apps.pct}`);
+  assert.ok(after.areas.lights.pct >= rules.areas.lights.pct);
   assert.ok(after.areas.volume.pct >= rules.areas.volume.pct);
   assert.ok(after.areas.noise.pct >= rules.areas.noise.pct);
   assert.ok(after.overall > rules.overall);

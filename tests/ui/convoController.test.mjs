@@ -26,6 +26,8 @@ function make(raw = {}) {
     settings_get_all: raw,
     argus_models: ["qwen3:1.7b", "qwen4:35b-a3b"],
     argus_ask: ({ text }) => (String(text).includes("more") ? "The moon drifts away about four centimeters a year. Tides slow the Earth too." : "About 384,000 kilometers."),
+    // "Understand any wording": the quick model rewrites the sentence as a plain command.
+    argus_intent: ({ text }) => ({ content: JSON.stringify(/jotting/.test(text) ? { kind: "command", command: "open notepad" } : { kind: "chat" }), tool_calls: [] }),
     argus_search: [{ title: "Moon", url: "https://example.org", snippet: "The Moon is 384,400 km away on average." }],
     voice_understand: () => new Promise(() => {}),
   };
@@ -76,6 +78,27 @@ test("'thanks, open notepad' still opens Notepad", async () => {
   await c.listen(false);
   await say("thanks, open notepad", 120);
   assert.ok(sent("pc_action").some((x) => x.args.kind === "open_app" && /notepad/i.test(x.args.args.name)), JSON.stringify(sent("pc_action")));
+});
+
+test("understand any wording: the model's rewrite really runs in the app", async () => {
+  const { c, say, sent } = make();
+  await c.listen(false);
+  await say("i feel like jotting something in the notepad thing", 200);
+  assert.equal(sent("argus_intent").length, 1);
+  assert.ok(sent("pc_action").some((x) => x.args.kind === "open_app" && /notepad/i.test(x.args.args.name)), JSON.stringify(sent("pc_action")));
+  assert.equal(sent("argus_ask").length, 0, "not answered as chat");
+});
+
+test("exact answers and plainer wordings run with no model call", async () => {
+  const { c, say, sent } = make();
+  await c.listen(false);
+  await say("what's 7.5 times 8", 120);
+  assert.equal(c.ui.reply, "That's 60.");
+  await say("and times 2", 120);
+  assert.equal(c.ui.reply, "That's 120.");
+  await say("could you get notepad going for me", 120);
+  assert.ok(sent("pc_action").some((x) => x.args.kind === "open_app" && /notepad/i.test(x.args.args.name)), JSON.stringify(sent("pc_action")));
+  assert.equal(sent("argus_ask").length + sent("argus_intent").length, 0);
 });
 
 test("a plain question is answered in place by the local brain (web facts), then 'tell me more' follows up", async () => {

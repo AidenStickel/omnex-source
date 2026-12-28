@@ -9,7 +9,7 @@ import type { CatalogEntry } from "../../voice/catalog.ts";
 import { monitorNum } from "./camMove.ts";
 
 /** Kept in step by the main window (talkRt.ts): Argus is the companion, and its conversation setting. */
-export const talkLive = { argus: false, convo: true };
+export const talkLive = { argus: false, convo: true, /** The welcome-home routine or its song is on ("stop the song" is about that one, else the PC's music). */ song: false };
 
 type Slots = Record<string, string>;
 const N = "[hey] [argus|hologram|companion] ";
@@ -19,7 +19,7 @@ const E = (describe: string, example: string, phrases: string[], to: (s: Slots) 
 export const ARGUS_TALK: CatalogEntry[] = [
   // ---- just for fun (owner, 2026-12-27): "wake up, daddy's home" → "Welcome home, sir." and a song ----
   E("welcome home", "wake up daddys home", ["wake up [its] (daddys|dads|daddy is|dad is) home", "(daddys|daddy is|dads) home"], () => op("atalkhome")),
-  E("stop the welcome song", "stop the song", ["(stop|pause|end) (the|that|your|my) song"], () => op("atalkhome", "stop")),
+  E("stop the welcome song", "stop the song", ["(stop|pause|end) (the|that|your|my) song"], () => (talkLive.song ? op("atalkhome", "stop") : { action: "media", args: { op: "pause" } })),
   // ---- briefings (answer 2) ----
   E("status report", "status report", ["[give me] [a|the|your] (status report|sitrep|situation report|status update)", "(brief me|catch me up|whats the situation|how are things looking)"], () => op("atalkbrief", "status")),
   E("morning briefing", "give me my morning briefing", ["[give me] [my|the] morning (briefing|brief|report|rundown)", "brief me for the (day|morning)"], () => op("atalkbrief", "morning")),

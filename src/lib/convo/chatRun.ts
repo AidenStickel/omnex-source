@@ -28,6 +28,8 @@ export function ensureModels(): Promise<void> {
 
 const pick = (route: Route) => modelFor(route, talk.models.length ? talk.models : models, rt.s.quickModel, rt.s.hardModel);
 export const haveBrain = () => !!pick("quick");
+/** The quick model Ollama really has (the setting's, else the next one down the ladder). */
+export const quickBrain = () => pick("quick") ?? "";
 
 
 /** Web results (Argus Mind's search) for the question, as prompt text. */
@@ -62,7 +64,7 @@ export async function chatAnswer(text: string, more: boolean): Promise<void> {
   const facts = knowledge ? await (offline ? wikiFacts(asked) : webFacts(asked).then((w) => w || wikiFacts(asked))) : "";
   const system = chatSystem({
     persona: p, style: p === "argus" ? talk.style : undefined, me: meName(), address: rt.s.address, name: ownerName(), wit: serious() ? "neutral" : rt.s.wit, askBack: rt.s.askBack,
-    more, whisper, mood: nowMood(now), history, facts, factsFrom: offline ? "wiki" : "web", avoid: avoided(h.store.brain),
+    more, whisper, mood: nowMood(now), history, facts, factsFrom: offline ? "wiki" : "web", avoid: avoided(h.store.brain), now: new Date(),
   });
   const { streamReply } = await import("../argus/talk/talkAnswer");
   await before;

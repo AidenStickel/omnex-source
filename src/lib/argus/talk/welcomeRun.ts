@@ -15,6 +15,7 @@ import { isSpeaking } from "../../voice/v3/speechMeter";
 import { decodeControl } from "../control/settings.ts";
 import { WelcomeCards } from "./cardsRt";
 import { heldLines } from "./say";
+import { talkLive } from "./talkCommands";
 import { playSong, setSongVolume, songPlaying, songVolume, stopSong } from "./song";
 import { talk } from "./state";
 import { speakText } from "./talkAnswer";
@@ -57,12 +58,14 @@ class Mixer {
 /** "Stop the song": stops it and the rest of the routine. False when nothing was playing. */
 export function stopWelcome(): boolean {
   run++;
+  talkLive.song = false;
   return stopSong();
 }
 
 /** Starts the routine (not waited for) and returns the welcome line for the reply bubble. */
 export async function startWelcome(): Promise<string> {
   const my = ++run;
+  talkLive.song = true;
   const raw: Record<string, string> = await api.settingsAll().catch(() => ({}));
   const line = welcomeLine(talk.s.address, talk.s.callName);
   const ctl = await ctlOf();
@@ -99,6 +102,6 @@ export async function startWelcome(): Promise<string> {
     },
     line,
     raw[SONG_KEY] ?? "",
-  ).finally(() => (mix.stop(), cards.end()));
+  ).finally(() => (mix.stop(), cards.end(), my === run && (talkLive.song = false)));
   return line;
 }

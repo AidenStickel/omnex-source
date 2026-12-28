@@ -87,3 +87,18 @@ All new code loads lazily on the first miss. Start-up JavaScript stays at 1499 /
 - The live voice path (`argus_intent` from the app, speaking and listening) is covered by unit tests and the Rust tests only. A spoken check on the PC is still open.
 - Latency was measured with Node calling Ollama directly, not through Tauri, and partly while other builders used Ollama.
 - The meaning ladder's embedding rung was left out of the scorer because it needs a running embedding server.
+
+## Update 2026-12-28: Argus Brain 2, phase 1
+**Purpose:** Record what changed in understanding and answers, and the measured numbers.
+
+**EX:** Two plain-code steps now run before any model: exact answers (`src/lib/convo/exact.ts`, `exactDates.ts`) and plainer wordings (`src/lib/voice/intent/plainer.ts`). The understanding score rose from 78.1% to 95.3%.
+
+- **Order:** fixed phrases, then an exact answer, then a plainer wording that runs as a built-in, then the routes above. A plainer wording may also replace a catch-all match (`open_app`, `window`, `play_media`…), never the owner's own phrasings.
+- **Bug fixed:** `intentHook.ts` passed `h.decide` without its controller. It lost `this`, threw, and the catch hid it, so no model rewrite ever ran in the app. The scorer passes its own `decide`, so the scores never showed it. `tests/ui/convoController.test.mjs` now runs the step through the real controller.
+- **Bug fixed:** `hearGuard.ts` `isGarbled` counted short numbers as letter soup and dropped spoken sums.
+- **Quick model:** qwen3:4b, 71.4 tokens/s and 0.10 s to the first word with the voice model on the card. Two quick models loaded together drop both to about 12 tokens/s, so only one may be used.
+- **Understanding (256 phrases):** rules only 89.5%, with the model 95.3% (recorded with qwen3:4b, median 0.24 s when the model is asked).
+- **Held-out phrases (`understanding-heldout.json`, 61):** 27.9% before, 100% after with rules only. The same session wrote the phrases and the rules, so this is not an independent test.
+- **Spoken answers (`answers.json`, 160; `scripts/answer-score.mjs`):** 85.0% before (136), 98.75% after (158). Before, 4 of 22 date questions were right; the model wasn't told the date.
+- **Smart model:** a median of 13 s per spoken answer on this PC. Plan step 3.1 should send it less.
+- **Not verified:** nothing here was tried with the real microphone.

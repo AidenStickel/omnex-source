@@ -1,5 +1,6 @@
 // "Understand any wording": where the model step sits in the order of things (spec 2026-12-27-understanding.md).
 //   1. fixed phrases, the owner's corrections and learned phrasings (resolve.ts) — a run never reaches the model;
+//      Then the plain-code steps: exact answers (convo/exact.ts) and plainer wordings (plainer.ts), no model;
 //   2. the conversation layer's instant routes (small talk, "call me …", ratings, self-help) — never the model;
 //   3. THE MODEL STEP, for a sentence nothing ran: a near miss ("Did you mean …?"), a part nobody knew, "unclear",
 //      and a sentence headed for chat that might be a request ("I can't see anything");
@@ -8,6 +9,8 @@
 // resolve.ts and classify.ts. Tests: tests/ui/intentOrder.test.mjs.
 import type { Step } from "../commands.ts";
 import type { Decision } from "../v3/resolve.ts";
+import { isGarbled } from "../v3/hearGuard.ts";
+import { cleanTranscript } from "../text.ts";
 import type { ConvoRoute } from "../../convo/classify.ts";
 
 /** What finally happens to a sentence. */
@@ -17,6 +20,8 @@ export type Outcome =
   | { kind: "small"; intent: string }
   | { kind: "chat" }
   | { kind: "help" }
+  /** Worked out in plain code (convo/exact.ts): a sum, a date, a unit. */
+  | { kind: "exact" }
   | { kind: "none" };
 
 /** The model step's answer: a checked action, "this is conversation", "not a command", or no answer (offline,
@@ -52,6 +57,10 @@ export interface SimDeps {
   intent: ((text: string, d: Decision, chatty: boolean) => Promise<IntentAnswer>) | null;
   /** Chat is on and a brain answers. */
   brain: boolean;
+  /** convo/exact.ts answers it (no model). */
+  exact?: (text: string, d: Decision) => boolean;
+  /** intent/plainer.ts pickPlainer: the plainer wording that runs. */
+  plainer?: (text: string, d: Decision) => (Decision & { kind: "run" }) | null;
   /** A small-talk phrase (smalltalk.ts smallTalkOf). */
   smallTalk: (text: string) => boolean;
 }
@@ -69,9 +78,12 @@ export async function simulate(text: string, deps: SimDeps): Promise<Outcome> {
     const b = deps.decide(bare);
     if (b.kind === "run") return { kind: "action", steps: b.steps, via: b.via };
   }
+  if (deps.exact?.(text, d)) return { kind: "exact" };
+  const p = deps.plainer?.(bare || text, d);
+  if (p) return { kind: "action", steps: p.steps, via: "said plainer" };
   const r = deps.route(text, d);
   const tryModel = async (): Promise<Outcome | null> => {
-    if (!deps.intent || !intentGate(r, d, deps.request(text))) return null;
+    if (!deps.intent || isGarbled(cleanTranscript(text)) || !intentGate(r, d, deps.request(text))) return null;
     const a = await deps.intent(text, d, r.kind === "chat");
     if (a?.kind === "run") return { kind: "action", steps: a.steps, via: a.via };
     if (a?.kind === "chat" && deps.brain && deps.chattable(text)) return { kind: "chat" };
@@ -84,6 +96,8 @@ export async function simulate(text: string, deps: SimDeps): Promise<Outcome> {
       // "Hey august, turn on the lights": a greeting, then the rest is a request in its own right.
       const d2 = deps.decide(r.rest);
       if (d2.kind === "run") return { kind: "action", steps: d2.steps, via: d2.via };
+      const p2 = deps.plainer?.(r.rest, d2);
+      if (p2) return { kind: "action", steps: p2.steps, via: "said plainer" };
       if (deps.smallTalk(r.rest)) return { kind: "small", intent: r.intent };
       if (deps.intent && intentGate(LEAD_REST, d2, deps.request(r.rest))) {
         const a = await deps.intent(r.rest, d2, true);

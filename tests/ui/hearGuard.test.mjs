@@ -69,3 +69,8 @@ test("router: a stray word or letter soup is not sent to the chat brain; a real 
   assert.notEqual(route("zx qv").kind, "chat");
   assert.equal(route("tell me something interesting about owls").kind, "chat");
 });
+
+test("spoken sums and amounts are words, not letter soup", () => {
+  for (const t of ["what's 7.5 times 8", "what's 18% of 64", "what's 23 times 47", "set volume to 40", "10 c in f please", "6 times 7"]) assert.equal(isGarbled(t), false, t);
+  for (const t of ["OX-O-D-2", "k t 4 r", "x2 b9 3 q", "7 b 4 k"]) assert.equal(isGarbled(t), true, t);
+});

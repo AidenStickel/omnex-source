@@ -3,7 +3,7 @@
 // isn't a command goes to the local brain and is answered in place, by voice (no page switch); "I don't have that
 // command" is only for clear actions nothing matched (the voice ladder then offers its best guess: "I believe you
 // meant … Shall I?"). Pure: tests in tests/ui/convoRoute.test.mjs.
-import { normalize } from "../voice/text.ts";
+import { cleanTranscript, normalize } from "../voice/text.ts";
 import { chattable } from "../voice/v3/hearGuard.ts";
 import { smallTalkLead, smallTalkOf, type Intent } from "./smalltalk.ts";
 import type { Address } from "../argus/talk/settings.ts";
@@ -116,7 +116,8 @@ const CHATTY = new Set(["greet", "companion:feel"]);
 
 /** Where the sentence goes. */
 export function routeOf(text: string, d: Decided, c: RouteCtx): ConvoRoute {
-  const n = normalize(stripLeadName(text));
+  // "[BLANK_AUDIO]" is a marker, not words.
+  const n = normalize(stripLeadName(cleanTranscript(text)));
   if (!n) return { kind: "command" };
   if (d.kind === "correction") return { kind: "command" };
   if (c.sinceReply <= RATE_MS && (GOOD.test(n) || BAD.test(n))) return { kind: "rate", good: GOOD.test(n) };

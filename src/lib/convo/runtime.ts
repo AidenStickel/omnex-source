@@ -25,6 +25,9 @@ import { MOOD_INTENTS, smallTalkOf, type Intent } from "./smalltalk";
 import { moodFromFace, MOOD_OFFER, offerOk, statusQuip } from "./signature";
 import { chatAnswer, ensureModels, haveBrain } from "./chatRun";
 import { tryIntent } from "./intentHook";
+import { exactAnswer, exactFirst } from "./exact";
+import { pickPlainer } from "../voice/intent/plainer";
+import { controlLive } from "../argus/control/state";
 import { addr, meName, ownerName, persona, rt, sayLine, serious, type ConvoHost } from "./live";
 
 
@@ -81,6 +84,21 @@ function askWording(q: string, candidate: string): string {
   return `I believe you meant “${candidate}”${a}. Shall I?`;
 }
 
+/** The plain-code steps before any model (Argus Brain 2): an exact answer (sums, dates, units), then the built-in
+ *  phrase an everyday wording means ("it's too dark in here"). True when one took the sentence. */
+async function plainly(text: string, bare: string, d: Decision, now: number): Promise<boolean> {
+  const h = rt.host!;
+  if (exactFirst(d)) {
+    const say = exactAnswer(bare || text, { now: new Date(now), turns: rt.mem.recent(now) });
+    if (say) return void sayLine(say, { owner: text, intent: "exact" }), true;
+  }
+  const p = pickPlainer(bare || text, d, (t) => h.decide(t), controlLive.protocols.map((x) => x.name));
+  if (!p) return false;
+  rt.mem.add({ who: "owner", text, at: now, intent: "cmd" });
+  await h.plan(p.d.steps, "");
+  return true;
+}
+
 async function take(text: string, d: Decision): Promise<boolean> {
   const h = rt.host;
   if (!h) return false;
@@ -88,6 +106,7 @@ async function take(text: string, d: Decision): Promise<boolean> {
   const bare = stripLeadName(text, meName());
   if (bare && bare !== text.trim() && d.kind !== "run" && d.kind !== "correction" && h.decide(bare).kind === "run") return void h.command(bare), true;
   const now = Date.now();
+  if (await plainly(text, bare, d, now)) return true;
   const last = rt.mem.lastReply(now);
   if (!haveBrain() && rt.s.chat) await Promise.race([ensureModels(), new Promise((r) => window.setTimeout(r, 1500))]);
   const r = routeOf(text, decided(d), { smallTalk: rt.s.smallTalk, chat: rt.s.chat, persona: persona(), sinceReply: last ? now - last.at : Number.POSITIVE_INFINITY, brain: haveBrain() });
@@ -105,6 +124,7 @@ async function take(text: string, d: Decision): Promise<boolean> {
     case "lead": {
       const d2 = h.decide(r.rest);
       if (d2.kind === "run") return void h.command(r.rest), true;
+      if (await plainly(r.rest, r.rest, d2, now)) return true;
       if (smallTalkOf(r.rest)) return void small(r.intent, text), true;
       // "Hey august, turn on the lights": the rest may still be a request the model understands.
       if (await tryIntent(r.rest, d2, { kind: "chat", more: false })) return true;

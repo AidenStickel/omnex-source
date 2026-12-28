@@ -17,6 +17,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const imp = (f) => import(pathToFileURL(path.join(ROOT, f)).href);
+const { parseDuration } = await imp("src/lib/voice/everyday.ts");
+/** Commands that only work something out: an exact answer does the same job. */
+const WORKS_OUT = new Set(["calc", "convert", "tell_date", "tell_time"]);
 export const FIXTURE = path.join(ROOT, "tests/fixtures/understanding.json");
 export const RECORDED = path.join(ROOT, "tests/fixtures/understanding-recorded.json");
 export const OUT = path.join(ROOT, "docs/understanding-score.json");
@@ -54,6 +57,8 @@ export function loadEnv() {
     const { smallTalkOf } = await imp("src/lib/convo/smalltalk.ts");
     const order = await imp("src/lib/voice/intent/order.ts");
     const layer = await imp("src/lib/voice/intent/layer.ts");
+    const exact = await imp("src/lib/convo/exact.ts");
+    const plain = await imp("src/lib/voice/intent/plainer.ts");
     const brain = L.emptyBrain();
     const ctx = { brain, memory: {}, macros: [], learned: emptyStore() };
     const decide = (t) => R.resolve(t, ctx);
@@ -61,7 +66,12 @@ export function loadEnv() {
     const routeCtx = { smallTalk: true, chat: true, persona: "argus", sinceReply: Number.POSITIVE_INFINITY, brain: true };
     const route = (t, d) => classify.routeOf(t, decided(d), routeCtx);
     const bare = (t) => classify.stripLeadName(t, "Argus");
-    return { R, C, K, L, classify, chattable, smallTalk: (t) => !!smallTalkOf(t), order, layer, ctx, decide, route, bare };
+    const names = controlLive.protocols.map((p) => p.name);
+    const steps = {
+      exact: (t, d) => exact.exactFirst(d) && exact.exactAnswer(t, { now: new Date(2026, 11, 28, 14, 5) }) !== null,
+      plainer: (t, d) => plain.pickPlainer(t, d, decide, names)?.d ?? null,
+    };
+    return { steps, R, C, K, L, classify, chattable, smallTalk: (t) => !!smallTalkOf(t), order, layer, ctx, decide, route, bare };
   })());
 }
 
@@ -69,7 +79,7 @@ export function loadEnv() {
 export async function simDeps(intent) {
   const e = await loadEnv();
   const lists = e.layer.intentLists();
-  return { decide: e.decide, route: e.route, bare: e.bare, chattable: e.chattable, smallTalk: e.smallTalk, request: (t) => lists.request(t), intent, brain: true };
+  return { decide: e.decide, route: e.route, bare: e.bare, chattable: e.chattable, smallTalk: e.smallTalk, request: (t) => lists.request(t), intent, brain: true, ...(e.noPlain ? {} : e.steps) };
 }
 
 const low = (v) => String(v ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -78,6 +88,9 @@ function argOk(want, got) {
   const a = low(want);
   const b = low(got);
   if (a === b) return true;
+  // "an hour" and "1 hour" are the same length.
+  const len = parseDuration(a);
+  if (len !== null && len === parseDuration(b)) return true;
   if (!a || !b) return false;
   const wa = a.split(" ").filter((w) => !["the", "a", "an", "my", "to"].includes(w));
   const wb = new Set(b.split(" "));
@@ -94,11 +107,12 @@ export function stepOk(want, step) {
 export function grade(expect, out) {
   if (expect === "none") return out.kind === "none";
   if (expect === "small") return out.kind === "small";
-  if (expect === "chat") return out.kind === "chat" || out.kind === "small" || out.kind === "help";
+  if (expect === "chat") return out.kind === "exact" || out.kind === "chat" || out.kind === "small" || out.kind === "help";
   if (expect.alsoSmall && out.kind === "small") return true;
   if (expect.alsoChat && (out.kind === "chat" || out.kind === "small" || out.kind === "help")) return true;
   // "what can I say": self-help answers it (the help action's job).
   if (out.kind === "help") return (expect.any ?? [expect]).some((w) => w.action === "help");
+  if (out.kind === "exact") return (expect.any ?? [expect]).some((w) => WORKS_OUT.has(w.action));
   if (out.kind !== "action") return false;
   return (expect.any ?? [expect]).some((w) => stepOk(w, out.steps[0]));
 }

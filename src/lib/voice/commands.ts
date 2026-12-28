@@ -537,7 +537,9 @@ export function matchCommand(said: string): Step | null {
     return out;
   }
   // "what is 12 times 7" works anywhere a sentence is a sum.
-  return calculate(n) !== null ? step("calc", { expr: n }) : null;
+  // The words as said keep the point in "7.5" (n turns it into "7 5").
+  const sum = /\d\.\d/.test(s) ? s.toLowerCase().replace(/['\u2019?]/g, "") : n;
+  return calculate(sum) !== null ? step("calc", { expr: sum }) : null;
 }
 
 // ---------- suggestions ----------

@@ -55,7 +55,9 @@ export function isGarbled(text: string): boolean {
   if (/(?:^|\s)[a-z0-9]{1,2}(?:-[a-z0-9]{1,2}){2,}(?=\s|[.!?,]|$)/i.test(raw)) return true;
   const words = normalize(raw).split(" ").filter(Boolean);
   if (!words.length) return true;
-  const odd = words.filter((w) => (w.length <= 2 && !SHORT_OK.has(w)) || /\d/.test(w) && /[a-z]/.test(w)).length;
+  // Numbers next to a real word are a sum or an amount ("what's 18% of 64"), not soup.
+  const talk = words.some((w) => /^[a-z]{3,}$/.test(w));
+  const odd = words.filter((w) => !(talk && /^\d+$/.test(w))).filter((w) => (w.length <= 2 && !SHORT_OK.has(w)) || /\d/.test(w) && /[a-z]/.test(w)).length;
   return words.length >= 2 && odd / words.length >= 0.5;
 }
 

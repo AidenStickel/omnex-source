@@ -59,7 +59,7 @@ test("no answer (offline, slow, unsure) keeps today's behavior exactly", async (
 
 test("the model saying chat sends an unclear sentence to the brain; noise stays nothing", async () => {
   const deps = await simDeps(async () => ({ kind: "chat" }));
-  assert.equal((await simulate("make it brighter in here", deps)).kind, "chat");
+  assert.equal((await simulate("make the lamp thing happier", deps)).kind, "chat");
   const n = await simDeps(async () => ({ kind: "none" }));
-  assert.equal((await simulate("make it brighter in here", n)).kind, "none");
+  assert.equal((await simulate("make the lamp thing happier", n)).kind, "none");
 });

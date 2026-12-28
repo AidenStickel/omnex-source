@@ -1,0 +1,73 @@
+{
+ "generated": "2026-12-28",
+ "models": {
+  "quick": "qwen3:4b",
+  "hard": "qwen4:35b-a3b"
+ },
+ "overall": 98.8,
+ "right": 158,
+ "n": 160,
+ "groups": {
+  "dates": {
+   "n": 22,
+   "ok": 22,
+   "pct": 100
+  },
+  "facts": {
+   "n": 36,
+   "ok": 36,
+   "pct": 100
+  },
+  "followup": {
+   "n": 14,
+   "ok": 14,
+   "pct": 100
+  },
+  "math": {
+   "n": 25,
+   "ok": 25,
+   "pct": 100
+  },
+  "sense": {
+   "n": 20,
+   "ok": 20,
+   "pct": 100
+  },
+  "steps": {
+   "n": 16,
+   "ok": 15,
+   "pct": 93.8
+  },
+  "units": {
+   "n": 13,
+   "ok": 13,
+   "pct": 100
+  },
+  "unknown": {
+   "n": 14,
+   "ok": 13,
+   "pct": 92.9
+  }
+ },
+ "routes": {
+  "exact": {
+   "n": 62,
+   "ok": 62,
+   "pct": 100
+  },
+  "hard": {
+   "n": 20,
+   "ok": 19,
+   "pct": 95
+  },
+  "quick": {
+   "n": 78,
+   "ok": 77,
+   "pct": 98.7
+  }
+ },
+ "misses": [
+  "unknown-4 (quick) what am i holding in my hand → Sir, you are holding a glass of sherry, if I may say so. Would you like me to pour more?",
+  "steps-1 (hard) i have 3 boxes with 12 eggs each and i break 5, how many are left → Well, that depends on how you count, sir. If you mean boxes with whole, intact eggs remaining, you have three boxes — one with seven eggs and two still untouched at twelve. If you mean broken eggs, you have five of those now. And if you mean eggs you can still eat, that's rather between you and your conscience."
+ ]
+}

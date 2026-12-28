@@ -7,12 +7,12 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Decision } from "../voice/v3/resolve";
 import { learnFromAi } from "../voice/v3/learning";
-import { chattable } from "../voice/v3/hearGuard";
-import { normalize } from "../voice/text";
+import { chattable, isGarbled } from "../voice/v3/hearGuard";
+import { cleanTranscript, normalize } from "../voice/text";
 import type { ConvoRoute } from "./classify";
 import type { IntentCache } from "../voice/intent/cache";
 import type { IntentReply, IntentRequest } from "../voice/intent/layer";
-import { chatAnswer, haveBrain } from "./chatRun";
+import { chatAnswer, haveBrain, quickBrain } from "./chatRun";
 import { rt } from "./live";
 
 let cache: IntentCache | null = null;
@@ -28,7 +28,8 @@ export const SMART_MS = 30_000;
 /** True when the model step took the sentence (ran a command or answered as chat). */
 export async function tryIntent(text: string, d: Decision, r: ConvoRoute): Promise<boolean> {
   const h = rt.host;
-  if (!h || !rt.s.understand || !haveBrain()) return false;
+  // Letter soup from noise ("OX-O-D-2") once turned the lights on: never the model's to guess.
+  if (!h || !rt.s.understand || !haveBrain() || isGarbled(cleanTranscript(text))) return false;
   const [{ intentGate }, L, C] = await Promise.all([import("../voice/intent/order"), import("../voice/intent/layer"), import("../voice/intent/cache")]);
   if (!intentGate(r, d, L.intentLists().request(text))) return false;
   cache ??= new C.IntentCache();
@@ -39,11 +40,12 @@ export async function tryIntent(text: string, d: Decision, r: ConvoRoute): Promi
   const a = await L.understandAny(text, {
     chat: tauriChat,
     chatty: r.kind === "chat",
-    quick: rt.s.quickModel,
+    quick: quickBrain(),
     hard: rt.s.understandSmart ? rt.s.hardModel : "",
     cache: blocked ? null : cache,
     learn: blocked ? null : (said, steps) => h.store.update((b) => learnFromAi(b, said, steps)),
-    decide: h.decide,
+    // Called on the controller: passed bare it lost `this`, threw, and no rewrite ever ran in the app.
+    decide: (t) => h.decide(t),
     timeoutMs: rt.s.understandSmart ? SMART_MS : INTENT_MS,
   }).catch(() => null);
   if (a?.kind === "run") {

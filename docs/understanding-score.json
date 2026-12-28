@@ -3,48 +3,48 @@
  "note": "Scores: rules only (baseline) vs the model step replaying recorded answers (after) and the last live run. Latency is per model call during the recording run; Ollama may have been shared with other programs then (spec 2026-12-27-understanding.md has the uncontended numbers).",
  "phrases": 256,
  "models": {
-  "quick": "qwen3:1.7b",
+  "quick": "qwen3:4b",
   "hard": "qwen4:35b-a3b"
  },
  "baseline": {
-  "overall": 68.8,
-  "right": 176,
+  "overall": 89.5,
+  "right": 229,
   "n": 256,
   "areas": {
    "apps": {
     "n": 28,
-    "ok": 20,
-    "pct": 71.4
+    "ok": 26,
+    "pct": 92.9
    },
    "briefings": {
     "n": 6,
-    "ok": 3,
-    "pct": 50
+    "ok": 6,
+    "pct": 100
    },
    "camera": {
     "n": 15,
-    "ok": 7,
-    "pct": 46.7
+    "ok": 14,
+    "pct": 93.3
    },
    "companion": {
     "n": 16,
-    "ok": 13,
-    "pct": 81.3
+    "ok": 16,
+    "pct": 100
    },
    "gestures": {
     "n": 8,
-    "ok": 6,
-    "pct": 75
+    "ok": 8,
+    "pct": 100
    },
    "lights": {
     "n": 17,
-    "ok": 7,
-    "pct": 41.2
+    "ok": 16,
+    "pct": 94.1
    },
    "media": {
     "n": 18,
-    "ok": 11,
-    "pct": 61.1
+    "ok": 17,
+    "pct": 94.4
    },
    "mishear": {
     "n": 14,
@@ -53,13 +53,13 @@
    },
    "monitors": {
     "n": 8,
-    "ok": 7,
-    "pct": 87.5
+    "ok": 8,
+    "pct": 100
    },
    "noise": {
     "n": 14,
-    "ok": 10,
-    "pct": 71.4
+    "ok": 11,
+    "pct": 78.6
    },
    "notes": {
     "n": 5,
@@ -68,18 +68,18 @@
    },
    "pages": {
     "n": 9,
-    "ok": 8,
-    "pct": 88.9
+    "ok": 9,
+    "pct": 100
    },
    "protocols": {
     "n": 8,
-    "ok": 5,
-    "pct": 62.5
+    "ok": 8,
+    "pct": 100
    },
    "questions": {
     "n": 25,
-    "ok": 19,
-    "pct": 76
+    "ok": 24,
+    "pct": 96
    },
    "smalltalk": {
     "n": 20,
@@ -93,8 +93,8 @@
    },
    "timers": {
     "n": 14,
-    "ok": 7,
-    "pct": 50
+    "ok": 13,
+    "pct": 92.9
    },
    "voice": {
     "n": 7,
@@ -108,68 +108,16 @@
    }
   },
   "misses": [
-   "can you get chrome going → chat",
-   "um can you like open notepad for me → chat",
    "i need the calculator → chat",
-   "get discord open for me → chat",
    "make chrome smaller → none",
-   "take me back to chrome → none",
-   "open up my downloads → open_app {\"name\":\"downloads\"} (built-in)",
-   "look up cheap flights to denver → search {\"query\":\"cheap flights to denver\"} (built-in)",
-   "pause this → none",
-   "hold on pause the song → chat",
    "i hate this song → companion {\"op\":\"rate\"} (built-in)",
-   "play the last song again → play_media {\"query\":\"the last song again\"} (built-in)",
-   "put on some jazz → none",
-   "i wanna hear some taylor swift → chat",
-   "throw on my workout playlist → chat",
-   "make it brighter in here → none",
    "i can't see anything → chat",
-   "it's too dark in here → chat",
-   "it's way too bright → chat",
-   "make the room darker → none",
-   "i want purple lighting → chat",
-   "turn on rainbow mode → none",
-   "shuffle the lighting effects → chat",
-   "switch to the next light effect → switch_app {\"name\":\"next light effect\"} (built-in)",
-   "could you brighten things up a bit → none",
-   "activate movie night → none",
-   "time for movie night → chat",
-   "what does movie night do → chat",
-   "turn on my webcam → none",
-   "start tracking my movement → open_app {\"name\":\"tracking my movement\"} (built-in)",
-   "switch the camera on and watch me → none",
-   "shut off the webcam → window {\"op\":\"close\",\"name\":\"off the webcam\"} (synonym)",
-   "snap a photo of me → chat",
-   "what's in my hand → chat",
    "record a video of me → ask “restore a video of me”",
-   "let me move the mouse with my hand → chat",
-   "my gestures aren't working → chat",
-   "my swipes keep missing → chat",
-   "go hide → none",
-   "play a game with me → play_media {\"query\":\"a game with me\"} (built-in)",
-   "talk a bit louder → chat",
-   "hop onto monitor three → chat",
-   "give me a 3 minute timer → timer {\"duration\":\"give me a 3 minute\"} (built-in)",
-   "time 15 minutes for the pasta → chat",
-   "wake me up in 20 minutes → chat",
-   "don't let me forget to call mom at 5 pm → chat",
-   "remind me to take the trash out in an hour → reminder {\"text\":\"take the trash out\",\"duration\":\"an hour\"} (built-in)",
-   "how long until my timer goes off → chat",
    "never mind the timer → chat",
-   "give me my briefing → chat",
-   "what's my day look like → chat",
-   "what did i miss → chat",
-   "got the time → chat",
-   "do you know what time it is → chat",
-   "is it gonna rain today → chat",
-   "do i need a jacket today → chat",
-   "how hot is it outside → chat",
    "tell me something interesting → companion {\"op\":\"fact\"} (synonym)",
    "i'm bored → companion {\"op\":\"game\"} (built-in)",
    "i'm so tired → camera {\"op\":\"learn\",\"arg\":\"face:tired:1\"} (built-in)",
    "hmm → small:ack",
-   "[BLANK_AUDIO] → chat",
    "Tai Pillow → chat",
    "blah blah → chat",
    "eddie argus open spotify → chat",
@@ -186,64 +134,63 @@
    "show desk top → ask “show desktop”",
    "next song please august → none",
    "hey arcus dim the lights → chat",
-   "i want to change some settings → chat",
    "shush → volume {\"op\":\"mute\"} (synonym)"
   ]
  },
  "after": {
-  "overall": 80.5,
-  "right": 206,
+  "overall": 95.3,
+  "right": 244,
   "n": 256,
   "areas": {
    "apps": {
     "n": 28,
-    "ok": 25,
-    "pct": 89.3
+    "ok": 28,
+    "pct": 100
    },
    "briefings": {
     "n": 6,
-    "ok": 3,
-    "pct": 50
+    "ok": 6,
+    "pct": 100
    },
    "camera": {
     "n": 15,
-    "ok": 10,
-    "pct": 66.7
+    "ok": 15,
+    "pct": 100
    },
    "companion": {
     "n": 16,
-    "ok": 13,
-    "pct": 81.3
+    "ok": 16,
+    "pct": 100
    },
    "gestures": {
     "n": 8,
-    "ok": 6,
-    "pct": 75
+    "ok": 8,
+    "pct": 100
    },
    "lights": {
     "n": 17,
-    "ok": 11,
-    "pct": 64.7
+    "ok": 17,
+    "pct": 100
    },
    "media": {
     "n": 18,
-    "ok": 14,
-    "pct": 77.8
+    "ok": 17,
+    "pct": 94.4
    },
    "mishear": {
     "n": 14,
-    "ok": 12,
-    "pct": 85.7
+    "ok": 10,
+    "pct": 71.4
    },
    "monitors": {
     "n": 8,
-    "ok": 7,
-    "pct": 87.5
+    "ok": 8,
+    "pct": 100
    },
    "noise": {
     "n": 14,
-    "ok": 10,
-    "pct": 71.4
+    "ok": 11,
+    "pct": 78.6
    },
    "notes": {
     "n": 5,
@@ -252,18 +199,18 @@
    },
    "pages": {
     "n": 9,
-    "ok": 8,
-    "pct": 88.9
+    "ok": 9,
+    "pct": 100
    },
    "protocols": {
     "n": 8,
-    "ok": 5,
-    "pct": 62.5
+    "ok": 8,
+    "pct": 100
    },
    "questions": {
     "n": 25,
-    "ok": 18,
-    "pct": 72
+    "ok": 24,
+    "pct": 96
    },
    "smalltalk": {
     "n": 20,
@@ -277,8 +224,8 @@
    },
    "timers": {
     "n": 14,
-    "ok": 11,
-    "pct": 78.6
+    "ok": 14,
+    "pct": 100
    },
    "voice": {
     "n": 7,
@@ -292,120 +239,82 @@
    }
   },
   "misses": [
-   "take me back to chrome → none",
-   "open up my downloads → open_app {\"name\":\"downloads\"} (built-in)",
-   "look up cheap flights to denver → search {\"query\":\"cheap flights to denver\"} (built-in)",
-   "hold on pause the song → companion {\"op\":\"atalkhome\",\"arg\":\"stop\"} (understood: rewrite)",
    "i hate this song → companion {\"op\":\"rate\"} (built-in)",
-   "play the last song again → play_media {\"query\":\"the last song again\"} (built-in)",
-   "put on some jazz → camera {\"op\":\"game\",\"arg\":\"notes\"} (understood: rewrite)",
-   "it's way too bright → chat",
-   "make the room darker → none",
-   "i want purple lighting → chat",
-   "turn on rainbow mode → none",
-   "shuffle the lighting effects → chat",
-   "switch to the next light effect → switch_app {\"name\":\"next light effect\"} (built-in)",
-   "activate movie night → argus_control {\"op\":\"proto_create\",\"arg\":\"Movie night\",\"body\":\"dims the lights and opens netflix\"} (understood: rewrite)",
-   "time for movie night → chat",
-   "what does movie night do → chat",
-   "start tracking my movement → open_app {\"name\":\"tracking my movement\"} (built-in)",
-   "shut off the webcam → window {\"op\":\"close\",\"name\":\"off the webcam\"} (synonym)",
-   "snap a photo of me → chat",
-   "what's in my hand → chat",
-   "let me move the mouse with my hand → chat",
-   "my gestures aren't working → chat",
-   "my swipes keep missing → chat",
-   "go hide → app_command {\"name\":\"toggle_menu\"} (understood: rewrite)",
-   "play a game with me → play_media {\"query\":\"a game with me\"} (built-in)",
-   "talk a bit louder → chat",
-   "hop onto monitor three → switch_app {\"name\":\"monitor 3\"} (understood: rewrite)",
-   "give me a 3 minute timer → timer {\"duration\":\"give me a 3 minute\"} (built-in)",
-   "remind me to take the trash out in an hour → reminder {\"text\":\"take the trash out\",\"duration\":\"an hour\"} (built-in)",
-   "how long until my timer goes off → chat",
-   "give me my briefing → chat",
-   "what's my day look like → chat",
-   "what did i miss → chat",
-   "got the time → chat",
-   "do you know what time it is → chat",
-   "is it gonna rain today → chat",
-   "do i need a jacket today → chat",
-   "how hot is it outside → argus_mind {\"op\":\"weather\",\"arg\":\"outside\"} (understood: agree)",
-   "how far away is the moon → argus_mind {\"op\":\"weather\",\"arg\":\"moon\"} (understood: agree)",
    "tell me something interesting → companion {\"op\":\"fact\"} (synonym)",
    "i'm bored → companion {\"op\":\"game\"} (built-in)",
    "i'm so tired → camera {\"op\":\"learn\",\"arg\":\"face:tired:1\"} (built-in)",
    "hmm → small:ack",
-   "[BLANK_AUDIO] → chat",
    "Tai Pillow → chat",
    "blah blah → chat",
+   "hey argos what time is it → chat",
    "open spot a fly → open_app {\"name\":\"spot a fly\"} (built-in)",
    "what's the whether → chat",
-   "i want to change some settings → chat",
+   "show desk top → scroll {\"direction\":\"top\"} (understood: rewrite)",
    "shush → volume {\"op\":\"mute\"} (synonym)"
   ],
   "source": "recorded answers",
   "latencyMs": {
-   "median": 842,
-   "p90": 1798,
-   "max": 7002,
-   "calls": 88,
+   "median": 245,
+   "p90": 742,
+   "max": 1117,
+   "calls": 37,
    "phrases": 256
   }
  },
  "live": {
-  "overall": 80.5,
-  "right": 206,
+  "overall": 94.5,
+  "right": 242,
   "n": 256,
   "areas": {
    "apps": {
     "n": 28,
-    "ok": 25,
-    "pct": 89.3
+    "ok": 28,
+    "pct": 100
    },
    "briefings": {
     "n": 6,
-    "ok": 3,
-    "pct": 50
+    "ok": 6,
+    "pct": 100
    },
    "camera": {
     "n": 15,
-    "ok": 10,
-    "pct": 66.7
+    "ok": 15,
+    "pct": 100
    },
    "companion": {
     "n": 16,
-    "ok": 13,
-    "pct": 81.3
+    "ok": 16,
+    "pct": 100
    },
    "gestures": {
     "n": 8,
-    "ok": 6,
-    "pct": 75
+    "ok": 8,
+    "pct": 100
    },
    "lights": {
     "n": 17,
-    "ok": 11,
-    "pct": 64.7
+    "ok": 17,
+    "pct": 100
    },
    "media": {
     "n": 18,
-    "ok": 14,
-    "pct": 77.8
+    "ok": 17,
+    "pct": 94.4
    },
    "mishear": {
     "n": 14,
-    "ok": 12,
-    "pct": 85.7
+    "ok": 10,
+    "pct": 71.4
    },
    "monitors": {
     "n": 8,
-    "ok": 7,
-    "pct": 87.5
+    "ok": 8,
+    "pct": 100
    },
    "noise": {
     "n": 14,
-    "ok": 10,
-    "pct": 71.4
+    "ok": 9,
+    "pct": 64.3
    },
    "notes": {
     "n": 5,
@@ -414,18 +323,18 @@
    },
    "pages": {
     "n": 9,
-    "ok": 8,
-    "pct": 88.9
+    "ok": 9,
+    "pct": 100
    },
    "protocols": {
     "n": 8,
-    "ok": 5,
-    "pct": 62.5
+    "ok": 8,
+    "pct": 100
    },
    "questions": {
     "n": 25,
-    "ok": 18,
-    "pct": 72
+    "ok": 24,
+    "pct": 96
    },
    "smalltalk": {
     "n": 20,
@@ -439,8 +348,8 @@
    },
    "timers": {
     "n": 14,
-    "ok": 11,
-    "pct": 78.6
+    "ok": 14,
+    "pct": 100
    },
    "voice": {
     "n": 7,
@@ -454,70 +363,34 @@
    }
   },
   "misses": [
-   "take me back to chrome → none",
-   "open up my downloads → open_app {\"name\":\"downloads\"} (built-in)",
-   "look up cheap flights to denver → search {\"query\":\"cheap flights to denver\"} (built-in)",
-   "hold on pause the song → companion {\"op\":\"atalkhome\",\"arg\":\"stop\"} (understood: rewrite)",
    "i hate this song → companion {\"op\":\"rate\"} (built-in)",
-   "play the last song again → play_media {\"query\":\"the last song again\"} (built-in)",
-   "put on some jazz → camera {\"op\":\"game\",\"arg\":\"notes\"} (understood: rewrite)",
-   "it's way too bright → chat",
-   "make the room darker → none",
-   "i want purple lighting → chat",
-   "turn on rainbow mode → none",
-   "shuffle the lighting effects → chat",
-   "switch to the next light effect → switch_app {\"name\":\"next light effect\"} (built-in)",
-   "activate movie night → argus_control {\"op\":\"proto_create\",\"arg\":\"Movie night\",\"body\":\"dims the lights and opens netflix\"} (understood: rewrite)",
-   "time for movie night → chat",
-   "what does movie night do → chat",
-   "start tracking my movement → open_app {\"name\":\"tracking my movement\"} (built-in)",
-   "shut off the webcam → window {\"op\":\"close\",\"name\":\"off the webcam\"} (synonym)",
-   "snap a photo of me → chat",
-   "what's in my hand → chat",
-   "let me move the mouse with my hand → chat",
-   "my gestures aren't working → chat",
-   "my swipes keep missing → chat",
-   "go hide → app_command {\"name\":\"toggle_menu\"} (understood: rewrite)",
-   "play a game with me → play_media {\"query\":\"a game with me\"} (built-in)",
-   "talk a bit louder → chat",
-   "hop onto monitor three → switch_app {\"name\":\"monitor 3\"} (understood: rewrite)",
-   "give me a 3 minute timer → timer {\"duration\":\"give me a 3 minute\"} (built-in)",
-   "remind me to take the trash out in an hour → reminder {\"text\":\"take the trash out\",\"duration\":\"an hour\"} (built-in)",
-   "how long until my timer goes off → chat",
-   "give me my briefing → chat",
-   "what's my day look like → chat",
-   "what did i miss → chat",
-   "got the time → chat",
-   "do you know what time it is → chat",
-   "is it gonna rain today → chat",
-   "do i need a jacket today → chat",
-   "how hot is it outside → argus_mind {\"op\":\"weather\",\"arg\":\"outside\"} (understood: agree)",
-   "how far away is the moon → argus_mind {\"op\":\"weather\",\"arg\":\"moon\"} (understood: agree)",
    "tell me something interesting → companion {\"op\":\"fact\"} (synonym)",
    "i'm bored → companion {\"op\":\"game\"} (built-in)",
    "i'm so tired → camera {\"op\":\"learn\",\"arg\":\"face:tired:1\"} (built-in)",
    "hmm → small:ack",
+   "OX-O-D-2 → argus_control {\"op\":\"rgb_on\"} (understood: agree)",
    "[BLANK_AUDIO] → chat",
    "Tai Pillow → chat",
    "blah blah → chat",
+   "hey argos what time is it → chat",
    "open spot a fly → open_app {\"name\":\"spot a fly\"} (built-in)",
    "what's the whether → chat",
-   "i want to change some settings → chat",
+   "show desk top → scroll {\"direction\":\"top\"} (understood: rewrite)",
    "shush → volume {\"op\":\"mute\"} (synonym)"
   ],
   "source": "live Ollama",
   "latencyMs": {
-   "median": 937,
-   "p90": 2641,
-   "max": 7003,
-   "calls": 76
+   "median": 240,
+   "p90": 744,
+   "max": 1364,
+   "calls": 34
   },
-  "modelCalls": 88,
+  "modelCalls": 37,
   "perCall": {
-   "median": 842,
-   "p90": 1798,
-   "max": 7002,
-   "calls": 88,
+   "median": 245,
+   "p90": 742,
+   "max": 1117,
+   "calls": 37,
    "phrases": 256
   }
  }
