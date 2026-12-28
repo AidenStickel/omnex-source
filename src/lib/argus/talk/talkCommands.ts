@@ -50,5 +50,7 @@ export const ARGUS_TALK: CatalogEntry[] = [
   E("come to the monitor I look at", "come to this screen", ["come [over] to (this|my) (screen|monitor|display)", "come to the (screen|monitor) im looking at"], () => op("atalkmove", "look")),
   // ---- the owner's place, HUD ----
   E("my city (for the weather)", "my city is denver", ["my (city|town|location) is {place}", "i live in {place}", "set my (city|location) to {place}"], (s) => (s.place && s.place.split(" ").length <= 5 ? op("atalkplace", s.place) : null)),
-  E("clear the panels", "clear the panels", ["(clear|hide|close) (the|your|all) (panels|hud|screens)"], () => op("atalkhud", "hide")),
+  E("clear the panels", "clear the panels", ["(clear|hide|close) (the|your|all) (panels|hud|screens|popups|cards)"], () => op("atalkhud", "hide")),
+  // ---- popup cards (2026-12-27, cardsRt.ts): "What I'm doing" ----
+  E("what are you doing", "what are you doing", ["(what are you|whatre you|what you) (doing|working on|up to) [right now|now]", "(what|whats) (are you busy with|keeping you busy)", "show me (what youre doing|your tasks)"], () => op("atalkdoing")),
 ];

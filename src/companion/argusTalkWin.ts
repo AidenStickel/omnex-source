@@ -2,7 +2,8 @@
 // HUD panels' store (HudPanels.tsx draws them) and the monitors setting (owner's answer 18): stay where put
 // (default), follow attention (head direction from the camera, else the window in front) or home-and-visit. Moves
 // with the camera or voice (camMove.ts, 2026-12-27) arrive as ARGUS_MOVE_EVENT: monitor n, one left / right, or the
-// one looked at.
+// one looked at. Popup cards (2026-12-27): a card under the mouse stops fading (holdPanel), and the window grows
+// taller when the cards' column needs it (wantH).
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
@@ -74,6 +75,7 @@ export class ArgusTalkWin {
     if (!p) return;
     if (p.hide === "*") this.hud.list = [];
     else if (p.hide) this.hud.hide(p.hide);
+    if (!this.hud.list.length) this.wantH = 0;
     const c = cleanPanel(p.panel);
     if (c && this.s.panels) {
       this.hud.show(c, Date.now());
@@ -94,6 +96,21 @@ export class ArgusTalkWin {
 
   hidePanel(id: string) {
     this.hud.hide(id);
+    if (!this.hud.list.length) this.wantH = 0;
+    this.changed();
+  }
+
+  /** The mouse is on a card (it stops fading) or left it. */
+  holdPanel(id: string, on: boolean) {
+    if (this.hud.hold(id, on, Date.now())) this.changed();
+  }
+
+  /** The cards' column height (HudPanels measures it): the window grows to fit it beside a small ring. */
+  wantH = 0;
+  setWantH(px: number) {
+    const v = Math.ceil(px);
+    if (Math.abs(v - this.wantH) < 2) return;
+    this.wantH = v;
     this.changed();
   }
 
@@ -118,7 +135,10 @@ export class ArgusTalkWin {
 
   private tick() {
     const now = Date.now();
-    if (this.hud.prune(now)) this.changed();
+    if (this.hud.prune(now)) {
+      if (!this.hud.list.length) this.wantH = 0;
+      this.changed();
+    }
     const mode = this.s.monitors;
     if (mode === "stay") return;
     if (now - this.lastPoll > 1000) {

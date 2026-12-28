@@ -106,17 +106,24 @@ export interface WelcomeDeps {
   /** A newer routine started, or "stop the song". */
   cancelled(): boolean;
   log?(step: string, at: number): void;
+  /** Popup cards beside Argus (cardsRt.ts WelcomeCards): the welcome card with the line, now playing when the song
+   *  starts, system status and while you were away right after, now playing goes when the song stops. */
+  card?(step: WelcomeCardStep): void;
 }
+
+export type WelcomeCardStep = "welcome" | "nowPlaying" | "status" | "songEnd";
 
 /** The routine, step by step. Resolves with how it ended. */
 export async function runWelcome(d: WelcomeDeps, line: string, song: string): Promise<"done" | "cancelled"> {
   const note = (s: string) => d.log?.(s, d.now());
+  d.card?.("welcome");
   note("line");
   await d.say(line);
   if (d.cancelled()) return "cancelled";
   const err = song.trim() ? await d.play(song) : "no song";
   if (err) note(`song: ${err}`);
-  else note("song");
+  else (note("song"), d.card?.("nowPlaying"));
+  d.card?.("status");
   d.celebrate();
   note("celebrate");
   void d.lights().catch(() => {});
@@ -135,6 +142,7 @@ export async function runWelcome(d: WelcomeDeps, line: string, song: string): Pr
       }
     }
     d.stop();
+    d.card?.("songEnd");
     note("stopped");
   }
   if (d.cancelled()) return "cancelled";

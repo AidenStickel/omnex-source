@@ -1136,6 +1136,66 @@
   "note": ""
  },
  {
+  "id": "setting:argus.cardsActivity",
+  "key": "argus.cardsActivity",
+  "field": "cardsActivity",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "true",
+  "doc": "",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
+  "id": "setting:argus.cardsAlerts",
+  "key": "argus.cardsAlerts",
+  "field": "cardsAlerts",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "true",
+  "doc": "",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
+  "id": "setting:argus.cardsAnswers",
+  "key": "argus.cardsAnswers",
+  "field": "cardsAnswers",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "true",
+  "doc": "",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
+  "id": "setting:argus.cardsTimers",
+  "key": "argus.cardsTimers",
+  "field": "cardsTimers",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "true",
+  "doc": "",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
+  "id": "setting:argus.cardsWelcome",
+  "key": "argus.cardsWelcome",
+  "field": "cardsWelcome",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "true",
+  "doc": "Popup cards (2026-12-27, cards.ts), each group on its own switch: the four \"daddy's home\" cards, timers and reminders, answers and weather, alerts, \"What I'm doing\". All need `panels`.",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
   "id": "setting:argus.chat",
   "key": "argus.chat",
   "field": "chat",

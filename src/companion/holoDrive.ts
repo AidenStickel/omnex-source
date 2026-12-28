@@ -29,7 +29,10 @@ export class HoloDrive {
     const stage = holoCanvasPx(size);
     // HUD panels: room on both sides, so the ring stays in the middle of the window.
     const room = this.talk?.room() ?? 0;
-    return { sc: 1, stage, w: Math.max(stage, tw("minWidthPx")) + room * 2, h: stage + tune("bubble.roomPx") + card, top: (stage - size) / 2, size };
+    // Popup cards: taller than the window (a small ring) → the window grows upward to fit them.
+    const h = stage + tune("bubble.roomPx") + card;
+    const want = room ? (this.talk?.wantH ?? 0) + 16 : 0;
+    return { sc: 1, stage, w: Math.max(stage, tw("minWidthPx")) + room * 2, h: Math.max(h, want), top: (stage - size) / 2, size };
   }
 
   /** It stays on the screen (its center at least half a ring from every edge). */

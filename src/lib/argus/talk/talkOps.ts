@@ -1,6 +1,7 @@
 // Runs Argus Talk's voice commands (talkCommands.ts, the "atalk…" companion ops): briefings, ending a conversation,
 // whisper mode, the voice lock and voiceprint, personality, proactivity, monitors, the owner's city, the panels and
-// moving Argus to another monitor ("go to monitor 3", "move to the left screen", "come to this screen").
+// moving Argus to another monitor ("go to monitor 3", "move to the left screen", "come to this screen") and "what are
+// you doing?" (the popup card of his tasks).
 import { emit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { api, NAVIGATE } from "../../api";
@@ -98,6 +99,9 @@ export async function talkVoice(op: string, arg: string): Promise<RunResult> {
     case "atalkhud":
       await emit(HUD_EVENT, { hide: "*" }).catch(() => {});
       return { say: "", quiet: true };
+    case "atalkdoing":
+      // "What are you doing?": the live "What I'm doing" card beside him and a short spoken answer (cardsRt.ts).
+      return { say: await (await import("./cardsRt")).doingNow() };
   }
   return { say: "", quiet: true };
 }

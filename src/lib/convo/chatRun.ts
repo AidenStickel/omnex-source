@@ -71,4 +71,6 @@ export async function chatAnswer(text: string, more: boolean): Promise<void> {
   rt.mem.add({ who: "me", text: r.said, at: Date.now(), route, model });
   h.set({ reply: r.said, plan: [] });
   if (p === "argus") void import("../argus/mind/ops").then((m) => m.recordTurn("argus", r.said, "voice")).catch(() => {});
+  // Argus's answer card beside him (popup cards, 2026-12-27).
+  if (p === "argus") void import("../argus/talk/cardsRt").then((m) => m.answerShown(asked, r.said)).catch(() => {});
 }
