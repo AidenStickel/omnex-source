@@ -1,0 +1,160 @@
+<!-- title: src/lib/voice/argusHudCommands.ts | Full HUD voice phrases -->
+<!-- title: src/components/argus/hud/HudWindow.tsx | Full HUD window -->
+<!-- title: src/lib/argus/hud/model.ts | Full HUD layout and panels (hudLayout) -->
+<!-- title: src/lib/argus/hud/hudRt.ts | Full HUD runtime (data every 2 s) -->
+<!-- title: src-tauri/src/argus_talk/hud.rs | Full HUD window, monitors and Esc watch -->
+<!-- title: src/lib/argus/talk/settings.ts | Argus talk settings (hud, hudMotion, wit) -->
+<!-- title: src/components/argus/TalkCard.tsx | Argus: talk card (Full HUD rows) -->
+<!-- title: src/lib/voice/argusControlCommands.ts | Protocol voice phrases (createRule) -->
+<!-- title: src/lib/argus/control/protocolParse.ts | Protocol step parsing (splitNameBody) -->
+<!-- title: src/lib/argus/control/protoOps.ts | Protocol create, change, add, rename (voice steps) -->
+<!-- title: src/lib/argus/control/protocolShow.ts | Dramatic protocol run -->
+<!-- title: src/lib/argus/control/settings.ts | Argus Control settings (dramatic, protoSound) -->
+<!-- title: src/components/argus/ControlCard.tsx | Control card (Protocols rows) -->
+<!-- title: src/lib/convo/wit.ts | JARVIS wit line pools -->
+<!-- title: src/components/argus/ConvoCard.tsx | Conversation settings (Wit choice) -->
+<!-- title: tests/ui/jarvisHud.test.mjs | Full HUD tests -->
+<!-- title: tests/ui/jarvisHudScreen.test.mjs | Full HUD screen tests -->
+<!-- title: tests/ui/jarvisProtocols.test.mjs | Protocol parsing and run tests -->
+<!-- title: tests/ui/jarvisProtocolOps.test.mjs | Protocol end-to-end tests -->
+<!-- title: tests/ui/jarvisWit.test.mjs | JARVIS wit tests -->
+<h3>What it is and why</h3>
+<p>On December 27 you answered 15 questions about making Argus work like JARVIS in the Iron Man films {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}. This update builds three of those answers {R:git:0880d0d}:</p>
+<ul class="tight">
+<li><b>Answer 9, Full HUD:</b> "Argus, HUD on" summons a transparent overlay across the monitors; "HUD off" hides it.</li>
+<li><b>Answer 7, Protocols:</b> voice-built and dramatic. You create any protocol by voice, and Argus announces it with lights, sound and a HUD card.</li>
+<li><b>Answer 11, Banter:</b> more JARVIS wit, film-style lines, still calm.</li>
+</ul>
+<p>All three use plain code. The phrases, the protocol parsing and the line picking use no AI tokens. Only steps that no rule or Omnex command understands go to the home AI {R:src/lib/argus/control/protoOps.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say "suit up" and see the time, your PC's health, tasks, calendar, cards, weather and music across all four monitors.</li>
+<li>Keep working underneath: everything but the HUD's buttons clicks through. Press Esc in any program to hide it.</li>
+<li>Build a protocol in one sentence: "create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60".</li>
+<li>Change, extend, rename, list and delete protocols by voice.</li>
+<li>Run any protocol with a film-style announcement, a power-up sound, a ticking HUD card and a light accent.</li>
+<li>Hear drier, butler-style replies: "As you wish, sir." and "Done, sir. Shall I alert the media?"</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Full HUD</h4>
+<ol class="steps">
+<li>Say <span class="say">"Argus, HUD on"</span>. Other ways: <span class="say">"suit up"</span>, <span class="say">"full HUD"</span>, <span class="say">"show me the HUD"</span>, <span class="say">"bring up the HUD"</span>, <span class="say">"heads up display on"</span> or <span class="say">"helmet view on"</span> {R:src/lib/voice/argusHudCommands.ts}. They work with either companion.</li>
+<li>The HUD covers every monitor {R:src/lib/argus/hud/model.ts}:
+<ul class="tight">
+<li><b>Main monitor:</b> time and date on top; Argus's rings in the middle with what he is doing ("Listening", "Working on it", "Waiting on you", "Standing by"); now playing below.</li>
+<li><b>Left of main:</b> system status: Guardian bars for CPU, GPU, VRAM, RAM and drives, the network line and the status line.</li>
+<li><b>Right of main:</b> tasks and what waits on you, then the next calendar event.</li>
+<li><b>Next monitor right:</b> the latest popup cards, then the weather.</li>
+<li>With fewer monitors, the groups share columns: system on the left, the rest on the right.</li>
+</ul></li>
+<li>Click a HUD button if you need one. Only the buttons take clicks; the rest passes through to your programs {R:src/components/argus/hud/HudWindow.tsx}.</li>
+<li>Hide it: say <span class="say">"HUD off"</span>, <span class="say">"hide the HUD"</span>, <span class="say">"close the HUD"</span>, <span class="say">"dismiss the HUD"</span> or <span class="say">"HUD away"</span>, or press <b>Esc</b> in any program. <span class="say">"toggle the HUD"</span> flips it. HUD off also clears the panels beside Argus.</li>
+<li>To change it, click the <b>Argus</b> hub pill, then <b>Stage</b>. On the <b>Argus: talk</b> card, click <b>All settings</b> and scroll to <b>Full HUD</b> {R:src/components/argus/TalkCard.tsx}. That card shows while Argus is the companion. {ARGUS}</li>
+</ol>
+
+<h4>Build a protocol by voice</h4>
+<ol class="steps">
+<li>Say <span class="say">"Argus, create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60"</span>. A colon, commas, "that" or no punctuation all work. "make", "build", "set up" and "routine" work too {R:src/lib/voice/argusControlCommands.ts}.</li>
+<li>Argus reads the steps back. If a part made no sense, he names it: <span class="reply">"I didn't understand 'juggle oranges'. Shall I save it without that part? Or say it again."</span> {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}</li>
+<li>Say <span class="say">"yes, save it"</span> (or "save it", "sounds good", "confirm"). Say <span class="say">"no"</span> or <span class="say">"forget it"</span> to drop it. Nothing is saved without a yes. {ASK}</li>
+<li>Run it: <span class="say">"run House Party protocol"</span>, <span class="say">"engage House Party protocol"</span>, <span class="say">"initiate House Party protocol"</span> or just <span class="say">"House Party protocol"</span>.</li>
+<li>Edit it:
+<ul class="tight">
+<li><span class="say">"change House Party to dim the lights and open Netflix"</span> replaces the steps (reads back, asks to save).</li>
+<li><span class="say">"add open Steam to the House Party protocol"</span> adds steps (reads back, asks to save).</li>
+<li><span class="say">"rename the House Party protocol to Party Time"</span> renames it.</li>
+<li><span class="say">"what does the House Party protocol do"</span> reads its steps.</li>
+<li><span class="say">"list my protocols"</span> or <span class="say">"what protocols do I have"</span> names them all.</li>
+<li><span class="say">"delete the House Party protocol"</span> asks first. {ASK}</li>
+</ul></li>
+<li>Say <span class="say">"stand down"</span> to end protocols. It runs without the show.</li>
+</ol>
+<div class="how"><b>Tip:</b> The built-in rules come first, so "dim the lights to purple" becomes two steps: purple, then 30% brightness. Next come Omnex's own safe voice commands, such as "open the downloads page". A command is refused as a step when it is not "safe", sends text to the AI, types or presses keys, or runs another protocol {R:src/lib/argus/control/protoOps.ts}.</div>
+
+<h4>The dramatic run</h4>
+<ol class="steps">
+<li>Argus announces it in the films' style, for example <span class="reply">"Initiating House Party protocol, sir."</span>, while the steps start {R:src/lib/argus/control/protocolShow.ts}.</li>
+<li>A short power-up sound plays. It is made in the app with no sound file. It is skipped during do-not-disturb.</li>
+<li>A HUD card ticks off each step (◦ waiting, ▸ running, ✓ done, ✗ failed), 280 ms apart, with a step meter.</li>
+<li>The SignalRGB lights pulse brighter and back, or flash cyan and back.</li>
+<li>Argus closes with the protocol's own line or <span class="reply">"House Party protocol complete, sir."</span>, plus any step that failed.</li>
+</ol>
+<p>The ready-made Gaming, Work, Night, Focus and Movie protocols get the same show.</p>
+
+<h4>More JARVIS wit</h4>
+<ol class="steps">
+<li>Do nothing. The wit default is now <b>Lots of wit</b> {R:src/lib/argus/talk/settings.ts}.</li>
+<li>To change it, open the <b>Argus: talk</b> card's <b>All settings</b>, scroll to <b>Wit and opinions</b>, and pick <b>Wit</b>: <b>Lots of wit (default)</b>, <b>Light wit</b> or <b>Neutral</b> {R:src/components/argus/ConvoCard.tsx}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Full HUD window</b></td><td>One transparent, always-on-top, click-through window over the box around every monitor (x from -1920 to 5760 on your four 1920 x 1080 screens) {R:src-tauri/src/argus_talk/hud.rs}.</td><td><span class="say">"Argus, HUD on"</span>, <span class="say">"suit up"</span></td></tr>
+<tr><td><b>Click-through with live buttons</b></td><td>Checks the cursor eight times a second. Clicks turn on only over a HUD button {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}.</td><td>Automatic.</td></tr>
+<tr><td><b>Esc to hide</b></td><td>While the HUD shows, a watcher checks the Esc key every 40 ms in any program and hides it {R:src-tauri/src/argus_talk/hud.rs}.</td><td>Press Esc.</td></tr>
+<tr><td><b>Time and rings</b></td><td>Time, date and Argus's rings with his state. Always shown.</td><td>Main monitor.</td></tr>
+<tr><td><b>System status</b></td><td>Guardian bars for CPU, GPU, VRAM, RAM and drives, network and status lines. Always shown.</td><td>Left of main.</td></tr>
+<tr><td><b>Tasks and calendar</b></td><td>Tasks and what waits on you, always. The next calendar event when one is within a day.</td><td>Right of main.</td></tr>
+<tr><td><b>Cards and weather</b></td><td>The latest popup cards when there are any. Weather with a city set, weather allowed and Omnex online, fetched at most every 20 minutes {R:src/lib/argus/hud/model.ts}. {NET}</td><td>Next monitor right.</td></tr>
+<tr><td><b>Now playing</b></td><td>Omnex's welcome song or the PC's media session, only while something plays. Spotify adds art and buttons there.</td><td>Under the rings.</td></tr>
+<tr><td><b>Live data</b></td><td>A snapshot every 2 seconds while the HUD shows. It stops when the HUD hides {R:src/lib/argus/hud/hudRt.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>HUD motion</b></td><td>Subtle: slow ring turns. Full: faster rings, a scan sweep and a breathing core. Still: no motion. Reduced motion in Settings always means Still.</td><td><b>Argus: talk</b>, <b>HUD motion</b>.</td></tr>
+<tr><td><b>Voice-built protocols</b></td><td>Turns one sentence into steps: built-in rules, then safe Omnex voice commands (the new "voice" step kind), then the home AI. Spoken numbers become digits {R:src/lib/argus/control/protocolParse.ts}.</td><td><span class="say">"create a protocol called ..."</span></td></tr>
+<tr><td><b>Unknown-part check</b></td><td>Names any part it could not place and asks before saving. {ASK}</td><td>Automatic on create, change and add.</td></tr>
+<tr><td><b>Change, add, rename, read, list, delete</b></td><td>Edits protocols by voice. A ready-made protocol is copied, then hidden, on rename; it is hidden on delete {R:src/lib/argus/control/protoOps.ts}.</td><td>Phrases above.</td></tr>
+<tr><td><b>Dramatic run</b></td><td>Announcement, power-up sound, ticking HUD card, light accent and closing line {R:src/lib/argus/control/protocolShow.ts}.</td><td>Run any protocol.</td></tr>
+<tr><td><b>JARVIS wit pools</b></td><td>Plain and witty lines for acknowledgements, completions, errors and protocol start, done, failed, saved and deleted. Odds: neutral 0, light 0.35, lots 0.75. Never the same line twice in a row. "Sir" follows your form of address. Plain at work {R:src/lib/convo/wit.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Witty spoken replies</b></td><td>A bare "Done." and "That didn't work: ..." now come out in Argus's words. Small talk and fixed butler lines got more variants. CRT Bot shares the setting {R:git:0880d0d}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Full HUD<br><code>argus.hud</code></td><td>Argus: talk card, All settings, Full HUD</td><td>on</td><td>Allows the full HUD {R:src/lib/argus/talk/settings.ts}.</td></tr>
+<tr><td>HUD motion<br><code>argus.hudMotion</code></td><td>Same place</td><td>Subtle</td><td>Subtle, Full or Still (stored as <code>off</code>).</td></tr>
+<tr><td>Try it</td><td>Same place</td><td>button</td><td><b>Show or hide the HUD</b> flips it.</td></tr>
+<tr><td>Dramatic protocols<br><code>device.argus.control</code> <code>dramatic</code></td><td>Control card, All settings, Protocols</td><td>on</td><td>Announcement, HUD card and light accent {R:src/lib/argus/control/settings.ts}.</td></tr>
+<tr><td>Play a short sound when a protocol starts<br><code>device.argus.control</code> <code>protoSound</code></td><td>Same place (shown while Dramatic protocols is on)</td><td>on</td><td>The power-up sound {R:src/components/argus/ControlCard.tsx}.</td></tr>
+<tr><td>Wit<br><code>argus.wit</code></td><td>Argus: talk card, All settings, Wit and opinions</td><td>Lots of wit</td><td>How often lines are witty. It was Light before this update.</td></tr>
+</tbody></table>
+<p>The <code>device.</code> keys stay on this PC. Your protocols are stored in <code>argus.protocols</code> {R:src/lib/argus/control/settings.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Say <span class="say">"Argus, HUD on"</span>. Check every monitor shows its panels and the rings turn slowly.</li>
+<li>Click into a program under the HUD. It should work normally. Press <b>Esc</b>. The HUD should vanish.</li>
+<li>Play a video or song. Say <span class="say">"suit up"</span>. Check <b>Now playing</b> shows under the rings.</li>
+<li>Say <span class="say">"create a protocol called Test Run: set the lights to blue, open the downloads page"</span>. Listen to the read-back. Say <span class="say">"yes, save it"</span>.</li>
+<li>Say <span class="say">"Test Run protocol"</span>. Check the announcement, the sound, the ticking card and the light accent.</li>
+<li>Say <span class="say">"delete the Test Run protocol"</span> and answer yes.</li>
+<li>Say "thank you" a few times. Replies should vary and sound dry, never mean.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/jarvisHud.test.mjs</code> covers panels, layouts for 4, 3, 2 and 1 monitors, show and hide, Esc, motion and phrases {R:tests/ui/jarvisHud.test.mjs}. <code>tests/ui/jarvisHudScreen.test.mjs</code> draws the HUD over four monitors {R:tests/ui/jarvisHudScreen.test.mjs}. <code>tests/ui/jarvisProtocols.test.mjs</code> covers parsing, phrases, unknown parts, edits and the run {R:tests/ui/jarvisProtocols.test.mjs}. <code>tests/ui/jarvisProtocolOps.test.mjs</code> runs protocols end to end with Rust faked {R:tests/ui/jarvisProtocolOps.test.mjs}. <code>tests/ui/jarvisWit.test.mjs</code> covers lines, odds, address and no repeats {R:tests/ui/jarvisWit.test.mjs}. Rust tests in <code>hud.rs</code> cover the monitor box.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The HUD spanning all four monitors with mixed scaling is untested.</li>
+<li>{NT} Click-through with the cursor test, and Esc from other programs, are untested.</li>
+<li>{NT} The overlay's cost on top of games is unknown.</li>
+<li>{NT} The light accent with your SignalRGB setup, the sound's loudness and voice steps through the live controller are untested.</li>
+<li>The HUD never takes the keyboard. Esc is the only key it reacts to.</li>
+<li>The <b>Argus: talk</b> card shows only while Argus is the companion; the HUD phrases work with either companion.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Full HUD", "<span class=\"say\">\"Argus, HUD on\"</span> or <span class=\"say\">\"suit up\"</span>; Esc or <span class=\"say\">\"HUD off\"</span> hides it"],
+["HUD motion", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, <b>All settings</b>, <b>Full HUD</b>"],
+["Make a protocol by voice", "<span class=\"say\">\"create a protocol called House Party: dim the lights to purple, open Spotify\"</span>"],
+["Run a protocol", "<span class=\"say\">\"House Party protocol\"</span>, <span class=\"say\">\"engage gaming protocol\"</span>"],
+["Edit protocols", "<span class=\"say\">\"change ... to ...\"</span>, <span class=\"say\">\"add ... to the ... protocol\"</span>, <span class=\"say\">\"rename ...\"</span>"],
+["List protocols", "<span class=\"say\">\"list my protocols\"</span>"],
+["Dramatic protocols switch", "<b>Control</b> card, <b>All settings</b>, <b>Protocols</b>"],
+["JARVIS wit", "Automatic (default Lots); <b>Wit</b> in <b>Argus: talk</b> settings"]
+]</script>

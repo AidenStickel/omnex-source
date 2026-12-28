@@ -1,0 +1,92 @@
+<!-- title: src/components/argus/WelcomeSong.tsx | Welcome home section (Clap twice to wake switch) -->
+<!-- title: src/lib/voice/v3/clapWake.ts | Clap twice to wake (detector and default) -->
+<!-- title: src-tauri/src/ready/plan.rs | Ready on open plan (quick and smart brain defaults) -->
+<!-- title: src/lib/startup/plan.ts | Startup settings list -->
+<!-- title: src/lib/camera/graphErr.ts | Broken MediaPipe graph detection and retry pause -->
+<!-- title: src/lib/camera/vision.ts | Camera vision models (resetModels) -->
+<!-- title: src/lib/camera/loop.ts | Camera loop (error pause) -->
+<!-- title: tests/ui/welcomeSongScreen.test.mjs | Welcome song and clap switch screen tests -->
+<!-- title: tests/ui/cameraSelfHeal.test.mjs | Camera self-heal tests -->
+<h3>What it is and why</h3>
+<p>Three small fixes from the evening of December 27. Each makes an earlier feature easier to control or more reliable.</p>
+<ul class="tight">
+<li><b>Clap switch.</b> "Clap twice to wake" now has an on/off switch {R:git:aeb2c2d}. The clap feature itself is covered in the welcome-home chapter.</li>
+<li><b>Quick-brain warm-up.</b> Opening Omnex now loads qwen3:4b as the quick brain, the same model Argus talks with. It used to load qwen3:1.7b {R:src-tauri/src/ready/plan.rs}.</li>
+<li><b>Camera self-heal.</b> You said the hands stopped showing. The hand tracker had failed with "ROI width and height must be &gt; 0", and a broken MediaPipe graph never recovers by itself {R:git:c91635d}. The camera now rebuilds its models and tries again in 2 seconds.</li>
+</ul>
+<p>All three are plain code. They use no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Turn clap-to-wake off when music, games or typing set it off. Turn it back on with one click.</li>
+<li>Get fast first answers after opening Omnex. The quick brain is already in memory.</li>
+<li>Keep hand tracking working after a tracker crash, with no restart of Omnex or the camera.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Clap switch</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub, <b>Stage</b> tab. Open the <b>Argus: talk</b> card under <b>More settings</b>.</li>
+<li>Find the <b>Welcome home</b> section. Its first row is <b>Clap twice to wake</b>: "Two sharp claps wake voice control, like saying "Argus"" {R:src/components/argus/WelcomeSong.tsx}.</li>
+<li>Click the switch. The live clap listener picks up the change at once.</li>
+<li>With it on, clap twice, 0.15 to 0.7 seconds apart. Voice control starts listening as if it heard <span class="say">"Hey Argus"</span> {R:src/lib/voice/v3/clapWake.ts}.</li>
+</ol>
+<h4>Quick-brain warm-up</h4>
+<ol class="steps">
+<li>Do nothing. Opening Omnex warms the quick brain first, then the smart brain (qwen4:35b-a3b).</li>
+<li>To turn the warm-up off, open <b>Settings</b>, <b>Startup</b>, and switch off <b>Load the quick and smart brains</b> {R:src/lib/startup/plan.ts}.</li>
+</ol>
+<h4>Camera self-heal</h4>
+<ol class="steps">
+<li>Do nothing. If the hand tracker breaks, the camera rebuilds its models and retries after 2 seconds {R:src/lib/camera/graphErr.ts}.</li>
+<li>Other camera errors still wait 30 seconds before the next try, as before.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Clap twice to wake switch</b></td><td>Saves "1" or "0" and tells the live clap listener. With no saved value, claps work while Argus is the companion {R:src/lib/voice/v3/clapWake.ts}.</td><td><b>Argus: talk</b> card, <b>Welcome home</b> {ARGUS}.</td></tr>
+<tr><td><b>Quick brain qwen3:4b at start-up</b></td><td>Ready on open warms the Argus talk quick model, default qwen3:4b, then the smart model, default qwen4:35b-a3b {R:src-tauri/src/ready/plan.rs}.</td><td>Automatic when Omnex opens.</td></tr>
+<tr><td><b>Broken-graph detection</b></td><td>Spots MediaPipe errors that never clear: "Graph has errors", "CalculatorGraph::Run() failed", "WaitUntilIdle failed" and "RET_CHECK failure".</td><td>Automatic.</td></tr>
+<tr><td><b>Model rebuild</b></td><td>Closes and forgets every loaded camera model. The next check builds fresh ones {R:src/lib/camera/vision.ts}.</td><td>Automatic after a broken graph.</td></tr>
+<tr><td><b>2-second retry</b></td><td>The camera loop waits 2 seconds after a broken graph, and 30 seconds after any other error {R:src/lib/camera/loop.ts}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Clap twice to wake<br><code>device.voice.clapWake</code></td><td><b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, <b>Welcome home</b></td><td>On while Argus is the companion; off otherwise</td><td>Two claps start listening. Per computer.</td></tr>
+<tr><td>Quick model<br><code>argus.quickModel</code></td><td><b>Argus: talk</b> card, <b>Quick model</b></td><td><code>qwen3:4b</code></td><td>The quick model Ready on open warms first.</td></tr>
+<tr><td>Hard model<br><code>argus.hardModel</code></td><td><b>Argus: talk</b> card, <b>Hard model</b></td><td><code>qwen4:35b-a3b</code></td><td>The smart model warmed second.</td></tr>
+<tr><td>Load the quick and smart brains<br><code>device.startup.preload</code></td><td><b>Settings</b>, <b>Startup</b></td><td>On</td><td>Keeps both models in memory while Omnex runs.</td></tr>
+</tbody></table>
+<p>The camera self-heal has no setting.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>With Argus on, clap twice. Voice control should start listening.</li>
+<li>Switch <b>Clap twice to wake</b> off. Clap twice again. Nothing should happen.</li>
+<li>Switch it back on and close the card. Claps should wake voice control again.</li>
+<li>Quit Omnex fully and open it again. Ask Argus a simple question. The first answer should come without a long model load.</li>
+<li>Use hand gestures in the <b>Camera</b> hub, <b>Live</b> section for a few minutes. If the hand skeleton ever freezes, it should return within a few seconds.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/welcomeSongScreen.test.mjs</code> checks that the switch is on for Argus by default and saves 1 and 0 {R:tests/ui/welcomeSongScreen.test.mjs}. <code>tests/ui/cameraSelfHeal.test.mjs</code> checks which errors count as a broken graph {R:tests/ui/cameraSelfHeal.test.mjs}. The Rust tests in <code>ready/run_tests.rs</code> check that the quick model warms first.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The camera self-heal has not been seen recovering from the real error on this PC yet.</li>
+<li>qwen3:4b needs more memory and loads slower than qwen3:1.7b {INF}.</li>
+<li>The warm-up loads only models that are already downloaded. It never downloads one.</li>
+<li>Claps do not wake Argus while the welcome-home song plays {R:src/lib/voice/v3/clapWake.ts}.</li>
+<li>A camera error that is not a broken graph still waits 30 seconds.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Clap twice to wake switch", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b> card, <b>Welcome home</b>"],
+["Quick brain warmed at start-up", "Automatic; <b>Settings</b>, <b>Startup</b>, <b>Load the quick and smart brains</b>"],
+["Camera self-heal", "Automatic: a broken hand tracker rebuilds in 2 s"]
+]</script>

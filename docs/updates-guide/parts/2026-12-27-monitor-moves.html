@@ -1,0 +1,102 @@
+<!-- title: src/lib/argus/talk/camMove.ts | Move Argus with the camera (look gestures, replies) -->
+<!-- title: src/lib/argus/talk/monitors.ts | Picking the monitor (left to right, head turn) -->
+<!-- title: src/companion/argusTalkWin.ts | Companion window: the glide to another monitor -->
+<!-- title: src/lib/argus/talk/talkCommands.ts | Argus Talk voice phrases (move to a monitor) -->
+<!-- title: src/lib/argus/talk/settings.ts | Talk settings (camera move switches) -->
+<!-- title: src/components/argus/TalkCard.tsx | The Argus: talk card, Move with the camera -->
+<!-- title: src/lib/camera/gestureCfg.ts | Gesture actions (seven Move Argus actions) -->
+<!-- title: src/lib/camera/hub/voiceParse.ts | Gestures hub voice parsing -->
+<!-- title: src/lib/camera/gestureRun.ts | Gesture actions at run time -->
+<!-- title: src/lib/companion/holo/id.ts | Argus's name and default voice -->
+<!-- title: src/lib/companion/interact.ts | Argus's right-click menu -->
+<!-- title: src/components/companion/p2/HomeP2.tsx | The Stage page cards -->
+<h3>What it is and why</h3>
+<p>You can now send Argus to any of your four monitors with the webcam. You asked to "move my Argus companion to any one of my monitor screens using my camera" and wanted all four ways, each with its own switch {R:src/lib/argus/talk/camMove.ts}. The four ways are look plus a gesture, holding up 1-4 fingers, pointing left or right, and having him follow your eyes {R:git:41a57da}.</p>
+<p>The same day, two smaller changes landed. Argus now speaks in CRT Bot's deep British male voice by default; the earlier Atlas voice sounded female to you. And Argus's right-click menu gained <b>Gestures</b> {R:git:a227470}.</p>
+<p>Only a gesture's default action changes, and only while Argus is out. A gesture you gave another action in the Gestures hub keeps yours {R:src/lib/argus/talk/camMove.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Look at a monitor and pinch: Argus glides there.</li>
+<li>Hold up 1, 2, 3 or 4 fingers: Argus goes to that monitor, counted left to right.</li>
+<li>Point left or right: Argus moves one monitor that way.</li>
+<li>Let Argus follow your eyes across the monitors by himself.</li>
+<li>Say "go to monitor 3", "move to the left screen" or "come to this screen".</li>
+<li>Give any gesture one of seven new "Move Argus" actions in the Gestures hub.</li>
+<li>Open the gesture menu from Argus's right-click menu.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub pill, <b>Stage</b> tab. Make sure Argus is the companion.</li>
+<li>Open the <b>Argus: talk</b> card with <b>All</b>, and find the <b>Move with the camera</b> group {R:src/components/argus/TalkCard.tsx}.</li>
+<li>Set <b>Camera is on monitor</b> to the monitor your camera sits on. Your camera is on monitor 2. The default is <b>Main screen</b>. Look plus gesture and follow need this setting.</li>
+<li>Turn the camera on. Look at the monitor you want and make a quick <b>pinch</b>. With no face seen, he goes to the monitor with the window in front {R:src/lib/argus/talk/monitors.ts}.</li>
+<li>Or hold up 1-4 fingers. A number beyond your monitors does nothing.</li>
+<li>Or point left or right. He moves one monitor and does not wrap from the last monitor to the first.</li>
+<li>For hands-free moves, turn on <b>Follow my eyes</b>. He moves after your attention rests on a monitor for 1.5 seconds.</li>
+<li>By voice, say <span class="say">"go to monitor 3"</span>, <span class="say">"move to the left screen"</span>, <span class="say">"move to the right screen"</span> or <span class="say">"come to this screen"</span> {ARGUS} {R:src/lib/argus/talk/talkCommands.ts}. He replies <span class="reply">"Monitor 3."</span>, <span class="reply">"One monitor left."</span> or <span class="reply">"Coming."</span> For a monitor you do not have: <span class="reply">"There's no monitor 5. You have 4 monitors."</span></li>
+<li>To put a move on another gesture, open the <b>Camera</b> hub, <b>Gestures</b> tab, and pick an action such as <b>Move Argus to monitor 2</b>. Or say <span class="say">"move Argus to monitor 3"</span> or <span class="say">"move Argus left"</span> {R:src/lib/camera/hub/voiceParse.ts}.</li>
+<li>Right-click Argus and pick <b>Gestures</b> to open the gesture menu {R:src/lib/companion/interact.ts}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Look + gesture</b></td><td>Argus glides to the monitor your head points at. The look gesture is a pinch by default. Other choices: Rock on, Peace / V, Three fingers, Heart hands, OK sign, air-drawn check {R:src/lib/argus/talk/camMove.ts}.</td><td>Look, then pinch.</td></tr>
+<tr><td><b>Fingers = monitor</b></td><td>1-4 fingers pick a monitor, left to right. While Omnex asks a question, fingers still pick an option.</td><td>Hold up fingers.</td></tr>
+<tr><td><b>Point left / right</b></td><td>One monitor that way. While music plays, in a tour, a lesson or slides, pointing keeps its old meaning. Swipes stay song controls {R:git:41a57da}.</td><td>Point.</td></tr>
+<tr><td><b>Follow my eyes</b></td><td>The older <code>monitors</code> follow mode, now in the same group. He waits 10 seconds after any move before following again {R:src/lib/argus/talk/monitors.ts}.</td><td><b>Follow my eyes</b> switch.</td></tr>
+<tr><td><b>Camera is on monitor</b></td><td>Tells Omnex where the camera sits, so a head turn maps to the right monitor.</td><td>Setting.</td></tr>
+<tr><td><b>Voice moves</b></td><td>Go to a numbered monitor (1-9, "first" to "sixth"), one left or right, or the monitor you look at {R:src/lib/argus/talk/talkCommands.ts}.</td><td><span class="say">"go to monitor 2"</span>.</td></tr>
+<tr><td><b>Seven hub actions</b></td><td>Move Argus to the monitor I look at; one monitor left; one monitor right; to monitor 1, 2, 3 or 4 {R:src/lib/camera/gestureCfg.ts}.</td><td>Gestures hub, or <span class="say">"make pinch move Argus to the monitor I look at"</span>.</td></tr>
+<tr><td><b>The glide</b></td><td>Argus glides to the same spot on the new monitor. He skips the move while you drag him or while he already glides {R:src/companion/argusTalkWin.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>CRT Bot's voice for Argus</b></td><td>Default voice <code>clone:omnex-justin</code> (about 90 Hz, British male) in place of Atlas (about 135 Hz). Copies still on Atlas move to the new default on the next check {R:src/lib/companion/holo/id.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Gestures in the right-click menu</b></td><td>Argus's menu is now Talk, Gestures, Hide, Sleep, Settings.</td><td>Right-click Argus.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Look + gesture<br><code>argus.camLook</code></td><td>Argus: talk, Move with the camera</td><td>on</td><td>Look at a monitor and do the gesture {R:src/lib/argus/talk/settings.ts}.</td></tr>
+<tr><td>Gesture<br><code>argus.camLookGesture</code></td><td>Argus: talk, Move with the camera</td><td>sign:pinch</td><td>The look gesture.</td></tr>
+<tr><td>Fingers = monitor<br><code>argus.camFingers</code></td><td>Argus: talk, Move with the camera</td><td>on</td><td>1-4 fingers pick the monitor.</td></tr>
+<tr><td>Point left or right<br><code>argus.camPoint</code></td><td>Argus: talk, Move with the camera</td><td>on</td><td>Point moves Argus one monitor.</td></tr>
+<tr><td>Follow my eyes<br><code>argus.monitors</code> = follow</td><td>Argus: talk, Move with the camera</td><td>off (stay)</td><td>He follows your attention by himself.</td></tr>
+<tr><td>Camera is on monitor<br><code>argus.camScreen</code></td><td>Argus: talk, Move with the camera</td><td>-1 (Main screen)</td><td>Where the camera sits, monitors 1-4.</td></tr>
+<tr><td>Its voice<br><code>companion.holoVoice</code></td><td>Stage, <b>Character</b> card</td><td><code>clone:omnex-justin</code></td><td>Argus's speaking voice. Empty uses your Voice page voice {R:src/components/companion/p2/HomeP2.tsx}.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Set <b>Camera is on monitor</b> to <b>Monitor 2</b>. Turn the camera on with Argus out.</li>
+<li>Look at monitor 4 and pinch. Argus should glide to monitor 4.</li>
+<li>Hold up 1 finger. He should go to monitor 1. Point right twice. He should be on monitor 3.</li>
+<li>Play music and point right. The song should skip; Argus should stay.</li>
+<li>Say <span class="say">"go to monitor 5"</span>. Expect "There's no monitor 5."</li>
+<li>Right-click Argus and check that <b>Gestures</b> is in the menu. Ask him the time and listen for the deep British male voice.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/argusCamMove.test.mjs</code> covers the four ways, the old meanings and the voice phrases {R:tests/ui/argusCamMove.test.mjs}. <code>tests/ui/argusTalkScreen.test.mjs</code> checks the card {R:tests/ui/argusTalkScreen.test.mjs}. <code>tests/ui/companionHolo.test.mjs</code> checks the voice default and the menu {R:tests/ui/companionHolo.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The head-turn steps on your four monitors with the camera on monitor 2.</li>
+<li>{NT} How often 1-4 finger counts read by accident at desk distance.</li>
+<li>{NT} If "Air pen down" is set to pinch, a long pinch starts an air drawing; a quick pinch still moves Argus. Not checked on the real camera.</li>
+<li>{NT} The glide across monitors with different display scaling.</li>
+<li>If finger counts move him by accident, turn off <b>Fingers = monitor</b> and keep look plus gesture {INF}.</li>
+<li>With CRT Bot, "come to this screen" keeps its older meaning. The full details are in the Argus Guide, chapter 15 {R:docs/argus-guide/parts/15-moncam.html}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Move Argus: look + pinch", "Look at a monitor and pinch (camera on, Argus out)"],
+["Move Argus: fingers", "Hold up 1-4 fingers"],
+["Move Argus: point", "Point left or right"],
+["Move Argus by voice", "<span class=\"say\">\"go to monitor 3\"</span>, <span class=\"say\">\"move to the left screen\"</span>, <span class=\"say\">\"come to this screen\"</span>"],
+["Camera is on monitor", "<b>Argus: talk</b> card, <b>Move with the camera</b>"],
+["Gestures from Argus's menu", "Right-click Argus, <b>Gestures</b>"]
+]</script>

@@ -1,0 +1,253 @@
+<!-- title: src/lib/themes.ts | Look themes and variants (Linear Pro, Notion Workspace, Clean Slate) -->
+<!-- title: src/components/ThemePicker.tsx | Settings, Appearance: look, classic looks, variant and menu -->
+<!-- title: src/components/shell/Shell.tsx | The one app shell (M2 or M3, Ctrl+Shift+M) -->
+<!-- title: src/components/shell/useSideWidth.ts | M2 sidebar resize rules -->
+<!-- title: src/components/shell/shellData.ts | Shell menu data: places, pinned and recent pages -->
+<!-- title: src/components/shell/ShellTop.tsx | M3 top bar and mega-menu -->
+<!-- title: src/components/shell/Classic.tsx | Classic menus, loaded only for a classic look -->
+<!-- title: src/lib/settings.tsx | App settings, defaults and the Pill Tabs move -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map (where each page lives today) -->
+<!-- title: src/components/companion/p2/HomeP2.tsx | Companion page P2 (stage hero + cards) -->
+<!-- title: src-tauri/src/local_skills/mod.rs | Local AI skills: registry, risk flags, idle runs, Home sync -->
+<!-- title: src-tauri/src/local_skills/parse.rs | Local AI skills: front matter, weight, fit, simplify -->
+<!-- title: src-tauri/src/local_skills/store.rs | Local AI skills: run log, stats and learning -->
+<!-- title: src-tauri/src/local_skills/tools.rs | Local AI skills: the tools a running skill can use -->
+<!-- title: src-tauri/src/skills/guard.rs | Skill install checks (pinned commits, warning scan) -->
+<!-- title: src/components/localskills/LocalSkillsSettings.tsx | Local AI skills settings and weekly picks -->
+<!-- title: src/components/localskills/LocalSkillsPanel.tsx | AI skills page, Local AI view -->
+<!-- title: src/components/localskills/ChatSkills.tsx | AI Chat skills picker, run cards and choices -->
+<!-- title: src/components/localskills/SkillStep.tsx | Automation: Run a skill and Schedule -->
+<!-- title: src/lib/localSkillsLogic.ts | Local AI skills rules (matching, chains, voice, offers) -->
+<!-- title: src/lib/localSkillsVoice.ts | Local AI skills by voice through the companion -->
+<!-- title: src/lib/voice/companionCommands1d.ts | Companion voice commands, Part 1d (includes "use a skill") -->
+<!-- title: src/lib/pcSetup.ts | New PC setup checklist rules -->
+<!-- title: src/pages/PcSetupPage.tsx | New PC setup page -->
+<!-- title: src/lib/setupHints.ts | New PC setup hints for the model picker -->
+<!-- title: src-tauri/src/installs/npm.rs | npm installs for coding agents -->
+<!-- title: src-tauri/src/installs/speech_server.rs | Start the whisper.cpp speech server -->
+<!-- title: src/lib/installCatalog.ts | Installs catalog and bundles -->
+<!-- title: tests/ui/redesign.test.mjs | Redesign shell tests -->
+<!-- title: tests/ui/localSkills.test.mjs | Local AI skills tests -->
+<!-- title: tests/ui/pcSetup.test.mjs | New PC setup tests -->
+<!-- title: src-tauri/src/local_skills/tests_parse.rs | Local AI skills Rust parse tests -->
+<h3>What it is and why</h3>
+<p>This update has three parts, all built on December 26.</p>
+<p><b>The redesign.</b> You asked to "improve the look of every single thing in Omnex, single menu new for every page, all new page looks, more organized" {R:docs/superpowers/specs/2026-12-26-redesign-design.md}. You picked two looks from the concepts PDF: <b>Linear Pro</b> and <b>Notion Workspace</b> {R:docs/Omnex_Redesign_5_Concepts.pdf}. Each look has three color variants. Every page got one shared menu: the <b>M2 sectioned sidebar</b> or the <b>M3 top bar with a mega-menu</b> {R:docs/Omnex_Redesign_Menus_and_Companion.pdf}. All 43 pages were restyled on shared parts {R:git:34f452b}. The Companion page got the <b>P2 "Stage hero + cards"</b> layout {R:git:297cb00}.</p>
+<p>On December 27 the <b>Pill Tabs</b> redesign (Clean Slate) became the default look. Linear Pro, Notion Workspace, Carbon Pro and Light now live under <b>Classic looks</b> in Appearance {R:src/components/ThemePicker.tsx}. The M2 and M3 menus still load whenever you pick Linear Pro or Notion Workspace {R:src/components/shell/Classic.tsx}.</p>
+<p><b>Local AI skills.</b> You said: "Okay you recommend I build the local ai GitHub skill system for omnex. I want to do that as well" {R:docs/superpowers/specs/2026-12-26-local-ai-skills.md}. A skill is a folder with a <code>SKILL.md</code> file of instructions, plus optional scripts. Claude Code uses the same format. Omnex's own local models can now use these skills in AI Chat, the companion, the Code page and Automation {R:src-tauri/src/local_skills/mod.rs}. Everything runs on your PC with no tokens.</p>
+<p><b>New PC setup.</b> A checklist page scans the PC once. It shows what Omnex needs, in the order to install it, with one button per row {R:src/lib/pcSetup.ts}. It also adds one-click installs for more coding agents, a "New PC essentials" bundle and a speech server start button {R:git:c779b92}. The full walk-through is the New PC Setup Guide {R:docs/Omnex_New_PC_Setup_Guide.pdf}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Switch Omnex to Linear Pro (Graphite, Snow or Ink) or Notion Workspace (Soft dark, Paper or Sepia).</li>
+<li>Use one menu on every page: a resizable sidebar or a top bar with one big menu of every page.</li>
+<li>Pin your favorite pages and jump back to recent pages from the sidebar.</li>
+<li>See the companion's stage, a "Right now" card and even settings cards on one page.</li>
+<li>Give your local AI skills: summarize a file, write a report, make a PDF, daily standup, code review checklist, email draft and meeting notes.</li>
+<li>Install skills from the store, from any GitHub link, or reuse the ones Claude Code, Codex and Pi already have.</li>
+<li>Type <code>/skill-name</code> in AI Chat to force a skill, or let the local model pick one.</li>
+<li>Ask the companion by voice to run a skill. He asks once, then shows progress.</li>
+<li>Run a skill on a schedule in Automation, or only when the PC is idle.</li>
+<li>Write your own skills, or save a chat as a skill.</li>
+<li>Set up a new PC from one checklist, with a hardware pick of Minimum, Good or Best.</li>
+<li>Copy your setup from one PC and paste it on another to see what is missing.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Pick a classic look and menu</h4>
+<ol class="steps">
+<li>Turn on Advanced mode: press <b>Ctrl+Shift+A</b>, or open the <b>Settings</b> gear, then <b>General</b>, then <b>Mode</b> {R:src/pages/SettingsPage.tsx}.</li>
+<li>Open the <b>Settings</b> gear (top right), then the <b>Appearance</b> category.</li>
+<li>In the <b>Look</b> card, under <b>Classic looks</b>, click <b>Linear Pro</b> or <b>Notion Workspace</b> {R:src/components/ThemePicker.tsx}.</li>
+<li>Under <b>Linear Pro variant</b> (or <b>Notion Workspace variant</b>), pick a color variant.</li>
+<li>Under <b>Menu</b>, pick <b>Sectioned sidebar</b> (M2) or <b>Top bar + mega-menu</b> (M3).</li>
+<li>Press <b>Ctrl+Shift+M</b> anytime to switch between M2 and M3 {R:src/components/shell/Shell.tsx}.</li>
+<li>To go back to Pill Tabs, click <b>Clean Slate · Dark</b> or <b>Clean Slate · Light</b> at the top of the same card.</li>
+</ol>
+<h4>Use the M2 sidebar</h4>
+<ol class="steps">
+<li>Drag the sidebar's right edge to resize it. Drag it narrow and it snaps to icons only {R:src/components/shell/useSideWidth.ts}.</li>
+<li>Double-click the edge to reset the width. Press <b>Ctrl+B</b> to fold it to icons or unfold it.</li>
+<li>Click the edge (it is a separator) and use the arrow keys to resize. Hold Shift for bigger steps.</li>
+<li>Use the sections: search, <b>Pinned</b>, the seven places with their pages, and <b>Recent</b> {R:src/components/shell/shellData.ts}.</li>
+</ol>
+<h4>Use the M3 top bar</h4>
+<ol class="steps">
+<li>Click a place tab on top, then a page tab under it.</li>
+<li>Press <b>Ctrl+M</b> (or the menu button) to open the 7-column mega-menu {R:src/components/shell/ShellTop.tsx}.</li>
+<li>Drag the mega-menu's bottom edge to change its height {R:git:7c6e322}.</li>
+<li>Find <b>What's New</b>, <b>Tutorial</b> and <b>Feedback</b> in the mega-menu's footer {R:git:d80d917}.</li>
+</ol>
+<h4>Give your local AI skills</h4>
+<ol class="steps">
+<li>Turn on Advanced mode. Click the <b>AI</b> hub pill, then the <b>AI skills</b> tab {R:src/lib/pillHubs.ts}.</li>
+<li>Click the <b>Local AI</b> chip. The view is titled <b>Skills for your local models</b> {R:src/components/localskills/LocalSkillsPanel.tsx}.</li>
+<li>Click <b>Add the starter pack</b> for the 7 ready-made skills.</li>
+<li>To add a store skill, search the store, open the skill, read its files, then click <b>Omnex local AI</b> {R:src/components/SkillsStore.tsx}.</li>
+<li>Click <b>Test tool calling</b> once for your local model. Then click <b>Test untested</b>. Each skill shows <b>Works with your model: yes / partly / no</b>.</li>
+<li>Open <b>Settings</b> on that view (click <b>Show</b>) to choose when skills are used and how scripts run {R:src/components/localskills/LocalSkillsSettings.tsx}.</li>
+</ol>
+<h4>Use a skill in AI Chat</h4>
+<ol class="steps">
+<li>Open the <b>Chat</b> hub pill, <b>Chat</b> tab. Pick a local model.</li>
+<li>Type a request. With the default setting, a matching skill starts and a card shows <b>Using skill: X</b> with <b>Stop</b> {R:src/lib/localSkillsLogic.ts}.</li>
+<li>To force one, start the message with <code>/make-pdf</code> (or any skill name).</li>
+<li>To chain skills, write "research ... then write report ... then make pdf". Omnex shows the plan for one approval.</li>
+<li>Click <b>Skills</b> in the composer to choose which skills this chat may use. Favorites come first {R:src/components/localskills/ChatSkills.tsx}.</li>
+<li>In that picker, click <b>Save what we just did as a skill</b> to turn the chat into a draft skill.</li>
+<li>When a script wants to run, Omnex shows the exact command and asks first {ASK}.</li>
+</ol>
+<h4>Run a skill by voice</h4>
+<ol class="steps">
+<li>Say <span class="say">"[Hey CRT Bot,] use the make pdf skill on my notes"</span>. <span class="say">"run"</span> or <span class="say">"start"</span> work in place of "use" {R:src/lib/voice/companionCommands1d.ts}.</li>
+<li>He says what he will do, for example <span class="reply">"I'll use the make-pdf skill on my notes with qwen3:8b."</span> A yes/no box asks <span class="reply">"Go ahead?"</span> {ASK} {R:src/lib/localSkillsVoice.ts}.</li>
+<li>Say yes or click yes. He answers <span class="reply">"Running the make-pdf skill. I'll tell you when it's done."</span></li>
+<li>Watch his working animation and the % in his bubble. The job also shows in his job list. He reads the result at the end.</li>
+</ol>
+<h4>Schedule a skill</h4>
+<ol class="steps">
+<li>On a skill card in the Local AI view, click <b>Schedule</b>, pick a time and repeat, then <b>Schedule</b> {R:src/components/localskills/SkillStep.tsx}.</li>
+<li>Or open the <b>Code</b> hub pill, <b>Queue &amp; autopilot</b> tab. Use <b>Run a skill…</b> next to the task prompt.</li>
+<li>To wait for an idle PC, set the card's <b>When it may run</b> to <b>Queue scheduled runs for when the PC is idle</b>.</li>
+</ol>
+<h4>Set up a new PC</h4>
+<ol class="steps">
+<li>Turn on Advanced mode. Click the <b>System</b> hub pill, then the <b>New PC setup</b> tab {R:src/lib/pillHubs.ts}.</li>
+<li>Wait for the scan. Each row shows <b>Ready</b>, <b>Missing</b>, <b>Optional</b> or <b>Not running</b> with one button {R:src/pages/PcSetupPage.tsx}.</li>
+<li>Read the Minimum / Good / Best pick for your graphics card and RAM.</li>
+<li>Click <b>Install the recommended set</b>. The Apps page opens the New PC essentials bundle with the right items ticked {R:src/lib/installCatalog.ts}.</li>
+<li>If the speech row says <b>Not running</b>, click <b>Start speech server</b>.</li>
+<li>Click <b>Copy my setup</b>. On the other PC, under <b>From your other PC</b>, paste the text into the box and press <b>Compare</b>. <b>Apply its look settings</b> copies the look and menu.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Redesign</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Linear Pro look</b></td><td>Dense, calm, keyboard-first. Variants: Graphite (dark, its default), Snow (bright white), Ink (deep blue) {R:src/lib/themes.ts}.</td><td>Settings, Appearance, Classic looks.</td></tr>
+<tr><td><b>Notion Workspace look</b></td><td>Soft and roomy, like a document. Variants: Soft dark (its default), Paper (white), Sepia (warm paper). Adds a cover band and softer inputs {R:git:34f452b}.</td><td>Settings, Appearance, Classic looks.</td></tr>
+<tr><td><b>Light variants follow light rules</b></td><td>Snow, Paper and Sepia mark the app as light. Older light-mode fixes still apply to them {R:src/lib/themes.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>One app shell</b></td><td>The same menu on every page. Chat and Code keep their panels as in-page sections {R:git:7c6e322}.</td><td>Automatic with Linear Pro or Notion.</td></tr>
+<tr><td><b>M2 sectioned sidebar</b></td><td>Search, Pinned, the seven places with short hints, the open place's pages, and Recent. Default pins: Chat, Code, Voice, Companion {R:src/components/shell/shellData.ts}.</td><td>Menu: Sectioned sidebar.</td></tr>
+<tr><td><b>Resizable sidebar</b></td><td>Width 184 to 420 px, default 244. Below 150 px it snaps to a 56 px icon rail. Width is kept per device {R:src/components/shell/useSideWidth.ts}.</td><td>Drag the edge; double-click resets; Ctrl+B folds.</td></tr>
+<tr><td><b>M3 top bar + mega-menu</b></td><td>Place tabs on top, page tabs under them, and a 7-column menu of every page. Its height drags {R:src/components/shell/ShellTop.tsx}.</td><td>Menu: Top bar + mega-menu; Ctrl+M opens it.</td></tr>
+<tr><td><b>Menu switch</b></td><td>Swaps M2 and M3 {R:src/components/shell/Shell.tsx}.</td><td>Ctrl+Shift+M, or the menu button.</td></tr>
+<tr><td><b>Breadcrumb</b></td><td>M2 shows "place › page" above each page (not on Chat and Code).</td><td>Automatic.</td></tr>
+<tr><td><b>Companion page P2</b></td><td>A wide live stage and a "Right now" card share the top row. Even settings cards fill a 4/2/1 grid below. <b>All settings</b> opens the full panels in a drawer {R:git:297cb00} {R:src/components/companion/p2/HomeP2.tsx}.</td><td><b>Argus</b> hub pill, <b>Stage</b> tab.</td></tr>
+<tr><td><b>Style clean-up</b></td><td>Removed old layout CSS (Bento, Synthwave, Orbit, Workbench). Styles stayed under the 300 KB budget {R:git:7c6e322}.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Local AI skills</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Skill registry</b></td><td>Finds skills in Omnex's own folder (store, GitHub links, starter pack, your own). Reads Claude Code's, Codex's and Pi's folders without changing them. Keeps one copy per name {R:src-tauri/src/local_skills/mod.rs}.</td><td>Automatic; AI skills, Local AI.</td></tr>
+<tr><td><b>Starter pack</b></td><td>7 skills for small models: summarize-file, write-report, make-pdf, daily-standup, code-review-checklist, email-draft, meeting-notes {R:src-tauri/src/local_skills/starter}.</td><td><b>Add the starter pack</b>.</td></tr>
+<tr><td><b>Progressive loading</b></td><td>The model sees only names and descriptions. The full <code>SKILL.md</code> loads when a skill is used {R:src-tauri/src/local_skills/parse.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Triggering</b></td><td><code>/skill-name</code>, a matching request, or the model answering <code>USE SKILL: name</code> {R:src-tauri/src/local_skills/mod.rs}.</td><td>AI Chat with a local model.</td></tr>
+<tr><td><b>Light / heavy check</b></td><td>Scores length, scripts, files, tool words and programs. Heavy at 10 points, 3+ scripts or about 4,000 tokens. Heavy skills need tool calling and about 14B parameters {R:src-tauri/src/local_skills/parse.rs}.</td><td>Automatic; badge on the card.</td></tr>
+<tr><td><b>Too-heavy choices</b></td><td><b>Try anyway</b>, <b>Use a bigger local model…</b>, or <b>Hand to Claude Code (cloud)</b> when allowed {NET} {R:src/components/localskills/ChatSkills.tsx}.</td><td>Shown before a heavy run.</td></tr>
+<tr><td><b>Missing programs</b></td><td>Detects programs a skill needs (for example ffmpeg or Node) and points to the Apps page. <b>Run anyway</b> is offered.</td><td>Shown before a run.</td></tr>
+<tr><td><b>Risk check</b></td><td>A pattern scan of every file. Skills with risky findings (downloads that run, deleting, admin, secrets, registry and more) stay <b>Blocked: risky</b> {R:src-tauri/src/skills/guard.rs}.</td><td><b>Allow anyway</b> unblocks {ASK}.</td></tr>
+<tr><td><b>Plain-words check</b></td><td>The local AI writes a short summary of what the skill really does.</td><td><b>Plain-words check</b> on a card.</td></tr>
+<tr><td><b>Short version</b></td><td>A numbered-steps version made by plain code, used on small models {R:src-tauri/src/local_skills/parse.rs}.</td><td><b>Simplify</b>.</td></tr>
+<tr><td><b>Step-by-step runner</b></td><td>Runs one step at a time and checks each result. Uses native tool calls or a text protocol {R:src-tauri/src/local_skills/runner.rs}.</td><td>Automatic for heavy skills on small models.</td></tr>
+<tr><td><b>Learning per model</b></td><td>A version that failed 2 of its last 3 runs moves down: full, short, then steps {R:src-tauri/src/local_skills/store.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Scripts ask first</b></td><td>Shows the exact command, then runs in <code>Documents\Omnex\Skills\&lt;skill&gt;\&lt;stamp&gt;\work</code> {ASK} {R:src-tauri/src/local_skills/plan.rs}.</td><td>When a skill runs a script.</td></tr>
+<tr><td><b>Skill tools</b></td><td>Work folder (free), your files (asks), web search, notes, PDFs and Word files, companion speech, memory, question cards. Camera, Downloads bar and Apps page always ask {R:src-tauri/src/local_skills/tools.rs}.</td><td>Used by running skills.</td></tr>
+<tr><td><b>Chains</b></td><td>"X then Y then Z" becomes a plan of skills you approve once {R:src/lib/localSkillsLogic.ts}.</td><td>Type a chained request.</td></tr>
+<tr><td><b>Run cards</b></td><td>Live steps, questions with buttons, and output cards to open results.</td><td>Automatic in AI Chat.</td></tr>
+<tr><td><b>Companion voice runs</b></td><td>Says what he will do, asks once, shows %, reads the result {R:src/lib/localSkillsVoice.ts}.</td><td><span class="say">"use the [skill] skill on [task]"</span></td></tr>
+<tr><td><b>Code page Home sessions</b></td><td>Copies usable skills into the Home AI's Claude Code folder when a Home session starts {R:src-tauri/src/local_skills/mod.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Automation step and schedules</b></td><td><b>Run a skill…</b> puts <code>/skill-name</code> in the task. <b>Schedule</b> makes a repeating task. Idle skills wait until the PC has been idle 5 minutes {R:git:ea52cab} {R:src-tauri/src/local_skills/mod.rs}.</td><td>Queue &amp; autopilot; skill card.</td></tr>
+<tr><td><b>Ctrl+K skills</b></td><td>The command palette lists local skills {R:src/components/CommandPalette.tsx}.</td><td>Ctrl+K, type a skill name.</td></tr>
+<tr><td><b>Your own skills</b></td><td><b>New skill</b>, <b>Edit</b>, <b>Make my copy</b>, and save a chat as a skill.</td><td>Local AI view; Skills picker.</td></tr>
+<tr><td><b>Organize</b></td><td>Favorites (<b>Pin to the top</b>), tags, categories, search, and a per-project skill set.</td><td>Local AI view.</td></tr>
+<tr><td><b>Trust</b></td><td>Trusted skills may run scripts freely when Scripts is set to that.</td><td><b>Trust</b> on a card.</td></tr>
+<tr><td><b>Skill memory</b></td><td>Each skill keeps its own notes. You can view and clear them.</td><td><b>Its notes from earlier runs</b>, <b>Clear notes</b>.</td></tr>
+<tr><td><b>Stats and run log</b></td><td>Time, tokens and success per skill and model, plus a step log of every run.</td><td><b>Runs</b>, <b>Recent runs</b>.</td></tr>
+<tr><td><b>Updates</b></td><td>A weekly GitHub check. You see what changed and approve each update {NET}.</td><td><b>Updates</b>, <b>See what changed</b>.</td></tr>
+<tr><td><b>Export and publish</b></td><td>Export as a folder or zip in <code>Documents\Omnex\Skills\_exports</code>. Publish to your GitHub asks every time {ASK} {NET}.</td><td><b>Export zip</b>, <b>Folder</b>, <b>Publish to GitHub</b>.</td></tr>
+<tr><td><b>Weekly picks and offers</b></td><td>A few store skills a week. Gentle offers: at most 3 a day, 2 hours apart, never a skill you declined today {R:src/lib/localSkillsLogic.ts}.</td><td>Local AI view; AI Chat.</td></tr>
+</tbody></table>
+<h4>New PC setup</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Checklist page</b></td><td>8 groups in order: Basics, Your AI accounts, Local AI, Voice, Companion and camera, Code page, Sync and phone, Extras. One action per row {R:src/lib/pcSetup.ts}.</td><td><b>System</b> hub, <b>New PC setup</b>.</td></tr>
+<tr><td><b>Hardware pick</b></td><td>Minimum: under 6 GB VRAM or under 16 GB RAM. Good: 6-11 GB VRAM and 16 GB+. Best: 12 GB+ VRAM and 32 GB+. Each names a home model (Qwen3 1.7B/4B, 8B, or 14B / 30B-A3B).</td><td>Automatic on the page.</td></tr>
+<tr><td><b>Install the recommended set</b></td><td>Opens the New PC essentials bundle with items your tier skips unticked {R:src/lib/installCatalog.ts}.</td><td>Button on the page.</td></tr>
+<tr><td><b>New PC essentials bundle</b></td><td>LM Studio, Git, Node.js, whisper.cpp and base.en, voice runtime, Kokoro voices, Parakeet, live words and FFmpeg.</td><td>Apps page, bundles.</td></tr>
+<tr><td><b>npm coding agents</b></td><td>One-click installs of OpenCode, Pi with pi-acp, Gemini CLI and Codex CLI, from a fixed list {R:src-tauri/src/installs/npm.rs}.</td><td>Apps page or the checklist.</td></tr>
+<tr><td><b>Driver links</b></td><td>NVIDIA and AMD driver pages, shown for your card's brand.</td><td>Basics group.</td></tr>
+<tr><td><b>Start speech server</b></td><td>Starts whisper.cpp's server on 127.0.0.1:8081 from the installed files {R:src-tauri/src/installs/speech_server.rs}.</td><td>Button on the speech row.</td></tr>
+<tr><td><b>Copy my setup</b></td><td>Copies the installed items and safe look settings. Never keys, tokens, e-mail addresses, network addresses or paths.</td><td><b>Copy my setup</b>; on the other PC paste, then <b>Compare</b>.</td></tr>
+<tr><td><b>First-run hints</b></td><td>The model picker and speech errors point to New PC setup instead of a raw error. The Voice page offers <b>Set up what's missing →</b> {R:src/lib/setupHints.ts}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Look<br><code>ui.theme</code></td><td>Settings, Appearance, Look</td><td>slate (Clean Slate)</td><td>Picks the look: slate, linear, notion, carbon or light {R:src/lib/settings.tsx}.</td></tr>
+<tr><td>Variant<br><code>ui.themeVariant</code></td><td>Settings, Appearance, variant</td><td>dark</td><td>The color variant. A saved variant from another look falls back to that look's first: Graphite or Soft dark {R:src/lib/themes.ts}.</td></tr>
+<tr><td>Menu<br><code>ui.shellMenu</code></td><td>Settings, Appearance, Menu</td><td>m2</td><td>m2 sidebar or m3 top bar, for Linear Pro and Notion.</td></tr>
+<tr><td>Sidebar width<br><code>omnex.device.sideWidth</code></td><td>Drag the M2 edge</td><td>244 px</td><td>Kept on this device only {R:src/components/shell/useSideWidth.ts}.</td></tr>
+<tr><td>Pinned pages<br><code>omnex.device.pinned</code></td><td>M2 Pinned section</td><td>Chat, Code, Voice, Companion</td><td>Kept on this device only {R:src/components/shell/shellData.ts}.</td></tr>
+<tr><td>Local models use skills<br><code>localSkills.on</code></td><td>AI skills, Local AI, Settings</td><td>On</td><td>Skills in AI Chat, the companion, Home sessions and Automation {R:src/components/localskills/LocalSkillsSettings.tsx}.</td></tr>
+<tr><td>When a skill is used<br><code>localSkills.trigger</code></td><td>Same</td><td>auto (Automatic, with Stop)</td><td>Or "Only when I ask" or "Fully automatic". <code>/skill-name</code> always works.</td></tr>
+<tr><td>Scripts<br><code>localSkills.scripts</code></td><td>Same</td><td>ask</td><td>Ask first in a work folder, or trusted skills run freely. Commands outside the work folder always ask.</td></tr>
+<tr><td>Progress<br><code>localSkills.progress</code></td><td>Same</td><td>card</td><td>Steps card plus CRT Bot's %, chat only, or the Jobs list only.</td></tr>
+<tr><td>Skill memory<br><code>localSkills.memory</code></td><td>Same</td><td>skill</td><td>Each skill keeps its own notes, or uses Omnex's main memory.</td></tr>
+<tr><td>Sharing<br><code>localSkills.share</code></td><td>Same</td><td>private</td><td>Keep private, export only, or publish to GitHub (asks every time).</td></tr>
+<tr><td>Smart offers<br><code>localSkills.offers</code></td><td>Same</td><td>On</td><td>Gentle skill suggestions, a few a day.</td></tr>
+<tr><td>Code page Home sessions<br><code>localSkills.code</code></td><td>Same</td><td>On</td><td>Copies skills into the Home AI's Claude Code folder.</td></tr>
+<tr><td>Too heavy for the local model<br><code>localSkills.cloudHandoff</code></td><td>Same</td><td>Off (Stay local)</td><td>On: offers "Hand to Claude Code (cloud)".</td></tr>
+<tr><td>Skills in one chat<br><code>localSkills.chat.&lt;id&gt;</code></td><td>AI Chat, <b>Skills</b> picker</td><td>Every usable skill</td><td>Off, or a chosen list, for that chat {R:src/lib/localSkillsLogic.ts}.</td></tr>
+<tr><td>When it may run</td><td>Skill card</td><td>Run only while watched</td><td>Or queue scheduled runs for when the PC is idle {R:src-tauri/src/local_skills/store.rs}.</td></tr>
+</tbody></table>
+<p>New PC setup adds no setting. <b>Copy my setup</b> carries only look and menu settings such as <code>theme</code>, <code>themeVariant</code>, <code>shellMenu</code> and <code>advancedMode</code> {R:src/lib/pcSetup.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Press Ctrl+Shift+A. Open Settings, Appearance and pick <b>Linear Pro</b>, then <b>Snow</b>. Check pages turn bright white.</li>
+<li>Drag the sidebar edge narrow until it snaps to icons. Double-click the edge. It returns to its normal width.</li>
+<li>Press Ctrl+Shift+M. The top bar appears. Press Ctrl+M and check the mega-menu lists every page.</li>
+<li>Pick <b>Clean Slate · Dark</b> to return to Pill Tabs.</li>
+<li>Start a local model. Open AI, AI skills, Local AI. Click <b>Add the starter pack</b>, then <b>Test tool calling</b>.</li>
+<li>In Chat, type <code>/summarize-file</code> with a short text. Check the run card and the answer.</li>
+<li>Say <span class="say">"use the meeting notes skill"</span>. Confirm the yes/no box and watch CRT Bot's %.</li>
+<li>Open System, New PC setup. Check the tier matches your card and RAM. Click <b>Copy my setup</b> and paste it into Notepad. Check it holds no keys or paths.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/redesign.test.mjs</code> checks theme attributes, width limits, menu places and the separator keys {R:tests/ui/redesign.test.mjs}. <code>tests/ui/localSkills.test.mjs</code> checks <code>/skill-name</code>, matching modes, chains, the voice phrase, pickers and offers {R:tests/ui/localSkills.test.mjs}. <code>src-tauri/src/local_skills/tests_parse.rs</code> checks front matter, weight, fit and simplify {R:src-tauri/src/local_skills/tests_parse.rs}. <code>tests/ui/pcSetup.test.mjs</code> checks rows, states, tiers, the bundle, Copy my setup and the hints {R:tests/ui/pcSetup.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>Linear Pro and Notion Workspace are no longer the default. They appear only in Advanced mode, or while a classic look is on {R:src/components/ThemePicker.tsx}.</li>
+<li>Every install moved to Clean Slate once on December 27. A Linear Pro pick from December 26 was replaced {R:src/lib/settings.tsx}.</li>
+<li>The M2 and M3 menus never show with Clean Slate. The secondary and companion windows never draw them.</li>
+<li>Some app messages still say "Installs → New PC setup". Today the page is under the <b>System</b> hub {INF}.</li>
+<li>The companion page has grown more cards since P2. The exact card count differs from the merge notes {INF}.</li>
+<li>{NT} The voice skill run and CRT Bot's % have not been tried on the real mic.</li>
+<li>{NT} Heavy skills on small models (the step-by-step runner) have not been tried with a real 1.7B or 4B model.</li>
+<li>The risk scan finds known patterns only. The screen says so.</li>
+<li>Starting a skill from the phone is planned for later.</li>
+<li>Store search, weekly picks, updates and GitHub installs need the internet {NET}.</li>
+<li>{NT} New PC setup has not been run on a fresh PC yet.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Linear Pro and Notion Workspace looks", "<b>Settings</b> gear, <b>Appearance</b>, <b>Classic looks</b> (Advanced mode)"],
+["M2 sidebar / M3 top bar", "<b>Appearance</b>, <b>Menu</b>; Ctrl+Shift+M switches; Ctrl+B folds the sidebar"],
+["M3 mega-menu", "Ctrl+M, or the menu button in the top bar"],
+["Companion page P2", "<b>Argus</b> hub pill, <b>Stage</b> tab"],
+["Local AI skills", "<b>AI</b> hub, <b>AI skills</b> tab, <b>Local AI</b> chip"],
+["Use a skill in chat", "Type <code>/skill-name</code>, or the composer's <b>Skills</b> button"],
+["Skill by voice", "<span class=\"say\">\"use the make pdf skill on my notes\"</span>"],
+["Scheduled skill", "Skill card <b>Schedule</b>, or <b>Run a skill…</b> in <b>Queue &amp; autopilot</b>"],
+["New PC setup", "<b>System</b> hub, <b>New PC setup</b> tab (Advanced mode)"],
+["Copy my setup", "<b>New PC setup</b>, <b>Copy my setup</b>; on the other PC paste it and press <b>Compare</b>"],
+["Start speech server", "<b>New PC setup</b>, speech row, <b>Start speech server</b>"]
+]</script>

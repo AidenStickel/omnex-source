@@ -1,0 +1,319 @@
+<!-- title: src-tauri/src/zim.rs | Offline .zim reader (N187) -->
+<!-- title: src-tauri/src/library.rs | Library: Kiwix catalog, passages and the reader setup -->
+<!-- title: src/pages/LibraryPage.tsx | Library page (Offline library, Learn from the web, Datasets, Archive tools, On this PC) -->
+<!-- title: src/components/chatpane/PaneComposer.tsx | Chat composer (Library switch) -->
+<!-- title: src-tauri/src/learn.rs | Learn button and learning from browsing (N188, N189) -->
+<!-- title: extension/lib/learn.js | Browser extension: Learn from pages I read -->
+<!-- title: src-tauri/src/improve.rs | Improve loop, log, proof and Undo (N190) -->
+<!-- title: src/pages/ImprovePage.tsx | Improve page -->
+<!-- title: src-tauri/src/improve/settings.rs | Improve: settings track (N191) -->
+<!-- title: src-tauri/src/improve/knowledge.rs | Improve: knowledge track (N192) -->
+<!-- title: src-tauri/src/improve/code.rs | Improve: Omnex code track (N193) -->
+<!-- title: src-tauri/src/everything.rs | Search everything you own (N195) -->
+<!-- title: src/components/EverythingSearch.tsx | History: Everything search -->
+<!-- title: src/lib/places.ts | Seven places menu (N199) -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<!-- title: src-tauri/src/push.rs | Phone wake-ups (N204) -->
+<!-- title: src-tauri/src/senses.rs | Local eyes and voice (N207) -->
+<!-- title: src/components/HomeSensesCard.tsx | Talk to your home AI card -->
+<!-- title: src-tauri/src/mcp_server.rs | Omnex as a tool for other AIs (N205) -->
+<!-- title: src/components/OmnexToolServer.tsx | Omnex as a tool card -->
+<!-- title: src-tauri/src/home_queue.rs | Home AI queue for every device (N206) -->
+<!-- title: src-tauri/src/selfbuild | Build itself (Omnex Next) source folder (N208) -->
+<!-- title: src/pages/SelfBuildPage.tsx | Build itself page -->
+<!-- title: tests/ui/fileSizes.test.mjs | File-size guard (N200) -->
+<!-- title: src-tauri/src/contracts.rs | Rust and TypeScript contract tests (N200) -->
+<!-- title: src/lib/voice/catalog.ts | Built-in voice command catalog -->
+<h3>What it is and why</h3>
+<p>This batch gives your home AI something to read, a way to get better by itself, and reach beyond this PC. It finishes the rest of Chapter 14 of the blueprint: items N187 to N208 {R:docs/blueprint/BLUEPRINT.md}. The blueprint records your requests in plain words. "You asked for one click that makes your AI learn from the internet." For Improve: "One button that makes your home AI and Omnex better until you press Stop." For Build itself: "You asked for a fully automatic Omnex that finds its own work and invents new ideas."</p>
+<p>The builders worked alone under your rules {R:docs/blueprint/AUTO.md}. Items whose "Done when" needs your devices or your decision were listed instead of ticked {R:docs/blueprint/QUESTIONS.md}. In this chapter those are <b>N187</b>, <b>N189</b>, <b>N190</b>, <b>N191</b>, <b>N200</b>, <b>N204</b>, <b>N205</b> and <b>N206</b>. N188, N192, N193, N195, N199, N207 and N208 are ticked.</p>
+<p>Where things are now: the offline Library is the <b>Library</b> hub pill, <b>Offline Library</b> tab. Improve and Build itself are in the <b>AI</b> hub pill. Search everything is in the <b>Chat</b> hub pill, <b>History</b> tab {R:src/lib/pillHubs.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Ask a chat a fact question with Wi-Fi off and get an answer quoted from your offline Wikipedia or Stack Exchange, with the article and its date.</li>
+<li>Let Claude Code and Codex search your offline library too.</li>
+<li>Type topics, press one button, and have Omnex read the web and file whole pages, with links, for your home AI.</li>
+<li>Let pages you read in Chrome or Edge become notes only your home AI can search.</li>
+<li>Press <b>Start improving</b> and let Omnex tune the home AI's settings and fill its knowledge gaps, with proof and Undo for every change.</li>
+<li>Get up to 3 tested Omnex code changes waiting for Approve or Reject.</li>
+<li>Search chats, notes, files, documents, learned pages and the Library from one box.</li>
+<li>Get phone approvals within seconds, with the sign-in in secure storage.</li>
+<li>Ask your home AI out loud and hear the answer, or ask it about your screen, all on this PC.</li>
+<li>Let Claude Code, Pi and other programs read your notes and library through Omnex.</li>
+<li>Use the home AI from your phone and other devices, in a fair queue.</li>
+<li>Turn on Build itself and let a separate copy of Omnex improve itself nonstop.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>N187 Your AI reads the library</h4>
+<ol class="steps">
+<li>Download at least one archive first: <b>Library</b> hub, <b>Offline Library</b>, tab <b>Offline library</b>. ArchWiki and Simple English Wikipedia are small starters {R:src/pages/LibraryPage.tsx} {NET}.</li>
+<li>In any chat, press the <b>Library</b> button in the composer (the book icon). It stays on {R:src/components/chatpane/PaneComposer.tsx}.</li>
+<li>Ask a fact question. Omnex searches the archives on this PC first and gives the AI the top 3 passages.</li>
+<li>Under the answer, <b>From your library</b> lists the article, archive and date. Old archives say "over a year old". Press <b>Read</b> to open the whole article offline.</li>
+<li>For Claude Code and Codex: on the Library page, card <b>Claude Code and Codex read your library</b>, press <b>Set up</b>. Omnex installs the openzim-mcp reader 3.5.2 and adds it to both {R:src-tauri/src/library.rs} {NET}.</li>
+</ol>
+<h4>N188 Learn button</h4>
+<ol class="steps">
+<li>Open <b>Library</b>, <b>Offline Library</b>, then the <b>Learn from the web</b> tab.</li>
+<li>Type one topic per line in <b>Topics to learn</b>. Or say <span class="say">"learn about rust"</span> or <span class="say">"teach the AI about rust"</span> to type it there {R:src/lib/voice/catalog.ts}.</li>
+<li>Press <b>Start learning</b>. Omnex reads the web and files up to 4 pages per topic in the project <b>Learned from the web</b> {R:src-tauri/src/learn.rs} {NET}.</li>
+<li>Ask about the topic in that project. Answers link the page they used.</li>
+<li>Optional: tick <b>Let every chat use learned pages (a few parts per answer, with their links)</b>. Keep <b>Refresh every week</b> on, or press <b>Refresh now</b>.</li>
+</ol>
+<h4>N189 Learn from my browsing</h4>
+<ol class="steps">
+<li>Click the <b>Code</b> hub pill, <b>Browser tasks</b>. Find the <b>Learn from pages I read</b> card. Or open the Omnex extension's side panel.</li>
+<li>Turn the switch on. Pick <b>Only sites I list</b> (default) and add sites, or <b>Every site except blocked ones</b> {R:extension/lib/learn.js}.</li>
+<li>Read a page for 30 seconds. A small dot on the extension icon shows the page was learned.</li>
+<li>Ask your home AI about it. Pages go to the project <b>Learned from my browsing</b>, on this PC only.</li>
+<li>To remove: right-click the icon for <b>Forget this page</b>, or use <b>Forget this site</b>, <b>Forget today</b> or <b>Forget everything</b> {ASK} on the card.</li>
+</ol>
+<h4>N190 Improve page</h4>
+<ol class="steps">
+<li>Click the <b>AI</b> hub pill, then <b>Improve</b> {R:src/pages/ImprovePage.tsx}.</li>
+<li>Tick the areas you want: <b>Speed and settings</b>, <b>What it knows</b>, <b>Omnex code</b>, <b>The model</b>. Each tile says <b>On</b>, <b>Off</b> or <b>Not yet</b>.</li>
+<li>Set <b>Limits</b>: "Keep N % of my cloud plan for my own work", then <b>Save</b>.</li>
+<li>Press <b>Start improving</b>. The line shows <b>Working on:</b>, rounds and tests so far. It keeps going after a restart until you press <b>Stop</b>.</li>
+<li>Read <b>What changed</b>. Each change shows <b>Before</b>, <b>After</b>, its proof and <b>Undo</b> for changes in use. Undo the newest first.</li>
+</ol>
+<h4>N191 Improve: settings track</h4>
+<ol class="steps">
+<li>Start the llama.cpp server on this PC (the engine card from N175). The <b>Speed and settings</b> tile becomes ready.</li>
+<li>Run Improve. It changes one setting one step at a time and keeps it only when the graded questions agree.</li>
+<li>Read the tile: for example "Measured: +12% speed, same score".</li>
+</ol>
+<h4>N192 Improve: knowledge track</h4>
+<ol class="steps">
+<li>Run the graded benchmark (Local AI Center) so it finds a question your home model gets wrong. Your own <b>Save as test</b> questions come first.</li>
+<li>Run Improve with <b>What it knows</b> on. Each failed question becomes a Learn topic, and the pages are tested with and without.</li>
+<li>Read <b>Fixed by what it learned</b>: questions that failed before and pass now, with the page they learned from {R:src-tauri/src/improve/knowledge.rs}.</li>
+</ol>
+<h4>N193 Improve: Omnex code track</h4>
+<ol class="steps">
+<li>Set up Omnex Next on the <b>Build itself</b> page and leave Build itself off.</li>
+<li>Run Improve with <b>Omnex code</b> on. It picks the smallest open item from KNOWN_BUGS.md or Chapter 14 {R:src-tauri/src/improve/code.rs}.</li>
+<li>Under <b>Waiting for you</b>, read what changed, why and the results. Press <b>Approve</b> to copy it to the <code>omnex-kept</code> branch, or <b>Reject</b> to take it out of Next. You merge <code>omnex-kept</code> yourself.</li>
+</ol>
+<h4>N195 Search everything you own</h4>
+<ol class="steps">
+<li>Click the <b>Chat</b> hub pill, <b>History</b>, then <b>Everything</b>. Or press Ctrl+K, type words and pick <b>Search everything for "…"</b>.</li>
+<li>Type in <b>Search everything</b>. Filter with <b>Only show</b>. Matches are highlighted.</li>
+<li>Open <b>Search settings</b> for <b>Update now</b>, <b>Pause indexing</b>, <b>Rebuild index</b>, <b>Folders to skip</b>, and the optional meaning search (<b>Embedding server</b>, <b>Embedding model</b>) {R:src/components/EverythingSearch.tsx}.</li>
+</ol>
+<h4>N199 Seven places</h4>
+<ol class="steps">
+<li>The December 28 Pill Tabs look replaced this menu with 9 hubs: Home, Chat, Argus, Camera, Code, Library, AI, System and Settings. Ctrl+1 to Ctrl+9 open them {R:src/lib/pillHubs.ts}.</li>
+<li>In the classic looks only, Settings, <b>General</b>, <b>Mode</b> still has <b>Seven places: group every page into Home, Chat, Build, Know, Browse, My AI and Settings</b>. Click a place, then a page {R:src/lib/places.ts}.</li>
+<li>In every look, Ctrl+K finds any page, chat or command.</li>
+</ol>
+<h4>N204 Phone you can trust</h4>
+<ol class="steps">
+<li>Owner step: run <code>selfhost/ntfy-setup.ps1</code> on the PC and install the ntfy app on the phone.</li>
+<li>In Omnex Mobile, open the Notifications screen and turn on <b>Instant alerts</b>.</li>
+<li>Approvals and notices now wake the phone within seconds. The 15-minute check stays as a fallback {R:src-tauri/src/push.rs}.</li>
+<li>Use the <b>Improve</b> card on the phone to see status, Start, Stop, Approve or Reject.</li>
+</ol>
+<h4>N207 Local eyes and voice</h4>
+<ol class="steps">
+<li>Open <b>Settings</b>, <b>General</b>, card <b>Talk to your home AI</b>. It lists anything missing {R:src/components/HomeSensesCard.tsx}.</li>
+<li>Press <b>Ask out loud</b>, speak, then <b>Stop and answer</b>. The card says "Microphone on: listening" only while recording.</li>
+<li>Or type a question and press <b>Say the answer</b>.</li>
+<li>Press <b>Ask about my screen</b> or <b>Ask about a picture…</b> to ask about what you see. This needs a home model that can see.</li>
+</ol>
+<h4>N205 Omnex as a tool for other AIs</h4>
+<ol class="steps">
+<li>Open <b>AI</b>, <b>Connections</b>, card <b>Omnex as a tool for other AIs</b>. Tick <b>On</b>. It listens on 127.0.0.1 only {R:src/components/OmnexToolServer.tsx}.</li>
+<li>Add a program: <b>Program name</b>, whether it uses cloud AI, and what it may read: <b>Notes</b>, <b>Offline library</b>, <b>Task status</b> and named projects. Tick <b>It may ask to add notes (you allow each one)</b> only if you want that.</li>
+<li>Press <b>Add and show key</b>. The key shows once. Copy the Claude Code line, or press <b>Set up Pi</b>.</li>
+<li>When a program asks to add a note, an <b>Allow</b> / <b>Deny</b> card appears in the Inbox {ASK}.</li>
+</ol>
+<h4>N206 Home AI on every device</h4>
+<ol class="steps">
+<li>Open <b>AI</b>, <b>Connections</b>, card <b>Home AI for your devices</b>. Set <b>Answers at once (1-4)</b>, <b>Open questions per device</b> and <b>Questions per device per hour</b>, then <b>Save limits</b> {R:src-tauri/src/home_queue.rs}.</li>
+<li>On the phone, ask the home AI. If another device is first, the chat shows your place in line and the expected wait.</li>
+<li>If the PC sleeps, press <b>Wake PC (same Wi-Fi)</b> in the phone's Connection sheet. Owner step: turn on wake-on-LAN in the network card and BIOS.</li>
+</ol>
+<h4>N208 Build itself (Omnex Next)</h4>
+<ol class="steps">
+<li>Turn on Advanced mode. Click the <b>AI</b> hub pill, then <b>Build itself</b> {R:src/pages/SelfBuildPage.tsx}.</li>
+<li>Press <b>Make the Next copy</b>. One click makes Next's folder, its own <code>next</code> branch and its own empty data. Your real chats never go there.</li>
+<li>Check the <b>Limits</b>, then flip the switch to <b>On</b>. Next finds jobs, builds, checks and reviews them one at a time.</li>
+<li>Add your own ideas with <b>New idea</b>. They go to the front.</li>
+<li>Under <b>Ready for you</b>, press <b>See the proof</b>, then <b>Keep</b> to copy a change to your Omnex (the <code>omnex-kept</code> branch) or <b>Undo</b>. The phone card has Stop, Keep and Undo too.</li>
+</ol>
+<h4>N200 Smaller files, safer contracts</h4>
+<p>Nothing to press. It is a code health change for whoever works on Omnex next {R:tests/ui/fileSizes.test.mjs}.</p>
+
+<h3>Every feature and what it does</h3>
+<h4>N187 Your AI reads the library (merge f1fa996)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>.zim reader</b></td><td>A small reader written in Rust. No network, no AI. Reads titles, redirects, dates and xz or zstd compressed text {R:src-tauri/src/zim.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Library switch</b></td><td>Adds the top 3 passages across archives, newer archive first on a tie. Works offline and in offline-only projects.</td><td><b>Library</b> in the composer.</td></tr>
+<tr><td><b>Data fence</b></td><td>Passages go to the AI as data, not instructions, with article, archive and date. The AI is told to prefer the newer archive when they disagree {R:git:3db5467}.</td><td>Automatic.</td></tr>
+<tr><td><b>From your library</b></td><td>Lists sources under the answer, flags archives over a year old, and opens the article with <b>Read</b>.</td><td>Under each answer.</td></tr>
+<tr><td><b>Reader for coding agents</b></td><td>Installs openzim-mcp 3.5.2 with uv and adds it, in simple mode with one tool, to Claude Code and Codex.</td><td><b>Set up</b> on the Library page.</td></tr>
+</tbody></table>
+<h4>N188 Learn button (merge 00cdc0a) and N189 Learn from my browsing (merge 873a529)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Whole pages</b></td><td>Reads the main part of each page, up to 100,000 characters. A line with AI orders drops only that paragraph {R:git:3d8a143}.</td><td><b>Start learning</b>.</td></tr>
+<tr><td><b>Linked answers</b></td><td>Every part of a learned page keeps its link. The AI is asked to link it. File paths on this PC are never shown.</td><td>Automatic.</td></tr>
+<tr><td><b>Every-chat switch</b></td><td>Adds 2 learned parts per answer in any chat. The Learned project's cloud rules still hold. Browsing pages are never added.</td><td>Learn tab switch, off by default.</td></tr>
+<tr><td><b>Weekly refresh</b></td><td>Reads the topics again, re-reads older pages, and removes pages whose sites answer 404 or 410. Offline mode stops it.</td><td>On by default; <b>Refresh now</b>.</td></tr>
+<tr><td><b>Browsing learner</b></td><td>Counts 30 seconds of visible reading. Skips private windows, pages with password or card fields, local pages, email, work systems, Everbetter, patient-record hosts and other AIs, before any text leaves the browser {R:git:f371f29}.</td><td>Extension or Browser tasks card.</td></tr>
+<tr><td><b>Second check in Omnex</b></td><td>Omnex applies every rule again, removes private details, and keeps one copy per address.</td><td>Automatic.</td></tr>
+<tr><td><b>Stays home</b></td><td>The browsing project never syncs. Cloud chats never see these pages.</td><td>Automatic.</td></tr>
+<tr><td><b>Four Forget buttons</b></td><td>Forget this page, this site, today or everything.</td><td>Card or side panel.</td></tr>
+</tbody></table>
+<h4>N190 Improve page (merge 5e184b1) and N191 settings track (merge 776f7d6)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>The loop</b></td><td>Picks an area and an AI, tests one small change against what is in use on practice questions, judges it, confirms on hidden questions, then applies it or waits for you {R:src-tauri/src/improve.rs}.</td><td><b>Start improving</b>.</td></tr>
+<tr><td><b>Log with proof</b></td><td>Every change keeps its old value, its test results and its state (Testing, In use, Waiting for you, Dropped, Undone).</td><td><b>What changed</b>.</td></tr>
+<tr><td><b>Undo</b></td><td>Puts the old value back. Only a change in use can be undone, newest first.</td><td><b>Undo</b> on a change.</td></tr>
+<tr><td><b>Protected files</b></td><td>The loop may never touch its own rules, tests, approvals, Build itself or signing keys.</td><td>Automatic.</td></tr>
+<tr><td><b>Rest rules</b></td><td>An area rests 6 hours after 5 misses in a row. An area with no idea sits out 30 minutes. Rounds pause 30 s {R:docs/blueprint/QUESTIONS.md}.</td><td>Automatic.</td></tr>
+<tr><td><b>Cloud reserve</b></td><td>When the cloud plan reaches your line, Improve moves to the home AI. Private material always stays home.</td><td><b>Limits</b>.</td></tr>
+<tr><td><b>Settings track</b></td><td>For llama.cpp and Strata: context, thinking, GPU layers and batch size, within safe ranges. One step at a time. 34 graded questions (24 practice, 10 hidden, two must-pass injection tests). A crash brings the last good settings back {R:src-tauri/src/improve/settings.rs}.</td><td>Speed and settings tile.</td></tr>
+</tbody></table>
+<h4>N192 knowledge track and N193 Omnex code track (merge aa003b6)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Gaps to topics</b></td><td>Failed benchmark questions become Learn topics. Questions with private details are never searched {R:git:2c99020}.</td><td>What it knows tile.</td></tr>
+<tr><td><b>With and without</b></td><td>Tests one change at a time on the same home model: the failing question 5 times plus every group. A change that helps one group and hurts another is dropped. At most 3 skills in use.</td><td>Automatic.</td></tr>
+<tr><td><b>Home chats only</b></td><td>Kept changes reach home-AI chats only. Learned web text never becomes a rule or skill.</td><td>Automatic.</td></tr>
+<tr><td><b>Code changes in Next</b></td><td>Failing test first, build, UI tests, cargo test, clippy, a red check on the old code, phone checks when needed, a second AI's review, and a merge check against your work {R:git:3354403}.</td><td>Omnex code tile.</td></tr>
+<tr><td><b>Approve or Reject</b></td><td>At most 3 changes wait at once. Nothing is pushed or published.</td><td><b>Waiting for you</b>.</td></tr>
+</tbody></table>
+<h4>N195 Search everything (merge 7ea5d25) and N199 Seven places (merge dbc7326)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>One keyword index</b></td><td>Chats, notes, attached files, project documents, learned pages, written documents and the Library shelf, in a separate rebuildable file. Temporary chats are never indexed {R:src-tauri/src/everything.rs}.</td><td>History, <b>Everything</b>.</td></tr>
+<tr><td><b>Background indexing</b></td><td>First pass a minute after start, then every 5 minutes. Stops in Game mode and when paused.</td><td>Automatic.</td></tr>
+<tr><td><b>Meaning search</b></td><td>Optional and local only: any server on this PC with <code>/v1/embeddings</code>. A model change rebuilds the vectors.</td><td>Search settings.</td></tr>
+<tr><td><b>Skip list</b></td><td>Folders and project or chat names you skip leave the index. EverBetter folders are always skipped.</td><td><b>Folders to skip</b>.</td></tr>
+<tr><td><b>Palette results</b></td><td>Ctrl+K shows a few results and <b>Search everything for "…"</b>.</td><td>Ctrl+K.</td></tr>
+<tr><td><b>Seven places</b></td><td>Groups the 38 pages into 7 places behind a setting. Page ids stay the same, so links and voice keep working {R:git:29bbec7}.</td><td>Classic looks, Settings, General.</td></tr>
+</tbody></table>
+<h4>N204 Phone you can trust and N207 Local eyes and voice (merge fbaa9f0)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Instant wake-ups</b></td><td>The PC sends a content-free UnifiedPush wake-up after each approval or notice. The phone then reads the snapshot {R:git:ba90b98}.</td><td><b>Instant alerts</b> on the phone.</td></tr>
+<tr><td><b>Secure sign-in</b></td><td>The phone's sign-in moves to the Android Keystore, with a one-time move.</td><td>Automatic.</td></tr>
+<tr><td><b>100 tasks</b></td><td>The phone's task list holds 100 (was 40).</td><td>Automatic.</td></tr>
+<tr><td><b>Improve on the phone</b></td><td>Status, Start, Stop, Approve, Reject.</td><td>Phone home screen card.</td></tr>
+<tr><td><b>Live-session warning</b></td><td>The phone warns before writing to a session still live in the CLI.</td><td>Automatic.</td></tr>
+<tr><td><b>Spoken question, spoken answer</b></td><td>whisper.cpp hears, the home model answers, the local voice speaks. Cloud models are refused {R:src-tauri/src/senses.rs}.</td><td><b>Ask out loud</b>.</td></tr>
+<tr><td><b>Picture questions</b></td><td>Checks whether the model can see. Shrinks large pictures. A model without picture support says so.</td><td><b>Ask about my screen</b>.</td></tr>
+<tr><td><b>Free the memory</b></td><td>Unloads a model only when Omnex had to load it for the question.</td><td>Card switch.</td></tr>
+</tbody></table>
+<h4>N205 Omnex as a tool and N206 Home AI on every device (merge 8ba9a47)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>MCP server</b></td><td>On 127.0.0.1 only, off by default. Refuses other hosts and web pages. Read tools: search, read note, read library, list projects, task status. Results carry a link that opens the note in Omnex {R:src-tauri/src/mcp_server.rs}.</td><td>Connections card, <b>On</b>.</td></tr>
+<tr><td><b>Key per program</b></td><td>Each program has its own key and list. Only the key's SHA-256 is kept. Offline-only projects stay hidden from cloud programs. 20 calls a second per program.</td><td><b>Add and show key</b>.</td></tr>
+<tr><td><b>Ask to write</b></td><td>add_note and append_note only ask. Nothing changes until you press Allow.</td><td>Inbox card.</td></tr>
+<tr><td><b>Pi extension</b></td><td>Pi has no MCP, so Omnex saves a small Pi extension and the key.</td><td><b>Set up Pi</b>.</td></tr>
+<tr><td><b>Home AI queue</b></td><td>The engine answers 1 to 4 questions at a time. Devices wait in line with their place and expected wait {R:git:16b4309}.</td><td>Ask from a device.</td></tr>
+<tr><td><b>Per-device limits</b></td><td>Open questions (2) and questions per hour (60), set on the PC.</td><td><b>Save limits</b>.</td></tr>
+<tr><td><b>Lost connection</b></td><td>The slot stays taken until the answer is saved. After a drop, the phone fetches the finished answer.</td><td>Automatic.</td></tr>
+<tr><td><b>Wake-on-LAN</b></td><td>The phone sends a magic packet on the same Wi-Fi. Relayed chats may wait 12 hours for a sleeping PC.</td><td><b>Wake PC (same Wi-Fi)</b>.</td></tr>
+</tbody></table>
+<h4>N208 Build itself (merge 81acfcf)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Next copy</b></td><td>Own folder (default <code>G:\OmnexWork\next</code>), own <code>next</code> branch, own empty data {R:git:f9507e1}.</td><td><b>Make the Next copy</b>.</td></tr>
+<tr><td><b>Idea finder</b></td><td>Finds jobs from the code, logs, updates and your ideas. Your ideas go first.</td><td><b>New idea</b>.</td></tr>
+<tr><td><b>One job at a time</b></td><td>Runs Claude Code or the home AI in a fresh worktree, checks it, takes pictures and gets a second AI's review. Claude Code runs with no push, checkout, commit, publish or web.</td><td>Switch <b>On</b>.</td></tr>
+<tr><td><b>Two slots</b></td><td>Next updates itself in slots A and B and returns to the last good version.</td><td>Automatic.</td></tr>
+<tr><td><b>Keep and Undo</b></td><td>Keep copies a change to <code>omnex-kept</code>, never <code>main</code>. Undo takes it back out.</td><td><b>Ready for you</b>.</td></tr>
+<tr><td><b>Limits</b></td><td>Cloud reserve, Claude jobs a day, minutes a job, free disk, processor share, money a week with an API key.</td><td><b>Limits</b> card.</td></tr>
+</tbody></table>
+<h4>N200 Smaller files, safer contracts (merge d1bd223)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>File-size guard</b></td><td>No source file may need more than 8,000 tokens. Files bigger on December 24 have a cap and may only shrink {R:tests/ui/fileSizes.test.mjs}.</td><td><code>node --test tests/ui</code>.</td></tr>
+<tr><td><b>Split files</b></td><td>code/git.rs, ChatPane.tsx, storage.rs and gateway.rs split by job, with no behavior change {R:git:d1bd223}.</td><td>Automatic.</td></tr>
+<tr><td><b>Contract tests</b></td><td>Check that the Rust structs the window reads match <code>src/lib/api.ts</code> both ways. A renamed field now fails cargo test {R:src-tauri/src/contracts.rs}.</td><td><code>cargo test</code>.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Topics to learn<br><code>learn.topics</code></td><td>Learn from the web tab</td><td>Empty</td><td>What Start learning reads about {R:src-tauri/src/learn.rs}.</td></tr>
+<tr><td>Every chat uses learned pages<br><code>learn.anyChat</code></td><td>Same tab</td><td>Off</td><td>Adds learned parts to any chat.</td></tr>
+<tr><td>Weekly refresh<br><code>learn.weekly</code></td><td>Same tab</td><td>On</td><td>Re-reads topics and removes dead pages.</td></tr>
+<tr><td>Learn from pages I read<br><code>learnPages</code>, <code>learnScope</code></td><td>Extension, Browser tasks card</td><td>Off; Only sites I list</td><td>The browsing learner and its scope.</td></tr>
+<tr><td>Library folder<br><code>device.libraryFolder</code></td><td>Library, <b>Change folder</b></td><td>A <code>library</code> folder in Omnex's data folder</td><td>Where archives live {R:src-tauri/src/library.rs}.</td></tr>
+<tr><td>Improve areas</td><td>Improve, area tiles</td><td>Settings, Knowledge and Code on; The model off</td><td>Which areas run. Kept on this PC only.</td></tr>
+<tr><td>Cloud reserve</td><td>Improve, <b>Limits</b></td><td>40%</td><td>Share of the cloud plan kept for you.</td></tr>
+<tr><td>Skipped folders<br><code>search.skip</code></td><td>History, Everything, Search settings</td><td>Empty (EverBetter always skipped)</td><td>What the index leaves out {R:src-tauri/src/everything.rs}.</td></tr>
+<tr><td>Meaning search<br><code>search.meaning</code></td><td>Same</td><td>Off</td><td>Local embedding server and model.</td></tr>
+<tr><td>Indexing paused<br><code>search.paused</code></td><td>Same</td><td>Not paused</td><td>Stops background indexing.</td></tr>
+<tr><td>Seven places<br><code>ui.navPlaces</code></td><td>Settings, General (classic looks)</td><td>Off</td><td>The seven-places menu.</td></tr>
+<tr><td>Free memory after use<br><code>device.senses.freeMemory</code></td><td>Talk to your home AI card</td><td>On</td><td>Unloads models Omnex loaded for a question {R:src-tauri/src/senses.rs}.</td></tr>
+<tr><td>Omnex as a tool<br><code>device.mcpServer</code></td><td>Connections card</td><td>Off, port 20140</td><td>The server, its port, programs and keys {R:src-tauri/src/mcp_server.rs}.</td></tr>
+<tr><td>Home AI for devices<br><code>device.homeAi</code></td><td>Connections card</td><td>1 at once, 2 open, 60 per hour</td><td>Queue size and per-device limits {R:src-tauri/src/home_queue.rs}.</td></tr>
+<tr><td>Build itself limits</td><td>Build itself, <b>Limits</b></td><td>40% reserve, 12 Claude jobs a day, 60 minutes a job, 30 GB free, 50% processor, $5 a week</td><td>How hard Next may work.</td></tr>
+<tr><td>Move safe fixes by themselves</td><td>Same card</td><td>Off</td><td>Small fixes after 7 days in Next with no error.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Download ArchWiki. Turn Wi-Fi off. In a home-AI chat with <b>Library</b> on, ask "What is pacman?". Check the source line and <b>Read</b>.</li>
+<li>Learn the topic "Rust 1.101 release". Ask in <b>Learned from the web</b> for the newest Rust version. The answer should link the page.</li>
+<li>Turn on <b>Learn from pages I read</b> for one site. Read a page for 30 seconds. Check the icon dot, then ask the home AI about it. Press <b>Forget this page</b>.</li>
+<li>Start llama.cpp, press <b>Start improving</b>, and leave it overnight. In the morning, check <b>What changed</b> and try one <b>Undo</b>.</li>
+<li>Search a word you know is in a note and a PDF. Both should show on <b>Everything</b>.</li>
+<li>Press <b>Ask out loud</b> on <b>Talk to your home AI</b> with Wi-Fi off. You should hear the answer.</li>
+<li>Turn on <b>Omnex as a tool</b>, add Claude Code with a key, and ask it to quote one of your notes.</li>
+<li>With the phone on mobile data over Tailscale, ask the home AI a question.</li>
+</ol>
+<p>{AUTO} UI tests: <code>tests/ui/library.test.mjs</code> {R:tests/ui/library.test.mjs}, <code>learn.test.mjs</code>, <code>learnBrowsing.test.mjs</code> {R:tests/ui/learnBrowsing.test.mjs}, <code>improve.test.mjs</code>, <code>improveKnowledge.test.mjs</code>, <code>improveCode.test.mjs</code>, <code>everything.test.mjs</code>, <code>places.test.mjs</code>, <code>senses.test.mjs</code>, <code>mcpServer.test.mjs</code>, <code>homeQueue.test.mjs</code>, <code>selfbuild.test.mjs</code> {R:tests/ui/selfbuild.test.mjs}, <code>fileSizes.test.mjs</code> and <code>chatPaneScreen.test.mjs</code>. Phone tests: <code>mobile/test/phone_trust_test.dart</code>, <code>home_ai_test.dart</code>, <code>selfbuild_test.dart</code>. Rust tests include tiny .zim files written by the tests, a compressed 30-hour Improve night with a power cut, a compressed 48-hour Build itself run, 100,000 passages under 300 ms, and wrong keys and 100 calls a second on the MCP server.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>N187 waits for you: the "Done when" needs a downloaded archive and a live check with Wi-Fi off. Search finds articles by title, not full text {R:docs/blueprint/QUESTIONS.md}.</li>
+<li>N188 was checked live: the home AI answered the newest Rust version and date with a link {MEAS}.</li>
+<li>N189 waits for you: a real Chrome or Edge check (30 s reading, the icon dot, Forget menu, private windows) is still to do. Home-AI chats in other projects do not search browsing pages yet. Some public pages may be skipped on purpose.</li>
+<li>N190 and N191 wait for you: they need a real overnight run on a real llama.cpp model. Improve's $5 a week, nights-only and game-pause limits are not on the page yet.</li>
+<li>N192 was checked live with one failed question. N193 was met in a simulated night only.</li>
+<li>N195's 300 ms target was met on 100,000 test passages {MEAS}.</li>
+<li>{NT} N199's menu was not viewed in the real window, and Pill Tabs now replaces it in the default look.</li>
+<li>N200 waits for you: 69 other files are still over 8,000 tokens, under a cap. The unused-CSS removal needs your visual check first.</li>
+<li>N204 waits for you: it needs a real phone and your ntfy server. The PC sent the wake-up in about 1.5 s to a fake server {MEAS}. The first APK with N204 was built later that day {R:git:6c91a1c}.</li>
+<li>N205 waits for you: install Pi and press <b>Set up Pi</b>, and run the Claude Code line with a real key. The home AI stood in for Pi and quoted a note with its link, 3 of 3 runs.</li>
+<li>N206 waits for you: it needs a real phone on mobile data. It was met on localhost with two fake devices. Waiting requests live in memory.</li>
+<li>N207 was checked live on 127.0.0.1, but Wi-Fi was not physically switched off.</li>
+<li>N208's real 48-hour run is your step. A Claude subscription may not allow nonstop use; the page says to read Anthropic's terms or use an API key with a spending limit.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Library answers in chat (N187)", "<b>Library</b> button in the chat composer"],
+["Coding agents read the library (N187)", "<b>Library</b> hub, <b>Offline Library</b>, <b>Set up</b>"],
+["Learn button (N188)", "<b>Learn from the web</b> tab, <b>Start learning</b>; <span class=\"say\">\"learn about rust\"</span>"],
+["Learn from my browsing (N189)", "<b>Code</b> hub, <b>Browser tasks</b>, <b>Learn from pages I read</b>"],
+["Improve page (N190 to N193)", "<b>AI</b> hub, <b>Improve</b>, <b>Start improving</b>"],
+["Search everything (N195)", "<b>Chat</b> hub, <b>History</b>, <b>Everything</b>; or Ctrl+K"],
+["Seven places (N199)", "Classic looks only: Settings, <b>General</b>, <b>Seven places</b>"],
+["Instant phone alerts (N204)", "Phone, Notifications, <b>Instant alerts</b>"],
+["Talk to your home AI (N207)", "Settings, <b>General</b>, <b>Ask out loud</b>"],
+["Omnex as a tool (N205)", "<b>AI</b> hub, <b>Connections</b>, <b>Omnex as a tool for other AIs</b>"],
+["Home AI for your devices (N206)", "<b>AI</b> hub, <b>Connections</b>, <b>Home AI for your devices</b>"],
+["Build itself (N208)", "<b>AI</b> hub, <b>Build itself</b> (Advanced mode), <b>Make the Next copy</b>"]
+]</script>

@@ -1,0 +1,207 @@
+<!-- title: src/lib/voice/v3/synonyms.ts | Everyday wordings list (rung 2) -->
+<!-- title: src/lib/voice/v3/context.ts | PC context check (stop, play, pause, close it, open it) -->
+<!-- title: src-tauri/src/voice3/context.rs | Rust reader for the media session and open windows -->
+<!-- title: src-tauri/src/voice3/embed.rs | Rust embedding call (LM Studio nomic) -->
+<!-- title: src/lib/voice/v3/meaning.ts | Meaning-match index -->
+<!-- title: src/lib/voice/v3/ladder.ts | The async ladder: meaning-match, home AI, Did you mean -->
+<!-- title: src/lib/voice/v3/ladderPrefs.ts | Ladder settings: guess mode, sureness, end pause -->
+<!-- title: src/lib/voice/v3/flow.ts | Time limits (1 s Still thinking, 5 s give up) -->
+<!-- title: src/lib/voice/v3/think.ts | Still thinking and the fallback answer -->
+<!-- title: src/lib/voice/v3/learning.ts | What voice control learns (corrections, phrasings, notes) -->
+<!-- title: src/lib/voice/v3/choice.ts | Wrong, undo and correction phrases -->
+<!-- title: src/lib/voice/v3/watch.ts | Watch what I do (15 s after a failure) -->
+<!-- title: src/components/voice/WrongMark.tsx | The X button in the voice panel -->
+<!-- title: src/lib/voice/v3/brainModel.ts | The owner's own small model -->
+<!-- title: src/lib/voice/v3/teachActions.ts | Spoken self-teaching commands -->
+<!-- title: src/lib/voice/v3/teach.ts | Running train, retrain and forget -->
+<!-- title: src/lib/voice/v3/teachRun.ts | Train yourself and Retrain brain runners -->
+<!-- title: src/lib/voice/v3/train.ts | Train yourself: quiz, self-test, tuning -->
+<!-- title: src/lib/voice/v3/safety.ts | Safety net and live audio trials -->
+<!-- title: src/lib/voice/v3/proof.ts | Proof: trend, learned meanings, weekly recap -->
+<!-- title: src/components/voicepage/TeachCard.tsx | Memory sheet: Getting smarter and Meanings it learned -->
+<!-- title: src/components/voicepage/SwitchesSheet.tsx | Mic and switches sheet (When I'm not sure) -->
+<!-- title: src/lib/voice/v3/propose.ts | Proposing new abilities -->
+<!-- title: src/components/voice/VoiceDrafts.tsx | Voice ideas waiting for you (Improve page) -->
+<!-- title: src/components/VoiceControl.tsx | Voice panel (quiet notes, recap, typed box) -->
+<!-- title: src/lib/voicePage.ts | Voice page tiles -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hubs and tabs -->
+<!-- title: tests/ui/voiceLadder.test.mjs | Meaning ladder tests -->
+<!-- title: tests/ui/voiceMeaning.test.mjs | Meaning-match and small model tests -->
+<!-- title: tests/ui/voiceLearnMore.test.mjs | Learning sources tests -->
+<!-- title: tests/ui/voiceTrain.test.mjs | Train yourself, safety net and proof tests -->
+<h3>What it is and why</h3>
+<p>Voice control now climbs a "meaning ladder" when it does not know your words. You said "unpause" and Omnex answered "I don't have that command", then "The AI took too long" {R:docs/superpowers/specs/2026-12-25-voice-meaning-ladder-design.md}. The built-in rules had no "unpause". The home AI had only 1 second.</p>
+<p>You asked for voice control that understands ordinary wordings without being taught each one, judges by what is happening on the PC, and gets smarter by itself. You also asked for proof that it improves, and a safety net when it does not {R:docs/superpowers/specs/2026-12-25-voice-meaning-ladder-design.md}. Each phrase now climbs these steps until one is sure {R:src/lib/voice/v3/ladder.ts}:</p>
+<ol class="steps">
+<li>Built-in rules, your corrections, your own phrasings and facts.</li>
+<li>A big list of everyday wordings ("unpause", "kill notepad", "crank it up") {R:src/lib/voice/v3/synonyms.ts}.</li>
+<li>Meanings it learned by itself.</li>
+<li>PC context: a check on two-meaning words such as "stop" and "close it" {R:src/lib/voice/v3/context.ts}.</li>
+<li>Meaning-match: compares the sense of your words with every command's examples, using a local embedding model in LM Studio {R:src-tauri/src/voice3/embed.rs}.</li>
+<li>The home AI, for up to 5 seconds {R:src/lib/voice/v3/flow.ts}.</li>
+<li>Ask: <span class="reply">"Did you mean "…"?"</span> with the closest command.</li>
+</ol>
+<p>Built-in commands still answer first. Nothing in the ladder slows them. All of it runs on this PC {R:git:ae18321}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say everyday wordings on the first try: "unpause", "keep playing", "kill notepad", "crank it up", "hide Discord".</li>
+<li>Say "stop" and have it pick the right thing: a timer that just rang, or the music that is playing.</li>
+<li>Say "close it" to close the window in front.</li>
+<li>Correct a mistake by voice ("wrong", "undo", "no, I meant …") or with the <b>✗</b> button. It learns the fix.</li>
+<li>Say <span class="say">"train yourself"</span> and let it practise new wordings, tune itself and report a before/after score.</li>
+<li>See it get smarter week by week, and remove anything it learned.</li>
+<li>Get a draft of a new command when you keep asking for something it cannot do.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Talk normally</h4>
+<ol class="steps">
+<li>Say a command the way you would say it to a person. Example: <span class="say">"unpause [the music]"</span> or <span class="say">"kill notepad"</span>.</li>
+<li>If a built-in rule or the wordings list knows it, it runs at once {R:git:1f08d25}.</li>
+<li>If not, meaning-match runs. A sure guess acts and says what it did, for example <span class="reply">"Played the music."</span> {R:src/lib/voice/v3/ladder.ts}</li>
+<li>If meaning-match is not sure, the home AI gets up to 5 seconds. After 1 second the panel shows <b>Still thinking… (you can talk again)</b> and Omnex says <span class="reply">"Still thinking."</span> {R:src/lib/voice/v3/think.ts}</li>
+<li>If nothing is sure, it asks <span class="reply">"Did you mean "…"?"</span> Answer yes or no.</li>
+</ol>
+<h4>Pick how bold it is</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub pill, then the <b>Voice</b> tab {R:src/lib/pillHubs.ts}.</li>
+<li>Click the <b>Mic &amp; switches</b> tile {R:src/lib/voicePage.ts}.</li>
+<li>In the <b>When I'm not sure</b> card, choose <b>Do the closest safe guess and say what I did</b> or <b>Always ask "Did you mean…?"</b> {R:src/components/voicepage/SwitchesSheet.tsx}.</li>
+<li>Move the <b>How sure first</b> slider. Its labels run from "take a chance" to "certain".</li>
+</ol>
+<h4>Correct it</h4>
+<ol class="steps">
+<li>Within 60 seconds of a wrong command, say <span class="say">"[no] wrong"</span>, <span class="say">"that's wrong"</span>, <span class="say">"not that"</span> or <span class="say">"undo [that/it]"</span> {R:src/lib/voice/v3/choice.ts}.</li>
+<li>It undoes the command when it can and asks <span class="reply">"Undone. What did you mean?"</span> Say the right command. It runs it and learns the fix {R:git:3759a67}.</li>
+<li>Say <span class="say">"never mind"</span> or "no" instead, and it learns nothing.</li>
+<li>Or say it in one go: <span class="say">"no, I meant open Godot"</span> or <span class="say">"no, I said …"</span>.</li>
+<li>Or click the <b>✗</b> next to the last action in the voice panel. Type what you meant (optional) and click <b>Fix</b> {R:src/components/voice/WrongMark.tsx}.</li>
+</ol>
+<h4>Teach it on purpose</h4>
+<ol class="steps">
+<li>Make sure LM Studio is open with its embedding model. Without it, practice replies that the meaning model is not running {R:src/lib/voice/v3/teachRun.ts}.</li>
+<li>Say <span class="say">"train yourself"</span>, <span class="say">"teach yourself"</span>, <span class="say">"practise [your commands]"</span> or <span class="say">"get smarter"</span> {R:src/lib/voice/v3/teachActions.ts}.</li>
+<li>It replies <span class="reply">"Practising now. I'll tell you when I'm done; you can keep using voice control."</span> {R:src/lib/voice/v3/teach.ts}</li>
+<li>When done it says the score, for example <span class="reply">"Done practising: 92% right (was 70%). I learned 23 new wordings."</span> An Inbox note titled <b>Voice control practised</b> holds the same text {R:src/lib/voice/v3/train.ts}.</li>
+<li>Say <span class="say">"retrain your brain"</span> to retrain only the small model. It says whether it will use the new model.</li>
+<li>Say <span class="say">"forget that"</span> or <span class="say">"unlearn that"</span> to remove the last thing it learned by itself. It replies <span class="reply">"Okay, I forgot that: …"</span></li>
+</ol>
+<h4>See the proof</h4>
+<ol class="steps">
+<li>On the Voice tab, click the <b>Memory</b> tile.</li>
+<li>The <b>Getting smarter</b> card shows a week-by-week table: first-try rate, mistakes and learned wordings. It also shows the last practice's before/after {R:src/components/voicepage/TeachCard.tsx}.</li>
+<li>Use <b>Retrain brain</b> and <b>Forget the last thing learned</b> there. Pick who writes practice questions in the same card.</li>
+<li>The <b>Meanings it learned</b> card lists every learned meaning with its source. Click <b>Edit</b> or <b>Delete</b> on any row.</li>
+</ol>
+<h4>Approve a new ability</h4>
+<ol class="steps">
+<li>Ask for the same unmet thing three times. The panel shows <span class="reply">"You asked for "…" 3 times; I drafted it — open it on the Improve page."</span> {R:src/lib/voice/v3/propose.ts}</li>
+<li>Open the <b>AI</b> hub pill, then the <b>Improve</b> tab {R:src/lib/pillHubs.ts}.</li>
+<li>In <b>Voice ideas waiting for you</b>, click <b>Approve</b> or <b>Dismiss</b> {R:src/components/voice/VoiceDrafts.tsx}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Understanding</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Everyday wordings list</b></td><td>About 50 patterns rewrite common wordings to a built-in command: play, pause, next, previous, mute, volume, timers, close, minimize, maximize, restore, open, pages, dark or light mode, screenshot, new chat, undo, repeat, help, web search and notes. It runs only when the built-ins miss, also inside chains. It never invents shut down, restart, delete or send {R:src/lib/voice/v3/synonyms.ts}.</td><td>Automatic. Say <span class="say">"keep playing"</span>, <span class="say">"crank it up"</span>, <span class="say">"kill notepad"</span>.</td></tr>
+<tr><td><b>Safe "kill" and "shut"</b></td><td><span class="say">"kill the music"</span> pauses the music. <span class="say">"shut the computer down"</span> never closes an app; the power commands handle it and ask first {R:git:ae18321}.</td><td>Automatic.</td></tr>
+<tr><td><b>PC context check</b></td><td>Rust reads the Windows media session, the open windows and the front app, cached 1 second {R:src-tauri/src/voice3/context.rs}. Readings older than 3 seconds are ignored for media words and "close it" {R:src/lib/voice/v3/context.ts}.</td><td>Automatic after you stop speaking.</td></tr>
+<tr><td><b>"stop"</b></td><td>A timer that rang in the last 30 seconds: <span class="reply">"Stopped the timer."</span> Music playing: stops speech and pauses the music, <span class="reply">"Stopped the music."</span></td><td><span class="say">"stop [it/that]"</span></td></tr>
+<tr><td><b>"play" and "unpause"</b></td><td>Already playing: <span class="reply">"It's already playing."</span> No media session: plays the last thing played (<span class="reply">"Nothing was paused, so I played …"</span>), else presses play anyway (<span class="reply">"Pressed play."</span>).</td><td><span class="say">"unpause"</span>, <span class="say">"play"</span></td></tr>
+<tr><td><b>"pause"</b></td><td>Already paused: <span class="reply">"It's already paused."</span> No session seen: presses pause.</td><td><span class="say">"pause"</span></td></tr>
+<tr><td><b>"close it" / "open it"</b></td><td>"close it" closes the front window (<span class="reply">"Closing …"</span>). "open it" asks <span class="reply">"Open which app?"</span></td><td><span class="say">"close it"</span>, <span class="say">"open it"</span></td></tr>
+<tr><td><b>Meaning-match</b></td><td>Turns your words into a vector with <code>text-embedding-nomic-embed-text-v1.5</code> in LM Studio (port 1234) and finds the closest command example {R:src-tauri/src/voice3/embed.rs}. The index stores compact vectors; 3,000 examples fit the 4 MB voice store. It re-embeds only new phrases {R:src/lib/voice/v3/meaning.ts}. The embedding call gets 1.5 seconds.</td><td>Automatic when the earlier steps miss.</td></tr>
+<tr><td><b>Sureness bar</b></td><td>A guess acts only when its score clears the bar and beats the next meaning by a margin. Both grow with the sureness setting {R:src/lib/voice/v3/ladder.ts}.</td><td><b>Mic &amp; switches</b> → <b>How sure first</b>.</td></tr>
+<tr><td><b>Say what I did</b></td><td>After a guess runs, it says the result in the past tense, for example <span class="reply">"Played the music."</span> or <span class="reply">"Opened …"</span></td><td>Automatic.</td></tr>
+<tr><td><b>Risky guesses always ask</b></td><td>A guess that sends, deletes, closes unsaved work, shuts down or is not marked safe always asks first {ASK} {R:src/lib/voice/v3/ladder.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Home AI step</b></td><td>The local home AI gets 5 seconds (was 1). "Still thinking" shows at 1 second. It answers "The AI took too long." or "No local AI is running to understand that." when it cannot help {R:src/lib/voice/v3/flow.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Did you mean</b></td><td>Asks about the closest command when nothing is sure, else says <span class="reply">"I don't have that command."</span></td><td>Answer yes or no.</td></tr>
+<tr><td><b>LM Studio off</b></td><td>The meaning-match step is skipped at once. Rules, wordings, learned meanings and context still work {R:git:d5029a2}.</td><td>Automatic.</td></tr>
+<tr><td><b>Stale plan fix</b></td><td>The panel no longer shows an old "Omnex will: …" plan next to "I don't have that command".</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Learning</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>AI answers become rules</b></td><td>When the home AI gives the same steps for the same words twice with no correction, those words run at once next time {R:src/lib/voice/v3/learning.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Wrong / undo</b></td><td>Undoes the last command when it can, asks what you meant and learns the answer. A correction or wrong mark blocks those words from AI and watch learning {R:git:3759a67}.</td><td><span class="say">"wrong"</span>, <span class="say">"undo"</span>, <span class="say">"not that"</span></td></tr>
+<tr><td><b>One-step correction</b></td><td>Learns the fix for what it heard before, marks the last run wrong, then runs what you meant.</td><td><span class="say">"no, I meant …"</span>, <span class="say">"no, I said …"</span></td></tr>
+<tr><td><b>✗ button</b></td><td>Marks the last run wrong. An optional box takes what you meant. Shows "Thanks, noted." {R:src/components/voice/WrongMark.tsx}</td><td>Voice panel, next to the last action.</td></tr>
+<tr><td><b>Watch what I do</b></td><td>For 15 seconds after a failure, it compares the media state, the open apps, the Omnex page and a command typed in the voice box. Exactly one clear change is a link. The same link seen twice becomes a rule. No keyboard hook {R:src/lib/voice/v3/watch.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Built-ins win</b></td><td>Learned meanings only fill misses. They never override a built-in command.</td><td>Automatic.</td></tr>
+<tr><td><b>Quiet panel note</b></td><td>The voice panel shows <b>Learned: …</b> when it learns something by itself {R:src/components/VoiceControl.tsx}.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Teaching itself</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Train yourself</b></td><td>The quiz brain writes wordings for built-in commands, your custom commands, apps and their common actions, projects, and questions that are not commands. Two halves test each other; right wordings are kept. Then it tunes sureness and retrains the small model. Runs only when you say so {R:src/lib/voice/v3/train.ts}.</td><td><span class="say">"train yourself"</span></td></tr>
+<tr><td><b>Quiz brain pick</b></td><td>Who writes practice questions: the home AI (default), a bigger local model loaded just for practice, or the cloud AI for voice control {R:src/components/voicepage/TeachCard.tsx}.</td><td><b>Memory</b> → <b>Getting smarter</b>.</td></tr>
+<tr><td><b>Own small model</b></td><td>A softmax classifier on the phrase vectors, trained on the processor in under 4 seconds. Used only when it beats plain nearest-neighbour on held-out phrases and passes the safety net. It re-ranks meaning-match {R:src/lib/voice/v3/brainModel.ts}.</td><td><span class="say">"retrain your brain"</span> or <b>Retrain brain</b>.</td></tr>
+<tr><td><b>Safety net</b></td><td>Your past commands are the test set. A batch, a new model or a tuned sureness is kept only if the score drops by at most 1 point. Else it is rolled back and logged {R:src/lib/voice/v3/safety.ts}.</td><td>Automatic inside practice.</td></tr>
+<tr><td><b>Live audio trial</b></td><td>Wake sensitivity, end-of-speech pause and mic boost cannot be scored on text. Practice raises one when the day stats point at it. If the first-try rate over the next 20 commands falls below the 20 before, it puts the old value back by itself {R:src/lib/voice/v3/train.ts}.</td><td>Automatic inside practice.</td></tr>
+<tr><td><b>Forget that</b></td><td>Removes only the last thing it learned by itself: a correction, a rule, a practice run's wordings or a tuned setting {R:src/lib/voice/v3/learning.ts}.</td><td><span class="say">"forget that"</span> or <b>Forget the last thing learned</b>.</td></tr>
+<tr><td><b>Smartness trend</b></td><td>Week-by-week first-try rate, mistakes and learned wordings from your first use (up to 8 weeks) {R:src/lib/voice/v3/proof.ts}.</td><td><b>Memory</b> tile.</td></tr>
+<tr><td><b>Learned meanings list</b></td><td>Every learned meaning with its source: your correction, AI answer, watching you or practice. Edit or delete each one.</td><td><b>Memory</b> → <b>Meanings it learned</b>.</td></tr>
+<tr><td><b>Weekly recap</b></td><td>Once a week, counted from your first use, a note such as "Last week: 23 new wordings, 94% understood first try (was 81%)." It now goes to the Inbox as <b>Voice control this week</b> {R:src/components/VoiceControl.tsx}.</td><td>Automatic.</td></tr>
+<tr><td><b>Proposed abilities</b></td><td>The third time the same request cannot be done (within two weeks), it drafts a custom command (when the home AI can plan it from existing actions) or an idea for Build itself. Nothing changes until you approve. Dismissed drafts never come back {R:src/lib/voice/v3/propose.ts}.</td><td><b>AI</b> hub → <b>Improve</b> → <b>Voice ideas waiting for you</b> {ASK}.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>When I'm not sure<br><code>device.voice.guessMode</code></td><td><b>Argus</b> → <b>Voice</b> → <b>Mic &amp; switches</b></td><td><code>guess</code> (do the closest safe guess and say what I did)</td><td><code>ask</code> always asks "Did you mean…?" {R:src/lib/voice/v3/ladderPrefs.ts}</td></tr>
+<tr><td>How sure first<br><code>device.voice.sureness</code></td><td>Same card</td><td>6 ("fairly sure"), range 1–10</td><td>How sure a guess must be before it acts. Practice may tune it.</td></tr>
+<tr><td>End-of-speech pause<br><code>device.voice.endPauseMs</code></td><td>No control; practice changes it</td><td>450 ms (300–900)</td><td>Quiet time that ends a command. Practice may try +100 ms on a live trial.</td></tr>
+<tr><td>Wake sensitivity<br><code>device.voice.wakeSensitivity</code></td><td><b>Voice</b> tab → <b>Listening</b> → <b>"Hey Omnex" sensitivity</b></td><td>4 (range 1–10)</td><td>Practice may raise it one step after 3 or more wake misses, on a live trial {R:src/lib/voice/v3/train.ts}.</td></tr>
+<tr><td>Mic boost<br><code>device.voice.micGain</code></td><td><b>Mic &amp; switches</b></td><td>Unchanged by this update</td><td>Practice may raise it 0.5 (max 4) when many commands end in "say that again?", on a live trial.</td></tr>
+<tr><td>Practice questions are written by<br><code>device.voice.quizBrain</code></td><td><b>Memory</b> → <b>Getting smarter</b></td><td><code>home</code></td><td><code>local-big</code> or <code>cloud</code> {NET} for the cloud choice. <code>device.voice.quizModel</code> names the bigger model.</td></tr>
+<tr><td>Learn from my corrections<br><code>device.voice.sw.learnFixes</code></td><td><b>Mic &amp; switches</b> → <b>Everything on/off</b></td><td>On</td><td>Off stops learning corrections and phrasings {R:src/lib/voice/v3/learning.ts}.</td></tr>
+<tr><td>Meaning model<br><code>device.voice.meaningModel</code></td><td>Set by one-press local AI setup (added later)</td><td>Empty (LM Studio's nomic)</td><td><code>ollama::nomic-embed-text</code> sends meaning-match to Ollama instead {R:src-tauri/src/voice3/embed.rs}.</td></tr>
+</tbody></table>
+<p>What it learns stays on this PC in the voice store (kinds meanings, brainmodel, quiz and drafts) and the voice brain file. It is never synced {R:git:886513e}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open LM Studio with <code>text-embedding-nomic-embed-text-v1.5</code> loaded. Start Omnex with voice on.</li>
+<li>Play a song, then say "Hey Argus, pause". Say "unpause". The song should resume.</li>
+<li>Say "unpause" again. Expect <span class="reply">"It's already playing."</span></li>
+<li>Set a 10-second timer. When it rings, say "stop". Expect <span class="reply">"Stopped the timer."</span></li>
+<li>Open Notepad and say "kill notepad". It should close.</li>
+<li>Say "open notepad", then "wrong". Expect <span class="reply">"Undone. What did you mean?"</span> Say "never mind".</li>
+<li>Say "train yourself". Keep using voice. Wait for the spoken score and the Inbox note.</li>
+<li>Open <b>Argus</b> → <b>Voice</b> → <b>Memory</b>. Check the trend, the last practice line and the learned meanings. Say "forget that" and watch one item go.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/voiceLadder.test.mjs</code> covers the wordings list, the context check and the async ladder {R:tests/ui/voiceLadder.test.mjs}. <code>tests/ui/voiceMeaning.test.mjs</code> covers the index and the small model {R:tests/ui/voiceMeaning.test.mjs}. <code>tests/ui/voiceLearnMore.test.mjs</code> covers wrong/undo, the ✗, watching and AI-to-rule {R:tests/ui/voiceLearnMore.test.mjs}. <code>tests/ui/voiceTrain.test.mjs</code> covers practice, the safety net, live trials, forget, the recap and drafts {R:tests/ui/voiceTrain.test.mjs}. <code>tests/ui/voicePageScreen.test.mjs</code>, <code>tests/ui/voice3Controller.test.mjs</code> and the Rust <code>src-tauri/src/voice3/tests.rs</code> cover the Memory sheet, the stale-plan fix and the new store kinds {R:src-tauri/src/voice3/tests.rs}. Checks at the merge: 599 UI tests and 1,187 Rust tests passed {MEAS} {R:git:ae18321}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Real LM Studio embeddings and the sureness thresholds have not been checked on live speech {R:git:29cd502}.</li>
+<li>{NT} The Windows media session reading has not been verified live. Players that do not report to Windows (some games and apps) show no session.</li>
+<li>{NT} Real home-AI quiz output for "train yourself" has not been reviewed.</li>
+<li>Meaning-match and practice need LM Studio (or Ollama after one-press setup) running. Without it, practice and retrain refuse with a plain message.</li>
+<li>Practice takes minutes. Retrain takes seconds.</li>
+<li>"forget that" removes only things it learned by itself. Facts you told it use their own forget command.</li>
+<li>While the companion just brought up a memory, "forget that" goes to the companion's memory first {INF}.</li>
+<li>Learning stays on this PC. The phone and other computers do not share it.</li>
+<li>The weekly recap first went to the voice panel. The voice extras update moved it to the Inbox only.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Everyday wordings", "Automatic: say <span class=\"say\">\"unpause\"</span>, <span class=\"say\">\"kill notepad\"</span>, <span class=\"say\">\"crank it up\"</span>"],
+["PC context (stop, close it)", "Automatic: <span class=\"say\">\"stop\"</span> picks the ringing timer or the music; <span class=\"say\">\"close it\"</span> closes the front window"],
+["Meaning-match and Did you mean", "Automatic with LM Studio's embedding model; answer yes or no"],
+["When I'm not sure / sureness", "<b>Argus</b> hub, <b>Voice</b> tab, <b>Mic &amp; switches</b>"],
+["Wrong / undo / correction", "<span class=\"say\">\"wrong\"</span>, <span class=\"say\">\"undo\"</span>, <span class=\"say\">\"no, I meant …\"</span>, or the <b>✗</b> in the voice panel"],
+["Train yourself", "<span class=\"say\">\"train yourself\"</span>"],
+["Retrain the small model", "<span class=\"say\">\"retrain your brain\"</span> or <b>Memory</b> → <b>Retrain brain</b>"],
+["Forget the last thing learned", "<span class=\"say\">\"forget that\"</span>"],
+["Smartness trend and learned meanings", "<b>Argus</b> hub, <b>Voice</b> tab, <b>Memory</b> tile"],
+["Proposed abilities", "<b>AI</b> hub, <b>Improve</b> tab, <b>Voice ideas waiting for you</b>"]
+]</script>

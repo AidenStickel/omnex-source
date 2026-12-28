@@ -1,0 +1,73 @@
+<!-- title: docs/argus-guide/build.mjs | Argus Guide build script -->
+<!-- title: docs/omnex-index/build.mjs | Complete index build script -->
+<!-- title: tests/ui/omnexIndex.test.mjs | Complete index glossary check -->
+<!-- title: docs/overhaul-looks/serve.mjs | Clickable looks preview server -->
+<!-- title: docs/overhaul-looks/build.mjs | Overhaul looks and finalists build script -->
+<h3>What it is and why</h3>
+<p>December 27 added five new reference books and two plans. They explain Argus, list everything in the code, and show the looks you chose from for the redesign.</p>
+<p>The Argus Guide is the full manual for Argus, read from the code {R:docs/Omnex_Argus_Guide.pdf}. It started at 55 pages and grew to 86 pages the same night {R:git:ca6aa53}, {R:git:40dda22}. The complete index lists every phrase, setting, page and command, generated from the code with zero AI tokens {R:git:44e4f54}. The two overhaul books drew 10 whole-app looks, then 3 finalists in 3 versions each {R:git:7c25fce}, {R:git:26f6132}. You picked Clean Slate A, "Pill Tabs", which became the December 28 redesign {R:docs/superpowers/specs/2026-12-27-pill-tabs-app.md}.</p>
+<p>Two specs record your answers. The end-goal spec says the goal is a personal JARVIS that is 100% local and as smart as Claude or ChatGPT {R:docs/superpowers/specs/2026-12-27-end-goal.md}. The Echo spec plans a later portable speaker with a small screen {R:docs/superpowers/specs/2026-12-27-echo-device-and-index.md}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Look up any Argus phrase, reply, setting or limit in one book.</li>
+<li>Follow a step-by-step test session for every December 27 feature (Argus Guide, "How to test everything").</li>
+<li>Find any voice phrase, setting key, port, page or Tauri command in the complete index, with links.</li>
+<li>Click through the 10 looks and the 9 finalist versions in a browser before a design choice.</li>
+<li>Check any new idea against your end goal and its 20 answers.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open the <b>Omnex Stuff</b> folder on the Desktop. A local Git hook copies each new <code>docs/Omnex_*.pdf</code> there after a commit and sorts it into <b>New</b> or <b>Old</b>. The hook lives on this PC, outside the repo.</li>
+<li>Open <b>Omnex_Argus_Guide.pdf</b>. Start with "What's new tonight", then the quick start. The cheat sheet near the end lists the top phrases.</li>
+<li>Open <b>Omnex_Complete_Index.pdf</b>. Use the contents or the topic index. Every entry links to its explanation in the glossary.</li>
+<li>To click through the looks, run <code>node docs/overhaul-looks/serve.mjs</code> in the Omnex folder. Open <code>http://localhost:4175</code> in a browser {R:docs/overhaul-looks/serve.mjs}.</li>
+<li>Open <b>Omnex_Overhaul_10_Looks.pdf</b> or <b>Omnex_Overhaul_Finalists.pdf</b> to read the same screens on paper.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>The Argus Guide</b> (86 pp)</td><td>Every Argus feature, phrase, reply, setting and default; speed and logic scores; privacy; limits; troubleshooting; a test session; a cheat sheet {R:docs/argus-guide/build.mjs}.</td><td>Open <code>docs/Omnex_Argus_Guide.pdf</code>.</td></tr>
+<tr><td><b>The complete Omnex + Argus index</b> (230 pp)</td><td>Code-generated lists: 529 voice phrase entries, 106 actions, 1,476 settings, 31 gestures, 856 Tauri commands, 127 events, 33 ports, 39 pages, 32 models. A 353-term glossary explains them. The PDF has 4,068 internal links {R:git:44e4f54}.</td><td>Open <code>docs/Omnex_Complete_Index.pdf</code> {R:docs/Omnex_Complete_Index.pdf}.</td></tr>
+<tr><td><b>Index check</b></td><td>A test fails when the code gains an item with no glossary entry. The index cannot fall behind the code {R:tests/ui/omnexIndex.test.mjs}.</td><td>Runs with the UI tests.</td></tr>
+<tr><td><b>Overhaul: 10 whole-app looks</b> (118 pp)</td><td>Ten complete looks, drawn as real Omnex screens on every hub. Nine hubs replace 23 menu entries {R:git:7c25fce}.</td><td>Open <code>docs/Omnex_Overhaul_10_Looks.pdf</code> {R:docs/Omnex_Overhaul_10_Looks.pdf}.</td></tr>
+<tr><td><b>Overhaul finalists</b> (120 pp)</td><td>Clean Slate, Launcher and Orbit, in versions A, B and C each: 90 screens with light samples, a comparison and a best-per-hub grid {R:git:26f6132}.</td><td>Open <code>docs/Omnex_Overhaul_Finalists.pdf</code> {R:docs/Omnex_Overhaul_Finalists.pdf}.</td></tr>
+<tr><td><b>Clickable preview</b></td><td>The same screens as the two books, in a browser. Click hubs and versions.</td><td><code>node docs/overhaul-looks/serve.mjs</code>, then port 4175.</td></tr>
+<tr><td><b>What's New, December 27</b> (7 pp)</td><td>Lessons without voice lag, Argus and its five parts, quiet mode, the Gestures hub and measured local AI results {R:git:34a0639}.</td><td>Open <code>docs/Omnex_Whats_New_Dec_27.pdf</code>.</td></tr>
+<tr><td><b>Guide updates</b></td><td>The Companion guide reached 64 pages, the Camera guide 40 and the How-To guide 76 {R:git:34a0639}.</td><td>Open the matching PDFs in <code>docs/</code>.</td></tr>
+<tr><td><b>End-goal spec</b></td><td>Your 20 answers: 100% local, as smart as Claude or ChatGPT, PC + Mac + Echo + glasses, routine tasks alone and big things ask {R:docs/superpowers/specs/2026-12-27-end-goal.md}.</td><td>Read the spec, or the Argus Guide's end-goal chapter.</td></tr>
+<tr><td><b>Echo device plan</b></td><td>A later project: a portable speaker with a small screen that talks to Argus on the PC {R:docs/superpowers/specs/2026-12-27-echo-device-and-index.md}.</td><td>Planned only.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>This update adds no app setting. The books are files in <code>docs/</code>. Each one rebuilds from its own sources with a command like <code>node docs/argus-guide/build.mjs</code> {R:docs/argus-guide/build.mjs}, {R:docs/omnex-index/build.mjs}, {R:docs/overhaul-looks/build.mjs}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open each PDF and check that its contents page numbers land on the right chapters.</li>
+<li>In the complete index, click three links from the contents. Each should jump to its entry.</li>
+<li>Start the preview server and click through two looks and two finalist versions.</li>
+<li>Pick five phrases from the Argus Guide's cheat sheet and say them to Argus.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/omnexIndex.test.mjs</code> fails when the code has an item the glossary does not explain {R:tests/ui/omnexIndex.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>The books describe the code. Most features they describe have not been tried on the real PC yet {NT}.</li>
+<li>The index counts are from December 27. The code has grown since, so the counts are now higher {INF}.</li>
+<li>The looks books show designs. Only Clean Slate A was built (December 28).</li>
+<li>The Echo device does not exist yet.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["The Argus Guide (86 pages)", "Open <code>docs/Omnex_Argus_Guide.pdf</code> or the Omnex Stuff folder"],
+["The complete Omnex + Argus index (230 pages)", "Open <code>docs/Omnex_Complete_Index.pdf</code>"],
+["10 whole-app looks and the finalists books", "Open <code>docs/Omnex_Overhaul_10_Looks.pdf</code> and <code>docs/Omnex_Overhaul_Finalists.pdf</code>"],
+["Clickable looks preview", "<code>node docs/overhaul-looks/serve.mjs</code>, then open port 4175 in a browser"],
+["End-goal answers", "Read <code>docs/superpowers/specs/2026-12-27-end-goal.md</code>"]
+]</script>

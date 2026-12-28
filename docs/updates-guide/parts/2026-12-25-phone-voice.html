@@ -1,0 +1,152 @@
+<!-- title: src-tauri/src/phone_pair.rs | Phone pairing by 6-digit code (PC side) -->
+<!-- title: src-tauri/src/phone_voice.rs | "Hey Omnex" from the phone: POST /v1/voice -->
+<!-- title: src-tauri/src/phone_voice_stream.rs | Streamed phone replies: /v1/voice/stream and /v1/voice/hear -->
+<!-- title: src/lib/voice/phone.ts | One phone voice turn through the desktop pipeline -->
+<!-- title: src/components/server/PhonePair.tsx | Pair a phone by code card -->
+<!-- title: src/components/server/DevicesTab.tsx | Server page: Phone and PCs tab -->
+<!-- title: mobile/lib/voice_screen.dart | Phone app: Voice screen and Pair with your PC screen -->
+<!-- title: mobile/lib/voice_engine.dart | Phone app: mic, on-phone speech models, hands-free -->
+<!-- title: mobile/lib/phone_intents.dart | Phone app: commands the phone understands by itself -->
+<!-- title: mobile/lib/local_voice.dart | Phone app: commands the phone carries out, with confirms -->
+<!-- title: mobile/lib/voice_route.dart | Phone app: where a spoken command goes -->
+<!-- title: mobile/lib/wake_profile.dart | Phone app: "Hey Omnex" trained on your voice -->
+<!-- title: mobile/lib/wake_enroll_screen.dart | Phone app: Train "Hey Omnex" screen -->
+<!-- title: mobile/lib/voice_stream.dart | Phone app: streamed reply player -->
+<!-- title: mobile/lib/home_pc.dart | Phone app: Home AI and graphics card card -->
+<!-- title: mobile/lib/main.dart | Phone app: main screen -->
+<h3>What it is and why</h3>
+<p>Your Android phone now has its own "Hey Omnex". You can talk to the PC from the phone, and the phone can also do many things alone. The work came in two steps.</p>
+<ul class="tight">
+<li><b>December 24:</b> the phone hears "Hey Omnex" by itself, sends one short command to the PC and plays the reply in the PC's voice. It can pair with the PC by a 6-digit code when the sync server is down {R:git:5cd2e0b}.</li>
+<li><b>December 25 ("phone voice 9.5"):</b> you asked for four things, and all four were built. The phone works without the PC. The wake word can be trained on your voice. The phone controls its own apps. Replies stream, so the voice starts sooner {R:git:aef7103}.</li>
+</ul>
+<p>The phone listens for the wake phrase on the phone itself. No audio leaves the phone until it hears "Hey Omnex" or you tap the mic {R:mobile/lib/voice_engine.dart}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say "Hey Omnex, open notes" or "volume down" on the phone, and the PC does it.</li>
+<li>Set timers, alarms and reminders, take notes, call, text, play music, get directions and open phone apps, with or without the PC.</li>
+<li>Train "Hey Omnex" on your own voice for fewer missed wakes and fewer false ones.</li>
+<li>Hear the PC's main voice on the phone, starting within about half a second for long replies.</li>
+<li>Pair the phone with the PC directly when the sync server is down.</li>
+<li>See and switch the PC's home AI engines and graphics card mode from the phone.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>1. Pair the phone with the PC (once)</h4>
+<ol class="steps">
+<li>On the PC, open the <b>System</b> hub pill, then the <b>Server</b> tab, then the <b>Phone and PCs</b> section {R:src/lib/pillHubs.ts} {R:src/components/server/DevicesTab.tsx}. The Voice page also has a shortcut: <b>Settings</b> tile, <b>Devices</b> card, <b>Pair a phone</b>.</li>
+<li>Turn on <b>Run prompts from my phone on this computer</b> (the <b>Phone host</b> card).</li>
+<li>Turn on the <b>Live link</b> switch. A card titled <b>Pair a phone by code</b> appears.</li>
+<li>Press <b>Pair a phone</b>. The PC shows a 6-digit code, the PC's address (Tailscale or Wi-Fi) and a short <b>Check</b> value {R:src/components/server/PhonePair.tsx}. The code works for 5 minutes and for at most 5 wrong guesses {R:src-tauri/src/phone_pair.rs}.</li>
+<li>On the phone, open the pairing screen. Use <b>Sync server down? Pair with your PC by code</b> on the sign-in screen, or <b>Pair</b> on the Voice screen when it says "Your PC isn't connected" {R:mobile/lib/voice_screen.dart}.</li>
+<li>Type the PC address and the code, then press <b>Pair</b>. The phone shows <b>Paired with</b> and the same <b>Check</b> value as the PC.</li>
+<li>To unpair, press <b>Remove</b> next to the phone on the PC, or <b>Forget this PC</b> on the phone.</li>
+</ol>
+<div class="how"><b>Tip:</b> A phone signed in to your Omnex account with the sync server running needs no code. The code is the backup path {R:src-tauri/src/phone_pair.rs}.</div>
+
+<h4>2. Give a command from the phone</h4>
+<ol class="steps">
+<li>In the phone app, tap the microphone icon in the top bar (tooltip <b>Voice</b>) {R:mobile/lib/main.dart}.</li>
+<li>Tap the big round mic button and speak, or type in the box under it (for example "open notes").</li>
+<li>Read the reply card. It shows what was heard, what ran, which voice spoke and how long the PC took.</li>
+<li>Risky steps show <b>Confirm</b> and <b>Cancel</b>. You can also say "yes" or "no" within 10 seconds {R:mobile/lib/voice_flow.dart}. {ASK}</li>
+</ol>
+
+<h4>3. Turn on hands-free "Hey Omnex"</h4>
+<ol class="steps">
+<li>On the Voice screen, tap <b>Get the wake word model</b>. It is a one-time download from the sherpa-onnx project, checked after download. Wi-Fi is recommended. {NET}</li>
+<li>Turn on <b>Hands-free: "Hey Omnex"</b>. It is off by default and uses more battery {R:mobile/lib/voice_screen.dart}.</li>
+<li>Android shows a notification and its mic indicator. The phone keeps listening with the screen off while Omnex stays open in the background.</li>
+<li>Say <span class="say">"Hey Omnex, [command]"</span>. Swiping Omnex away from recent apps stops hands-free {R:mobile/lib/voice_engine.dart}.</li>
+</ol>
+
+<h4>4. Train the wake word on your voice</h4>
+<ol class="steps">
+<li>On the Voice screen, tap <b>Train "Hey Omnex" on my voice</b>. Get the wake word model first.</li>
+<li>Press <b>Start</b> and say "Hey Omnex" each time the screen asks: 10 takes. At least 8 must be heard well {R:mobile/lib/wake_profile.dart}.</li>
+<li>Press <b>Check it first</b> for 3 test tries. Say "Hey Omnex", or something else to see it ignored {R:mobile/lib/wake_enroll_screen.dart}.</li>
+<li>Press <b>Use it</b>. The Voice screen then reads <b>"Hey Omnex" is trained on your voice</b>.</li>
+<li>To undo it, press <b>Forget my voice (use the general check)</b>. Everything stays on the phone.</li>
+</ol>
+
+<h4>5. Use the phone without the PC</h4>
+<p>These phrases run on the phone itself. They work with no PC and no internet {R:mobile/lib/phone_intents.dart} {R:mobile/lib/local_voice.dart}.</p>
+<table class="sm"><colgroup><col style="width:26%"><col style="width:74%"></colgroup>
+<thead><tr><th>Job</th><th>Say</th></tr></thead>
+<tbody>
+<tr><td>Timer</td><td><span class="say">"set a timer for 10 minutes"</span>, <span class="say">"timer for 90 seconds"</span></td></tr>
+<tr><td>Alarm</td><td><span class="say">"set an alarm for 7"</span>, <span class="say">"wake me up at 6:30"</span></td></tr>
+<tr><td>Reminder</td><td><span class="say">"remind me in 20 minutes to stretch"</span>, <span class="say">"remind me to call the bank at 5"</span></td></tr>
+<tr><td>Note</td><td><span class="say">"take a note buy milk"</span>, <span class="say">"note that the code is in the drawer"</span> (saved on the phone, synced when the sync server is back)</td></tr>
+<tr><td>Call {ASK}</td><td><span class="say">"call Mom"</span></td></tr>
+<tr><td>Text {ASK}</td><td><span class="say">"text Sam saying I'm on my way"</span></td></tr>
+<tr><td>Music</td><td><span class="say">"play jazz on Spotify"</span>, <span class="say">"pause the music"</span>, <span class="say">"next song"</span>, <span class="say">"resume"</span></td></tr>
+<tr><td>Directions</td><td><span class="say">"navigate home"</span>, <span class="say">"directions to the airport"</span></td></tr>
+<tr><td>Phone apps</td><td><span class="say">"open Spotify"</span>, <span class="say">"open maps on my phone"</span></td></tr>
+<tr><td>Facts</td><td><span class="say">"what time is it"</span>, <span class="say">"what's the date"</span>, <span class="say">"what is 12 times 7"</span></td></tr>
+</tbody></table>
+<p>Calls and texts wait for one spoken or tapped "confirm" within a minute. Without Android's call or SMS permission, the dialer or messages app opens filled in, and you press Call or Send yourself {R:mobile/lib/local_voice.dart}. With no PC, questions go to the phone AI when it is downloaded (phone app <b>Settings</b>, <b>Phone AI</b>).</p>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>On-phone wake word</b></td><td>Silero voice detection finds bursts of speech. A small streaming sherpa-onnx model (about 44 MB) turns each burst into text. A fuzzy check decides if it was "Hey Omnex" {R:mobile/lib/voice_engine.dart} {R:mobile/lib/voice_wake.dart}.</td><td><b>Hands-free</b> switch on the phone's Voice screen.</td></tr>
+<tr><td><b>Push-to-talk and typed commands</b></td><td>Tap the mic, or type a command, without the wake phrase.</td><td>Phone Voice screen.</td></tr>
+<tr><td><b>Pairing by code</b></td><td>The phone trades the code for a long random device token. The PC keeps only the token's SHA-256 in a never-synced setting. The phone pins the PC's certificate. Up to 8 phones {R:src-tauri/src/phone_pair.rs}.</td><td><b>Pair a phone</b> on the PC; <b>Pair</b> on the phone.</td></tr>
+<tr><td><b>PC voice turn</b> (<code>/v1/voice</code>)</td><td>The PC hears the clip with whisper.cpp, runs it through the desktop voice pipeline (built-in commands first, then the local AI), and speaks the reply in the main voice. It never uses a cloud voice {R:src-tauri/src/phone_voice.rs} {R:src/lib/voice/phone.ts}.</td><td>Any command from the phone.</td></tr>
+<tr><td><b>Confirm round trip</b></td><td>Risky steps do not run at once. The phone gets a confirm question. Only a second request with your yes runs them.</td><td>Automatic. {ASK}</td></tr>
+<tr><td><b>Streamed replies</b> (<code>/v1/voice/stream</code>)</td><td>The PC sends the reply text first, then pieces of audio, then the timings. The phone starts playing after a 150 ms buffer {R:src-tauri/src/phone_voice_stream.rs} {R:mobile/lib/voice_stream.dart}.</td><td>Automatic.</td></tr>
+<tr><td><b>Fast-voice backup</b></td><td>Replies of up to 8 words or 60 characters use the Kokoro fast voice. When the main voice sends no sound within 2.5 s, Kokoro speaks instead {R:src-tauri/src/phone_voice_stream.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Offline phone commands</b></td><td>Timers, alarms, reminders, notes, calls, texts, music, directions, apps, time, date and sums, all by plain text rules with no AI {R:mobile/lib/phone_intents.dart}.</td><td>Say them; see the table above.</td></tr>
+<tr><td><b>Smart routing</b></td><td>A phone command heard on the phone is checked with the PC's whisper (<code>/v1/voice/hear</code>), then done on the phone. Everything else goes to the PC. If the PC finds no command, the phone tries {R:mobile/lib/voice_route.dart}.</td><td>Automatic.</td></tr>
+<tr><td><b>Trained wake word</b></td><td>Your 10 takes become templates. A threshold is set from how alike they are. A list of sound-alikes ("hey next", "hey Siri" and others) never wakes the phone {R:mobile/lib/wake_profile.dart}.</td><td><b>Train "Hey Omnex" on my voice</b>.</td></tr>
+<tr><td><b>Clipped-start fix</b></td><td>A short spoken primer warms the speech model before each recording, so the first syllables are not lost {R:mobile/lib/voice_route.dart}.</td><td>Automatic.</td></tr>
+<tr><td><b>Home AI and graphics card</b> (<code>/v1/pcx</code>)</td><td>Shows the PC's home AI engines and lets you switch the graphics card mode (Code, Images, Game). It also shows Learn status {R:mobile/lib/home_pc.dart} {R:src-tauri/src/phone_extras.rs}.</td><td>Phone app <b>PC</b> tab {INF}.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Phone host</b></td><td>PC: System hub, Server tab, Phone and PCs</td><td>Off</td><td>Lets this PC run what the phone sends. Turn it on for one PC only.</td></tr>
+<tr><td><b>Live link</b></td><td>PC: same card group</td><td>Off</td><td>Lets the phone chat, see statistics and control this PC directly. Needed for pairing by code.</td></tr>
+<tr><td><b>Paired phones</b><br><code>device.phonePairs</code></td><td>PC: Pair a phone by code card</td><td>None</td><td>Token hashes of paired phones. Stays on this PC; never synced {R:src-tauri/src/phone_pair.rs}.</td></tr>
+<tr><td><b>Hands-free: "Hey Omnex"</b></td><td>Phone: Voice screen</td><td>Off</td><td>The phone listens for the wake phrase in the background.</td></tr>
+<tr><td><b>Trained wake word</b></td><td>Phone: Train "Hey Omnex"</td><td>Not trained</td><td>Your own templates and threshold. Stored on the phone.</td></tr>
+<tr><td><b>Phone AI</b></td><td>Phone: Settings, Phone AI</td><td>Not downloaded</td><td>Answers questions when the PC can't be reached.</td></tr>
+</tbody></table>
+<p>Fixed values in the code: pairing code 5 minutes, 5 wrong tries, 8 phones; first-audio wait 2.5 s; phone buffer 150 ms; call and text confirm valid 1 minute.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Pair the phone by code as in step 1. Check that both screens show the same <b>Check</b> value.</li>
+<li>On the phone, tap the mic and say "open notes". The PC should open Notes and the phone should play the reply.</li>
+<li>Say "lock my PC". The phone should ask to confirm. Tap <b>Cancel</b> and check that nothing happened.</li>
+<li>Turn on airplane mode. Say "set a timer for 1 minute" and "take a note test note". Both should work on the phone.</li>
+<li>Train the wake word, then turn on hands-free and say "Hey Omnex, what time is it" with the screen off.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/phoneVoice.test.mjs</code> covers the desktop side of a phone turn {R:tests/ui/phoneVoice.test.mjs}. <code>src-tauri/src/phone_voice_stream/tests.rs</code> covers streaming and the fast-voice backup {R:src-tauri/src/phone_voice_stream/tests.rs}. <code>src-tauri/src/link/tests.rs</code> covers the live link {R:src-tauri/src/link/tests.rs}. On the phone: <code>voice_test.dart</code>, <code>local_voice_test.dart</code>, <code>phone_intents_test.dart</code>, <code>voice_stream_test.dart</code> and <code>wake_profile_test.dart</code> {R:mobile/test/wake_profile_test.dart} {R:mobile/test/phone_intents_test.dart}. The merge passed 170 phone tests and 1,152 Rust tests {R:git:aef7103}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{MEAS} The trained wake word cut misses from 70.8% to 29.0% and false wakes from 9.1% to 3.5%. These numbers come from synthetic clips (27 Kokoro voices, five speeds, room noise), not from your real voice {R:git:aef7103} {R:mobile/test/wake_profile_test.dart}.</li>
+<li>{NT} Hands-free with the screen off, phone calls and texts by voice and the trained wake word have not been tried on your phone.</li>
+<li>The phone builds are test APKs (full 34.5 MB, lite arm64 24.7 MB). No phone release is published.</li>
+<li>Android only. Hands-free stops when Omnex is swiped away.</li>
+<li>The phone's wake phrase is always "Hey Omnex". A different PC wake phrase does not carry over {INF}.</li>
+<li>Pairing by code works only on private networks (Tailscale or the same Wi-Fi).</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Pair a phone by code", "PC: <b>System</b> hub, <b>Server</b>, <b>Phone and PCs</b>, <b>Pair a phone</b>; phone: <b>Pair</b>"],
+["Phone voice commands to the PC", "Phone app: mic icon in the top bar, then tap the mic or say <span class=\"say\">\"Hey Omnex, open notes\"</span>"],
+["Hands-free \"Hey Omnex\" on the phone", "Phone Voice screen: <b>Get the wake word model</b>, then <b>Hands-free</b>"],
+["Wake word trained on your voice", "Phone Voice screen: <b>Train \"Hey Omnex\" on my voice</b>"],
+["Offline phone commands", "<span class=\"say\">\"set an alarm for 7\"</span>, <span class=\"say\">\"call Mom\"</span>, <span class=\"say\">\"navigate home\"</span>"],
+["Streamed phone replies", "Automatic: long replies start in the main voice, short ones in Kokoro"],
+["Home AI and graphics card on the phone", "Phone app <b>PC</b> tab"]
+]</script>

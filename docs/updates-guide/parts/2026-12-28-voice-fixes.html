@@ -1,0 +1,96 @@
+<!-- title: src-tauri/src/voice_tts/normalize.rs | Quick-voice text normalizer (numbers, units, symbols, paths) -->
+<!-- title: src-tauri/src/voice_tts/lexfix.rs | Missing-word fixes for Kokoro (suffix rules, compounds, acronyms) -->
+<!-- title: src-tauri/src/voice_tts/cmudict.rs | CMU pronouncing dictionary fallback (ARPAbet to Kokoro symbols) -->
+<!-- title: src-tauri/src/voice_tts/prepare.rs | Kokoro sentence preparation and the extra lexicon file -->
+<!-- title: src-tauri/src/voice.rs | Main-voice server call with the take check (QUICK_VOICE, gate_failed) -->
+<!-- title: src/lib/voice/v3/speaker.ts | Speaker: per-line quick-voice stand-in and warm lines -->
+<!-- title: src/lib/voice/v3/prerender.ts | Checked chunks and the speak plan -->
+<!-- title: src/lib/voice/text.ts | Quick-voice mark (wantsQuickVoice) -->
+<!-- title: tests/ui/voiceQuickFallback.test.mjs | Quick-voice fallback tests -->
+<!-- title: tests/ui/voiceCheckedLong.test.mjs | Checked long-reply tests -->
+<h3>What it is and why</h3>
+<p>Three fixes make Argus say every word of a reply. You said on December 28 that the voice cut messages off early or said gibberish at the end {R:git:2174812}.</p>
+<p>Omnex has two speaking voices. The <b>quick voice</b> is Kokoro, which runs inside Omnex. The <b>main voice</b> is the cloned voice from the local voice-lab server, which checks each take it makes {R:src-tauri/src/voice.rs}.</p>
+<p>Kokoro skipped every word missing from its word list. A reply like "That's 90% done (7 GB)" lost half its words {R:src-tauri/src/voice_tts/normalize.rs}. The main voice sometimes kept a take that failed its own check. Long replies streamed, and a stream is checked only at its start {R:git:e5e506c}.</p>
+<p>All three fixes are plain code. They use no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Hear numbers, times, dates, money, percents, units and versions read as words.</li>
+<li>Hear file paths and web links read short ("Saved to whisper", "example dot com") instead of skipped.</li>
+<li>Hear words like "opened", "apps" and "that's" in the quick voice. Kokoro's word lists lacked them.</li>
+<li>Stop hearing cut-off or babbling main-voice takes. A failed line is said by the quick voice instead.</li>
+<li>Get long replies checked sentence by sentence, with the first sentence starting soon.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Do nothing to turn the fixes on. They run every time Argus speaks {R:src/lib/voice/v3/speaker.ts}.</li>
+<li>Ask something with numbers, for example <span class="say">"Hey Argus, what time is it?"</span> The quick voice now reads "3:45 PM" as "three forty five P M" {R:src-tauri/src/voice_tts/normalize.rs}.</li>
+<li>Talk with Argus as usual in the main voice. If one line fails the server's check, you hear that line in the quick voice. The next line goes back to the main voice.</li>
+<li>Optional: keep a copy of the CMU pronouncing dictionary (<code>cmudict.dict</code>) on this PC. Omnex uses it first for missing words. Without it, the suffix rules still cover most words {R:src-tauri/src/voice_tts/cmudict.rs}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Quick voice (Kokoro): every word said</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Text normalizer</b></td><td>Turns numbers, decimals, percents, ordinals, times, dates, money, units, versions, symbols, quotes and brackets into plain words. Examples from its tests: "$5.50" becomes "five dollars and fifty cents"; "2026-12-28" becomes "December twenty eighth, twenty twenty six"; "21°C" becomes "twenty one degrees Celsius"; "v5.12.0" becomes "five point twelve point oh" {R:src-tauri/src/voice_tts/normalize.rs}.</td><td>Automatic for every quick-voice line.</td></tr>
+<tr><td><b>Paths, files and links</b></td><td>A Windows or Unix path is read as its last name. "notepad.exe" becomes "notepad". "notes.pdf" becomes "notes dot P D F". A web link becomes its site name. "C:\" becomes "the C drive".</td><td>Automatic.</td></tr>
+<tr><td><b>CMU dictionary fallback</b></td><td>A word still missing comes from the CMU pronouncing dictionary, mapped to Kokoro's sound symbols for US or British voices {R:src-tauri/src/voice_tts/cmudict.rs}.</td><td>Automatic when the file exists.</td></tr>
+<tr><td><b>Suffix rules</b></td><td>Builds -s/-es, -ed, -ing, 's, 'll, 're, 've and 'd forms from a base word that Kokoro knows {R:src-tauri/src/voice_tts/lexfix.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>British fallback</b></td><td>A British voice takes a word its own list lacks from the US list.</td><td>Automatic for British voices.</td></tr>
+<tr><td><b>Compounds and acronyms</b></td><td>Joins two known halves ("websocket"). Spells acronyms as letters ("GPU" becomes "G P U").</td><td>Automatic.</td></tr>
+<tr><td><b>Extra word list</b></td><td>New words go to a small Omnex-made list in the data folder (<code>voice/kokoro-extra-us.txt</code> or <code>-gb.txt</code>). The warm voice reloads only when that list grows {R:src-tauri/src/voice_tts/prepare.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Whole reply ahead</b></td><td>The whole reply goes with its first sentence. The voice learns all its new words at once and reloads at most once per reply {R:src/lib/voice/v3/speaker.ts}.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Main voice: safe fallbacks</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Failed-take check</b></td><td>Omnex reads the server's check report for each take. A take that failed every try, or was "kept without checks", is not played {R:src-tauri/src/voice.rs}.</td><td>Automatic while the quick voice is ready.</td></tr>
+<tr><td><b>Short-line rule</b></td><td>A line of 12 characters or less goes to the quick voice, unless the server's reply cache already has it at normal speed. "Okay." and "Opened." failed most often.</td><td>Automatic.</td></tr>
+<tr><td><b>Quick-voice stand-in</b></td><td>The failed line is said by Kokoro, for that line only. The stand-in is never saved as the main voice, so the main voice can try again next time {R:src/lib/voice/text.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Four new warm lines</b></td><td>"Okay.", "Opened.", "Got it." and "Sure." are made ahead in the quick voice. They play at once.</td><td>Automatic at start-up.</td></tr>
+<tr><td><b>Checked long replies</b></td><td>Replies over 60 characters no longer stream. Each part is made whole and checked. The first sentence goes alone; the rest join up to 180 characters {R:src/lib/voice/v3/prerender.ts}.</td><td>Automatic while the quick voice is ready.</td></tr>
+<tr><td><b>Lessons unchanged</b></td><td>Lines made ahead (lessons) still play as made, in their own chunks.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>CMU dictionary file<br><code>device.voice.cmudict</code></td><td>No screen control {INF}. Stored per computer; never syncs.</td><td>Empty: <code>G:\Apps\dictionaries\cmudict\cmudict.dict</code> on Windows</td><td>Where the CMU dictionary lives. A missing file is simply not used {R:src-tauri/src/voice_tts/cmudict.rs}.</td></tr>
+</tbody></table>
+<p>The main-voice check has no switch. It runs whenever the quick voice is installed and ready; without it, Omnex speaks as before {R:src/lib/voice/v3/speaker.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open Omnex with voice on. Say <span class="say">"Hey Argus, what time is it?"</span> Check that the whole time is spoken.</li>
+<li>Ask a question whose answer has a percent, a size or a file name. Listen for skipped words.</li>
+<li>Ask for a long answer (four or five sentences) in the main voice. Check that the last sentence ends cleanly.</li>
+<li>Say short commands that reply "Okay." or "Opened." Those replies should come at once in the quick voice.</li>
+<li>Switch to a British Kokoro voice and repeat step 2.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/voiceQuickFallback.test.mjs</code> checks the quick-voice mark, the per-line fallback, the warm lines and the whole-reply hand-off {R:tests/ui/voiceQuickFallback.test.mjs}. <code>tests/ui/voiceCheckedLong.test.mjs</code> checks the speak plan and the first-sentence split {R:tests/ui/voiceCheckedLong.test.mjs}. Rust tests in <code>voice.rs</code>, <code>normalize.rs</code>, <code>lexfix.rs</code> and <code>cmudict.rs</code> cover the check report, the short-line rule, the normalizer examples and the dictionary path.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{MEAS} Skipped-word warnings on the sample lines fell from 51 to 0 (US voice) and from 55 to 0 (British voice) {R:git:b8130a9}.</li>
+<li>{MEAS} The CMU mapping matched Kokoro's own entries exactly for 63% of US words and 50% of British words; 94% and 91% of sounds matched. Most misses are stress marks and weak vowels {R:src-tauri/src/voice_tts/cmudict.rs}.</li>
+<li>{NT} The fixes have not yet been heard in a full live session on the real PC and speakers.</li>
+<li>A stand-in line sounds like Kokoro, not the cloned voice. One reply can mix both voices.</li>
+<li>Checked parts are made whole before they play. The gap between parts may be longer than a stream {INF}.</li>
+<li>The CMU dictionary is not in the repo. Without it, rare words rely on the suffix rules and spelling.</li>
+<li>The CMU file path has no control on screen {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Quick voice says every word", "Automatic: numbers, units, paths and missing words are turned into words Kokoro can say"],
+["Main-voice fallback to Kokoro", "Automatic: a failed or very short main-voice line is said by the quick voice"],
+["Checked long replies", "Automatic: long main-voice replies are checked sentence by sentence"],
+["CMU dictionary fallback", "Automatic when <code>cmudict.dict</code> is on this PC (<code>device.voice.cmudict</code>)"]
+]</script>

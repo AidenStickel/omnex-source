@@ -1,0 +1,375 @@
+<!-- title: src/lib/companion/settings.ts | Companion settings and defaults (companion.* keys) -->
+<!-- title: src/lib/voice/companionCommands.ts | Companion voice commands: moving and showing -->
+<!-- title: src/lib/voice/companionCommands1b.ts | Companion voice commands, Part 1b: fun, timers, modes, routines, tour -->
+<!-- title: src/lib/voice/companionCommands1c.ts | Companion voice commands, Part 1c: AI status, jobs and accounts -->
+<!-- title: src/lib/voice/companionCommands1d.ts | Companion voice commands, Part 1d: play, toys, lyrics -->
+<!-- title: src/lib/voice/companionCommandsMood.ts | Companion voice commands: moods -->
+<!-- title: src/lib/voice/gameCommands.ts | Companion games Part 5 by voice -->
+<!-- title: src/lib/companion/voicePlan.ts | What each move command says and changes -->
+<!-- title: src/lib/companion/plan1d.ts | Play commands: replies and settings -->
+<!-- title: src/lib/companion/brain.ts | Companion behavior brain -->
+<!-- title: src/lib/companion/modes.ts | Companion modes: focus, game, party, night -->
+<!-- title: src/lib/companion/talk.ts | "How much it talks" levels -->
+<!-- title: src/lib/companion/emotions.ts | CRT Bot's 29 emotions -->
+<!-- title: src/lib/companion/tune/moods.ts | Tune everything: Moods group -->
+<!-- title: src/lib/companion/rough.ts | Rough-handling reactions -->
+<!-- title: src/lib/companion/interact.ts | Right-click ring, file drop and hover games -->
+<!-- title: src/lib/companion/lyricsPlan.ts | Lyrics and captions: which one shows -->
+<!-- title: src/lib/companion/tune.ts | Tune everything: the registry -->
+<!-- title: src/lib/companion/tunePresets.ts | Tune everything: presets -->
+<!-- title: src/lib/companion/chat/route.ts | Companion chat: where a message goes -->
+<!-- title: src/lib/companion/chat/settings.ts | Companion chat settings -->
+<!-- title: src/pages/CompanionPage.tsx | Companion page (Argus hub, Stage tab) -->
+<!-- title: src/components/companion/p2/HomeP2.tsx | Companion page cards (P2 layout) -->
+<!-- title: src/components/companion/p2/StageTop.tsx | Stage page top: Live stage, Calling it, How it acts -->
+<!-- title: src/components/companion/GamesMore.tsx | Games card: the 13 Part 5 games -->
+<!-- title: src/components/companion/PlayPanel.tsx | Play card: all settings -->
+<!-- title: src/components/companion/StatusPanel.tsx | Status and check-ins card -->
+<!-- title: src/components/companion/tune/TunePanel.tsx | Tune everything panel -->
+<!-- title: src/components/companion/chat/Side.tsx | Companion chat side panel -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hubs and their pages -->
+<!-- title: src-tauri/src/lyrics | Lyrics and captions (Rust: now-playing, LRCLIB, loopback) -->
+<!-- title: src-tauri/src/companion/play.rs | Companion play commands (Rust) -->
+<h3>What it is and why</h3>
+<p>Omnex now has a small animated companion that lives on your desktop. He is CRT Bot: a black pixel robot with an amber CRT face and orange antennas {R:docs/superpowers/specs/2026-12-25-companion-design.md}. He walks, talks through voice control, reacts to what you do, plays games, shows his moods and sings along to your music.</p>
+<p>The idea came from a "Local LLM Jarvis" reel. You wanted that in Omnex "and much much more", as a step toward an all-local assistant {R:docs/superpowers/specs/2026-12-25-companion-design.md}. You also said "build everything, companion parts first so I can test it asap". The whole companion was built on December 25 and 26 in nine pieces {R:git:3432d0b} {R:git:42f1d34} {R:git:1c92fd9} {R:git:dbbd930} {R:git:813914e}.</p>
+<p>Four characters were drawn first: Vio, Axolotl, Holo Cube and CRT Bot. You kept CRT Bot only {R:git:813914e}. Later, Argus the hologram joined as the second choice {R:src/lib/companion/settings.ts}. Argus has his own chapter. Everything here is about CRT Bot.</p>
+<p>Two more requests shaped the end of the update. You said "I want every single part of the companion and its systems to be fully tunable to however i want" {R:git:b5652a2}. That became <b>Tune everything</b>. You also asked for a slider from "silent making the bot only talk using bubble" to "more talking" {R:git:8f26049}. That became <b>How much it talks</b>.</p>
+<p>The brain that picks his moves is plain code. It uses no AI and no tokens {R:src/lib/companion/brain.ts}. All voice phrases here are built-in phrasings. They also use no tokens {R:src/lib/voice/companionCommands.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Keep a lively pixel buddy on screen that never blocks your clicks and hides during full-screen games.</li>
+<li>Move him, resize him, rename him and give him a personality by voice.</li>
+<li>Ask him about your Claude and ChatGPT usage, your running jobs and your home AI, and get short spoken answers.</li>
+<li>Get alerts near your usage limits, including a handoff offer at 98%.</li>
+<li>Chat with any AI from his own <b>Chat</b> tab, with one thread shared by voice, typing and the desktop box.</li>
+<li>Play 13 voice and board games with him, plus toss, tag, hide and seek and a laser chase.</li>
+<li>Watch him show 29 moods that build up and fade, or only short reactions.</li>
+<li>See song lyrics or live captions in his speech bubble while he sings along.</li>
+<li>Set timers, focus sessions, reminders and modes (focus, game, party, night).</li>
+<li>Change any of his numbers and lines in <b>Tune everything</b>, save presets and share them as JSON.</li>
+<li>Choose how much he speaks out loud, from bubble-only to chatty.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Turn him on and find his page</h4>
+<ol class="steps">
+<li>Click the <b>Argus</b> hub pill, then the <b>Stage</b> tab {R:src/lib/pillHubs.ts}. This is the Companion page.</li>
+<li>Switch on <b>Companion on</b> in the title row {R:src/pages/CompanionPage.tsx}. He is off by default {R:src/lib/companion/settings.ts}.</li>
+<li>If Argus shows, click <b>Use CRT Bot</b> on the <b>Live stage</b> card {R:src/components/companion/p2/StageTop.tsx}. Or say <span class="say">"switch the companion to CRT Bot"</span> {R:src/lib/voice/companionCommands.ts}.</li>
+<li>Say <span class="say">"Hey CRT Bot"</span> or <span class="say">"Hey Bot"</span>, then your request. <span class="say">"Hey Omnex"</span> still works too {R:src/lib/companion/chars/crt.ts}.</li>
+<li>Click <b>Talk to CRT Bot</b> in the title row to give one command without the wake word.</li>
+<li>If he gets stuck, hides, sleeps or tilts, click <b>&#8634; Reset</b>. He comes back upright, awake and forgiven on your main screen.</li>
+<li>Every card on the page has an <b>All settings</b> button. It opens the full panel in a drawer {R:src/components/companion/p2/HomeP2.tsx}.</li>
+</ol>
+
+<h4>Move him and change him</h4>
+<ol class="steps">
+<li>Drag, throw and drop him with the mouse. He remembers where he was.</li>
+<li>Say <span class="say">"come here"</span>, <span class="say">"go to the top left corner"</span>, <span class="say">"sit on this window"</span>, <span class="say">"follow me"</span>, <span class="say">"stay there"</span> or <span class="say">"wander [around]"</span> {R:src/lib/voice/companionCommands.ts}.</li>
+<li>Say <span class="say">"go away"</span> or <span class="say">"hide"</span> to hide him. Say <span class="say">"come back"</span> or <span class="say">"show yourself"</span> to bring him back. He replies <span class="reply">"I'm back!"</span> {R:src/lib/companion/voicePlan.ts}.</li>
+<li>Say <span class="say">"take a nap"</span> and <span class="say">"wake up"</span>. Grabbing a sleeping CRT Bot also wakes him {R:git:1c92fd9}.</li>
+<li>Say <span class="say">"get bigger"</span> or <span class="say">"get smaller"</span>. He steps through 48, 72, 96, 128, 160, 200 and 256 px {R:src/lib/companion/voicePlan.ts}.</li>
+<li>Say <span class="say">"[do a] dance"</span>, <span class="say">"wave [at me]"</span> or <span class="say">"do a spin"</span>. Say <span class="say">"cut it out"</span> to stop a move he keeps doing.</li>
+<li>Say <span class="say">"your name is Pip"</span> to rename him. "Hey Pip" then wakes him {R:src/lib/voice/companionCommands1b.ts}. Say <span class="say">"call me Sam"</span> to set your name.</li>
+<li>Say <span class="say">"be calmer"</span>, <span class="say">"be more playful"</span>, <span class="say">"talk less"</span> or <span class="say">"talk more"</span>.</li>
+</ol>
+
+<h4>Fun, timers, modes and routines (Part 1b)</h4>
+<ol class="steps">
+<li>Fun: <span class="say">"tell me a joke"</span>, <span class="say">"tell me a fun fact"</span>, <span class="say">"how are you feeling"</span>, <span class="say">"do a trick"</span>, <span class="say">"high five"</span>, <span class="say">"play rock paper scissors"</span>, <span class="say">"play guess the number"</span>, <span class="say">"play catch"</span>, <span class="say">"play fetch"</span> {R:src/lib/voice/companionCommands1b.ts}.</li>
+<li>Timers: <span class="say">"remind me at 5 pm to stretch"</span>, <span class="say">"hold a timer for 5 minutes"</span>, <span class="say">"start a focus timer"</span> (25 minutes work, 5 minutes break) {R:src/lib/companion/ctimers.ts}, <span class="say">"tell me when the download finishes"</span>.</li>
+<li>Modes: <span class="say">"focus mode"</span>, <span class="say">"game mode"</span>, <span class="say">"party mode"</span> or <span class="say">"night mode"</span>. End one with <span class="say">"stop focus mode"</span> or <span class="say">"back to normal"</span> {R:src/lib/companion/modes.ts}.</li>
+<li>Quiet for a while: <span class="say">"be quiet for an hour"</span> or <span class="say">"be quiet for 20 minutes"</span>.</li>
+<li>Pet care {ON}: <span class="say">"good job"</span> makes him do a move more often. <span class="say">"bad bot"</span> makes him do it less.</li>
+<li>Chat: <span class="say">"let's chat"</span> starts a back-and-forth. Say <span class="say">"bye"</span> to end it. <span class="say">"remember that I like green tea"</span> saves a fact. <span class="say">"what do you remember about me"</span> reads them back.</li>
+<li>Omnex: <span class="say">"how's my PC"</span>, <span class="say">"what's downloading"</span>, <span class="say">"use your faster brain"</span>, <span class="say">"improve yourself"</span>, <span class="say">"note this"</span>, <span class="say">"summarize this page"</span>.</li>
+<li>Routines {ON}: <span class="say">"good morning"</span>, <span class="say">"good night"</span>, <span class="say">"I'm back"</span>, <span class="say">"I'm leaving"</span>. Teach your own with "when I say party time, dance".</li>
+<li>Info: <span class="say">"what's on my calendar"</span>, <span class="say">"what's the weather"</span> {NET}, <span class="say">"what's in the news"</span> {ON} {NET}, <span class="say">"find out about axolotls"</span>.</li>
+</ol>
+
+<h4>The What's New tour</h4>
+<ol class="steps">
+<li>After an Omnex update he asks to show you what is new. The setting <b>After an update</b> picks Ask first, Start the tour or Never {R:src/components/companion/p2/HomeP2.tsx}.</li>
+<li>Or say <span class="say">"what's new"</span> {ON} any time. In Advanced mode the title row also has a <b>What's new</b> button {R:src/pages/CompanionPage.tsx}.</li>
+<li>He reads each change, opens its page and points at it. Answer <span class="say">"next"</span>, <span class="say">"back"</span>, <span class="say">"skip"</span>, <span class="say">"later"</span>, <span class="say">"tell me more"</span> or <span class="say">"repeat"</span> {R:src/lib/voice/companionCommands1b.ts}.</li>
+<li>"Later" saves your place. Saying "what's new" again picks up there {R:src/lib/companion/tourRun.ts}.</li>
+</ol>
+
+<h4>AI status, alerts and job control (Part 1c)</h4>
+<ol class="steps">
+<li>Ask <span class="say">"how's my usage"</span>, <span class="say">"what's Claude doing"</span>, <span class="say">"when does my limit reset"</span>, <span class="say">"how are my code sessions"</span>, <span class="say">"how's the home AI"</span>, <span class="say">"what jobs are running"</span>, <span class="say">"how much did AI cost me today"</span>, <span class="say">"what did Claude finish"</span>, <span class="say">"which AI was best today"</span>, <span class="say">"how much did local save me"</span>, <span class="say">"when should I start a big job"</span> or <span class="say">"what did my AIs do today"</span> {R:src/lib/voice/companionCommands1c.ts}.</li>
+<li>He gives a short answer, then asks <span class="reply">"Want details?"</span> Say <span class="say">"yes"</span> or <span class="say">"no"</span> {R:src/lib/companion/ops1c.ts}.</li>
+<li>Say <span class="say">"show my status"</span>, or click <b>Show status</b> on the <b>Right now</b> card. The neon status card appears next to him.</li>
+<li>Control jobs: <span class="say">"pause my jobs"</span>, <span class="say">"resume my jobs"</span>, <span class="say">"cancel the job"</span> {ASK}, <span class="say">"retry the failed jobs"</span>, <span class="say">"start the next job"</span>.</li>
+<li>Switch accounts: <span class="say">"switch to my other Claude account"</span> {ASK} or <span class="say">"switch to my other ChatGPT account"</span> {ASK}.</li>
+<li>At 98% with a job running he asks what to do. Answer <span class="say">"switch"</span>, <span class="say">"pause"</span> or <span class="say">"keep going"</span>.</li>
+</ol>
+
+<h4>The Chat tab (Part 1d chat)</h4>
+<ol class="steps">
+<li>On the Companion page, click the <b>Chat</b> tab {R:src/pages/CompanionPage.tsx}. Or type into the <b>Ask CRT Bot anything&hellip;</b> line under the live stage.</li>
+<li>Type a question. It goes to the AI in use, else the last one used, else the home AI {R:src/lib/companion/chat/route.ts}.</li>
+<li>To send one message to a certain AI, start it with an at sign and claude, chatgpt, home, code or agent. Coding requests go to a Code session.</li>
+<li>Use the side buttons: <b>&#9632; Stop</b>, <b>Talk</b>, <b>Use my screen</b>, <b>Private</b> and <b>Compare with Claude</b> {R:src/components/companion/chat/Side.tsx}.</li>
+<li>Typed Omnex commands run through voice control. Multi-step plans start after 4 seconds unless you click <b>Change</b> {R:src/lib/companion/chat/settings.ts}.</li>
+<li>Press the Quick entry key (Ctrl+Alt+Space) while he is on. A small type box opens next to him. Double-click him for the same box {R:src/lib/companion/chat/hub.ts}.</li>
+</ol>
+
+<h4>Rough handling and play (Part 1d play)</h4>
+<ol class="steps">
+<li>Throw, drop, drag or poke him a lot. He moves through five stages, from <span class="reply">"Ouch!"</span> to <span class="reply">"That's it, I'm out!"</span> {R:src/lib/companion/tune/talk.ts}.</li>
+<li>When fed up he sulks, storms off or throws a pixel at your cursor (the <b>When fed up</b> setting) {R:src/lib/companion/rough.ts}.</li>
+<li>Make up {ON}: pet him, say <span class="say">"sorry"</span> or say <span class="say">"here's a treat"</span> {R:src/lib/voice/companionCommands1d.ts}.</li>
+<li>Say <span class="say">"let's play toss"</span>, then throw him far. Ask <span class="say">"what's my best toss"</span> or <span class="say">"how many times did I throw you today"</span>.</li>
+<li>Cursor games: <span class="say">"let's play tag"</span>, <span class="say">"let's play hide and seek"</span>, <span class="say">"chase the laser"</span>. For the laser, hold F8 {R:src/lib/companion/plan1d.ts}.</li>
+<li>Toys: <span class="say">"play with your ball"</span>, <span class="say">"play with your yarn"</span>, <span class="say">"build your tower"</span>, <span class="say">"knock down your tower"</span>.</li>
+<li>Right-click him for his ring menu: Talk, Pet, Play, Games, Gestures, Feed, Hide, Sleep and Settings {R:src/lib/companion/interact.ts}. Or say <span class="say">"show me your menu"</span>.</li>
+<li>Drop a file on him. Pick Summarize, Explain, Convert or Teach me this.</li>
+<li>Say <span class="say">"come to this screen"</span>, <span class="say">"take a picture of you"</span> (saved to Pictures\Omnex) {R:src-tauri/src/companion/play.rs}, <span class="say">"play peekaboo"</span> or <span class="say">"climb that window"</span>.</li>
+<li>Say <span class="say">"comment less"</span>, <span class="say">"comment more"</span> or <span class="say">"stop commenting"</span>.</li>
+</ol>
+
+<h4>Moods</h4>
+<ol class="steps">
+<li>Ask for a mood: <span class="say">"be sad"</span>, <span class="say">"act angry"</span>, <span class="say">"show me bored"</span>, <span class="say">"pretend to be scared"</span>, <span class="say">"make a proud face"</span> {R:src/lib/voice/companionCommandsMood.ts}.</li>
+<li>Say <span class="say">"cheer up"</span> to make him joyful. Say <span class="say">"snap out of it"</span> to end the mood.</li>
+<li>Ask <span class="say">"how are you feeling"</span>. He answers with his real mood {R:git:cc23c01}.</li>
+<li>Open the <b>Moods</b> card to pick <b>Moods build and fade</b> or <b>Reactions only</b>, and to switch single emotions off {R:git:ee318d0}.</li>
+<li>To preview any mood, pick it in <b>Every animation&hellip;</b> on the live stage. Each mood has an idle, walk and talk look {R:src/components/companion/StagePreview.tsx}.</li>
+</ol>
+
+<h4>Games (Part 5)</h4>
+<ol class="steps">
+<li>Say <span class="say">"let's play trivia"</span>, <span class="say">"quiz me on history"</span>, <span class="say">"guess the song"</span>, <span class="say">"let's play hangman"</span>, <span class="say">"let's play word chain"</span>, <span class="say">"tell me a riddle"</span>, <span class="say">"let's play twenty questions"</span>, <span class="say">"I'm thinking of something"</span>, <span class="say">"let's play memory"</span>, <span class="say">"let's play tic tac toe"</span>, <span class="say">"let's play connect four"</span>, <span class="say">"let's do a math sprint"</span>, <span class="say">"let's play the sliding puzzle"</span>, <span class="say">"let's have a dance battle"</span>, <span class="say">"let's play freeze dance"</span> or <span class="say">"let's box"</span> {R:src/lib/voice/gameCommands.ts}.</li>
+<li>Add <span class="say">"by voice"</span> or <span class="say">"while I work"</span> to play with no screen. Example: <span class="say">"quiz me on history while I work"</span>.</li>
+<li>While a word game runs, just say your answer. "Paris" or "is it alive?" go to the game word for word.</li>
+<li>Say <span class="say">"stop the game"</span>, <span class="say">"game over"</span> or <span class="say">"I quit"</span> to end it.</li>
+<li>Or open the <b>Games</b> card and click a game. Boards, choices and letter keys show on the small card or the big window {R:git:64c9e82} {R:git:d9dacde}.</li>
+</ol>
+
+<h4>Lyrics and captions</h4>
+<ol class="steps">
+<li>Play a song in Spotify or any player that shows in Windows' now-playing info.</li>
+<li>Say <span class="say">"show the lyrics"</span>. The synced lyrics appear in his bubble {NET} {R:src/lib/voice/companionCommands1d.ts}.</li>
+<li>For a video, say <span class="say">"caption this"</span>. Live captions of the PC's sound appear.</li>
+<li>Say <span class="say">"stop captions"</span> to hide them. Ask <span class="say">"what song is this?"</span> for the title {R:src/lib/voice/v3/actions3.ts}.</li>
+<li>Set <b>When</b> on the <b>Lyrics and captions</b> card to show them on their own for music, or for music and videos.</li>
+<li>Drag <b>Text size</b> to make the box and text bigger (100 to 250%) {R:git:6bfc69c}.</li>
+</ol>
+
+<h4>Tune everything and How much it talks</h4>
+<ol class="steps">
+<li>In Advanced mode, <b>Tune everything</b> sits at the top right of the Stage page. In Simple mode it is a card under <b>More settings</b> {R:src/components/companion/p2/StageTop.tsx}.</li>
+<li>The small card has <b>Lyrics timing</b> and a <b>Preset</b> pick. Click <b>Tune everything</b> for the full panel {R:src/components/companion/tune/TunePanel.tsx}.</li>
+<li>Type in the search box, for example "walk speed" or "dance". Open a group and change a value. It takes effect at once.</li>
+<li>A dot marks a changed value. Use the reset arrow on a row, <b>Reset group</b>, or <b>Reset everything</b>.</li>
+<li>Open <b>Presets&hellip;</b> to load Chill, Hyper or Quiet work. Type a name and click <b>Save current</b> for your own. Use <b>Export</b> and <b>Import</b> for JSON files {R:src/lib/companion/tunePresets.ts}.</li>
+<li>Set <b>How much it talks</b> in the <b>How CRT Bot acts</b> card: Silent, Some, Normal or More {R:src/lib/companion/talk.ts}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Part 1: on the desktop</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Desktop window</b></td><td>See-through, always on top, click-through except on him. Hides in full-screen games and videos. Remembers its spot {R:git:3432d0b}.</td><td><b>Companion on</b> on the Stage page.</td></tr>
+<tr><td><b>Where he lives</b></td><td>Wander the screen, window edges, follow the mouse, or stay put. In Wander he walks flat on the floor {R:git:8f26049}.</td><td><b>Where and when</b> card, or move phrases.</td></tr>
+<tr><td><b>Behavior brain</b></td><td>Picks his moves from voice, Omnex events, what you do and idle life, in that order. Learns which moves you like {R:src/lib/companion/brain.ts}.</td><td>Automatic. <b>Show why</b> on the stage shows its reason.</td></tr>
+<tr><td><b>Voice link</b></td><td>His name is a wake phrase. His mouth follows the real speaking level.</td><td><span class="say">"Hey CRT Bot"</span> or <span class="say">"Hey Bot"</span>.</td></tr>
+<tr><td><b>Speech bubble</b></td><td>Shows what you said, his answer, thinking dots and captions. Hides after 10 s by default.</td><td><b>Speech bubble</b> card.</td></tr>
+<tr><td><b>Move commands</b></td><td>Come, corner, perch, follow, stay, wander, hide, show, nap, wake, bigger, smaller, dance, wave, spin {R:src/lib/companion/voicePlan.ts}.</td><td>Phrases in the steps above.</td></tr>
+<tr><td><b>Always listen</b></td><td>A pause you did not make turns wake listening back on. Only Mic off or "stop listening" pause it {R:src/lib/companion/settings.ts}.</td><td><b>Calling it</b> card.</td></tr>
+<tr><td><b>Animations</b></td><td>26 main moves plus 113 extra moves and 29 mood looks. The body never rotates or leans {R:src/components/companion/p2/HomeP2.tsx} {R:git:65211a8} {R:git:2d049bb} {R:git:5af2cbd}.</td><td><b>Every animation&hellip;</b> on the live stage.</td></tr>
+<tr><td><b>Reset</b></td><td>Puts him back upright, awake, visible and forgiven on the main screen.</td><td><b>&#8634; Reset</b> in the title row.</td></tr>
+</tbody></table>
+
+<h4>Part 1b: voice commands, modes, timers and the tour</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Fun</b></td><td>Jokes, offline fun facts, tricks, high five, rock paper scissors, guess the number, catch and fetch {R:src/lib/voice/companionCommands1b.ts}.</td><td><span class="say">"tell me a joke"</span></td></tr>
+<tr><td><b>Timers</b></td><td>A countdown sign he holds, reminders at a time, a 25/5 focus timer, "tell me when it finishes".</td><td><span class="say">"start a focus timer"</span></td></tr>
+<tr><td><b>Modes</b></td><td>Focus: quiet and still. Game: hides until the game closes. Party: lively, dances. Night: dim, soft, sleeps after 2 idle minutes {R:src/lib/companion/modes.ts}.</td><td><span class="say">"focus mode"</span></td></tr>
+<tr><td><b>Names and personality</b></td><td>His name (also a wake word), your name, calmer or playful, shorter or longer answers {R:src/lib/companion/plan1b.ts}.</td><td><span class="say">"your name is Pip"</span></td></tr>
+<tr><td><b>Pet care</b></td><td>Praise and scolding change how often he does a move.</td><td><span class="say">"good job"</span> {ON}</td></tr>
+<tr><td><b>Chat and memory</b></td><td>A spoken back-and-forth; saves and recalls facts about you.</td><td><span class="say">"let's chat"</span></td></tr>
+<tr><td><b>Omnex helpers</b></td><td>PC check, downloads, brain switch, practice, notes, page summary, music and song ratings.</td><td><span class="say">"how's my PC"</span></td></tr>
+<tr><td><b>Routines</b></td><td>Morning, night, back and leaving routines. Custom "when I say" commands.</td><td><span class="say">"good morning"</span> {ON}</td></tr>
+<tr><td><b>What's New tour</b></td><td>Narrates the newest changes, opens each page and points at the feature {R:src/lib/companion/tourRun.ts}.</td><td><span class="say">"what's new"</span> {ON}</td></tr>
+</tbody></table>
+
+<h4>Part 1c: AI status and usage</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Status questions</b></td><td>Usage, resets, code sessions, home AI (model, speed, memory, queue), running jobs, cost, finished work, best AI, local savings, best time for a big job, daily recap {R:src/lib/voice/companionCommands1c.ts}.</td><td><span class="say">"how's my usage"</span></td></tr>
+<tr><td><b>Neon status card</b></td><td>Plan bars (accounts summed, best one named), plain reset times, a forecast, jobs with %, cost. Hides after 20 s unless pinned {R:src/components/companion/StatusPanel.tsx}.</td><td><span class="say">"show my status"</span> or <b>Show status</b>.</td></tr>
+<tr><td><b>Alerts</b></td><td>Near a limit (80, 90, 98% by default), weekly 95%, a 98% handoff offer, resets, jobs finished, failed or needing you {R:git:1c92fd9}.</td><td>Automatic.</td></tr>
+<tr><td><b>Job control</b></td><td>Pause, resume, stop (asks first), retry failed, start next.</td><td><span class="say">"pause my jobs"</span></td></tr>
+<tr><td><b>Account switch</b></td><td>Switches to your other Claude or ChatGPT account after a yes.</td><td><span class="say">"switch to my other Claude account"</span> {ASK}</td></tr>
+<tr><td><b>Work visuals</b></td><td>A progress sign with a % bar. He types while a code session or agent runs. His mood follows usage.</td><td>Automatic.</td></tr>
+<tr><td><b>Throw to wake</b></td><td>Grabbing a sleeping CRT Bot wakes him. He lands, stretches and listens.</td><td>Drag him while he sleeps.</td></tr>
+</tbody></table>
+<p class="small">He uses nicknames only and never shows e-mail addresses. Tests check this {R:git:1c92fd9}.</p>
+
+<h4>Part 1d: the Chat tab and play</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Chat tab</b></td><td>AI Chat's own pane with him beside it: mini sprite, mood, AI and speed, jobs, offline knowledge, saved prompts {R:git:dbbd930}.</td><td><b>Chat</b> tab on the Stage page.</td></tr>
+<tr><td><b>Routing</b></td><td>An at sign plus claude, chatgpt or home sends one message there. Code and agent go to a Code session or an agent {R:src/lib/companion/chat/route.ts}.</td><td>Type it at the start of a message.</td></tr>
+<tr><td><b>Private</b></td><td>Home AI only. Nothing goes to the cloud. The chat is not kept or synced.</td><td><b>Private</b> button.</td></tr>
+<tr><td><b>Compare with Claude</b></td><td>Asks Claude the same question and shows both answers side by side.</td><td><b>Compare with Claude</b> button.</td></tr>
+<tr><td><b>One thread</b></td><td>Voice, the desktop box, the global shortcut and the Home line share one conversation.</td><td>Automatic.</td></tr>
+<tr><td><b>Patience stages</b></td><td>Five stages with lines, dizzy stars, a bandage and steam. Sulk, storm off or throw a pixel when fed up {R:src/lib/companion/rough.ts}.</td><td>Throw or poke him often.</td></tr>
+<tr><td><b>Toss game</b></td><td>Keeps your best throw distance and today's throw count.</td><td><span class="say">"let's play toss"</span></td></tr>
+<tr><td><b>Cursor games</b></td><td>Tag, hide and seek, and a laser dot he chases.</td><td><span class="say">"let's play tag"</span>; hold F8.</td></tr>
+<tr><td><b>Window play</b></td><td>Peeks from behind windows and naps in a corner. Can push small windows a few pixels.</td><td><b>Play</b> card.</td></tr>
+<tr><td><b>Toys</b></td><td>Ball and yarn on his own. A block tower on the taskbar grows over time.</td><td><span class="say">"build your tower"</span></td></tr>
+<tr><td><b>Ring menu</b></td><td>Right-click menu with Talk, Pet, Play, Games, Feed, Hide, Sleep and more {R:src/lib/companion/interact.ts}.</td><td>Right-click him.</td></tr>
+<tr><td><b>File drop</b></td><td>Summarize, explain, convert or teach a dropped file. Offline wikis (.zim) go to the Library.</td><td>Drop a file on him.</td></tr>
+<tr><td><b>Screens, photo, comments</b></td><td>Walks to your screen; saves a picture of himself; comments now and then on what you do.</td><td><span class="say">"come to this screen"</span></td></tr>
+<tr><td><b>Sound reactions</b></td><td>Reacts to a double clap, laughing and whistling. Local only; nothing is recorded {R:src/lib/companion/micDetect.ts}.</td><td><b>Play</b> card, <b>Sound reactions</b>.</td></tr>
+<tr><td><b>Hover games</b></td><td>Shy when you hover long, ticklish, a pose when you hold still.</td><td>Hover over him.</td></tr>
+</tbody></table>
+
+<h4>Animations, emotions and moods</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>30 everyday animations</b></td><td>Typing, coffee, juggle, rocket, victory, rain cloud and more. The brain picks them for work, cheer and idle {R:git:65211a8}.</td><td>Automatic, or <b>Every animation&hellip;</b>.</td></tr>
+<tr><td><b>33 camera animations</b></td><td>Expression reactions (smile back, gasp, wink back) and camera game moves (countdown, rock paper scissors, trophy) {R:git:2d049bb}.</td><td>Camera games and reactions.</td></tr>
+<tr><td><b>20 more everyday animations</b></td><td>Water, squats, mail, save, search, bug, lightbulb, pizza, meditate, stargaze and more {R:git:5af2cbd}.</td><td>Automatic.</td></tr>
+<tr><td><b>29 emotions</b></td><td>Sad, angry, annoyed, bored, tired, scared, embarrassed, jealous, lonely; joyful, proud, excited, loving, relieved, silly, confident, grateful; curious, confused, focused, suspicious, determined, nervous; sarcastic, smug, shy, nostalgic, sleepy-grumpy, hyper {R:src/lib/companion/emotions.ts}.</td><td><span class="say">"be sad"</span></td></tr>
+<tr><td><b>Mood looks</b></td><td>Each emotion has its own face, screen tint, posture, lights, idle, reaction, walk and talk style. He shuffles when sad and zooms when hyper.</td><td>Automatic.</td></tr>
+<tr><td><b>Mood system</b></td><td>Moods build and fade. Praise, scolding, games, your face on camera, late nights, boredom and music move them {R:git:cc23c01}.</td><td><b>Moods</b> card.</td></tr>
+</tbody></table>
+
+<h4>Games, lyrics and tuning</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>13 games</b></td><td>Trivia (341 built-in questions, plus your offline wikis and projects), guess the song, hangman, word chain, riddles, 20 questions both ways, memory sequence, tic-tac-toe, Connect 4, math sprint, sliding puzzle, dance battle or freeze dance, boxing or dodge {R:git:bb03d3c}.</td><td><span class="say">"let's play trivia"</span> or the <b>Games</b> card.</td></tr>
+<tr><td><b>Opponent strength</b></td><td>Easy, normal, hard or adaptive. Tic-tac-toe on hard never loses {R:git:bb03d3c}.</td><td><b>Games</b> card.</td></tr>
+<tr><td><b>Voice-only play</b></td><td>No card or window. He reads everything out and listens (trivia and word games) {R:src/components/companion/GamesMore.tsx}.</td><td>Add <span class="say">"by voice"</span>.</td></tr>
+<tr><td><b>Leaderboards</b></td><td>Top five and this week's record per game. This PC only.</td><td><b>Games</b> card.</td></tr>
+<tr><td><b>Synced lyrics</b></td><td>Looks up the playing song on LRCLIB once by title, artist, album and length. Lines follow the music {R:src-tauri/src/lyrics}.</td><td><span class="say">"show the lyrics"</span> {NET}</td></tr>
+<tr><td><b>Live captions</b></td><td>Captures the PC's sound in 4 s chunks every 3 s and runs the local whisper server. Quiet chunks are skipped {R:git:10136bb}.</td><td><span class="say">"caption this"</span></td></tr>
+<tr><td><b>Sing along</b></td><td>He mouths the words on his face and during his music moves.</td><td><b>Lyrics and captions</b> card.</td></tr>
+<tr><td><b>Tune everything</b></td><td>Every number and line of the companion in one searchable panel: 742 at launch, 1,040 today in 16 groups {MEAS} {R:src/lib/companion/tune.ts}.</td><td><b>Tune everything</b> card.</td></tr>
+<tr><td><b>Presets</b></td><td>Chill, Hyper and Quiet work built in, plus your own. Export and import as JSON {R:src/lib/companion/tunePresets.ts}.</td><td><b>Presets&hellip;</b> in the panel.</td></tr>
+<tr><td><b>How much it talks</b></td><td>Silent: bubble only. Some: answers out loud, remarks in the bubble. Normal: both out loud. More: remarks one step more often {R:src/lib/companion/talk.ts}.</td><td><b>How CRT Bot acts</b> card.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All companion settings are stored as <code>companion.&lt;key&gt;</code> {R:src/lib/companion/settings.ts}. Tune everything values are stored as <code>companion.tune.&lt;key&gt;</code> and presets in <code>companion.tunePresets</code> {R:src/lib/companion/tune.ts}. Chat settings use <code>companion.chat.&lt;key&gt;</code> {R:src/lib/companion/chat/settings.ts}. All are on the Stage page of the <b>Argus</b> hub.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Companion on<br><code>companion.on</code></td><td>Title row</td><td>Off</td><td>Shows the desktop companion.</td></tr>
+<tr><td>Character<br><code>companion.character</code></td><td><b>Character</b> card</td><td>CRT Bot</td><td>CRT Bot or Argus.</td></tr>
+<tr><td>Size<br><code>companion.size</code></td><td>Live stage</td><td>96 px</td><td>His height, 48 to 256 px.</td></tr>
+<tr><td>Smoothness<br><code>companion.fps</code></td><td><b>Animation</b> card</td><td>24</td><td>12 (snappy) or 24 (smooth).</td></tr>
+<tr><td>Where it lives<br><code>companion.roam</code></td><td><b>Where and when</b></td><td>Wander</td><td>Wander, window edges, follow the mouse, stay put.</td></tr>
+<tr><td>Shows<br><code>companion.show</code></td><td><b>Where and when</b></td><td>Always, hide in games</td><td>Also: while voice is on, after the wake word, always.</td></tr>
+<tr><td>Always listen<br><code>companion.alwaysListen</code></td><td><b>Calling it</b></td><td>On</td><td>Turns wake listening back on after an unplanned pause.</td></tr>
+<tr><td>Wake word, push-to-talk, click<br><code>companion.callWake</code>, <code>callPtt</code>, <code>callClick</code></td><td><b>Calling it</b></td><td>On</td><td>Ways to call him.</td></tr>
+<tr><td>Bubble hides after<br><code>companion.bubbleSecs</code></td><td><b>Speech bubble</b></td><td>10 s</td><td>5 s, 10 s, or stay.</td></tr>
+<tr><td>Personality<br><code>companion.personality</code></td><td><b>How CRT Bot acts</b></td><td>Friendly buddy</td><td>Calm assistant, playful, or custom text.</td></tr>
+<tr><td>How much it talks<br><code>companion.talk</code></td><td><b>How CRT Bot acts</b>, <b>Voice and brain</b></td><td>Normal (2)</td><td>0 Silent, 1 Some, 2 Normal, 3 More.</td></tr>
+<tr><td>Brain<br><code>companion.brain</code></td><td><b>Voice and brain</b></td><td>Auto</td><td>Auto, faster or smarter model.</td></tr>
+<tr><td>Confirms with<br><code>companion.confirm</code></td><td><b>Modes and updates</b></td><td>Word + animation</td><td>Also full sentence, animation only, sound only.</td></tr>
+<tr><td>Sleep after<br><code>companion.sleepAfter</code></td><td><b>Animation</b></td><td>10 min</td><td>Idle minutes before he naps (0 = never).</td></tr>
+<tr><td>Liveliness<br><code>companion.liveliness</code></td><td><b>Behavior</b></td><td>0.5</td><td>Calm (0) to lively (1).</td></tr>
+<tr><td>Show why<br><code>companion.showWhy</code></td><td>Live stage</td><td>Off</td><td>Shows why the brain picked a move.</td></tr>
+<tr><td>Answers<br><code>companion.replyLen</code></td><td><b>Answers and names</b></td><td>Normal</td><td>Short, normal or long answers.</td></tr>
+<tr><td>After an update<br><code>companion.whatsNew</code></td><td><b>Modes and updates</b></td><td>Ask first</td><td>Ask, start the tour, or never.</td></tr>
+<tr><td>Status card<br><code>companion.cardTime</code></td><td><b>Status and check-ins</b></td><td>Hide after 20 s</td><td>Or until closed.</td></tr>
+<tr><td>First answer<br><code>companion.statusDetail</code></td><td><b>Status and check-ins</b></td><td>Short</td><td>Short then "Want details?", or full.</td></tr>
+<tr><td>Near a limit at<br><code>companion.nearAt</code></td><td><b>Status and check-ins</b></td><td>80, 90, 98%</td><td>Also 70/85/95 or 90/95/99.</td></tr>
+<tr><td>Alert sounds<br><code>companion.alertSound</code></td><td><b>Status and check-ins</b></td><td>Soft chime</td><td>Chime per level, or voice only.</td></tr>
+<tr><td>Check-ins<br><code>companion.checkIns</code></td><td><b>Status and check-ins</b></td><td>Only alerts</td><td>Or every hour, or when you come back.</td></tr>
+<tr><td>Daily recap<br><code>companion.recap</code>, <code>recapAt</code></td><td><b>Status and check-ins</b></td><td>On "good night"; 21:00</td><td>Or at a set time, or only when asked.</td></tr>
+<tr><td>Finished summaries<br><code>companion.summaries</code></td><td><b>Status and check-ins</b></td><td>Short</td><td>Short, detailed or off.</td></tr>
+<tr><td>Reacts with<br><code>companion.reactStyle</code></td><td><b>Play</b>, All settings</td><td>Voice + bubble</td><td>How he reacts to rough handling.</td></tr>
+<tr><td>When fed up<br><code>companion.fedUp</code></td><td><b>Play</b></td><td>Sulks</td><td>Sulks, storms off, or throws a pixel.</td></tr>
+<tr><td>Play with windows<br><code>companion.winPlay</code></td><td><b>Play</b></td><td>On</td><td>Peeks from behind windows, naps in a corner.</td></tr>
+<tr><td>Push small windows<br><code>companion.pushWindows</code></td><td><b>Play</b>, All settings</td><td>Off</td><td>Nudges small windows, never the one you type in.</td></tr>
+<tr><td>Laser key<br><code>companion.laserKey</code></td><td><b>Play</b>, All settings</td><td>F8</td><td>Hold it to chase the laser. Also F9, Scroll Lock, right Ctrl, right Alt, or off.</td></tr>
+<tr><td>Toys<br><code>companion.toys</code></td><td><b>Play</b>, All settings</td><td>On</td><td>Ball, yarn and the block tower.</td></tr>
+<tr><td>Several screens<br><code>companion.screens</code></td><td><b>Play</b>, All settings</td><td>Follow me</td><td>Follow me, all screens, or one screen.</td></tr>
+<tr><td>Comments<br><code>companion.comments</code></td><td><b>Play</b></td><td>Rarely (1)</td><td>0 off to 3 often.</td></tr>
+<tr><td>Sound reactions<br><code>companion.micReact</code></td><td><b>Play</b>, All settings</td><td>On</td><td>Clap, laugh and whistle reactions.</td></tr>
+<tr><td>Hover games<br><code>companion.hoverPlay</code></td><td><b>Play</b>, All settings</td><td>On</td><td>Shy, ticklish, posing.</td></tr>
+<tr><td>Lyrics: When<br><code>companion.lyricsWhen</code></td><td><b>Lyrics and captions</b></td><td>When I ask</td><td>Off, when I ask, auto for music, auto for music and videos.</td></tr>
+<tr><td>Lyrics: Display<br><code>companion.lyricsStyle</code></td><td><b>Lyrics and captions</b></td><td>Karaoke line</td><td>Or scrolling captions.</td></tr>
+<tr><td>Sing along<br><code>companion.lyricsSing</code></td><td><b>Lyrics and captions</b></td><td>On</td><td>He mouths the words.</td></tr>
+<tr><td>Sharing the speech model<br><code>companion.lyricsShare</code></td><td><b>Lyrics and captions</b>, All settings</td><td>Voice first</td><td>Captions pause while you talk to him, or keep going.</td></tr>
+<tr><td>Text size<br><code>companion.lyricsSize</code></td><td><b>Lyrics and captions</b></td><td>160%</td><td>Box and text size, 100 to 250%.</td></tr>
+<tr><td>Lyrics timing offset<br><code>companion.tune.lyrics.offsetMs</code></td><td><b>Tune everything</b></td><td>0 ms</td><td>-3000 to +3000 ms. Plus shows lines sooner {R:src/lib/companion/tune/talk.ts}.</td></tr>
+<tr><td>Mood system<br><code>companion.tune.mood.mode</code></td><td><b>Moods</b>, Tune everything</td><td>Build and fade</td><td>Or reactions only {R:src/lib/companion/tune/moods.ts}.</td></tr>
+<tr><td>Mood strength, fade time<br><code>companion.tune.mood.strength</code>, <code>mood.fadeSecs</code></td><td><b>Moods</b>, Tune everything</td><td>1&times;; 180 s</td><td>How deep moods go; time to fade to half.</td></tr>
+<tr><td>Your face on camera<br><code>companion.tune.mood.cam.style</code></td><td>Tune everything</td><td>Respond like a friend</td><td>Or mirror your mood.</td></tr>
+<tr><td>Opponent strength<br><code>companion.tune.game.strength</code></td><td><b>Games</b></td><td>Adaptive</td><td>Easy, normal, hard, adaptive {R:src/lib/companion/tune/games4.ts}.</td></tr>
+<tr><td>Trivia topic<br><code>companion.tune.game.trivia.topic</code></td><td><b>Games</b></td><td>Everything</td><td>Or one of 11 topics, including your wikis and projects.</td></tr>
+<tr><td>20 questions<br><code>companion.tune.game.twenty.who</code></td><td><b>Games</b></td><td>He thinks, you ask</td><td>Or you think, he asks.</td></tr>
+<tr><td>Focus timer lengths<br><code>companion.tune.desk.pomoWorkSecs</code>, <code>desk.pomoBreakSecs</code></td><td>Tune everything</td><td>1500 s; 300 s</td><td>Work and break rounds {R:src/lib/companion/tune/window3.ts}.</td></tr>
+<tr><td>Animation speed<br><code>companion.tune.anim.speed</code></td><td>Tune everything</td><td>1&times;</td><td>Speeds every animation up or down (0.25 to 4).</td></tr>
+<tr><td>Coding requests<br><code>companion.chat.coding</code></td><td><b>Chat</b> tab, Settings</td><td>Code session</td><td>Or ask which project and tool first.</td></tr>
+<tr><td>Global shortcut<br><code>companion.chat.box</code></td><td><b>Chat</b> tab, Settings</td><td>Companion box</td><td>Ctrl+Alt+Space opens his box, or Quick entry as before.</td></tr>
+<tr><td>Plan wait<br><code>companion.chat.planSecs</code></td><td><b>Chat</b> tab</td><td>4 s</td><td>How long a multi-step plan waits (0 to 15 s).</td></tr>
+<tr><td>Private<br><code>companion.chat.private</code></td><td><b>Chat</b> tab</td><td>Off</td><td>Home AI only, not kept or synced.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub, <b>Stage</b> tab. Switch on <b>Companion on</b>. Pick CRT Bot if Argus shows.</li>
+<li>Say <span class="say">"Hey Bot, come here"</span>. He should walk to your mouse and say <span class="reply">"On my way!"</span></li>
+<li>Say <span class="say">"get bigger"</span> twice, then <span class="say">"go to the top left corner"</span>.</li>
+<li>Throw him across the screen five times. Check the five lines, then say <span class="say">"sorry"</span>.</li>
+<li>Say <span class="say">"be sad"</span>, then <span class="say">"cheer up"</span>, then <span class="say">"how are you feeling"</span>.</li>
+<li>Say <span class="say">"how's my usage"</span>. Answer <span class="say">"yes"</span> to "Want details?". Say <span class="say">"show my status"</span>.</li>
+<li>Say <span class="say">"let's play tic tac toe"</span> and play one round on the card. Then <span class="say">"quiz me on history while I work"</span> and answer one question.</li>
+<li>Play a song in Spotify. Say <span class="say">"show the lyrics"</span>. Check the timing. Fix it with <b>Lyrics timing</b> if lines run early or late.</li>
+<li>Play a video. Say <span class="say">"caption this"</span>, then <span class="say">"stop captions"</span>.</li>
+<li>Open the <b>Chat</b> tab. Ask a question. Click <b>Compare with Claude</b>.</li>
+<li>Set <b>How much it talks</b> to Silent. Say <span class="say">"tell me a joke"</span>. The joke should show in the bubble only.</li>
+<li>In <b>Tune everything</b>, load the Hyper preset, watch him for a minute, then click <b>Reset everything</b>.</li>
+</ol>
+<p>{AUTO} The UI tests cover each part: <code>tests/ui/companionVoice.test.mjs</code> {R:tests/ui/companionVoice.test.mjs}, <code>companionCommands1b.test.mjs</code> {R:tests/ui/companionCommands1b.test.mjs}, <code>companionPlan1b.test.mjs</code>, <code>companionModes.test.mjs</code>, <code>companionTimers.test.mjs</code>, <code>companionWhatsNew.test.mjs</code>, <code>companionStatus.test.mjs</code> {R:tests/ui/companionStatus.test.mjs}, <code>companionStatusAlerts.test.mjs</code>, <code>companionChatRoute.test.mjs</code> {R:tests/ui/companionChatRoute.test.mjs}, <code>companionPlay.test.mjs</code> {R:tests/ui/companionPlay.test.mjs}, <code>companionInteract.test.mjs</code>, <code>companionBrain.test.mjs</code>, <code>companionCrtNew.test.mjs</code> {R:tests/ui/companionCrtNew.test.mjs}, <code>companionMoods.test.mjs</code> {R:tests/ui/companionMoods.test.mjs}, <code>games2Words.test.mjs</code>, <code>games2Boards.test.mjs</code>, <code>games2Body.test.mjs</code>, <code>games2Voice.test.mjs</code> {R:tests/ui/games2Voice.test.mjs}, <code>companionLyrics.test.mjs</code> {R:tests/ui/companionLyrics.test.mjs}, <code>companionTune.test.mjs</code> {R:tests/ui/companionTune.test.mjs}, <code>companionTuneMotion.test.mjs</code>, <code>companionTalk.test.mjs</code> and <code>companionFlat.test.mjs</code>. The lyrics code also has 20 Rust tests and 3 live tests that are skipped by default {R:git:10136bb}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>Tried live on this PC: the desktop window, walking flat, now-playing from Spotify, the LRCLIB lookup and sound capture {R:git:8f26049} {R:git:10136bb}.</li>
+<li>{NT} Whisper captions of real video sound have not been tried end to end.</li>
+<li>{NT} The 13 games, the cursor games, file drop and sound reactions have not all been played through on the real PC.</li>
+<li>{NT} The 98% handoff offer and the account switch by voice have not been triggered by a real limit.</li>
+<li>Lyrics need the internet once per song. When you ask for lyrics LRCLIB does not have, he shows captions instead. Of the automatic modes, only "music and videos" falls back to captions {R:src/lib/companion/lyricsPlan.ts}.</li>
+<li>Captions share the speech model with voice control. With <b>Voice first</b>, captions pause while you talk to him.</li>
+<li>Weather and news need the internet {INF}.</li>
+<li>Some phrases only count while he is on screen: praise, scolding, routines, "sorry", "here's a treat", news and "what's new" {R:src/lib/voice/companionCommands1b.ts}. With him off, those words keep their old meaning.</li>
+<li>Several cards and tabs on the Stage page came after this update (Argus, Control, Guardian, Memory, Lessons, Phone). Other chapters cover them.</li>
+<li>The Tune everything count grew from 742 to 1,040 with later camera and Argus work {MEAS}.</li>
+<li>The What's New notes from December 26 list <b>Play with windows</b> as off. The code default today is on {R:src/lib/companion/settings.ts}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Desktop companion (CRT Bot)", "<b>Argus</b> hub, <b>Stage</b> tab, <b>Companion on</b>; then <span class=\"say\">\"Hey Bot\"</span>"],
+["Move and resize him", "<span class=\"say\">\"come here\"</span>, <span class=\"say\">\"follow me\"</span>, <span class=\"say\">\"get bigger\"</span>, <span class=\"say\">\"take a nap\"</span>"],
+["Reset when stuck", "<b>&#8634; Reset</b> in the Stage title row"],
+["Fun, timers and modes", "<span class=\"say\">\"tell me a joke\"</span>, <span class=\"say\">\"start a focus timer\"</span>, <span class=\"say\">\"focus mode\"</span>"],
+["What's New tour", "<span class=\"say\">\"what's new\"</span>; answer <span class=\"say\">\"next\"</span>, <span class=\"say\">\"skip\"</span>, <span class=\"say\">\"later\"</span>"],
+["AI usage and status", "<span class=\"say\">\"how's my usage\"</span>, <span class=\"say\">\"show my status\"</span>"],
+["Job control", "<span class=\"say\">\"pause my jobs\"</span>, <span class=\"say\">\"retry the failed jobs\"</span>"],
+["Companion chat", "<b>Chat</b> tab on the Stage page, or <b>Ask CRT Bot anything&hellip;</b>"],
+["Toss, tag and laser", "<span class=\"say\">\"let's play toss\"</span>, <span class=\"say\">\"let's play tag\"</span>, hold F8"],
+["Moods", "<span class=\"say\">\"be sad\"</span>, <span class=\"say\">\"cheer up\"</span>, <span class=\"say\">\"snap out of it\"</span>; <b>Moods</b> card"],
+["13 games", "<span class=\"say\">\"let's play trivia\"</span>, <span class=\"say\">\"let's play tic tac toe\"</span>; <b>Games</b> card"],
+["Lyrics and captions", "<span class=\"say\">\"show the lyrics\"</span>, <span class=\"say\">\"caption this\"</span>, <span class=\"say\">\"stop captions\"</span>"],
+["Tune everything", "<b>Tune everything</b> card on the Stage page; presets Chill, Hyper, Quiet work"],
+["How much it talks", "<b>How CRT Bot acts</b> card: Silent, Some, Normal, More"]
+]</script>

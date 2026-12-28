@@ -1,0 +1,135 @@
+<!-- title: src-tauri/src/ready/plan.rs | Ready on open: pure rules, defaults, start commands, busy question -->
+<!-- title: src-tauri/src/ready/run.rs | Ready on open: the start plan and its chains -->
+<!-- title: src-tauri/src/ready/mod.rs | Ready on open: the real computer, keep-alive and commands -->
+<!-- title: src-tauri/src/ready/close.rs | Close: quitting and shutting down -->
+<!-- title: src/lib/startup/plan.ts | Startup switches, start commands and the boot checklist model -->
+<!-- title: src/lib/startup/ready.ts | The boot checklist beside Argus -->
+<!-- title: src/components/startup/StartupCard.tsx | Settings, Startup card -->
+<!-- title: src/components/sysset/settingsGroups.ts | Settings groups (Startup) -->
+<!-- title: src/lib/camera/boot.ts | Page-side boot (loads Ready on open) -->
+<!-- title: tests/ui/startupReady.test.mjs | Ready on open page tests -->
+<!-- title: tests/ui/startupCardScreen.test.mjs | Startup card screen tests -->
+<!-- title: src-tauri/src/ready/plan_tests.rs | Ready on open Rust rule tests -->
+<!-- title: src-tauri/src/ready/run_tests.rs | Ready on open Rust start-plan tests -->
+<h3>What it is and why</h3>
+<p>Opening Omnex now starts everything you use, and quitting Omnex stops it again. You asked: "When I open Omnex I want everything to start up ready to use." Then the opposite: "everything that needs Omnex closes, to save usage" {R:docs/superpowers/specs/2026-12-27-ready-on-open.md}.</p>
+<p>On open, Omnex starts the speech server, Argus's voice, Ollama with both brains loaded, Docker, Tailscale and SignalRGB. Argus comes out, voice control listens and camera tracking turns on {R:git:4b0d1d7}. A "Systems coming online" checklist beside Argus ends with <span class="reply">"All systems ready, sir."</span></p>
+<p>On quit, the window's X fully quits. Omnex unloads the AI models, stops the voice servers, stops Docker and takes Tailscale down. SignalRGB keeps running {R:git:250a90b}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Open Omnex and talk to Argus within minutes, with no manual server starts.</li>
+<li>See at a glance which part failed to start, and why, on the boot checklist.</li>
+<li>Close Omnex before a game and get the graphics card back: models unload and Ollama quits.</li>
+<li>Avoid losing a download: Omnex asks once before it quits while something is busy.</li>
+<li>Turn any single part off, on open or on close, with its own switch.</li>
+<li>Start or stop everything by hand with <b>Start everything now</b> and <b>Stop what Omnex started</b>.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Open</h4>
+<ol class="steps">
+<li>Open Omnex. Nothing else is needed. About 1.5 s after launch, six start chains run side by side {R:src-tauri/src/ready/mod.rs}.</li>
+<li>About 4 s after the window opens, the page side switches on Argus, voice control on the wake word, and camera tracking {R:src/lib/camera/boot.ts}. Camera tracking is skipped while the camera is forced off.</li>
+<li>A panel titled <b>Systems coming online</b> appears beside Argus. Rows: Voice, Brain, Camera, Sync and Lights. Each shows a check mark, or a cross with a one-line reason {R:src/lib/startup/ready.ts}.</li>
+<li>When every row is done, or after 4 minutes, the panel title changes to <b>All systems ready</b> or <b>Systems ready</b>. It stays 15 s. Rows still pending after 4 minutes read "Still starting."</li>
+<li>Argus says <span class="reply">"All systems ready, sir."</span> or, for example, <span class="reply">"Systems ready, sir, except Voice and Lights."</span> {ARGUS} {R:src/lib/startup/plan.ts}</li>
+</ol>
+<h4>Close</h4>
+<ol class="steps">
+<li>Click the window's X, or the Exit button. Both fully quit {R:src-tauri/src/ready/close.rs}.</li>
+<li>If a download, a build or the welcome song is busy, a dialog titled <b>Close Omnex</b> asks once, for example <span class="reply">"A download is still running. Close anyway?"</span> {ASK}</li>
+<li>Click <b>Close</b> to quit, or <b>Keep running</b> to stay open.</li>
+<li>On quit the camera turns off at once. Downloads pause and resume on the next open. Then the parts shut down side by side.</li>
+</ol>
+<h4>Change what starts and stops</h4>
+<ol class="steps">
+<li>Open <b>Settings</b> (the gear, top right), then the <b>Startup</b> group. The <b>System</b> hub's gear opens the same place {R:src/components/sysset/settingsGroups.ts} {R:src/lib/pillHubs.ts}.</li>
+<li>Under <b>When Omnex opens</b> and <b>When Omnex closes</b>, untick any part {R:src/components/startup/StartupCard.tsx}.</li>
+<li>Under <b>Start commands on this PC</b>, paste a full path when Omnex cannot find a start script by itself. Empty means automatic.</li>
+<li>Under <b>Right now</b>, watch the live list. Press <b>Start everything now</b> or <b>Stop what Omnex started</b>.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Speech chain</b></td><td>Starts the speech server. Port 8081 answering means it already runs. Time limit 40 s {R:docs/superpowers/specs/2026-12-27-ready-on-open.md}.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Argus's voice chain</b></td><td>Starts the voice lab's Orpheus model (port 8094), then the voice API (8095). 90 s each.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Brain chain</b></td><td>Starts Ollama, then loads the quick model (<code>qwen3:4b</code>) and the smart model (<code>qwen4:35b-a3b</code>). 40 s for Ollama, 300 s per model {R:src-tauri/src/ready/plan.rs}.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Voice first on the card</b></td><td>The models wait up to 2 minutes for the Orpheus model. The graphics card goes to the voice first, so the voice does not land on the processor and speak too slowly.</td><td>Automatic.</td></tr>
+<tr><td><b>Keep-alive</b></td><td>Models Omnex loaded stay in memory 15 minutes, renewed every 4 minutes. A model you unloaded for a game is not loaded again {R:src-tauri/src/ready/mod.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Docker chain</b></td><td>Starts Docker Desktop (the self-host sync server). 120 s.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Tailscale chain</b></td><td>Starts the Tailscale app. 30 s. Runs <code>tailscale up</code> when the last quit took it down.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Lights chain</b></td><td>Starts SignalRGB in low graphics-memory mode, drawn on the processor. 40 s.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Argus, listening, camera</b></td><td>Turns the companion on as Argus, voice control on the wake word, and camera presence, gestures and expressions {R:src/lib/startup/ready.ts}.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Boot checklist</b></td><td>The "Systems coming online" panel with live rows, then the spoken "All systems ready" line.</td><td>Automatic on open.</td></tr>
+<tr><td><b>Remembers what it started</b></td><td>Notes every process a start made, by id and name. A process that ran before is never counted as Omnex's.</td><td>Automatic.</td></tr>
+<tr><td><b>No downloads</b></td><td>Omnex never downloads anything to start up. A missing model says so in its row.</td><td>Built in.</td></tr>
+<tr><td><b>Failures never block</b></td><td>A failed step is one short line. Later steps in its chain say "Waits for ..., which didn't start."</td><td>Built in.</td></tr>
+<tr><td><b>X quits</b></td><td>The window's X fully quits. It does not hide to the tray.</td><td>Click X.</td></tr>
+<tr><td><b>Busy question</b></td><td>Asks once when downloads, builds (Improve or Build itself) or the welcome song run {R:src-tauri/src/ready/close.rs}.</td><td>Automatic on quit. {ASK}</td></tr>
+<tr><td><b>Shut down Ollama</b></td><td>Unloads every model, then quits Ollama.</td><td>Automatic on quit.</td></tr>
+<tr><td><b>Shut down LM Studio</b></td><td>Only when LM Studio is open: unloads its models, stops its server, then closes it politely.</td><td>Automatic on quit.</td></tr>
+<tr><td><b>Stop voice servers</b></td><td>Ends the known server program on ports 8081, 8090, 8091, 8092, 8094 and 8095. Never Omnex or an unknown program.</td><td>Automatic on quit.</td></tr>
+<tr><td><b>Stop Docker</b></td><td>Docker Desktop's own stop.</td><td>Automatic on quit.</td></tr>
+<tr><td><b>Tailscale down</b></td><td>Runs <code>tailscale down</code> and remembers it for the next open.</td><td>Automatic on quit.</td></tr>
+<tr><td><b>Close the test copy</b></td><td>Closes another running Omnex: a polite close, then a forced one after 2.5 s.</td><td>Automatic on quit.</td></tr>
+<tr><td><b>Camera off, downloads paused</b></td><td>The camera goes off first. Downloads pause and resume on the next open.</td><td>Automatic on quit.</td></tr>
+<tr><td><b>Start everything now</b></td><td>Runs the open plan by hand.</td><td><b>Settings</b>, <b>Startup</b>, <b>Right now</b></td></tr>
+<tr><td><b>Stop what Omnex started</b></td><td>Stops only programs Omnex started and reports how many.</td><td>Same place.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All keys are per computer (<code>device.*</code>), so sync never copies them. Every switch defaults to on {R:src/lib/startup/plan.ts}. All live in <b>Settings</b>, <b>Startup</b>.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Start everything when Omnex opens<br><code>device.startup.on</code></td><td>When Omnex opens</td><td>On</td><td>Master switch for the open list.</td></tr>
+<tr><td>Speech to text / Argus's voice / Ollama<br><code>device.startup.speech</code>, <code>.orpheus</code>, <code>.ollama</code></td><td>When Omnex opens</td><td>On</td><td>Start each server.</td></tr>
+<tr><td>Load the quick and smart brains<br><code>device.startup.preload</code></td><td>When Omnex opens</td><td>On</td><td>Loads both models and keeps them warm.</td></tr>
+<tr><td>Argus out / Voice control listening / Camera tracking<br><code>device.startup.argus</code>, <code>.listen</code>, <code>.camera</code></td><td>When Omnex opens</td><td>On</td><td>The page-side parts.</td></tr>
+<tr><td>Docker / Tailscale / SignalRGB low graphics-memory<br><code>device.startup.docker</code>, <code>.tailscale</code>, <code>.lights</code></td><td>When Omnex opens</td><td>On</td><td>Sync and lights.</td></tr>
+<tr><td>Boot checklist beside Argus<br><code>device.startup.checklist</code></td><td>When Omnex opens</td><td>On</td><td>The panel and the spoken line.</td></tr>
+<tr><td>Shut things down when Omnex closes<br><code>device.shutdown.on</code></td><td>When Omnex closes</td><td>On</td><td>Master switch for the close list.</td></tr>
+<tr><td>The window's X quits Omnex<br><code>device.shutdown.quitOnClose</code></td><td>When Omnex closes</td><td>On</td><td>X fully quits.</td></tr>
+<tr><td>Ask once when something is busy<br><code>device.shutdown.askBusy</code></td><td>When Omnex closes</td><td>On</td><td>The Close / Keep running question.</td></tr>
+<tr><td>Ollama / LM Studio / voice servers<br><code>device.shutdown.ollama</code>, <code>.lmstudio</code>, <code>.voice</code></td><td>When Omnex closes</td><td>On</td><td>Unload and quit each.</td></tr>
+<tr><td>Docker / Tailscale<br><code>device.shutdown.docker</code>, <code>.tailscale</code></td><td>When Omnex closes</td><td>On</td><td>Stop Docker; take Tailscale down.</td></tr>
+<tr><td>Camera / test copy / downloads<br><code>device.shutdown.camera</code>, <code>.testCopy</code>, <code>.jobs</code></td><td>When Omnex closes</td><td>On</td><td>Camera off first; close the test copy; pause downloads.</td></tr>
+<tr><td>Start commands<br><code>device.startup.speechCmd</code>, <code>.orpheusModelCmd</code>, <code>.orpheusApiCmd</code>, <code>.ollamaCmd</code>, <code>.lightsCmd</code></td><td>Start commands on this PC</td><td>Empty (automatic)</td><td>Full paths. <code>.cmd</code>, <code>.bat</code>, <code>.vbs</code> and <code>.ps1</code> run with their own program.</td></tr>
+</tbody></table>
+<p class="small">Automatic start commands: <code>start-speech-server.cmd</code> in a folder above whisper-cli, else whisper-server with base.en; the voice lab's Orpheus scripts; <code>start-ollama-fast.cmd</code> beside ollama.exe, else the Ollama app, else <code>ollama serve</code>; SignalRGB's launcher with low graphics-memory settings {R:src-tauri/src/ready/plan.rs}. With a close switch off, only what Omnex itself started for that part is stopped. A test copy of Omnex never runs Ready on open and never shuts anything down.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Quit Omnex. Make sure Ollama, Docker and the voice servers are not running.</li>
+<li>Open Omnex and time it. Watch the <b>Systems coming online</b> panel fill in.</li>
+<li>Check that Argus says "All systems ready, sir." or names the parts that failed.</li>
+<li>Say "Hey Argus, what time is it?" to confirm voice and brain.</li>
+<li>Start a download, then click X. Check the "Close anyway?" question. Click <b>Keep running</b>, then quit again with <b>Close</b>.</li>
+<li>After the quit, check Task Manager: Ollama, Docker Desktop and the voice servers should be gone. SignalRGB should still run.</li>
+<li>Open Omnex again. Check that the download resumes and Tailscale comes back up.</li>
+</ol>
+<p>{AUTO} <code>src-tauri/src/ready/plan_tests.rs</code> and <code>run_tests.rs</code> cover the rules and a fake computer {R:src-tauri/src/ready/plan_tests.rs} {R:src-tauri/src/ready/run_tests.rs}. <code>tests/ui/startupReady.test.mjs</code> and <code>tests/ui/startupCardScreen.test.mjs</code> cover the checklist and the Startup card {R:tests/ui/startupReady.test.mjs} {R:tests/ui/startupCardScreen.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Real start times on your PC. Your servers were never started or stopped while this was built {R:docs/superpowers/specs/2026-12-27-ready-on-open.md}.</li>
+<li>{NT} Whether the Ollama app and SignalRGB's launcher accept being ended.</li>
+<li>{NT} Whether the polite close reaches LM Studio's tray app.</li>
+<li>{NT} The busy dialog's look, and resuming a download paused at close. Resume works only for downloads whose source can continue.</li>
+<li>The smart model may not fit on the graphics card beside the voice and the quick model. Ollama then holds part of it in RAM {INF}.</li>
+<li>The wallpaper is left to your own wallpaper watcher.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Ready on open", "Automatic: open Omnex; voice, brains, Argus, camera, sync and lights start"],
+["Boot checklist", "Automatic: the <b>Systems coming online</b> panel beside Argus"],
+["Shut down on close", "Click X or Exit; models unload, servers stop, Tailscale goes down"],
+["Busy question", "Automatic on quit while a download, build or song runs: <b>Close</b> or <b>Keep running</b>"],
+["Startup switches", "<b>Settings</b>, <b>Startup</b>: a switch for every part, plus start commands"],
+["Start or stop by hand", "<b>Settings</b>, <b>Startup</b>: <b>Start everything now</b> / <b>Stop what Omnex started</b>"]
+]</script>

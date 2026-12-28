@@ -1,0 +1,284 @@
+<!-- title: src/lib/voice/v3/flow.ts | Voice control 3: time rules that keep voice from getting stuck -->
+<!-- title: src/lib/voice/v3/resolve.ts | Voice control 3: "Did you mean", ask again, not a command -->
+<!-- title: src/lib/voice/v3/wake.ts | Voice control 3: stricter wake phrase with a sensitivity slider -->
+<!-- title: src/lib/voice/v3/closeFlow.ts | Voice control 3: closing apps (several windows, unsaved work) -->
+<!-- title: src/lib/voice/v3/choice.ts | Voice control 3: natural yes and no -->
+<!-- title: src/lib/voice/v3/learning.ts | Voice control 3: corrections, phrasings, facts, favorites, routines -->
+<!-- title: src/lib/voice/v3/actions3.ts | Voice control 3: new built-in commands -->
+<!-- title: src/lib/voice/v3/askFirst.ts | Voice control 3: the editable ask-first list -->
+<!-- title: src/lib/voice/v3/voiceTest.ts | Voice control 3: the 2-minute voice test -->
+<!-- title: src/lib/voice/v3/scorecard.ts | Voice control 3: scorecard -->
+<!-- title: src/lib/voice/v3/think.ts | Voice control 3: home AI and "think harder" -->
+<!-- title: src/lib/voice/v3/speaker.ts | Voice control 3: cached replies -->
+<!-- title: src/components/voice/VoiceSmarts.tsx | Voice control 3 panels: hearing, scorecard, test, ask first, mistake log -->
+<!-- title: src-tauri/src/voice3/hearing.rs | Parakeet and whisper.cpp hearing -->
+<!-- title: src/pages/VoicePage.tsx | The Voice page (Launcher look) -->
+<!-- title: src/lib/voicePage.ts | Voice page logic: tiles, sheets, command rows -->
+<!-- title: src/components/voicepage/HomeParts.tsx | Voice page home: command box, chips, last command, waiting list -->
+<!-- title: src/components/voicepage/InfoSheets.tsx | Voice page sheets: Memory, Activity, Test my voice -->
+<!-- title: src/components/voicepage/SetupSheets.tsx | Voice page sheets: Create, Listening, Voices, Settings -->
+<!-- title: src/lib/voice/modelSlots.ts | Model slots: the seven voice tasks -->
+<!-- title: src/lib/voice/modelSlotCommands.ts | Model slots: voice phrases -->
+<!-- title: src-tauri/src/model_slots/rank.rs | Model slots: ranking and presets -->
+<!-- title: src-tauri/src/model_slots/state.rs | Model slots: saved state -->
+<!-- title: src/components/brain/BrainPanel.tsx | Brain card: pack, tests, switch with tests -->
+<!-- title: src/components/brain/BrainFiles.tsx | Brain card: brain file and fine-tune data -->
+<!-- title: src/lib/brain.ts | Portable brain: parts and shapes -->
+<!-- title: src-tauri/src/brain/switch.rs | Portable brain: switch with tests -->
+<!-- title: src-tauri/src/brain/vault.rs | Portable brain: encrypted brain file -->
+<!-- title: src-tauri/src/brain/finetune.rs | Portable brain: fine-tune data -->
+<!-- title: src-tauri/src/voice_pron.rs | Pronunciation list file -->
+<!-- title: src/components/voice/PronunciationList.tsx | Pronunciation list editor -->
+<h3>What it is and why</h3>
+<p>December 25 rebuilt voice control. You reported three problems. Voice commands were often misheard: "Tai Pillow" ran Notepad. The panel got stuck on "Understanding...". The mic stopped taking commands while it waited {R:git:a23bcbd}. Voice control 3 fixes all three. It hears faster and more accurately, it never gets stuck, and it asks again when it is unsure.</p>
+<p>Five more merges came the same day:</p>
+<ul class="tight">
+<li><b>The Voice page:</b> one page for everything voice, in the "Launcher" look you picked (Concept 3) {R:git:3a526b1} {R:docs/Omnex_Voice_Page_5_Concepts.pdf}.</li>
+<li><b>Model slots:</b> a model for each voice task, switched only after a quick test {R:git:83d7d5f}.</li>
+<li><b>The portable brain:</b> what Omnex learned, kept apart from any one model, so it carries over when you switch {R:git:64edece}.</li>
+<li><b>Pronunciation list:</b> words the voice should say a different way {R:git:2f673e7}.</li>
+<li><b>Voice lab follow-up:</b> a matching tone and instant cached replies {R:git:1f70c71}.</li>
+</ul>
+<p>Later chapters build on this: the meaning ladder and voice extras (December 25), better hearing (December 27) and the voice fixes (December 28). The Voice page now sits in the <b>Argus</b> hub as the <b>Voice</b> tab {R:src/lib/pillHubs.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Talk again, correct yourself, or say "stop" at any time. The mic never locks.</li>
+<li>Hear "Did you mean...?" instead of a wrong action when Omnex is unsure.</li>
+<li>Close apps the way you expect: a saved window just closes, unsaved work asks.</li>
+<li>Answer with a natural "yeah", "sure", "nope" or "never mind".</li>
+<li>Tell Omnex facts ("remember my game project is RovePlay") and say "open my game project" later.</li>
+<li>Ask what is open, how the PC is doing, how Omnex is doing and what is playing.</li>
+<li>Read 30 commands in 2 minutes and see how well Omnex understood you, week by week.</li>
+<li>Find every voice setting, command and test on one page.</li>
+<li>Pick the model for each voice task, see if it fits this PC, and switch back with one click.</li>
+<li>Switch home AI models without losing what Omnex learned.</li>
+<li>Teach the voice to say "Omnex" or any name the right way.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>The Voice page</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub pill, then the <b>Voice</b> tab {R:src/lib/pillHubs.ts}. Or say <span class="say">"open the voice page"</span>.</li>
+<li>The home shows the mic, a search box, service chips, model pickers (Thinking, Hearing, Speaking), the <b>Last command</b> with its timings, and <b>Waiting for your OK</b> {R:src/components/voicepage/HomeParts.tsx}.</li>
+<li>Type in the box (<b>Say or type a command, or search voice</b>) to run a command or find a setting. Ctrl+F jumps to it.</li>
+<li>A red chip means a speech service is not running. Press <b>Set up what's missing</b>.</li>
+<li>Click a tile to slide its sheet up. Back or Esc closes it. The twelve tiles are below {R:src/lib/voicePage.ts}.</li>
+</ol>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<thead><tr><th>Tile</th><th>What is inside</th></tr></thead>
+<tbody>
+<tr><td><b>Commands</b></td><td>Every command: Built-in, Made by me, Made by Omnex, Suggested. Sort, groups, Test and Edit.</td></tr>
+<tr><td><b>Create</b></td><td>The custom-command editor, Update voice commands, export and import, and Omnex's own command making.</td></tr>
+<tr><td><b>Listening</b></td><td>Voice control on/off, wake phrase, hotkey, hearing, understanding, the speech engine, live words, wake sensitivity, mic setup and <b>Record my voice</b>.</td></tr>
+<tr><td><b>Mic &amp; switches</b></td><td>Mic and speaker pickers, mic boost and one switch per voice setting (Downloads chapter).</td></tr>
+<tr><td><b>Voices</b></td><td>How replies are spoken, the Voice Library and the <b>Pronunciation list</b>.</td></tr>
+<tr><td><b>Models</b></td><td>The seven model slots.</td></tr>
+<tr><td><b>Memory</b></td><td>Routines, facts and favorites, corrections, and what voice control learned.</td></tr>
+<tr><td><b>Activity</b></td><td>This session, the last command's speed, history, the mistake log and the scorecard.</td></tr>
+<tr><td><b>Analytics</b>, <b>Health</b></td><td>Added later the same day (Voice extras chapter).</td></tr>
+<tr><td><b>Test my voice</b></td><td>The 2-minute voice test and a one-command try.</td></tr>
+<tr><td><b>Settings</b></td><td>The ask-first list, quiet hours, privacy, devices (phone pairing) and how Omnex makes commands.</td></tr>
+</tbody></table>
+
+<h4>When Omnex is unsure</h4>
+<ol class="steps">
+<li>Say a command. If one command is close, Omnex asks <span class="reply">"Did you mean "open Notepad"?"</span> A near miss never runs without a yes {R:src/lib/voice/v3/resolve.ts}.</li>
+<li>Answer <span class="say">"yes"</span> / <span class="say">"yeah"</span> / <span class="say">"sure"</span> / <span class="say">"do it"</span>, or <span class="say">"no"</span> / <span class="say">"nope"</span> / <span class="say">"never mind"</span> {R:src/lib/voice/v3/choice.ts}.</li>
+<li>If nothing is close, Omnex says <span class="reply">"I don't have that command."</span> with the closest commands. It listens again without the wake phrase.</li>
+<li>If it did not catch your words, it says <span class="reply">"Sorry, say that again?"</span>.</li>
+<li>Your yes is remembered. The same misheard words run the meant command next time {R:src/lib/voice/v3/learning.ts}.</li>
+</ol>
+
+<h4>Closing apps</h4>
+<ol class="steps">
+<li>Say <span class="say">"close notepad"</span>. One saved window closes with no question.</li>
+<li>With several windows open, Omnex asks: <span class="reply">"You have 3 Notepad windows open. Close all of them, just the front one, or should I list them?"</span> {R:src/lib/voice/v3/closeFlow.ts}</li>
+<li>With unsaved work, it asks: <span class="reply">"todo.txt has unsaved changes. Save, don't save, or cancel?"</span></li>
+<li>Apps are asked to close, like clicking X. They are never killed.</li>
+<li><span class="say">"close everything except omnex"</span> always asks first. {ASK}</li>
+</ol>
+
+<h4>Facts, favorites and routines</h4>
+<ol class="steps">
+<li>Say <span class="say">"remember my game project is RovePlay"</span>. The fact is also saved in Omnex Memory {R:src/lib/voice/v3/actions3.ts}.</li>
+<li>Later, say <span class="say">"open my game project"</span>. Omnex fills in RovePlay.</li>
+<li>Say <span class="say">"forget my game project"</span> to remove it.</li>
+<li>Omnex counts your most used apps, sites, projects and music as favorites.</li>
+<li>When you open the same apps on 3 mornings, Omnex offers a <span class="say">"start my morning"</span> command once. Say yes to save it {R:src/lib/voice/controller.ts}.</li>
+<li>See all of it on the <b>Memory</b> tile, where every item can be removed {R:src/components/voicepage/InfoSheets.tsx}.</li>
+</ol>
+
+<h4>The 2-minute voice test</h4>
+<ol class="steps">
+<li>Voice page, <b>Test my voice</b> tile, <b>Start the test</b>. Voice control must be on.</li>
+<li>Read each of the 30 commands as the screen shows them. Nothing runs {R:src/lib/voice/v3/voiceTest.ts}.</li>
+<li>See the score, for example "27/30 right", and the median time. Earlier runs show as a bar chart.</li>
+<li>Do it weekly. The <b>Activity</b> tile has the <b>Scorecard</b> (target 9.5) with <b>Save today's scores</b> {R:src/components/voice/VoiceSmarts.tsx}.</li>
+</ol>
+
+<h4>Switch a voice model (model slots)</h4>
+<ol class="steps">
+<li>Voice page, <b>Models</b> tile. Or say <span class="say">"show my voice models"</span> {R:src/lib/voice/modelSlotCommands.ts}.</li>
+<li>Each slot shows its main model, its automatic backup, and a fit color for this PC: green fits on the graphics card, yellow is tight or uses the processor, red is too big.</li>
+<li>Pick a recommended model. It shows ratings (1-10), expected speed here, size and license.</li>
+<li>If it is missing, Omnex asks first, shows the size, downloads it with a checksum, then tests it. {ASK} {NET}</li>
+<li>Every switch runs a quick task test with before and after. A worse model asks first. A failing model is never used. <b>Go back</b> restores the old one.</li>
+<li>By voice: <span class="say">"switch thinking to qwen 30b"</span>, <span class="say">"use the faster hearing model"</span>, <span class="say">"use the better thinking model"</span>, <span class="say">"use the fast preset"</span>, <span class="say">"go back to the old hearing model"</span>, <span class="say">"which models are you using"</span>.</li>
+</ol>
+
+<h4>Switch home AI models with the brain</h4>
+<ol class="steps">
+<li>Open the <b>AI</b> hub pill, then the <b>Models</b> tab. Find the <b>Brain</b> card {R:src/components/brain/BrainPanel.tsx}.</li>
+<li><b>What's in the brain</b> lists the four parts: Memory and facts, Voice commands and fixes, How it behaves, and Skills learned {R:src/lib/brain.ts}. <b>Show</b> displays the pack a model gets.</li>
+<li>Under <b>Test a model</b>, pick a model and press <b>Switch with tests</b>. Omnex scores the current and the new model, tunes the new one (4 tries by default, at most 8), and offers the switch only if it scores at least as well {R:src-tauri/src/brain/switch.rs}.</li>
+<li><b>Rollback</b> under <b>Model in use</b> goes back in one click.</li>
+<li>Under <b>Brain file</b>, <b>Export</b> saves an encrypted file (password of at least 8 characters). <b>Import</b> merges a file and never overwrites {R:src-tauri/src/brain/vault.rs}.</li>
+</ol>
+
+<h4>Fix how a word is said</h4>
+<ol class="steps">
+<li>Voice page, <b>Voices</b> tile. Pick <b>Local speech server</b> under Speaking.</li>
+<li>Open <b>Pronunciation list</b>. Type the <b>Word</b> (for example Omnex) and <b>Say it like</b> (for example Om-nex) {R:src/components/voice/PronunciationList.tsx}.</li>
+<li>Press the play button on the row to hear it, then press <b>Save list</b>. The voice lab server reads the list before every reply {R:src-tauri/src/voice_pron.rs}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Voice control 3</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Two-model hearing</b></td><td>Parakeet (in sherpa-onnx) and whisper.cpp listen together. The window keeps the transcript that is a command. Your own words go in as hotwords. Right on test clips went from 79.7% to about 90%; median about 130-210 ms {R:git:a23bcbd} {R:src-tauri/src/voice3/hearing.rs}. {MEAS}</td><td>Listening tile, <b>Engine</b>; <b>Start fast hearing</b>.</td></tr>
+<tr><td><b>Live words</b></td><td>Shows words while you talk, and acts sooner on a known command.</td><td>Listening tile, <b>Show live words while I talk</b>.</td></tr>
+<tr><td><b>Never stuck</b></td><td>The mic keeps listening while Omnex works. Newer speech wins. The home AI gets 1 s, then the panel says "Still thinking..."; at 5 s it gives up and asks again. Hearing never takes over 6 s. A 15-second watchdog frees any stuck state {R:src/lib/voice/v3/flow.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Did you mean</b></td><td>A near miss (closeness 0.72 or more) is offered as a question. Below that it is "not a command" {R:src/lib/voice/v3/resolve.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Ask again</b></td><td>"Sorry, say that again?" and listening again without the wake phrase.</td><td>Mic &amp; switches, <b>Ask again when unsure</b>.</td></tr>
+<tr><td><b>Natural yes and no</b></td><td>Many ways to say yes or no work in every question {R:src/lib/voice/v3/choice.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Close without "confirm"</b></td><td>One saved window closes at once. Several windows or unsaved work ask a clear question {R:src/lib/voice/v3/closeFlow.ts}.</td><td><span class="say">"close notepad"</span></td></tr>
+<tr><td><b>Ask-first list</b></td><td>Normal commands never ask. You can add actions that always ask, or drop ones that should not. Power, deleting, sending to a code agent, pressing keys in other apps, closing every window and running automations always ask {R:src/lib/voice/v3/askFirst.ts}.</td><td>Settings tile, <b>Ask first</b>. {ASK}</td></tr>
+<tr><td><b>Stricter wake phrase</b></td><td>"Hey Omnex" must start the sentence and sound close enough for the sensitivity (1 = only a clear "Hey Omnex", 10 = wakes easily). It ignores Omnex's own voice and echo. "Hey I'm next" counts as "Hey Omnex" {R:src/lib/voice/v3/wake.ts}.</td><td>Listening tile, sensitivity slider.</td></tr>
+<tr><td><b>Learns by itself</b></td><td>Corrections, your own phrasings (instant after the second time), facts, favorites, morning routines and timers that survive a restart. Kept on this PC {R:src/lib/voice/v3/learning.ts}.</td><td>Memory tile.</td></tr>
+<tr><td><b>Mistake log</b></td><td>What it heard and what ran. <b>This was wrong</b> lets you say what it should have been {R:src/components/voice/VoiceSmarts.tsx}.</td><td>Activity tile.</td></tr>
+<tr><td><b>Chained commands</b></td><td>Several commands in one sentence, as in December 24, now with memory and fill-ins.</td><td><span class="say">"open spotify and play lo-fi"</span></td></tr>
+<tr><td><b>New questions</b></td><td>Which apps are open, how many windows an app has, PC status, Omnex status and what is playing {R:src/lib/voice/v3/actions3.ts}.</td><td><span class="say">"what apps are open"</span>, <span class="say">"how many chrome windows are open"</span>, <span class="say">"how is my pc doing"</span>, <span class="say">"how is omnex doing"</span>, <span class="say">"what's playing"</span></td></tr>
+<tr><td><b>New PC commands</b></td><td>Newest download, find a file, snap a window, close all but Omnex, volume by a percent.</td><td><span class="say">"open my latest download"</span>, <span class="say">"find the file called budget"</span>, <span class="say">"snap chrome to the left"</span>, <span class="say">"turn the volume up 20 percent"</span></td></tr>
+<tr><td><b>Think harder</b></td><td>Sends one request to the cloud AI chosen for voice control, up to 30 s. Never in offline mode {R:src/lib/voice/v3/think.ts}.</td><td><span class="say">"think harder, [question]"</span> {NET}</td></tr>
+<tr><td><b>Microphone setup</b></td><td>A level bar and <b>Measure room noise (stay quiet 3 s)</b>, with advice when the room is noisy.</td><td>Listening tile.</td></tr>
+<tr><td><b>Record my voice</b></td><td>About 20 minutes, once: you read lines so Omnex can measure and learn how you say things {R:src/components/voice/VoiceSmarts.tsx}.</td><td>Listening tile.</td></tr>
+<tr><td><b>Scorecard and speed</b></td><td>Scores per area against a 9.5 target, plus today's accuracy and median and p90 times {R:src/lib/voice/v3/scorecard.ts}.</td><td>Activity tile.</td></tr>
+<tr><td><b>2-minute voice test</b></td><td>30 fixed commands, heard and understood but never run. Results kept per PC so the trend shows {R:src/lib/voice/v3/voiceTest.ts}.</td><td>Test my voice tile.</td></tr>
+</tbody></table>
+
+<h4>Voice lab follow-up: tone and instant replies</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Cached replies</b></td><td>Short replies are asked for whole, sentence by sentence, so cached phrases ("Done.", "Sorry, say that again?", "Opened Notes.") play at once {R:git:1f70c71} {R:src/lib/voice/v3/speaker.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>"One moment."</b></td><td>A spoken answer that takes more than 350 ms gets a cached "One moment." first {R:src/lib/voice/controller.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Tone</b></td><td>Errors and questions send a matching tone to the voice.</td><td>Automatic.</td></tr>
+<tr><td><b>Reliable wording</b></td><td>Replies use words the voice says well, for example "Notepad is open."</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h4>The Voice page</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Search-first home</b></td><td>One box runs a command through the voice controller or finds a setting {R:src/pages/VoicePage.tsx}.</td><td><b>Argus</b> hub, <b>Voice</b> tab.</td></tr>
+<tr><td><b>Service chips</b></td><td>Live status of each speech service, with a setup button.</td><td>Home.</td></tr>
+<tr><td><b>Last command</b></td><td>What was heard, what ran, and how long each step took.</td><td>Home.</td></tr>
+<tr><td><b>Waiting for your OK</b></td><td>Questions from voice control and commands Omnex suggests. OK or No on each.</td><td>Home.</td></tr>
+<tr><td><b>Tiles and sheets</b></td><td>Eight tiles at first; twelve today. Each slides a sheet up.</td><td>Click a tile.</td></tr>
+<tr><td><b>Settings moved here</b></td><td>Voice settings left the Settings page. A card there points to this page.</td><td><span class="say">"open voice settings"</span></td></tr>
+</tbody></table>
+
+<h4>Model slots</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Seven slots</b></td><td>Thinking, Hearing, Speaking, Wake word, Live words, Fast voice and Eyes. Each has a main and an automatic backup used only when the main fails {R:src/lib/voice/modelSlots.ts}.</td><td>Models tile.</td></tr>
+<tr><td><b>Recommendations</b></td><td>Ratings, fit for this PC, measured speed, size and license. Sources: LM Studio, Ollama, Omnex's own engines and Hugging Face {R:git:83d7d5f}.</td><td>Models tile.</td></tr>
+<tr><td><b>PC detection</b></td><td>Graphics card, memory, processor, free disk, GPU runtimes and what already holds card memory.</td><td>Automatic.</td></tr>
+<tr><td><b>Switch with a test</b></td><td>Before-and-after test on every switch. <b>Go back</b> restores the old model.</td><td>Pick a model; <span class="say">"switch thinking to qwen 30b"</span></td></tr>
+<tr><td><b>Download with checksum</b></td><td>Asks with size and place, downloads, checks, tests, then switches. {ASK}</td><td>Pick a missing model.</td></tr>
+<tr><td><b>GPU plan</b></td><td>Decides which tasks get the graphics card (<b>Give it the card</b>).</td><td>Models tile.</td></tr>
+<tr><td><b>Presets</b></td><td>Balanced, Fastest, Best quality and Gaming (everything on the processor, so games keep the card), plus your own {R:src-tauri/src/model_slots/rank.rs}.</td><td><span class="say">"use the fast preset"</span></td></tr>
+<tr><td><b>Weekly note</b></td><td>A quiet note about better models. It never downloads by itself.</td><td>Automatic.</td></tr>
+<tr><td><b>Quick switcher</b></td><td>Model pickers for Thinking, Hearing and Speaking on the Voice page home.</td><td>Home.</td></tr>
+</tbody></table>
+
+<h4>The portable brain</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>The pack</b></td><td>Memory, voice commands and fixes, behavior and learned skills, ranked and cut to the model's context window. Every chat gets the parts it lacks. Cloud models never see local-only or EverBetter items {R:git:64edece}.</td><td>Brain card, <b>Give every chat the brain</b>.</td></tr>
+<tr><td><b>Switch with tests</b></td><td>Graded benchmark plus a voice-command test, up to 8 tuning tries, a switch only when as good, and rollback {R:src-tauri/src/brain/switch.rs}.</td><td>Brain card, <b>Switch with tests</b>.</td></tr>
+<tr><td><b>Encrypted brain file</b></td><td>Argon2id and XChaCha20-Poly1305. Import merges and never overwrites {R:src-tauri/src/brain/vault.rs}.</td><td>Brain card, <b>Export</b> / <b>Import</b>.</td></tr>
+<tr><td><b>Fine-tune data</b></td><td>Training pairs from thumbs-up chats and working voice commands. An offer comes after 200 pairs and 14 days. This PC cannot train (no CUDA or ROCm), so it writes steps instead {R:src-tauri/src/brain/finetune.rs}.</td><td>Brain card, <b>Export training data</b>; <b>Check this PC</b>.</td></tr>
+</tbody></table>
+
+<h4>Pronunciation list and voice quality</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Pronunciation list</b></td><td>Word and how to say it, up to 2,000 entries, applied before speaking and before the quality check. Saved in the voice lab's <code>voices/pronunciations.json</code> {R:src-tauri/src/voice_pron.rs}.</td><td>Voices tile, <b>Pronunciation list</b>.</td></tr>
+<tr><td><b>Voice lab quality checks</b></td><td>The voice lab server (port 8095) catches wrong-voice openings, babble and odd pauses, re-streams bad openings and keeps a reply cache. Glitches in whole-file replies fell from 26% to 12% {R:git:2f673e7}. {MEAS}</td><td>Automatic with the British Assistant.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Engine</b><br><code>device.voice.hearingEngine</code></td><td>Voice page, Listening</td><td>Parakeet, whisper.cpp as backup</td><td>Or whisper.cpp only {R:src/components/voice/VoiceSmarts.tsx}.</td></tr>
+<tr><td><b>Show live words while I talk</b><br><code>device.voice.liveWords</code></td><td>Listening</td><td>On</td><td>Live words and acting sooner.</td></tr>
+<tr><td><b>"Hey Omnex" sensitivity</b><br><code>device.voice.wakeSensitivity</code></td><td>Listening</td><td>4 (of 1-10)</td><td>How easily the wake phrase triggers {R:src/lib/voice/v3/wake.ts}.</td></tr>
+<tr><td><b>Ask first</b><br><code>device.voice.askFirst</code></td><td>Settings tile</td><td>Built-in list only</td><td>Actions you added or dropped.</td></tr>
+<tr><td><b>Ask again when unsure</b><br><code>device.voice.sw.askAgain</code></td><td>Mic &amp; switches</td><td>On</td><td>Asks to repeat and listens again.</td></tr>
+<tr><td><b>Learn from my corrections</b><br><code>device.voice.sw.learnFixes</code></td><td>Mic &amp; switches</td><td>On</td><td>Remembers fixes and your phrasings.</td></tr>
+<tr><td><b>Remember what I use</b><br><code>device.voice.sw.memory</code></td><td>Mic &amp; switches</td><td>On</td><td>Last thing, favorites and routines.</td></tr>
+<tr><td><b>Talk over replies</b><br><code>device.voice.sw.bargeIn</code></td><td>Mic &amp; switches</td><td>On</td><td>Speaking while Omnex talks stops it.</td></tr>
+<tr><td><b>Model slots</b><br><code>device.modelSlots</code></td><td>Models tile</td><td>Omnex's choice per slot</td><td>Main, backup and previous model per slot {R:src-tauri/src/model_slots/state.rs}.</td></tr>
+<tr><td><b>Give every chat the brain</b><br><code>device.brain.inChats</code></td><td>AI hub, Models, Brain card</td><td>On</td><td>Adds the brain pack to every chat {R:src/components/brain/BrainPanel.tsx}.</td></tr>
+<tr><td><b>Tries</b></td><td>Brain card, Test a model</td><td>4 (at most 8)</td><td>Tuning tries before a switch is offered.</td></tr>
+</tbody></table>
+<p>All switch settings are saved on this PC and never sync {R:src/lib/voice/v3/switches.ts}. Voice control 3 also keeps its learned data on this PC (<code>voice3/brain.json</code> in the Omnex data folder).</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Say "Hey Omnex, open notepad". Then say something while it answers. The mic should take the new command.</li>
+<li>Say "open notbad". Omnex should ask "Did you mean open Notepad?". Answer "yeah".</li>
+<li>Type something in Notepad, then say "close notepad". It should ask save, don't save or cancel. Say "don't save".</li>
+<li>Say "remember my game project is RovePlay", then "open my game project".</li>
+<li>Say "what apps are open" and "how is my pc doing".</li>
+<li>Run the 2-minute voice test and write down the score.</li>
+<li>On the Models tile, switch Hearing to another model, check the before and after, then press <b>Go back</b>.</li>
+<li>On the Brain card, press <b>Show</b> and check that your facts are in the pack.</li>
+<li>Add the word Omnex with "Om-nex" to the Pronunciation list, press the play button on the row, and save. Then say "how is omnex doing" and listen to how the reply says the name.</li>
+</ol>
+<p>{AUTO} Voice control 3: <code>voice3Actions</code>, <code>voice3Controller</code>, <code>voice3Flow</code>, <code>voice3Learning</code> and <code>voice3Resolve</code> tests {R:tests/ui/voice3Flow.test.mjs} {R:tests/ui/voice3Resolve.test.mjs}, plus <code>src-tauri/src/voice3/tests.rs</code> {R:src-tauri/src/voice3/tests.rs}. Voice page: <code>voicePage.test.mjs</code> and <code>voicePageScreen.test.mjs</code> {R:tests/ui/voicePage.test.mjs}. Model slots: <code>modelSlots.test.mjs</code> and <code>src-tauri/src/model_slots/tests.rs</code> {R:tests/ui/modelSlots.test.mjs} {R:src-tauri/src/model_slots/tests.rs}. Brain: <code>brain.test.mjs</code> and <code>src-tauri/src/brain/tests_*.rs</code> {R:tests/ui/brain.test.mjs} {R:src-tauri/src/brain/tests_switch.rs}. Pronunciations: <code>voicePronunciations.test.mjs</code> {R:tests/ui/voicePronunciations.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{MEAS} The hearing numbers come from recorded test clips, not a long session with your voice.</li>
+<li>The portable brain was proven live once: qwen3.5-4b answered with a fact only the brain held {R:git:64edece}. Switch with tests has not been run on a real model change since.</li>
+<li>Fine-tuning cannot run on this PC (no CUDA or ROCm on the RX 6600). Omnex only exports the data and the steps.</li>
+<li>The voice lab server code lives on G:, outside the repo. Its quality numbers come from the commit only.</li>
+<li>{NT} The scorecard trend, the weekly model note and the GPU plan have not been watched over several weeks.</li>
+<li>"Think harder" needs a cloud AI picked for voice control and does nothing in offline mode.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["The Voice page", "<b>Argus</b> hub, <b>Voice</b> tab; <span class=\"say\">\"open the voice page\"</span>"],
+["Did you mean / ask again", "Automatic; answer <span class=\"say\">\"yeah\"</span> or <span class=\"say\">\"nope\"</span>"],
+["Close apps safely", "<span class=\"say\">\"close notepad\"</span>"],
+["Facts for voice", "<span class=\"say\">\"remember my game project is RovePlay\"</span>"],
+["PC and Omnex questions", "<span class=\"say\">\"what apps are open\"</span>, <span class=\"say\">\"how is my pc doing\"</span>"],
+["Think harder (cloud, one request)", "<span class=\"say\">\"think harder, [question]\"</span>"],
+["2-minute voice test", "Voice page, <b>Test my voice</b>, <b>Start the test</b>"],
+["Wake sensitivity", "Voice page, <b>Listening</b>, sensitivity slider"],
+["Ask-first list", "Voice page, <b>Settings</b>, <b>Ask first</b>"],
+["Model slots", "Voice page, <b>Models</b>; <span class=\"say\">\"switch thinking to qwen 30b\"</span>"],
+["Portable brain", "<b>AI</b> hub, <b>Models</b>, <b>Brain</b> card, <b>Switch with tests</b>"],
+["Pronunciation list", "Voice page, <b>Voices</b>, <b>Pronunciation list</b>"]
+]</script>

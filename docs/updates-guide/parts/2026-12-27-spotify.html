@@ -1,0 +1,185 @@
+<!-- title: src/lib/spotify/parse.ts | Spotify voice phrases (spotifyRule, playKind, timeRange) -->
+<!-- title: src/lib/spotify/settings.ts | Spotify settings and defaults -->
+<!-- title: src/lib/spotify/ops.ts | Spotify voice steps and spoken errors -->
+<!-- title: src/lib/spotify/runtime.ts | Spotify runtime: popup card, ducking, beat, DJ -->
+<!-- title: src/lib/spotify/gestures.ts | Spotify camera gestures -->
+<!-- title: src/lib/spotify/handsGest.ts | Spotify knob volume and flick to skip -->
+<!-- title: src/lib/voice/spotifyCommands.ts | Spotify voice actions (installs the rule) -->
+<!-- title: src/components/argus/SpotifyCard.tsx | Spotify card on the Companion page -->
+<!-- title: src/components/argus/hud/HudWindow.tsx | HUD window (Now playing panel) -->
+<!-- title: src-tauri/src/spotify/auth.rs | Spotify sign-in, loopback listener and token -->
+<!-- title: src-tauri/src/spotify/beat.rs | Beat finder on the PC's sound -->
+<!-- title: src-tauri/src/spotify/log.rs | Listening log -->
+<!-- title: src/lib/voice/companionCommands1d.ts | Lyrics and captions phrases -->
+<!-- title: tests/ui/spotifyParse.test.mjs | Spotify phrase tests -->
+<!-- title: tests/ui/spotifyLogic.test.mjs | Spotify settings, DJ, answers and ducking tests -->
+<!-- title: tests/ui/spotifyHands.test.mjs | Spotify knob and flick tests -->
+<!-- title: tests/ui/spotifyCardScreen.test.mjs | Spotify card and HUD panel tests -->
+<!-- ref: ext:sp-pkce | Spotify, "Authorization Code with PKCE Flow," Spotify for Developers. [Online]. Available: https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow -->
+<!-- ref: ext:sp-redirect | Spotify, "Redirect URIs," Spotify for Developers. [Online]. Available: https://developer.spotify.com/documentation/web-api/concepts/redirect_uri -->
+<!-- ref: ext:sp-play | Spotify, "Web API: Start/Resume Playback," Spotify for Developers. [Online]. Available: https://developer.spotify.com/documentation/web-api/reference/start-a-users-playback -->
+<!-- ref: ext:sp-audio | Spotify, "Introducing some changes to our Web API," Spotify for Developers Blog, Nov. 27, 2024. [Online]. Available: https://developer.spotify.com/blog/2024-11-27-changes-to-the-web-api -->
+<h3>What it is and why</h3>
+<p>You asked on December 27: "I want full Spotify implementation as well for Argus. Ask me what I want." Twelve answers came back the same day, and all of them were built at once {R:docs/superpowers/specs/2026-12-27-spotify.md}.</p>
+<p>Argus now talks to your own Spotify account through Spotify's official sign-in. He plays exact songs, albums, artists and playlists on this PC. He controls playback, the queue and your library. He shows the song in the HUD, on a popup card and on a <b>Spotify</b> card. His rings pop on the beat. Spotify gets quieter while he listens or speaks {R:git:2549829}.</p>
+<p>The voice rules are plain code and use no AI tokens {R:src/lib/spotify/parse.ts}. The sign-in token stays on this PC, in the Windows credential store {R:src-tauri/src/spotify/auth.rs}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say "play my Gym playlist" or "play the album Abbey Road" and hear it on this PC.</li>
+<li>Pause, skip, go back, change Spotify's volume, shuffle, repeat and jump to a time, all by voice.</li>
+<li>Queue songs, hear what is up next, like songs and manage playlists by voice.</li>
+<li>Ask "who sings this", "what album is this" or "what did I listen to this morning".</li>
+<li>Control Spotify from the full HUD, from popup cards and from the <b>Spotify</b> card.</li>
+<li>Skip, pause and like songs with camera gestures; turn the volume with a hand "knob" while hands on screen is on.</li>
+<li>Hear Argus clearly: Spotify drops to 25% while he listens or speaks, then comes back.</li>
+<li>Turn on DJ mode so Argus names each song as it starts.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Connect Spotify once (about 5 minutes)</h4>
+<p>Spotify lets apps control playback only for Premium accounts {R:ext:sp-play}. You need your own free Spotify developer app and its <b>Client ID</b>. Omnex never creates accounts or apps for you, and it never types your password {R:docs/superpowers/specs/2026-12-27-spotify.md}.</p>
+<ol class="steps">
+<li>In Omnex, click the <b>Argus</b> hub pill, then the <b>Stage</b> tab. This is the Companion page {R:src/lib/pillHubs.ts}. Or say <span class="say">"connect Spotify"</span> and Omnex opens it for you {R:src/lib/spotify/ops.ts}.</li>
+<li>Find the <b>Spotify</b> card (the ♫ icon) and click <b>All settings</b>. The <b>Connect Spotify</b> steps are listed there, with the redirect address and a <b>Copy</b> button {R:src/components/argus/SpotifyCard.tsx}.</li>
+<li>In your web browser, open <code>developer.spotify.com/dashboard</code> and sign in with your Spotify Premium account. You type your password there yourself. {NET}</li>
+<li>Click <b>Create app</b>. Any name works, for example "Argus". Under <b>Which API/SDKs</b>, tick <b>Web API</b>.</li>
+<li>Under <b>Redirect URIs</b>, add exactly <code>http://127.0.0.1:43117/callback</code>. Click <b>Add</b>, then <b>Save</b>. Spotify does not allow the word "localhost" here; it needs the numeric loopback address and a port {R:ext:sp-redirect}.</li>
+<li>Open the app's <b>Settings</b> and copy its <b>Client ID</b> (32 letters and numbers). No client secret is needed {R:ext:sp-pkce}.</li>
+<li>Back in Omnex, paste it into the <b>Client ID</b> box on the Spotify card. Click <b>Connect</b>.</li>
+<li>Your browser opens Spotify's own sign-in page. Click to allow Argus. The card says "Your browser opened Spotify's sign-in. Allow it, then come back here." Omnex waits up to 5 minutes; <b>Cancel</b> stops the wait {R:src-tauri/src/spotify/auth.rs}.</li>
+<li>The card then shows <b>Connected as</b> your Spotify name. The sign-in refreshes by itself from now on.</li>
+</ol>
+<div class="how"><b>Tip:</b> If port 43117 is busy, change <b>Port</b> on the card, then change the redirect address in your Spotify app to the same port. Spotify's February 2026 rules limit a development ("Personal") app to its owner's Premium account and a few users {R:docs/superpowers/specs/2026-12-27-spotify.md}.</div>
+
+<h4>Play music by voice</h4>
+<ol class="steps">
+<li>Open the Spotify app on this PC, or let Argus open it. If it is closed, Omnex starts it and waits up to 20 seconds for it to appear {R:docs/superpowers/specs/2026-12-27-spotify.md}.</li>
+<li>Say <span class="say">"Hey Argus, play Bohemian Rhapsody"</span>. Argus reads the kind of thing from your words {R:src/lib/spotify/parse.ts}:
+<ul class="tight">
+<li><span class="say">"play the album Abbey Road"</span> or <span class="say">"play Abbey Road album"</span> plays an album.</li>
+<li><span class="say">"play my Gym playlist"</span> or <span class="say">"play the playlist called Gym"</span> plays your playlist.</li>
+<li><span class="say">"play songs by Drake"</span> or <span class="say">"play the artist Drake"</span> plays an artist.</li>
+<li><span class="say">"play the song Hotline Bling"</span> plays one track.</li>
+<li>Anything else uses Spotify's best match. Adding <span class="say">"on Spotify"</span> at the end also works.</li>
+</ul></li>
+<li>Control it with the phrases in the table below. Plain <span class="say">"pause"</span>, <span class="say">"next song"</span> and <span class="say">"volume up"</span> still mean the PC's media keys and the Windows volume. Add the word "Spotify" to aim at Spotify only.</li>
+</ol>
+
+<h4>Every Spotify voice phrase</h4>
+<table class="sm"><thead><tr><th>What you want</th><th>Say</th></tr></thead><tbody>
+<tr><td>Pause / resume</td><td><span class="say">"pause Spotify"</span>, <span class="say">"stop Spotify"</span> / <span class="say">"resume Spotify"</span>, <span class="say">"play Spotify"</span></td></tr>
+<tr><td>Next / previous</td><td><span class="say">"skip on Spotify"</span>, <span class="say">"next song on Spotify"</span>, <span class="say">"Spotify next"</span> / <span class="say">"previous on Spotify"</span>, <span class="say">"go back on Spotify"</span></td></tr>
+<tr><td>Volume</td><td><span class="say">"set Spotify volume to 40 [percent]"</span>, <span class="say">"turn Spotify up/down"</span>, <span class="say">"Spotify louder/quieter"</span></td></tr>
+<tr><td>Shuffle</td><td><span class="say">"shuffle on"</span>, <span class="say">"turn on shuffle"</span>, <span class="say">"shuffle my music"</span> / <span class="say">"shuffle off"</span>, <span class="say">"stop shuffling"</span></td></tr>
+<tr><td>Repeat</td><td><span class="say">"repeat this song"</span>, <span class="say">"put this song on repeat"</span> / <span class="say">"repeat on"</span>, <span class="say">"repeat the playlist"</span> / <span class="say">"repeat off"</span>, <span class="say">"stop repeating"</span></td></tr>
+<tr><td>Jump in the song</td><td><span class="say">"skip ahead 30 seconds"</span>, <span class="say">"fast forward 1 minute"</span>, <span class="say">"go back 10 seconds"</span>, <span class="say">"rewind 20 seconds"</span>, <span class="say">"go to 1:20"</span>, <span class="say">"restart this song"</span></td></tr>
+<tr><td>Queue</td><td><span class="say">"queue Hotline Bling next"</span>, <span class="say">"add Hotline Bling to my queue"</span>, <span class="say">"play Hotline Bling next"</span>, <span class="say">"queue up Hotline Bling"</span></td></tr>
+<tr><td>Read the queue</td><td><span class="say">"what's in my queue"</span>, <span class="say">"what's up next"</span>, <span class="say">"what plays next"</span></td></tr>
+<tr><td>Like</td><td><span class="say">"like this song"</span>, <span class="say">"I love this song"</span>, <span class="say">"save this to my liked songs"</span></td></tr>
+<tr><td>Unlike {ASK}</td><td><span class="say">"unlike this [song]"</span>, <span class="say">"remove this from my liked songs"</span></td></tr>
+<tr><td>Add to a playlist</td><td><span class="say">"add this to my Chill playlist"</span></td></tr>
+<tr><td>Remove from a playlist {ASK}</td><td><span class="say">"remove this from my Chill playlist"</span></td></tr>
+<tr><td>Make a playlist</td><td><span class="say">"make a playlist called Road Trip"</span>, <span class="say">"create a new playlist Road Trip"</span></td></tr>
+<tr><td>Delete a playlist {ASK}</td><td><span class="say">"delete my Gym playlist"</span>, <span class="say">"delete the playlist called Gym"</span></td></tr>
+<tr><td>About the song</td><td><span class="say">"who sings this"</span>, <span class="say">"who is this by"</span>, <span class="say">"what artist is this"</span>, <span class="say">"what album is this"</span>, <span class="say">"what's playing"</span></td></tr>
+<tr><td>Listening log</td><td><span class="say">"what was that song I played yesterday afternoon"</span>, <span class="say">"what did I listen to this morning"</span>, <span class="say">"when did I last play Hotline Bling"</span></td></tr>
+<tr><td>DJ mode</td><td><span class="say">"turn on DJ mode"</span>, <span class="say">"announce the songs"</span> / <span class="say">"turn off DJ mode"</span></td></tr>
+<tr><td>Lyrics</td><td><span class="say">"show the lyrics"</span> (uses Spotify's exact track while it matches what plays) {R:src/lib/voice/companionCommands1d.ts}</td></tr>
+<tr><td>Connect / disconnect</td><td><span class="say">"connect Spotify"</span>, <span class="say">"set up Spotify"</span>, <span class="say">"open the Spotify card"</span> / <span class="say">"disconnect Spotify"</span></td></tr>
+</tbody></table>
+<p>All phrases above are in the one Spotify rule {R:src/lib/spotify/parse.ts} and its two voice actions {R:src/lib/voice/spotifyCommands.ts}. The three {ASK} phrases ask "Are you sure? ... Yes or no?" first. Liking and adding happen at once.</p>
+<p>Argus says problems plainly {R:src/lib/spotify/ops.ts}: <span class="reply">"Spotify isn't connected. Open the Spotify card to connect."</span>, <span class="reply">"That needs Spotify open on this PC."</span>, <span class="reply">"That needs Spotify Premium."</span>, <span class="reply">"Spotify asked me to slow down. Try again in N seconds."</span> and <span class="reply">"Offline mode is on, so Spotify isn't used."</span> {R:docs/superpowers/specs/2026-12-27-spotify.md}</p>
+
+<h4>Gestures and hands</h4>
+<ol class="steps">
+<li>With the camera on, swipe to go to the next or previous song. Show an open palm to pause or play. These were already the media keys, so they reach Spotify on this PC {R:src/lib/spotify/gestures.ts}.</li>
+<li>Give a thumbs up while a song plays. Omnex rates it and also likes it in Spotify.</li>
+<li>To put a Spotify action on any gesture, open the <b>Camera</b> hub pill, then <b>Gestures</b>. Pick <b>Spotify: next song</b>, <b>Spotify: previous song</b>, <b>Spotify: pause or play</b> or <b>Spotify: like this song</b> {R:src/lib/camera/gestureCfg.ts}.</li>
+<li>While hands on screen is on, touch your <b>middle</b> finger to your thumb and turn your hand like a knob. Every 15 degrees is one volume step of 5%; clockwise is up. The index pinch stays the window grab {R:src/lib/spotify/handsGest.ts}.</li>
+<li>Flick an open hand sideways fast: to your right is next, to your left is previous. A smart glove buzzes on each step and skip.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Official sign-in (PKCE)</b></td><td>Spotify's Authorization Code with PKCE flow. No client secret. A one-time listener on <code>127.0.0.1</code> catches the reply for up to 5 minutes. The token is saved as <code>spotify:token</code> in the Windows credential store and refreshes a minute before it expires {R:src-tauri/src/spotify/auth.rs}. {NET}</td><td><b>Spotify</b> card, <b>All settings</b>, <b>Connect</b>.</td></tr>
+<tr><td><b>This PC only</b></td><td>Every playback call carries this PC's Spotify device. Phones and speakers are never controlled. If Spotify is closed, Omnex opens it and waits up to 20 seconds {R:docs/superpowers/specs/2026-12-27-spotify.md}.</td><td>Automatic.</td></tr>
+<tr><td><b>Play exact things</b></td><td>"play ..." reads album, playlist, artist or song from your words, else Spotify's best match. Without a connection the old search link stays the fallback {R:src/lib/voice/spotifyCommands.ts}.</td><td><span class="say">"play my Gym playlist"</span></td></tr>
+<tr><td><b>Control and seek</b></td><td>Pause, resume, next, previous, volume, shuffle, repeat (off, song, all), skip ahead, go back, go to a time, restart.</td><td>Voice phrases above.</td></tr>
+<tr><td><b>Works without a connection</b></td><td>Pause, resume, next and previous fall back to the media keys. Spotify volume falls back to its Windows mixer level {R:src/lib/spotify/ops.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Queue</b></td><td>Adds a song to play next and reads what is up next.</td><td><span class="say">"queue X next"</span>, <span class="say">"what's in my queue"</span></td></tr>
+<tr><td><b>Library</b></td><td>Like, unlike, add to and remove from a playlist, make and delete playlists. Uses Spotify's February 2026 endpoints {R:git:2549829}.</td><td>Voice phrases above.</td></tr>
+<tr><td><b>Spotify card</b></td><td>On the Companion page. The short face shows the connection and what plays, with previous, play/pause and next. <b>All settings</b> adds the Connect steps, <b>Now playing</b> with Like, Shuffle and Repeat, <b>Your playlists</b> with a <b>Play</b> button each, and every switch {R:src/components/argus/SpotifyCard.tsx}.</td><td><b>Argus</b> hub, <b>Stage</b> tab, <b>Spotify</b> card.</td></tr>
+<tr><td><b>HUD now-playing panel</b></td><td>Shows "Now playing · Spotify", album art, title, artist, progress and four buttons: previous, play or pause, next and like {R:src/components/argus/hud/HudWindow.tsx}.</td><td>Open the full HUD (see the HUD chapter).</td></tr>
+<tr><td><b>Popup card on song change</b></td><td>A card with the art and Spotify buttons when the song changes. Shows while Argus is out and HUD panels are on {R:src/lib/spotify/runtime.ts}. {ARGUS}</td><td>Automatic.</td></tr>
+<tr><td><b>Beat rings</b></td><td>A beat finder listens to the PC's own sound: a low-pass near 150 Hz, a beat at 1.45 times the last second's average, 300 ms apart at least. Argus's rings pop and flash, but not while he speaks or listens {R:src-tauri/src/spotify/beat.rs}. Spotify closed its audio-analysis data to new apps, so the beat comes from your speakers' signal {R:ext:sp-audio}. {ARGUS}</td><td>Automatic while Spotify plays.</td></tr>
+<tr><td><b>Ducking</b></td><td>Spotify's own Windows mixer level drops to 25% while Argus listens or speaks. It comes back to exactly where it was. Checked every 150 ms. No network {R:src/lib/spotify/runtime.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>DJ announcements</b></td><td>A short line when a song starts, never the same line twice in a row. Spotify ducks first. Off by default.</td><td><span class="say">"turn on DJ mode"</span></td></tr>
+<tr><td><b>Song answers</b></td><td>Says the artist or album of what plays.</td><td><span class="say">"who sings this"</span></td></tr>
+<tr><td><b>Exact-track lyrics</b></td><td>"Show the lyrics" sends Spotify's exact title, artist, album and length to the lyrics lookup {R:git:2549829}.</td><td><span class="say">"show the lyrics"</span></td></tr>
+<tr><td><b>Listening log</b></td><td>A private list of what played, on this PC only. A song is written when it starts; the same song again within 10 minutes counts once. It lives in the day log's file (<code>argus/daylog.db</code>, table <code>plays</code>) and clears with it {R:src-tauri/src/spotify/log.rs}.</td><td><span class="say">"what did I listen to this morning"</span></td></tr>
+<tr><td><b>Camera gestures</b></td><td>Swipe = next/previous, open palm = pause/play, thumbs up = like. Four Spotify actions in the Gestures hub {R:src/lib/spotify/gestures.ts}.</td><td>Camera on.</td></tr>
+<tr><td><b>Hand knob and flick</b></td><td>Middle-finger pinch and turn for volume (5% per 15 degrees, sent every 400 ms). Sideways flick of an open hand to skip. Gloves buzz {R:src/lib/spotify/handsGest.ts}.</td><td>Hands on screen on.</td></tr>
+<tr><td><b>Rate-limit care</b></td><td>A short "slow down" from Spotify (5 s or less) is slept through once. A longer one is spoken plainly {R:docs/superpowers/specs/2026-12-27-spotify.md}.</td><td>Automatic.</td></tr>
+<tr><td><b>Light on the network</b></td><td>The song is read from the Windows media session every 1.5 s, locally. Spotify's details are fetched once per song, and at most every 5 s while the card or HUD is open {R:src/components/argus/SpotifyCard.tsx}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All Spotify settings live in one key, <code>device.argus.spotify</code>. It belongs to this PC and never syncs. The token is not in the settings {R:src/lib/spotify/settings.ts}. Change them on the <b>Spotify</b> card, <b>All settings</b>, <b>Settings</b> section {R:src/components/argus/SpotifyCard.tsx}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Client ID<br><code>clientId</code></td><td>Spotify card, Connect</td><td>empty</td><td>Your Spotify app's Client ID (32 hex characters).</td></tr>
+<tr><td>Port<br><code>port</code></td><td>Spotify card, Connect</td><td>43117</td><td>The port in <code>http://127.0.0.1:&lt;port&gt;/callback</code> (1024 to 65535).</td></tr>
+<tr><td>Device name<br><code>device</code></td><td>Spotify card, Settings</td><td>empty (this PC)</td><td>Another Spotify device name to use. Phones and speakers never count.</td></tr>
+<tr><td>DJ announcements<br><code>dj</code></td><td>Spotify card, or voice</td><td>off</td><td>Names each song as it starts.</td></tr>
+<tr><td>Lower Spotify while Argus talks<br><code>duckOn</code></td><td>Spotify card</td><td>on</td><td>Ducks Spotify while Argus listens or speaks.</td></tr>
+<tr><td>Lowered to<br><code>duck</code></td><td>Spotify card (slider)</td><td>25%</td><td>The ducked level, 0 to 90% in steps of 5.</td></tr>
+<tr><td>Camera gestures<br><code>gestures</code></td><td>Spotify card</td><td>on</td><td>Swipe, palm and thumbs up act on Spotify.</td></tr>
+<tr><td>Hands and gloves<br><code>hands</code></td><td>Spotify card</td><td>on</td><td>Knob volume and flick to skip.</td></tr>
+<tr><td>Rings react to the beat<br><code>beat</code></td><td>Spotify card</td><td>on</td><td>Runs the beat finder while Spotify plays and Argus is out.</td></tr>
+<tr><td>Popup card on song change<br><code>cards</code></td><td>Spotify card</td><td>on</td><td>Shows the song card.</td></tr>
+<tr><td>HUD now-playing panel<br><code>hud</code></td><td>Spotify card</td><td>on</td><td>Puts art and buttons in the full HUD.</td></tr>
+<tr><td>Listening log<br><code>log</code></td><td>Spotify card</td><td>on</td><td>Remembers what played. <b>Clear the listening log</b> asks first, then clears it all.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Connect Spotify as above. Check the card says <b>Connected as</b> your name.</li>
+<li>Close Spotify. Say <span class="say">"Hey Argus, play my Gym playlist"</span>. Spotify should open on this PC and start the playlist.</li>
+<li>Say <span class="say">"skip ahead 30 seconds"</span>, <span class="say">"shuffle on"</span> and <span class="say">"set Spotify volume to 40"</span>. Check each in the Spotify app.</li>
+<li>Talk to Argus while music plays. Spotify should drop, then return to the same level.</li>
+<li>Say <span class="say">"like this song"</span>, then <span class="say">"unlike this"</span>. Argus should ask first. Answer "yes".</li>
+<li>Open the full HUD and press the HUD's next button. Watch the rings pop on the beat.</li>
+<li>Swipe at the camera and give a thumbs up. Then say <span class="say">"what did I listen to today"</span>.</li>
+<li>Click <b>Disconnect</b>. Say <span class="say">"pause Spotify"</span>. It should still pause through the media key.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/spotifyParse.test.mjs</code> covers the phrases {R:tests/ui/spotifyParse.test.mjs}. <code>tests/ui/spotifyLogic.test.mjs</code> covers settings, DJ, answers, ducking and the card {R:tests/ui/spotifyLogic.test.mjs}. <code>tests/ui/spotifyHands.test.mjs</code> covers the knob and flick {R:tests/ui/spotifyHands.test.mjs}. <code>tests/ui/spotifyCardScreen.test.mjs</code> covers the card and the HUD panel {R:tests/ui/spotifyCardScreen.test.mjs}. Rust tests in every <code>src-tauri/src/spotify/*.rs</code> file use a fake network, with no real Spotify calls.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The real sign-in round trip with your Spotify account has not been tried.</li>
+<li>{NT} Matching this PC's name to Spotify's device list, and opening Spotify then waiting for it, are untested.</li>
+<li>{NT} Per-app ducking on the real audio devices and the beat finder on real music are untested.</li>
+<li>The Microsoft Store version of Spotify is assumed to run as <code>Spotify.exe</code> too {ASSUME}.</li>
+<li>Playback control needs Spotify Premium. Phones and speakers are never controlled.</li>
+<li>No smart picks or mood suggestions. Spotify steps in protocols and welcome home were not built; the question was asked twice and not answered.</li>
+<li>Offline mode stops every Spotify network call.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Connect Spotify", "<b>Argus</b> hub, <b>Stage</b>, <b>Spotify</b> card, <b>All settings</b>, paste Client ID, <b>Connect</b>; or <span class=\"say\">\"connect Spotify\"</span>"],
+["Play on Spotify", "<span class=\"say\">\"play my Gym playlist\"</span>, <span class=\"say\">\"play the album Abbey Road\"</span>"],
+["Spotify control", "<span class=\"say\">\"pause Spotify\"</span>, <span class=\"say\">\"shuffle on\"</span>, <span class=\"say\">\"skip ahead 30 seconds\"</span>"],
+["Spotify queue", "<span class=\"say\">\"queue X next\"</span>, <span class=\"say\">\"what's in my queue\"</span>"],
+["Spotify library", "<span class=\"say\">\"like this song\"</span>, <span class=\"say\">\"add this to my Chill playlist\"</span>"],
+["Who sings this", "<span class=\"say\">\"who sings this\"</span>, <span class=\"say\">\"what album is this\"</span>"],
+["Listening log", "<span class=\"say\">\"what did I listen to this morning\"</span>"],
+["DJ mode", "<span class=\"say\">\"turn on DJ mode\"</span>"],
+["Spotify ducking and beat rings", "Automatic while Spotify plays"],
+["Spotify hand knob", "Hands on screen on: middle-finger pinch and turn"]
+]</script>
