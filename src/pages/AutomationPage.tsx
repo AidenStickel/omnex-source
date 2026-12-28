@@ -7,6 +7,7 @@ import { ModelPicker } from "../components/ModelPicker";
 import { TemplatePicker } from "../components/TemplatePicker";
 import { AutopilotCard } from "../components/AutopilotCard";
 import { PlanBuildCard } from "../components/PlanBuildCard";
+import { HubActions } from "../components/pills/PillShell";
 import {
   api,
   automation,
@@ -464,12 +465,14 @@ export function AutomationPage() {
 
   const s = status;
   return (
-    <div className="page">
+    <div className="page pc-page">
       <div className="row">
         <h1 className="grow">Automation</h1>
-        <button className="btn btn-danger" onClick={() => void automation.emergencyStop().then(load)} title="Stop new submissions now and cancel the running request">
-          ■ Emergency stop
-        </button>
+        <HubActions>
+          <button className="btn btn-danger" onClick={() => void automation.emergencyStop().then(load)} title="Stop new submissions now and cancel the running request">
+            ■ Emergency stop
+          </button>
+        </HubActions>
       </div>
       {msg && <div className="alert" onClick={() => setMsg(null)}>{msg}</div>}
       <AutopilotCard onChanged={load} />

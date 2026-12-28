@@ -426,14 +426,16 @@ export function BrowserPage() {
   }, [load]);
   const waiting = st?.tasks.filter((t) => t.status === "waiting").length ?? 0;
   return (
-    <div className="page browser-page">
+    <div className="page browser-page pc-page">
       <div className="row br-head">
         <h2 className="grow">Browser</h2>
+        <div className="br-tabs" role="tablist" aria-label="Browser">
         {(["tasks", "shortcuts", "schedules", "setup"] as Tab[]).map((t) => (
-          <button key={t} className={"btn btn-sm" + (tab === t ? " btn-primary" : " btn-ghost")} onClick={() => setTab(t)}>
+          <button key={t} role="tab" aria-selected={tab === t} className={"btn btn-sm" + (tab === t ? " btn-primary on" : " btn-ghost")} onClick={() => setTab(t)}>
             {t === "tasks" ? `Tasks${waiting ? ` (${waiting} need you)` : ""}` : t === "shortcuts" ? "Shortcuts" : t === "schedules" ? "Schedules & watching" : "Setup"}
           </button>
         ))}
+        </div>
       </div>
       {msg && <p className="small muted" role="status">{msg} <button className="btn btn-sm btn-ghost" onClick={() => setMsg("")}>×</button></p>}
       {!st ? <p className="muted">Loading…</p> : tab === "tasks" ? <TasksTab st={st} onMsg={setMsg} go={setTab} /> : tab === "shortcuts" ? <ShortcutsTab st={st} onMsg={setMsg} /> : tab === "schedules" ? <SchedulesTab st={st} onMsg={setMsg} /> : <SetupTab st={st} onMsg={setMsg} />}
