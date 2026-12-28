@@ -1,0 +1,57 @@
+<!-- title: docs/Omnex_Beginner_Glove_Guide.pdf | Omnex Beginner Glove Guide (PDF) -->
+<!-- title: docs/gloves-guide/beginner/build.mjs | Beginner glove guide build script -->
+<!-- title: docs/gloves/firmware/omnex_glove/omnex_glove.ino | Omnex glove firmware 1.0.0 -->
+<!-- title: src/components/gloves/GlovesCard.tsx | Settings, Gloves card -->
+<h3>What it is and why</h3>
+<p>A new 39-page PDF walks a total beginner through one test glove with no soldering {R:docs/Omnex_Beginner_Glove_Guide.pdf}. You asked on December 28 for a full step-by-step guide for the single test glove, for someone with no soldering experience {R:git:bdd88a3}. It is a document only. Omnex itself does not change.</p>
+<p>The glove is an ESP32 30-pin DevKit, five RV097NS B10K dials on badge reels, push-on jumper wires and a 170-hole mini breadboard. The breadboard shares the board's single 3V3 pin and its GND with all five dials {R:docs/gloves-guide/beginner/build.mjs}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Buy every part from Amazon search links sorted by lowest price, with checkboxes.</li>
+<li>Build the five finger modules, the glove and the wiring in 12 illustrated steps.</li>
+<li>Flash the firmware with <code>SENSOR_FLEX 0</code> and set up its Wi-Fi from your phone {R:docs/gloves/firmware/omnex_glove/omnex_glove.ino}.</li>
+<li>Pair, calibrate and test the glove in Settings, Gloves, then use it with "hands on" {R:src/components/gloves/GlovesCard.tsx}.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open <code>docs/Omnex_Beginner_Glove_Guide.pdf</code>.</li>
+<li>Try "Simulate a glove" first (Chapter 4).</li>
+<li>Order the parts (Chapter 3), then follow Chapters 5 to 8 in order.</li>
+<li>Use the troubleshooting tables (Chapter 9) and the printable checklist on the last page.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Shopping list</b></td><td>Parts, tools and things from home, with prices seen on December 28 {ASSUME} and totals.</td><td>Chapter 3</td></tr>
+<tr><td><b>12 build steps</b></td><td>Each step has an original drawing, a "What it should look like" box and an "If this goes wrong" box.</td><td>Chapter 6</td></tr>
+<tr><td><b>Breadboard sharing</b></td><td>Column 3 carries 3.3 V and column 15 GND, each bridged across the center gap. D33 goes to GND to mean "no battery".</td><td>Step 10</td></tr>
+<tr><td><b>Dial test sketch</b></td><td>A short Arduino sketch that plots all five dials before Wi-Fi setup.</td><td>Chapter 7, Part D</td></tr>
+<tr><td><b>Omnex hookup</b></td><td>Gloves over Wi-Fi, Pair, the 7 calibration steps, finger tests and hand mode.</td><td>Chapter 8</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>This update adds no setting. The guide uses the existing Settings, Gloves switches with their current defaults {R:src/components/gloves/GlovesCard.tsx}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Rebuild it: <code>node docs/gloves-guide/beginner/build.mjs --png &lt;folder outside the repo&gt;</code> with <code>PLAYWRIGHT_CORE</code> set.</li>
+<li>Check that the build prints 39 pages and no "Headings not found" line.</li>
+<li>Look over the PNG pages for overflow.</li>
+</ol>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Nobody has built this glove yet. The reel internals, the cap range fix and the dial test sketch are untried.</li>
+<li>Prices and part details can change by seller {ASSUME}.</li>
+<li>Resetting Wi-Fi with BOOT needs careful timing on a DevKit. The guide gives a sure fallback (erase flash on upload) {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Beginner glove guide", "Open <code>docs/Omnex_Beginner_Glove_Guide.pdf</code>"]
+]</script>

@@ -6,6 +6,8 @@ EX: Each glove is an ESP32 board, five finger sensors, an optional IMU, a vibrat
 
 Firmware: `docs/gloves/firmware/omnex_glove/omnex_glove.ino`. Protocol: `docs/gloves/PROTOCOL.md`.
 
+First time, no soldering: `docs/Omnex_Beginner_Glove_Guide.pdf` (sources in `docs/gloves-guide/beginner/`) builds one test glove from an ESP32 DevKit, five B10K dials on badge reels, push-on jumper wires and a mini breadboard.
+
 ## 1. Pinout (both gloves)
 
 | Function | ESP32 pin | Notes |

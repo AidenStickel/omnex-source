@@ -1,0 +1,24 @@
+<section>
+<h2 id="upgrades">10. Upgrades for later</h2>
+<p>The test glove is the base. Each upgrade below is supported by the same firmware and Omnex settings [7], [10]. Most of them need a little soldering, so they are optional next steps. The full instructions are in the Omnex Smart Glove Guide [16] and <code>docs/gloves/BUILD.md</code> [8].</p>
+
+<table class="sm"><thead><tr><th>Upgrade</th><th>What you get</th><th>What it takes</th><th>Firmware setting</th></tr></thead><tbody>
+<tr><td><b>Buzz motor</b></td><td>A short buzz on grab, click and drop; the pair and "ok" buzzes [7].</td><td>A 10 mm coin motor, an NPN transistor, a diode and a 1 k&Omega; resistor on GPIO 23 [8]. Soldering is the reliable way {INF}.</td><td>None: already in the firmware</td></tr>
+<tr><td><b>Motion board (IMU)</b></td><td>Hand rotation data sent to Omnex [7], [9].</td><td>An MPU-6050 board on SDA 21 and SCL 22, 3.3 V and GND [8]. A pre-soldered board can use jumpers {ASSUME}.</td><td>None for an MPU-6050 (found by itself); <code>USE_BNO085 1</code> for a BNO085</td></tr>
+<tr><td><b>LiPo battery</b></td><td>No cable to your pocket.</td><td>A LiPo cell, a protected charger board and a switch, or an ESP32 board with a built-in charger [8], [16].</td><td>None: battery percent is read on GPIO 33 [7]</td></tr>
+<tr><td><b>Fingertip touch pads</b></td><td>Pinches that are certain, not guessed from bend [11], [14].</td><td>Copper tape or conductive thread on the fingertips, wired to GPIO 26, 27, 14 and 13, with the thumb pad to GND [8].</td><td><code>TOUCH_PADS 1</code></td></tr>
+<tr><td><b>A second glove</b></td><td>Both hands measured.</td><td>Repeat this guide as a mirror image. Leftover reels, dials, jumpers and breadboards cover most of it.</td><td>Same firmware; pick <b>Left</b> on the setup page [7]</td></tr>
+</tbody></table>
+
+<div class="warnbox"><b>Before the battery upgrade:</b> remove the D33-to-GND wire. The battery sense uses D33 [7], [8]. Never connect a LiPo cell to the board without a protected charger. Read the battery section of the Smart Glove Guide first [16].</div>
+
+<div class="tip"><b>Learning to solder later?</b> The Smart Glove Guide's recommended build uses the same spool method with a 3D-printed holder and a battery board [16]. Your test glove tells you first whether gloves are worth it for your daily use.</div>
+
+<h3>Ideas that need no new parts</h3>
+<ul class="tight">
+<li>Fine-tune <code>SMOOTH</code> in the firmware: lower for steadier but slower fingers, higher for faster but noisier ones [7].</li>
+<li>Lower <code>SEND_HZ</code> to 60 to save power on the power bank [7].</li>
+<li>Try different cap sizes per finger for a better range.</li>
+<li>Replace sewing thread with braided fishing line: it slides better and does not stretch {INF}.</li>
+</ul>
+</section>

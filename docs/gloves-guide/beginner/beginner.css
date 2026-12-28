@@ -1,0 +1,43 @@
+/* ---- Beginner glove guide (added on top of ../style.css) ---- */
+body { font-size: 9.8pt; line-height: 1.42; }
+a { color: #1b4fa0; text-decoration: none; }
+.dl { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.cb { display: inline-block; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; vertical-align: -1px; }
+td .cb { margin-top: 2px; }
+.stephead { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.stephead .n { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #f59e0b; color: #16181d; font-weight: 800; font-size: 15pt; display: flex; align-items: center; justify-content: center; }
+.stephead h3 { flex: 1; margin: 0; font-size: 13pt; border-bottom: 2px solid #f59e0b; }
+.meta2 { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+.meta2 span { font-size: 7.8pt; background: #eef0f4; border-radius: 3px; padding: 1px 6px; color: #2a2e37; }
+.looks { border-left: 4px solid #1f7a3d; background: #eef9f1; padding: 5px 10px; margin: 6px 0 8px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 9pt; }
+.looks b:first-child { color: #135e2f; }
+.wrong { border-left: 4px solid #d64545; background: #fff5f5; padding: 5px 10px; margin: 6px 0 8px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 9pt; }
+.wrong b:first-child { color: #a02020; }
+.wrong ul, .looks ul { margin: 2px 0; padding-left: 16px; } .wrong li, .looks li { margin: 1.5px 0; }
+.tip { border-left: 4px solid #5b8def; background: #f3f7ff; padding: 5px 10px; margin: 6px 0 8px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 9pt; }
+.tip b:first-child { color: #1b4fa0; }
+ol.big { margin: 4px 0 8px; padding-left: 22px; } ol.big > li { margin: 4px 0; padding-left: 3px; }
+ol.big > li::marker { font-weight: 800; color: #b06a00; }
+.wd .cap b { color: #2a2e37; }
+.side { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; align-items: start; }
+.side .wd { margin-top: 0; }
+table.shop2 td { font-size: 8.3pt; vertical-align: top; }
+table.shop2 td.c { width: 18px; }
+table.shop2 td.pr { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+table.shop2 a { font-family: Consolas, monospace; font-size: 7.6pt; }
+table.pins td:first-child { font-weight: 700; }
+.sw { display: inline-block; width: 22px; height: 8px; border-radius: 2px; vertical-align: 0; margin-right: 4px; border: 1px solid rgba(0,0,0,.25); }
+.bigcheck { list-style: none; padding-left: 0; margin: 2px 0 6px; columns: 2; column-gap: 18px; }
+.bigcheck li { padding-left: 18px; position: relative; margin: 2.5px 0; font-size: 8.7pt; break-inside: avoid; }
+.bigcheck li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.ck h3 { margin-top: 6px; font-size: 10pt; }
+.mock { border: 1px solid #c9cdd6; border-radius: 6px; background: #1a1d24; color: #d8dbe2; padding: 8px 10px; font-size: 8.4pt; break-inside: avoid; margin: 6px 0 8px; }
+.mock .h { color: #fff; font-weight: 700; font-size: 9.4pt; margin-bottom: 3px; }
+.mock .r { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.mock .box { width: 10px; height: 10px; border: 1.5px solid #9aa1ae; border-radius: 2px; display: inline-block; }
+.mock .box.on { background: #f59e0b; border-color: #f59e0b; }
+.mock .btn { display: inline-block; border: 1px solid #5a6170; border-radius: 4px; padding: 0 7px; font-size: 7.9pt; color: #e4e7ee; margin-right: 4px; }
+.mock .btn.p { background: #5b8def; border-color: #5b8def; color: #fff; }
+.mock .m { color: #9aa1ae; font-size: 7.8pt; }
+.hero .sub { font-size: 11pt; color: #f5c46b; margin-top: 3px; font-weight: 600; }
+.kpis.k3 { grid-template-columns: repeat(4, 1fr); }

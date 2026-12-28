@@ -1,0 +1,131 @@
+<section>
+<h2 id="omnex">8. Connecting to Omnex</h2>
+<p>Everything happens in <b>Settings &rarr; Gloves</b> [10]. You can also say <span class="say">"glove settings"</span> [12]. Keep the glove powered and its LED blipping every 2 seconds (Chapter 7, Part H).</p>
+
+<h3>8.1 Turn on Gloves over Wi-Fi</h3>
+<ol class="big">
+<li>Open <b>Settings &rarr; Gloves</b>. Make sure <b>Use smart gloves</b> is ticked. It is on by default [10].</li>
+<li>Untick <b>Simulate a glove</b> if you left it on in Chapter 4. That keeps the list simple.</li>
+<li>Tick <b>Gloves over Wi-Fi</b>. Omnex now listens for gloves on your home network [14].</li>
+<li>Windows may ask once whether Omnex may use the network. Allow <b>Private networks</b> only. Leave Public unticked [10].</li>
+<li>The card now says <b>"Listening on your network (port 9876)."</b></li>
+</ol>
+
+<h3>8.2 Find and pair the glove</h3>
+<ol class="big">
+<li>Within a few seconds, your glove appears under <b>Gloves</b>, with the name you gave it, marked <b>"Right glove &middot; Found, not paired"</b> [10].</li>
+<li>Press <b>Pair</b>. The card says <b>"Paired Right glove. It should buzz once."</b>, with your glove's name. This glove has no buzz motor, so you feel nothing. That is normal.</li>
+<li>The board's blue LED turns <b>solid</b> [7]. Five bars appear on the card: <b>T I M R P</b>. The right side of the card shows the packet rate, about 100 packets/s, and the Wi-Fi strength.</li>
+<li>Only paired gloves can control the PC. Pairing is stored on this PC [10], [14].</li>
+</ol>
+
+<div class="side">
+<div class="mock">
+<div class="h">Gloves</div>
+<div style="border:1px solid #3a404c;border-radius:5px;padding:5px 7px">
+<div class="r" style="justify-content:space-between"><span><b>Right glove</b> <span class="m">Right glove &middot; Paired</span></span><span class="m">100 packets/s &middot; strong Wi-Fi</span></div>
+<svg viewBox="0 0 230 56" width="230" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="9">
+<g fill="#2a2e37"><rect x="2" y="2" width="20" height="40" rx="3"/><rect x="28" y="2" width="20" height="40" rx="3"/><rect x="54" y="2" width="20" height="40" rx="3"/><rect x="80" y="2" width="20" height="40" rx="3"/><rect x="106" y="2" width="20" height="40" rx="3"/></g>
+<g fill="#5b8def"><rect x="2" y="39" width="20" height="3" rx="1"/><rect x="28" y="39" width="20" height="3" rx="1"/><rect x="54" y="6" width="20" height="36" rx="2"/><rect x="80" y="39" width="20" height="3" rx="1"/><rect x="106" y="38" width="20" height="4" rx="1"/></g>
+<g fill="#9aa1ae" text-anchor="middle"><text x="12" y="53">T</text><text x="38" y="53">I</text><text x="64" y="53">M</text><text x="90" y="53">R</text><text x="116" y="53">P</text></g>
+<text x="138" y="28" fill="#e4e7ee">Relaxed</text></svg>
+<div><span class="btn">Calibrate</span><span class="btn">Test buzz</span><span class="btn">Unpair</span></div>
+</div>
+<div class="m" style="margin-top:5px">Example before calibration: the middle dial is wired the other way round, so its bar reads nearly full with the hand open. Calibration fixes that.</div>
+</div>
+<div>
+<h3 style="margin-top:0">8.3 Check the raw readings</h3>
+<p>Before calibration, each bar shows the dial's raw reading, from empty (0) to full (1) [11]. Hover over a bar to see its percent.</p>
+<ul class="tight">
+<li><b>Open hand:</b> each bar should be low, about 5&ndash;10 %. A dial wired the other way reads high, about 90&ndash;95 %. Both are fine.</li>
+<li><b>Fist:</b> each bar moves far toward the other end.</li>
+<li><b>One finger at a time:</b> bend only the index. Only the I bar should move. Repeat for each finger.</li>
+<li><b>Bar at exactly 0 % (or 100 %) with the hand open:</b> that dial rests on its stop. Pull its string a little more at the fingertip velcro (Step 9).</li>
+<li><b>Bar stops changing before the fist is complete:</b> that dial hits its other stop. Move the start point back a little, or use a bigger cap (Step 5).</li>
+</ul>
+</div>
+</div>
+
+<h3>8.4 Calibrate</h3>
+<p>Press <b>Calibrate</b> on the glove card, or say <span class="say">"calibrate my gloves"</span> or <span class="say">"calibrate the right glove"</span> [12]. Omnex shows one step at a time. Each step gives you one second to get ready ("Get ready&hellip;"), then records ("Hold it&hellip;") [10], [11].</p>
+<table class="sm"><thead><tr><th>Step</th><th>The screen says</th><th class="num">Hold</th><th>What Omnex learns</th></tr></thead><tbody>
+<tr><td>1. Open hand</td><td>"Open your hand flat, fingers straight."</td><td class="num">2 s</td><td>Each finger's straight reading</td></tr>
+<tr><td>2. Fist</td><td>"Make a tight fist."</td><td class="num">2 s</td><td>Each finger's curled reading</td></tr>
+<tr><td>3. Pinch index</td><td>"Pinch your index finger to your thumb."</td><td class="num">1.5 s</td><td>What an index pinch looks like</td></tr>
+<tr><td>4. Pinch middle</td><td>"Pinch your middle finger to your thumb."</td><td class="num">1.5 s</td><td>Middle pinch</td></tr>
+<tr><td>5. Pinch ring</td><td>"Pinch your ring finger to your thumb."</td><td class="num">1.5 s</td><td>Ring pinch</td></tr>
+<tr><td>6. Pinch pinky</td><td>"Pinch your pinky to your thumb."</td><td class="num">1.5 s</td><td>Pinky pinch</td></tr>
+<tr><td>7. Spread</td><td>"Spread your fingers wide."</td><td class="num">2 s</td><td>Nothing for this glove: it has no spread sensors [11]. Just do it.</td></tr>
+</tbody></table>
+<ul class="tight">
+<li>At the end, Omnex shows <b>"All seven steps recorded. Every finger moved well."</b>, or a short list of warnings (8.5).</li>
+<li>Press <b>Save calibration</b>. The card says <b>"Saved the calibration for Right glove."</b> [10].</li>
+<li><b>Do it again</b> repeats all seven steps. <b>Cancel</b> keeps the old calibration.</li>
+<li>A dial wired the other way round is fine: calibration flips it [11], [14].</li>
+</ul>
+</section>
+
+<section class="flow">
+<h3>8.5 If calibration shows a warning</h3>
+<table class="sm"><thead><tr><th>Warning [11]</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
+<tr><td>"The <i>index</i> sensor barely moved. Check its wiring or how it sits on the finger."</td><td>That bar moved less than 8 % between open hand and fist.</td><td>Check the finger's middle wire (Step 10) and that its string is tied tight (Step 9). Check its cap turns (Step 5G).</td></tr>
+<tr><td>"The <i>ring</i> pinch looks almost like a fist. Touch the fingertips lightly, or add touch pads (see the build guide)."</td><td>Your pinch and your fist read nearly the same.</td><td>Do it again with a lighter pinch, fingertips just touching. Touch pads are an upgrade (Chapter 10).</td></tr>
+<tr><td>"Not enough readings during "Open hand". Is the glove connected?"</td><td>Omnex got almost no data during that step.</td><td>Check the LED is solid and the card shows about 100 packets/s, then calibrate again.</td></tr>
+</tbody></table>
+
+<h3>8.6 Test each finger</h3>
+<p>After saving, the bars use your calibration. Try each shape and watch the word next to the bars [10]:</p>
+<table class="sm"><thead><tr><th>Do this</th><th>Bars</th><th>The word should say</th></tr></thead><tbody>
+<tr><td>Open your hand flat</td><td>All near empty</td><td><b>Open</b></td></tr>
+<tr><td>Make a fist</td><td>All near full</td><td><b>Fist</b></td></tr>
+<tr><td>Pinch index to thumb</td><td>T and I partly bent</td><td><b>Pinch (index)</b></td></tr>
+<tr><td>Pinch middle, ring, pinky</td><td>T and that finger partly bent</td><td><b>Pinch (middle)</b>, <b>Pinch (ring)</b>, <b>Pinch (pinky)</b></td></tr>
+<tr><td>Hand loose, in between</td><td>Mixed</td><td><b>Relaxed</b></td></tr>
+</tbody></table>
+<p>Press <b>Test buzz</b> once. The card says <b>"Buzz sent to Right glove."</b> [10]. Nothing buzzes: this build has no motor. The message proves Omnex can send commands to the glove.</p>
+
+<h3>8.7 The other switches</h3>
+<table class="sm"><thead><tr><th>Switch</th><th>Default</th><th>For this glove</th></tr></thead><tbody>
+<tr><td>Use glove fingers for gestures and the mouse</td><td>On</td><td>Keep it on. Gestures, the finger mouse and Hands on screen then use the glove's fingers while it is sending [10], [11].</td></tr>
+<tr><td>Buzz on grab, click and drop</td><td>On</td><td>No effect without a motor. Leave it on for the upgrade later.</td></tr>
+<tr><td>Swap left and right</td><td>Off</td><td>Turn on only if your right glove moves your <i>left</i> hand on screen.</td></tr>
+<tr><td>Simulate a glove</td><td>Off</td><td>Keep it off while you use the real glove.</td></tr>
+</tbody></table>
+
+<h3>8.8 Hand mode ("hands on")</h3>
+<p>Hands on screen shows your hands as glowing outlines on every monitor, so you can grab and move windows [13]. The camera still finds <i>where</i> your hands are. While the glove is sending, the pinch, fist and open shapes of your right hand come from the glove instead of the camera [11], [14].</p>
+<ol class="big">
+<li>Keep the webcam on and your hands in its view.</li>
+<li>Say <span class="say">"hands on"</span>, or press <b>Hands on</b> on the Camera page under <b>Gestures &rarr; Hands on screen</b> [13].</li>
+<li>Say <span class="say">"hands off"</span>, or drop your hands out of view for a few seconds, to stop.</li>
+<li>Hands on screen uses the finger mouse's corner calibration (Settings &rarr; Hands-free mouse) to map your hands to the screens. Do that once if you have not [13].</li>
+</ol>
+<p class="small">Omnex treats a glove reading as fresh for 150 ms. If packets stop, it falls back to the camera's own finger reading within a fraction of a second [11]. Your left hand always uses the camera until you build a second glove.</p>
+</section>
+
+<section class="flow">
+<h3>8.9 First things to try</h3>
+<div class="two">
+<div class="card best"><h4>Grab a window</h4><p>With hands on, pinch thumb and index over a window's title bar and move your hand. The window follows across monitors. Open your fingers to drop it [13].</p></div>
+<div class="card"><h4>Quick pinch click</h4><p>A quick pinch clicks where your hand points [13]. Compare it with the camera alone: take the glove off and try again.</p></div>
+<div class="card"><h4>Fist to close</h4><p>Make a fist over a window and hold it still for half a second to close it. With unsaved work, Omnex asks first: thumbs up saves, a fist closes, an open hand cancels [13].</p></div>
+<div class="card"><h4>The finger mouse</h4><p>With Hands on screen off, the finger mouse and gestures now read the glove's pinch too. A pinch clicks, and a pinch-and-hold drags [14].</p></div>
+</div>
+
+<h3>Voice phrases for the glove</h3>
+<table class="sm"><thead><tr><th>Say</th><th>What happens</th></tr></thead><tbody>
+<tr><td><span class="say">"glove settings"</span></td><td>Opens Settings &rarr; Gloves [12].</td></tr>
+<tr><td><span class="say">"calibrate my gloves"</span></td><td>Opens Settings &rarr; Gloves and starts calibrating the first paired glove [12].</td></tr>
+<tr><td><span class="say">"calibrate the right glove"</span></td><td>The same, for the right glove only [12].</td></tr>
+<tr><td><span class="say">"hands on"</span> / <span class="say">"hands off"</span></td><td>Starts or stops Hands on screen [13].</td></tr>
+</tbody></table>
+
+<h3>Every day after this</h3>
+<ol class="big">
+<li>Put the glove on and plug the cable into the power bank.</li>
+<li>Wait for the LED to go solid. Omnex remembers the pairing, so it pairs again by itself {INF} [14].</li>
+<li>Recalibrate when the readings feel off, for example after you move a velcro tab or re-tie a string.</li>
+</ol>
+
+<div class="looks"><b>You are done when:</b> the glove card says Paired and about 100 packets/s, an open hand reads <b>Open</b>, a fist reads <b>Fist</b>, each pinch reads its own finger, and "hands on" lets you grab a window with a pinch.</div>
+</section>

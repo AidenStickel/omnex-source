@@ -1,0 +1,57 @@
+<section>
+<h2 id="trouble">9. Troubleshooting</h2>
+<p>Find the symptom in the left column. Try the fixes in order. Always unplug the USB cable before you touch a wire.</p>
+
+<h3>The fingers and readings</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>A finger reads backwards</b> (bar full when open, empty in a fist)</td><td>That dial's pin 1 and pin 3 are swapped. This is harmless.</td><td>Calibrate (8.4): calibration flips it [11]. Swapping the two outer wires also works, but is not needed.</td></tr>
+<tr><td><b>A bar is stuck at 0</b></td><td>The middle wire is off, or pin 1 (3.3 V) has no power, or the board's 3V3 wire left column 3.</td><td>Check that dial's three wires. Check the red bridge and the board's 3V3 wire. Run the dial test (Chapter 7, Part D).</td></tr>
+<tr><td><b>A bar is stuck at 1 (full)</b></td><td>Pin 3 (GND) is off, or the black bridge or the board's GND wire is out.</td><td>Check pin 3's wire, the black bridge and the board's GND wire.</td></tr>
+<tr><td><b>All five bars stuck</b></td><td>The shared 3.3 V or GND is missing: board 3V3 or GND wire, or a bridge.</td><td>Check wires 1&ndash;4 in the Step 10 table first.</td></tr>
+<tr><td><b>Jumpy, noisy readings</b></td><td>A loose socket, most often on a thin dial pin. Or a wire touching a turning cap.</td><td>Tug test and tape (Step 11). Move wires away from the caps. A little jitter is normal; the firmware smooths it [7].</td></tr>
+<tr><td><b>A bar jumps wildly from 0 to 1</b></td><td>The middle wire is not connected: the pin "floats".</td><td>Reseat the middle wire on the dial and on the board.</td></tr>
+<tr><td><b>The wrong bar moves</b></td><td>Two finger wires are swapped at the board.</td><td>Follow each colored wire from its dial to the board. Match the Step 10 table.</td></tr>
+<tr><td><b>A dial hits its stop</b> (bar stops changing before the fist is done)</td><td>The finger pulls more string than the cap allows.</td><td>Move the start point closer to the rest dot (Step 9), or rebuild that module with a 38 mm cap (Step 5).</td></tr>
+<tr><td><b>Bar at exactly 0 % or 100 % with the hand open</b></td><td>The dial rests on its stop: the start point is too short.</td><td>Pull that string a little more at the fingertip velcro (Step 9).</td></tr>
+<tr><td><b>A finger does not come back</b> (bar stays up after opening)</td><td>Weak spring, or the string or cap is rubbing.</td><td>Look for glue threads and wires touching the cap. Check the string runs freely through its guides.</td></tr>
+<tr><td><b>Pinches read as a fist</b></td><td>With bend sensors only, a firm pinch looks like a fist [11], [14].</td><td>Calibrate again with a light pinch. Touch pads fix this for good (Chapter 10).</td></tr>
+</tbody></table>
+
+<h3>The wires and power</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>A loose jumper</b></td><td>Dial pins are thinner than board pins.</td><td>Electrical tape around the sockets, or a dab of hot glue on the plastic (Step 11). Pinch the socket housing gently with pliers.</td></tr>
+<tr><td><b>Board gets hot, USB port shuts off</b></td><td>A short between 3.3 V and GND.</td><td>Unplug at once. Do "Check before you plug in" (Step 10). Look for a red wire in column 15 or a black wire in column 3.</td></tr>
+<tr><td><b>No red power LED</b></td><td>Bad cable, bad port, empty power bank, or a short.</td><td>Try another cable and port. Charge the power bank. Check for a short.</td></tr>
+<tr><td><b>The glove stops after a few minutes on the power bank</b></td><td>The power bank switched itself off.</td><td>Press its button, use its low-current mode, or use another power bank (Step 12).</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h3>The PC and flashing</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>No port appears</b></td><td>Charge-only cable, or a missing USB driver.</td><td>Use a data cable. Install the CP210x or CH340 driver for your board's USB chip (Chapter 7, Part C) [17], [20].</td></tr>
+<tr><td><b>Upload stuck on "Connecting&hellip;"</b></td><td>The board needs the BOOT button for uploads.</td><td>Hold BOOT until "Writing at&hellip;" appears. Try upload speed 115200 [7].</td></tr>
+<tr><td><b>"Port busy" or "Access denied"</b></td><td>The Serial Monitor or another program holds the port.</td><td>Close the Serial Monitor and Plotter. Upload again.</td></tr>
+<tr><td><b>Compile errors</b></td><td>Board package missing, wrong board picked, or the file was changed by accident.</td><td>Install "esp32 by Espressif Systems". Pick "ESP32 Dev Module". Copy a fresh folder (Chapter 7, Part E).</td></tr>
+</tbody></table>
+
+<h3>Wi-Fi and Omnex</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>No "Omnex-Glove-XXXX" network</b></td><td>The glove already has Wi-Fi details, or the firmware is not on the board.</td><td>Check the Serial Monitor at 115200. Reset the Wi-Fi details (Chapter 7, Part I).</td></tr>
+<tr><td><b>192.168.4.1 will not open</b></td><td>The phone left the glove's network, or uses mobile data instead.</td><td>Stay on the glove's network when the phone warns "no internet". Turn mobile data off for a minute.</td></tr>
+<tr><td><b>LED keeps blinking slowly</b> (never joins Wi-Fi)</td><td>Wrong Wi-Fi name or password, or a 5 GHz-only network [3].</td><td>Reset the Wi-Fi details and type them again carefully. Use the router's 2.4 GHz network.</td></tr>
+<tr><td><b>Not found by Omnex</b> (LED blips, nothing in the list)</td><td>Gloves over Wi-Fi is off, the firewall blocked Omnex, or the glove and the PC are on different networks.</td><td>Tick Gloves over Wi-Fi. Allow Omnex on Private networks in Windows Firewall. Put the PC and the glove on the same network, not a guest network [10], [14].</td></tr>
+<tr><td><b>Found, but the bars do not move after Pair</b></td><td>Pairing did not reach the glove.</td><td>Unpair and Pair again. Restart the glove with EN.</td></tr>
+<tr><td><b>Glove shows "Last seen &hellip; s ago"</b></td><td>The glove lost power or Wi-Fi.</td><td>Check the power bank and the LED. Move closer to the router.</td></tr>
+<tr><td><b>Your right glove moves your left hand on screen</b></td><td>The camera's left/right is mirrored for your setup.</td><td>Turn on <b>Swap left and right</b> in Settings &rarr; Gloves [10].</td></tr>
+<tr><td><b>Calibration warns "Not enough readings"</b></td><td>The glove was not sending during that step.</td><td>Check the LED is solid and the card shows about 100 packets/s. Calibrate again.</td></tr>
+</tbody></table>
+
+<h3>When you are stuck</h3>
+<ol class="big">
+<li>Unplug. Take a photo of the dial wires, the breadboard and the board.</li>
+<li>Compare the photo with Figures 6.12&ndash;6.14 and the Step 10 table, one wire at a time.</li>
+<li>Run the dial test (Chapter 7, Part D). It shows each finger without Wi-Fi or Omnex in the way.</li>
+<li>Try "Simulate a glove" (Chapter 4). If that works, Omnex is fine and the problem is in the glove.</li>
+</ol>
+</section>

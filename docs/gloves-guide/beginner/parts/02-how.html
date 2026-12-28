@@ -1,0 +1,126 @@
+<section>
+<h2 id="how">2. What you are building and how it works</h2>
+<p>Omnex already sees your hands through the webcam. The camera is good at <i>where</i> a hand is. It is weaker at <i>what the fingers do</i>, because fingers hide behind each other [14], [16]. This glove measures each finger directly. Omnex then uses the glove for the fingers and the camera for the position [11].</p>
+
+<h3>The idea in one picture</h3>
+<div class="wd"><svg viewBox="0 0 700 150" width="670" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11.5">
+<defs><marker id="h1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5a6170"/></marker></defs>
+<g text-anchor="middle">
+<rect x="5" y="30" width="100" height="70" rx="8" fill="#fff6e5" stroke="#f59e0b" stroke-width="1.5"/><text x="55" y="58" font-weight="700">1. Finger</text><text x="55" y="76" font-size="10">bends</text>
+<rect x="125" y="30" width="100" height="70" rx="8" fill="#fff6e5" stroke="#f59e0b" stroke-width="1.5"/><text x="175" y="58" font-weight="700">2. String</text><text x="175" y="76" font-size="10">is pulled</text>
+<rect x="245" y="30" width="100" height="70" rx="8" fill="#fff6e5" stroke="#f59e0b" stroke-width="1.5"/><text x="295" y="52" font-weight="700">3. Reel + cap</text><text x="295" y="70" font-size="10">turn; the spring</text><text x="295" y="84" font-size="10">pulls back later</text>
+<rect x="365" y="30" width="100" height="70" rx="8" fill="#eef6ff" stroke="#5b8def" stroke-width="1.5"/><text x="415" y="52" font-weight="700">4. Dial</text><text x="415" y="70" font-size="10">turns: its middle</text><text x="415" y="84" font-size="10">pin's voltage moves</text>
+<rect x="485" y="30" width="100" height="70" rx="8" fill="#eef6ff" stroke="#5b8def" stroke-width="1.5"/><text x="535" y="52" font-weight="700">5. ESP32</text><text x="535" y="70" font-size="10">reads 0&ndash;3.3 V as</text><text x="535" y="84" font-size="10">a number, 100&times;/s</text>
+<rect x="605" y="30" width="90" height="70" rx="8" fill="#e5f6ea" stroke="#1f7a3d" stroke-width="1.5"/><text x="650" y="52" font-weight="700">6. Omnex</text><text x="650" y="70" font-size="10">over Wi-Fi:</text><text x="650" y="84" font-size="10">bars, gestures</text>
+</g>
+<g stroke="#5a6170" stroke-width="1.6" marker-end="url(#h1)"><line x1="105" y1="65" x2="123" y2="65"/><line x1="225" y1="65" x2="243" y2="65"/><line x1="345" y1="65" x2="363" y2="65"/><line x1="465" y1="65" x2="483" y2="65"/><line x1="585" y1="65" x2="603" y2="65"/></g>
+<text x="350" y="128" text-anchor="middle" font-size="10.5" fill="#5a6170">Orange = moving parts you build. Blue = electronics. Green = software that already exists in Omnex.</text>
+</svg><div class="cap">Figure 2.1. From a bent finger to a number in Omnex. This is the LucidGloves "spool" method with cheaper parts [1], [2].</div></div>
+
+<h3>A dial is a volume knob</h3>
+<div class="side">
+<div>
+<p>Each dial (a <i>potentiometer</i>) has a strip of resistive material inside, with a pin at each end. A metal wiper slides along the strip when the shaft turns. The wiper is the middle pin [18].</p>
+<p>Put 3.3 V on one end and 0 V (GND) on the other. The middle pin then gives a voltage between 0 and 3.3 V. It depends only on where the shaft points [8].</p>
+<p>The ESP32 measures that voltage and turns it into a number from 0 to 4095 [3], [5]. The firmware divides by 4095, so Omnex sees 0.0 to 1.0 for each finger [7].</p>
+<p>The shaft turns about 270&deg;, three quarters of a circle, between two hard stops [18] {ASSUME}. Your finger must never push it past a stop. Step 5 makes sure of that.</p>
+</div>
+<div class="wd"><svg viewBox="0 0 320 220" width="310" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<path d="M 90 170 A 70 70 0 1 1 230 170" fill="none" stroke="#c9b08a" stroke-width="14" stroke-linecap="round"/>
+<circle cx="160" cy="120" r="26" fill="#e9ecf1" stroke="#5a6170" stroke-width="1.5"/>
+<line x1="160" y1="120" x2="208" y2="72" stroke="#2a2e37" stroke-width="4" stroke-linecap="round"/>
+<circle cx="211" cy="69" r="6" fill="#f59e0b" stroke="#8a4b00"/>
+<circle cx="90" cy="172" r="6" fill="#d64545"/><circle cx="230" cy="172" r="6" fill="#2a2e37"/>
+<line x1="90" y1="172" x2="90" y2="205" stroke="#d64545" stroke-width="2.5"/><line x1="230" y1="172" x2="230" y2="205" stroke="#2a2e37" stroke-width="2.5"/>
+<line x1="160" y1="146" x2="160" y2="205" stroke="#e0a325" stroke-width="2.5"/>
+<text x="90" y="217" text-anchor="middle" fill="#a02020" font-weight="700">3.3 V</text>
+<text x="160" y="217" text-anchor="middle" fill="#8a4b00" font-weight="700">to finger pin</text>
+<text x="230" y="217" text-anchor="middle" font-weight="700">GND</text>
+<text x="250" y="60" fill="#5a6170">wiper</text>
+<text x="160" y="26" text-anchor="middle" fill="#5a6170">resistive track (10 k&Omega;)</text>
+<text x="18" y="120" fill="#5a6170">hard stop</text><text x="248" y="120" fill="#5a6170">hard stop</text>
+<text x="160" y="125" text-anchor="middle" font-size="9.5">shaft</text>
+</svg><div class="cap">Figure 2.2. Inside a dial. Which end gets 3.3 V does not matter: calibration in Omnex handles either direction [11].</div></div>
+</div>
+
+<h3>Why the numbers work out</h3>
+<table class="sm"><thead><tr><th>Quantity</th><th>Value</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>Dial travel</td><td>about 270&deg; {ASSUME}</td><td>The cap must turn less than this for a full fist.</td></tr>
+<tr><td>String per turn of a 30 mm cap</td><td>&pi; &times; 30 mm &asymp; 94 mm</td><td>270&deg; of travel = about 70 mm of string.</td></tr>
+<tr><td>String a finger pulls, open to fist</td><td>about 45&ndash;70 mm {ASSUME}</td><td>Fits in 70 mm with a little room left. Step 5 shows how to measure yours.</td></tr>
+<tr><td>Current through one dial</td><td>3.3 V / 10 k&Omega; = 0.33 mA</td><td>Tiny. Five dials take under 2 mA [8].</td></tr>
+<tr><td>Readings sent</td><td>100 per second</td><td>Omnex shows at most 60 updates a second [7], [9].</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h3>The finished glove</h3>
+<div class="side">
+<div class="wd"><svg viewBox="0 0 300 420" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<g fill="#4a505c" stroke="#2a2e37" stroke-width="1.5">
+<rect x="78" y="40" width="34" height="140" rx="17"/><rect x="116" y="22" width="34" height="158" rx="17"/><rect x="154" y="34" width="34" height="146" rx="17"/><rect x="192" y="72" width="30" height="112" rx="15"/>
+<rect x="62" y="160" width="36" height="110" rx="18" transform="rotate(-40 80 270)"/>
+<rect x="74" y="150" width="152" height="150" rx="26"/><rect x="96" y="290" width="108" height="40"/>
+</g>
+<rect x="70" y="170" width="160" height="125" rx="8" fill="#d9dce3" stroke="#9aa1ae" opacity="0.9"/>
+<g stroke="#ffd28a" stroke-width="1.6" fill="none">
+<line x1="95" y1="52" x2="100" y2="205"/><line x1="133" y1="34" x2="150" y2="175"/><line x1="171" y1="46" x2="200" y2="205"/><path d="M207 84 L224 200 L212 262"/><path d="M20 195 L58 242 L88 265"/>
+</g>
+<g fill="#fff" stroke="#2a2e37" stroke-width="1"><circle cx="95" cy="52" r="4"/><circle cx="133" cy="34" r="4"/><circle cx="171" cy="46" r="4"/><circle cx="207" cy="84" r="4"/><circle cx="20" cy="195" r="4"/>
+<circle cx="96" cy="110" r="2.6"/><circle cx="97" cy="160" r="2.6"/><circle cx="138" cy="95" r="2.6"/><circle cx="144" cy="150" r="2.6"/><circle cx="182" cy="110" r="2.6"/><circle cx="192" cy="160" r="2.6"/><circle cx="214" cy="135" r="2.6"/><circle cx="222" cy="185" r="2.6"/><circle cx="38" cy="218" r="2.6"/><circle cx="56" cy="240" r="2.6"/></g>
+<g stroke="#5b8def" stroke-width="1.5"><circle cx="100" cy="205" r="22" fill="#e8edf5"/><circle cx="150" cy="175" r="22" fill="#e8edf5"/><circle cx="200" cy="205" r="22" fill="#e8edf5"/><circle cx="212" cy="262" r="22" fill="#e8edf5"/><circle cx="88" cy="265" r="22" fill="#e8edf5"/></g>
+<g fill="#f59e0b" stroke="#8a4b00"><circle cx="100" cy="205" r="13"/><circle cx="150" cy="175" r="13"/><circle cx="200" cy="205" r="13"/><circle cx="212" cy="262" r="13"/><circle cx="88" cy="265" r="13"/></g>
+<g font-size="9" font-weight="700" text-anchor="middle" fill="#16181d"><text x="100" y="208">I</text><text x="150" y="178">M</text><text x="200" y="208">R</text><text x="212" y="265">P</text><text x="88" y="268">T</text></g>
+<g stroke-width="2.2" fill="none"><path d="M100 227 C 110 300 130 320 135 345" stroke="#e0c020"/><path d="M150 197 C 150 300 145 320 145 345" stroke="#2fa04a"/><path d="M200 227 C 190 300 160 320 155 345" stroke="#3b6fd8"/><path d="M212 284 C 200 320 170 330 165 345" stroke="#8a4fc8"/><path d="M88 287 C 100 320 120 330 125 345" stroke="#e8e8e8"/></g>
+<rect x="100" y="340" width="100" height="60" rx="10" fill="#2a2e37" stroke="#16181d"/><text x="150" y="366" text-anchor="middle" fill="#fff" font-weight="700">wrist pouch</text><text x="150" y="380" text-anchor="middle" fill="#d8dbe2" font-size="9">ESP32 + breadboard</text>
+<path d="M150 400 C 150 410 200 415 260 412" stroke="#16181d" stroke-width="3" fill="none"/><text x="262" y="408" font-size="9">USB to</text><text x="262" y="419" font-size="9">pocket</text>
+</svg><div class="cap">Figure 2.3. A right glove seen from the back. Five reels with orange caps sit on a foam strip. Strings (yellow) run through knuckle loops to fingertip loops. Jumper wires run to the wrist pouch.</div></div>
+<div>
+<h4>What each part does</h4>
+<table class="sm"><thead><tr><th>Part</th><th>Job</th></tr></thead><tbody>
+<tr><td>Compression glove</td><td>The base. Snug, so the strings pull right away.</td></tr>
+<tr><td>Fingertip loops</td><td>Anchor each string at a fingertip.</td></tr>
+<tr><td>Knuckle guides</td><td>Small thread loops that keep each string on its finger.</td></tr>
+<tr><td>Badge reel</td><td>Its spring pulls the string back when you open your hand.</td></tr>
+<tr><td>Bottle cap</td><td>A bigger drum for the string, so a fist turns the dial less than 270&deg;.</td></tr>
+<tr><td>Dial (B10K)</td><td>Turns with the cap. Gives a voltage for the finger.</td></tr>
+<tr><td>Foam strip</td><td>Holds the five reels in a fan on the back of the hand.</td></tr>
+<tr><td>Jumper wires</td><td>Push-on wires from each dial to the board.</td></tr>
+<tr><td>Mini breadboard</td><td>Shares the board's single 3.3 V pin and its GND with all five dials, with no soldering.</td></tr>
+<tr><td>ESP32 DevKit</td><td>Reads the five dials and sends them to Omnex over Wi-Fi [7].</td></tr>
+<tr><td>Wrist pouch</td><td>Holds the board and the breadboard.</td></tr>
+<tr><td>USB cable + power bank</td><td>Powers the board from your pocket.</td></tr>
+</tbody></table>
+<div class="tip"><b>No battery inside.</b> The board runs from a normal USB power bank. That avoids LiPo cells and chargers, which need soldering [8]. Chapter 10 shows the battery upgrade for later.</div>
+</div>
+</div>
+
+<h3>One finger module, cut in half</h3>
+<div class="wd"><svg viewBox="0 0 700 250" width="660" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<rect x="80" y="214" width="360" height="10" fill="#4a505c"/><text x="450" y="223" fill="#5a6170">glove</text>
+<rect x="80" y="196" width="360" height="18" fill="#cfd5de" stroke="#9aa1ae"/><text x="450" y="208" fill="#5a6170">craft foam strip</text>
+<rect x="180" y="166" width="150" height="30" rx="2" fill="#b8bfca" stroke="#5a6170" stroke-width="1.5"/><text x="216" y="186" text-anchor="middle" font-weight="700">dial body</text>
+<g stroke="#a8862f" stroke-width="3"><line x1="330" y1="180" x2="365" y2="180"/></g><text x="340" y="194" fill="#8a4b00" font-size="10">3 pins (sideways)</text>
+<rect x="150" y="146" width="220" height="20" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/><text x="160" y="160" font-size="10">reel case, back wall</text>
+<rect x="245" y="106" width="30" height="60" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="160" y="106" width="85" height="40" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/><rect x="275" y="106" width="85" height="40" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/>
+<path d="M175 126 q 10 -12 20 0 t 20 0 t 20 0" stroke="#8a4b00" fill="none"/><path d="M285 126 q 10 -12 20 0 t 20 0 t 20 0" stroke="#8a4b00" fill="none"/>
+<rect x="185" y="102" width="150" height="4" fill="#ffe27a" stroke="#c9a000" stroke-width="0.8"/>
+<path d="M185 52 L185 100 L335 100 L335 52" fill="#fffaf0" stroke="#d08a1c" stroke-width="3"/>
+<rect x="253" y="62" width="14" height="134" fill="#9aa1ae" stroke="#5a6170"/>
+<ellipse cx="260" cy="90" rx="26" ry="9" fill="#ffe27a" stroke="#c9a000"/>
+<g stroke="#ffd28a" stroke-width="0"><rect x="180" y="62" width="6" height="30" fill="#e0a325"/><rect x="334" y="62" width="6" height="30" fill="#e0a325"/></g>
+<line x1="340" y1="70" x2="440" y2="70" stroke="#e0a325" stroke-width="2.5"/><text x="445" y="74" fill="#8a4b00" font-weight="700">string to the fingertip</text>
+<g font-size="10" fill="#16181d">
+<line x1="120" y1="40" x2="205" y2="56" stroke="#5a6170"/><text x="20" y="36">bottle cap, upside down</text>
+<line x1="120" y1="85" x2="236" y2="90" stroke="#5a6170"/><text x="20" y="88">glue in the cap cup (G3)</text>
+<line x1="120" y1="125" x2="160" y2="126" stroke="#5a6170"/><text x="20" y="129">spool + spring</text>
+<line x1="575" y1="102" x2="333" y2="104" stroke="#5a6170"/><text x="580" y="106">glue ring, cap to spool (G2)</text>
+<line x1="575" y1="150" x2="276" y2="152" stroke="#5a6170"/><text x="580" y="154">center post, hollow</text>
+<line x1="575" y1="135" x2="267" y2="135" stroke="#5a6170" stroke-dasharray="3 2"/><text x="580" y="139">dial shaft</text>
+<line x1="575" y1="170" x2="332" y2="167" stroke="#5a6170"/><text x="580" y="174">glue, dial body to case (G1)</text>
+</g>
+<rect x="20" y="150" width="120" height="50" rx="5" fill="#fff6e5" stroke="#f59e0b"/><text x="30" y="168" font-weight="700" fill="#8a4b00">Turns:</text><text x="30" y="183" font-size="10">cap, spool, shaft</text>
+<rect x="580" y="208" width="115" height="38" rx="5" fill="#eef6ff" stroke="#5b8def"/><text x="588" y="224" font-weight="700" fill="#1b4fa0">Stays still:</text><text x="588" y="239" font-size="10">case, dial body, foam</text>
+</svg><div class="cap">Figure 2.4. Cross-section of one finger module (not to scale). <b>The golden rule of the glue:</b> glue only joins moving to moving (G2, G3) or still to still (G1). Glue that touches a moving part and a still part at once locks the reel.</div></div>
+</section>
