@@ -5382,6 +5382,51 @@
   "async": false
  },
  {
+  "id": "tauri:ready::ready_run",
+  "name": "ready_run",
+  "module": "ready",
+  "file": "src-tauri/src/ready/mod.rs",
+  "registered": true,
+  "doc": "\"Start everything now\" (Settings → Startup): runs the plan again in the background.",
+  "async": false
+ },
+ {
+  "id": "tauri:ready::ready_status",
+  "name": "ready_status",
+  "module": "ready",
+  "file": "src-tauri/src/ready/mod.rs",
+  "registered": true,
+  "doc": "",
+  "async": false
+ },
+ {
+  "id": "tauri:ready::ready_stop",
+  "name": "ready_stop",
+  "module": "ready",
+  "file": "src-tauri/src/ready/mod.rs",
+  "registered": true,
+  "doc": "\"Stop what Omnex started\" (Settings → Startup): only programs Omnex started this session and models it loaded.",
+  "async": true
+ },
+ {
+  "id": "tauri:ready::close::ready_close",
+  "name": "ready_close",
+  "module": "ready::close",
+  "file": "src-tauri/src/ready/close.rs",
+  "registered": true,
+  "doc": "",
+  "async": false
+ },
+ {
+  "id": "tauri:ready::close::ready_close_reply",
+  "name": "ready_close_reply",
+  "module": "ready::close",
+  "file": "src-tauri/src/ready/close.rs",
+  "registered": true,
+  "doc": "The page's part of \"what's busy\" (builds, a playing song).",
+  "async": false
+ },
+ {
   "id": "tauri:refresh::refresh_all",
   "name": "refresh_all",
   "module": "refresh",

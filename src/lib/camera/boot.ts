@@ -26,6 +26,8 @@ async function apply() {
 export async function bootCamera() {
   if (booted) return;
   booted = true;
+  // Ready on open (owner, 2026-12-27): Argus out, voice listening, camera tracking and the boot checklist.
+  void import("../startup/ready").then((m) => m.bootReady()).catch(() => {});
   // Tune everything: the camera's reactions and games read the owner's values (tune.ts), kept live here.
   void import("../companion/tuneLive").then((m) => m.startTuneLive()).catch(() => {});
   // Part 4: the auto-improver's nightly retune when the PC is idle (the setting decides whether it runs).

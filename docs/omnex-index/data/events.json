@@ -155,6 +155,26 @@
   "doc": "chrome\";"
  },
  {
+  "id": "event:omnex://close-check",
+  "name": "omnex://close-check",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/ready/close.rs",
+   "src/lib/startup/plan.ts"
+  ],
+  "doc": "close-check\";"
+ },
+ {
+  "id": "event:omnex://closing",
+  "name": "omnex://closing",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/ready/close.rs",
+   "src/lib/startup/plan.ts"
+  ],
+  "doc": "closing\";"
+ },
+ {
   "id": "event:omnex://code",
   "name": "omnex://code",
   "kind": "Tauri event (between windows and the backend)",
@@ -474,6 +494,16 @@
    "src/lib/companion/chat/link.ts"
   ],
   "doc": "quick.rs emits \"captured\" when the shortcut shows Quick entry again; its first open says \"quick-open\"."
+ },
+ {
+  "id": "event:omnex://ready",
+  "name": "omnex://ready",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/ready/mod.rs",
+   "src/lib/startup/plan.ts"
+  ],
+  "doc": "ready\";"
  },
  {
   "id": "event:omnex://server-changed",

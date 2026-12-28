@@ -157,6 +157,7 @@ mod argus_talk; // Argus: spoken answers, weather, voiceprint
 mod lyrics; // Lyrics and captions in the companion's bubble
 mod camera; // Camera: webcam recordings folder, files and the local vision models
 mod argus; // Argus: the JARVIS-like assistant (Hands: apps on screen, games)
+mod ready; // Ready on open + Close: start everything when Omnex opens, shut it down when it quits
 #[path = "argus/mind.rs"]
 mod argus_mind; // Argus Mind: memory, inbox, research, builder and the cloud fallback (spec 2026-12-27-argus-jarvis)
 
@@ -254,7 +255,18 @@ pub fn run() {
             // Downloads: history, settings and the omnex://downloads event loop.
             dltrack::start(app.handle().clone(), &dir);
             companion::start(app.handle());
+            ready::start(app.handle()); // Ready on open (spec 2026-12-27-ready-on-open)
             Ok(())
+        })
+        // Close: the main window's X fully quits Omnex (asking once when something is busy) unless switched off.
+        .on_window_event(|w, e| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = e
+                && w.label() == "main"
+                && ready::close::wants_quit(w.app_handle())
+            {
+                api.prevent_close();
+                ready::close::begin(w.app_handle().clone());
+            }
         })
         .invoke_handler(crate::handlers::omnex_handlers!())
         .build(tauri::generate_context!());
@@ -273,6 +285,7 @@ pub fn run() {
                 local_server::shutdown(); // 5.12 (CORE-27)
                 engine::shutdown(); // 5.13 (N175): only the engines Omnex started
                 voice3::hearing::stop_ours(); // Voice control 3: only the speech servers Omnex started
+                ready::close::shutdown(app); // Close: brains, voice, sync, the test copy (device.shutdown.*)
                 resume::on_exit(app);
             }
         });

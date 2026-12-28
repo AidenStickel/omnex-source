@@ -129,6 +129,7 @@
    "src-tauri/src/installs/speech_server.rs",
    "src-tauri/src/installs/voicelab.rs",
    "src-tauri/src/model_slots/recommendations.json",
+   "src-tauri/src/ready/plan.rs",
    "src-tauri/src/speech.rs",
    "src/lib/pcSetup.ts",
    "src/lib/voicePage.ts",
@@ -197,7 +198,8 @@
   "id": "port:8094",
   "port": 8094,
   "files": [
-   "src-tauri/src/installs/voicelab.rs"
+   "src-tauri/src/installs/voicelab.rs",
+   "src-tauri/src/ready/plan.rs"
   ],
   "sample": "Server { key: \"clone-model\", name: \"Voice-copy model (Orpheus pretrained)\", port: 8094, scripts: &[\"start-orpheus-clone-llama.cmd\", \"start-o"
  },
@@ -209,6 +211,7 @@
    "src-tauri/src/model_slots/board.rs",
    "src-tauri/src/model_slots/recommendations.json",
    "src-tauri/src/phone_voice.rs",
+   "src-tauri/src/ready/plan.rs",
    "src-tauri/src/senses.rs",
    "src-tauri/src/voice_studio/engines.rs",
    "src/lib/companion/holo/id.ts",
@@ -252,6 +255,7 @@
    "src-tauri/src/gateway.rs",
    "src-tauri/src/insights.rs",
    "src-tauri/src/providers/mod.rs",
+   "src-tauri/src/ready/mod.rs",
    "src-tauri/src/voice3/embed.rs",
    "src/lib/installCatalog.ts"
   ],
