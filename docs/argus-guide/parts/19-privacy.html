@@ -1,8 +1,8 @@
 <section>
-<h2 id="privacy">27. Privacy: what stays local and what uses the internet</h2>
-<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. The end goal tightens this: 100% local, with online search and cloud AI opt-in [57]. Knowledge questions in conversation stay offline by default [13]. Everything not listed below stays on your PC (Chapter 25.5). Offline mode blocks every item in the first table [21], [36].</p>
+<h2 id="privacy">28. Privacy: what stays local and what uses the internet</h2>
+<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. The end goal tightens this: 100% local, with online search and cloud AI opt-in [57]. Knowledge questions in conversation stay offline by default [13]. Everything not listed below stays on your PC (Chapter 26.5). Offline mode blocks every item in the first table [21], [36].</p>
 
-<h3>27.1 Features that reach the internet</h3>
+<h3>28.1 Features that reach the internet</h3>
 <table class="sm">
 <thead><tr><th>Feature</th><th>Host</th><th>What is sent</th><th>Off switch</th></tr></thead>
 <tr><td>Talk weather in briefings</td><td>api.open-meteo.com</td><td>Your saved city's coordinates {INF}</td><td>briefWeather [13], [21]</td></tr>
@@ -29,18 +29,19 @@
 </table>
 <p class="small">Mind's live-feed hosts are an allowlist. Only https is allowed [36]. Research blocks private and local addresses [36].</p>
 
-<h3>27.2 Local network only</h3>
+<h3>28.2 Local network only</h3>
 <table class="sm">
 <tr><td class="nw">SignalRGB API</td><td>127.0.0.1 on port 16038 [24]</td></tr>
 <tr><td class="nw">LibreHardwareMonitor</td><td>127.0.0.1 on port 8085 [29]</td></tr>
 <tr><td class="nw">Voice server</td><td>127.0.0.1 on port 8095 [4]</td></tr>
 <tr><td class="nw">Ollama</td><td>Your PC [21]</td></tr>
 <tr><td class="nw">Home Assistant</td><td>Your own hub address on your network [25]</td></tr>
+<tr><td class="nw">Smart gloves</td><td>UDP port 9876 on this PC only by default. "Gloves over Wi-Fi" listens on your home network; only paired gloves count [87]</td></tr>
 <tr><td class="nw">New-device alerts</td><td>Your PC's own neighbor table (<code>arp -a</code>) every 5 minutes. Nothing is scanned or sent [73]</td></tr>
 <tr><td class="nw">Understanding new wordings</td><td>The quick model on Ollama, through Omnex's own <code>argus_intent</code> call. The audit names only the model [66]</td></tr>
 </table>
 
-<h3>27.3 What is stored, and where</h3>
+<h3>28.3 What is stored, and where</h3>
 <table class="sm">
 <thead><tr><th>Data</th><th>Where</th><th>How to delete</th></tr></thead>
 <tr><td>Conversation memory</td><td>Omnex database, table of turns [35]</td><td>"forget what we talked about today", "forget all our conversations", or the Memory tab [34]</td></tr>
@@ -61,7 +62,7 @@
 <tr><td>Welcome song path and volume</td><td>This PC only [62]</td><td>Clear in Argus: talk [2]</td></tr>
 </table>
 
-<h3>27.4 Things that always need you</h3>
+<h3>28.4 Things that always need you</h3>
 <ul class="tight">
 <li>Buying, paying, passwords and payment details: never by Argus [31], [23].</li>
 <li>Sending mail: your yes first. Discord and texts: you press Enter [37].</li>

@@ -1,8 +1,8 @@
 <section>
-<h2 id="test">30. How to test everything</h2>
+<h2 id="test">31. How to test everything</h2>
 <p class="grp-intro">This chapter is one test session at the PC, in order. Each row says what to say or do, what should happen and how to tell it worked, and what to do if it did not. Tick the box as you go. It takes about 90 minutes in full {ASSUME}.</p>
 
-<h3>30.1 Before you start</h3>
+<h3>31.1 Before you start</h3>
 <ol class="steps">
 <li><b>Turn the sound up.</b> Desktop sound is muted right now: all outputs were muted for the roommates. Tests with sound (his voice, the song, the chime, the protocol sound) need the volume up. Headphones work too {ASSUME}.</li>
 <li><b>Use the test copy</b> on port 1440 (folder <code>G:\OmnexWork\testcopies\voice</code>, with its own data in <code>voice-data</code>) [86]. It runs branch <i>overhaul</i>. The installed Omnex is 5.12.0 and has none of tonight's features [86].</li>
@@ -14,7 +14,7 @@
 </ol>
 <div class="how"><b>How to read the last column:</b> {AUTO} means the logic has automated tests that pass, named under the tag. {NTS} is the short form of {NT}: it means nobody has tried it on the real PC, mic, camera, speakers or monitors yet. Almost every row has both: the code is tested, the hardware is not [84].</div>
 
-<h3>30.2 Run the automated tests first (optional, 5 minutes)</h3>
+<h3>31.2 Run the automated tests first (optional, 5 minutes)</h3>
 <p>From the Omnex folder, this runs every test for tonight's features. All should pass [84]:</p>
 <pre><code>node --test tests/ui/clapWake.test.mjs tests/ui/welcomeHome.test.mjs tests/ui/welcomeSongScreen.test.mjs
   tests/ui/argusPopups.test.mjs tests/ui/argusPopupsScreen.test.mjs tests/ui/understandingScore.test.mjs
@@ -24,10 +24,11 @@
   tests/ui/jarvisHudScreen.test.mjs tests/ui/jarvisProtocols.test.mjs tests/ui/jarvisProtocolOps.test.mjs
   tests/ui/jarvisWit.test.mjs tests/ui/argusAware.test.mjs tests/ui/argusAwareScreen.test.mjs
   tests/ui/argusAwareVoice.test.mjs tests/ui/startupReady.test.mjs tests/ui/startupCardScreen.test.mjs
-  tests/ui/onePress.test.mjs tests/ui/onePressScreen.test.mjs</code></pre>
-<p class="small">Type it on one line. The Rust side (ready on open, the HUD window, the day log, the song reader) runs with <code>cargo test</code> in <code>src-tauri</code> [80], [73], [2]. The understanding score re-runs with <code>node scripts/understanding-score.mjs</code> at zero tokens [66].</p>
+  tests/ui/onePress.test.mjs tests/ui/onePressScreen.test.mjs tests/ui/gloves.test.mjs
+  tests/ui/glovesScreen.test.mjs</code></pre>
+<p class="small">Type it on one line. The Rust side (ready on open, the HUD window, the day log, the song reader, the glove listener) runs with <code>cargo test</code> in <code>src-tauri</code> [80], [73], [2]. The understanding score re-runs with <code>node scripts/understanding-score.mjs</code> at zero tokens [66].</p>
 
-<h3>30.3 Start</h3>
+<h3>31.3 Start</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -36,11 +37,11 @@
 <tr><td>&#9744; S3</td><td>Watch the row details for the Brain.</td><td>Both models load. No download starts [80].</td><td>"Not downloaded" means the model is missing. Pull it with your OK [80].</td><td>{AUTO}<br><span class="tn">Rust ready</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.4 Voice and hearing</h3>
+<h3>31.4 Voice and hearing</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
-<tr><td>&#9744; V1</td><td><span class="say">"Hey Argus"</span></td><td>The listening beep. The voice panel shows "Listening... speak now" [2].</td><td>Chapter 29, "He does not hear Hey Argus". Run the voice calibration [11].</td><td>{NTS}</td></tr>
+<tr><td>&#9744; V1</td><td><span class="say">"Hey Argus"</span></td><td>The listening beep. The voice panel shows "Listening... speak now" [2].</td><td>Chapter 30, "He does not hear Hey Argus". Run the voice calibration [11].</td><td>{NTS}</td></tr>
 <tr><td>&#9744; V2</td><td>While he waits, <b>clap twice</b>, sharply, about a third of a second apart.</td><td>The listening beep, as in V1 [61].</td><td>Clap louder and closer to the mic. Argus must be the companion. <code>device.voice.clapWake</code> must not be "0" [61].</td><td>{AUTO}<br><span class="tn">clapWake</span><br>{NTS}</td></tr>
 <tr><td>&#9744; V3</td><td>Clap once. Then talk normally. Then play music for a minute.</td><td>No wake. Claps 0.15&ndash;0.7 s apart are the only trigger [61].</td><td>False wakes: note what caused them. The thresholds are in <code>clapWake.ts</code> [61].</td><td>{AUTO}<br><span class="tn">clapWake</span><br>{NTS}</td></tr>
 <tr><td>&#9744; V4</td><td>Say "Hey Argus", then stay silent.</td><td>Nothing happens. No invented "You" or "Thank you" in the heard text [69].</td><td>Note the heard text from the voice panel for the builders [69].</td><td>{AUTO}<br><span class="tn">hearGuard</span><br>{NTS}</td></tr>
@@ -48,7 +49,7 @@
 <tr><td>&#9744; V6</td><td>With a fan or music on, say <span class="say">"Hey Argus, open Spotify"</span>.</td><td>The heard text is right. Spotify opens [68].</td><td>Check the hearing engine is <code>auto</code> and the 8081 server runs small.en [68].</td><td>{NTS}</td></tr>
 </table>
 
-<h3>30.5 Understanding and conversation</h3>
+<h3>31.5 Understanding and conversation</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -63,7 +64,7 @@
 <tr><td>&#9744; U9</td><td>Say <span class="say">"how are you?"</span> three times.</td><td>Calm, witty lines that do not repeat back to back [73].</td><td>Check Wit is "Lots of wit" [73].</td><td>{AUTO}<br><span class="tn">jarvisWit</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.6 "Wake up, daddy's home"</h3>
+<h3>31.6 "Wake up, daddy's home"</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -77,7 +78,7 @@
 <tr><td>&#9744; D8</td><td>Check SignalRGB after the sweep.</td><td>Your scene is back: effect, brightness, on or off [2].</td><td>Note which part did not come back [2].</td><td>{AUTO}<br><span class="tn">welcomeHome</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.7 Popup cards</h3>
+<h3>31.7 Popup cards</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -88,7 +89,7 @@
 <tr><td>&#9744; P5</td><td><span class="say">"what's the weather"</span>, then <span class="say">"clear the cards"</span>.</td><td>A weather card. Then every card goes [64].</td><td>No weather: set the city; check offline mode [64].</td><td>{AUTO}<br><span class="tn">argusPopupsScreen</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.8 Camera and the gesture doctor</h3>
+<h3>31.8 Camera and the gesture doctor</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -98,7 +99,7 @@
 <tr><td>&#9744; C4</td><td>Do a swipe left that misses. Within 3 s say <span class="say">"that was a swipe left"</span>.</td><td>The doctor saves the example. The miss counter goes up [83].</td><td>Say it sooner. The ring keeps 6 s [83].</td><td>{AUTO}<br><span class="tn">gestureDoctorRun</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.9 Hands on screen</h3>
+<h3>31.9 Hands on screen</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -113,7 +114,7 @@
 <tr><td>&#9744; H9</td><td>Drop your hands for 4 s. Then try <span class="say">"hands on"</span> and <span class="say">"hide my hands"</span>.</td><td>It turns off by itself; the voice turns it on and off. Gestures and the mouse come back [73].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.10 The full HUD</h3>
+<h3>31.10 The full HUD</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -123,7 +124,7 @@
 <tr><td>&#9744; HD4</td><td><span class="say">"suit up"</span>, then set HUD motion to Full, then <span class="say">"HUD off"</span>.</td><td>It shows; the rings turn faster with a scan sweep; it hides and the panels beside Argus clear [73].</td><td>Reduced motion in Settings keeps it still [73].</td><td>{AUTO}<br><span class="tn">jarvisHud</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.11 Protocols</h3>
+<h3>31.11 Protocols</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -135,7 +136,7 @@
 <tr><td>&#9744; R6</td><td><span class="say">"engage gaming protocol"</span>, then <span class="say">"stand down"</span>.</td><td>Gaming gets the full show. Stand down runs plainly [73].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">jarvisProtocolOps</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.12 Awareness and screen watching</h3>
+<h3>31.12 Awareness and screen watching</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -147,7 +148,7 @@
 <tr><td>&#9744; A6</td><td>Put an event 35 minutes ahead in your calendar feed and wait.</td><td>At 30 minutes: "Sir, your ... is in 30 minutes." [73].</td><td>A calendar .ics address must be set in Argus mind [37].</td><td>{AUTO}<br><span class="tn">argusAware</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.13 The day log</h3>
+<h3>31.13 The day log</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -157,7 +158,7 @@
 <tr><td>&#9744; L4</td><td><span class="say">"delete my whole day log"</span>, then <span class="say">"no"</span>.</td><td>He asks first. Nothing is deleted [78].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">argusAwareVoice</span></td></tr>
 </table>
 
-<h3>30.14 Startup, close and local AI setup</h3>
+<h3>31.14 Startup, close and local AI setup</h3>
 <table class="tst">
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
@@ -167,7 +168,21 @@
 <tr><td>&#9744; O4</td><td>Local AI Center &rarr; Best models for this PC &rarr; <b>Find the best models</b>.</td><td>Your hardware, one pick per feature with strengths and fit, and a total size. Nothing installs [82].</td><td>Offline: it uses the built-in list alone [82].</td><td>{AUTO}<br><span class="tn">onePress, onePressScreen</span><br>{NTS}</td></tr>
 </table>
 
-<h3>30.15 Gloves</h3>
-<p>There is no glove support or glove simulator on the branch yet, so there is nothing to test (Chapter 24.5).</p>
+<h3>31.15 Smart gloves (simulated)</h3>
+<p>No real glove exists yet, so these tests use the two simulators (Chapter 25.5). Leave every glove switch as you found it afterward.</p>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; G1</td><td>Before any glove test: with every glove switch at its default, use the camera gestures and finger mouse as usual.</td><td>The camera works unchanged. With no glove frame in the last 150 ms, the camera's own fingers are used [87], [88].</td><td>Turn off "Use smart gloves" and report the difference [87].</td><td>{AUTO}<br><span class="tn">gloves</span><br>{NTS}</td></tr>
+<tr><td>&#9744; G2</td><td>Settings &rarr; Gloves: read the status line.</td><td>"Listening on this PC only (port 9876)". Gloves over Wi-Fi is off [90].</td><td>An error line: another program may hold port 9876 [87].</td><td>{AUTO}<br><span class="tn">glovesScreen, Rust gloves</span></td></tr>
+<tr><td>&#9744; G3</td><td>Turn on <b>Simulate a glove</b>.</td><td>Two gloves appear, marked "Simulated". Their finger bars move through open, pinch and fist [90].</td><td>Check "Use smart gloves" is on [90].</td><td>{AUTO}<br><span class="tn">glovesScreen, Rust gloves</span></td></tr>
+<tr><td>&#9744; G4</td><td>Press <b>Calibrate</b> on one simulated glove. Follow the seven steps.</td><td>Step 1 of 7 to 7 of 7, then "All seven steps recorded." Save stores it [88], [90].</td><td>Repeat; a step needs the fingers to move [88].</td><td>{AUTO}<br><span class="tn">gloves, glovesScreen</span></td></tr>
+<tr><td>&#9744; G5</td><td>Press <b>Test buzz</b>.</td><td>The card shows "The simulated gloves last felt: ok" [90].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">glovesScreen, Rust gloves</span></td></tr>
+<tr><td>&#9744; G6</td><td>Say <span class="say">"calibrate my gloves"</span>.</td><td>"Opening the glove calibration. Follow the steps on screen." Settings &rarr; Gloves opens [88].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">gloves</span><br>{NTS}</td></tr>
+<tr><td>&#9744; G7</td><td>Turn off Simulate a glove. In a terminal in the Omnex folder run <code>node scripts/glove-sim.mjs --hand both --mode cycle</code>.</td><td>glove-sim-L and glove-sim-R appear as "Found, not paired". Their bars do not drive anything yet [87], [91].</td><td>Use the same PC: the listener is local only by default [87].</td><td>{AUTO}<br><span class="tn">Rust gloves</span></td></tr>
+<tr><td>&#9744; G8</td><td>Press <b>Pair</b> on both, then <b>Test buzz</b>.</td><td>They show "Paired" and live bars. The terminal prints the buzz it received [87], [91].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">Rust gloves</span></td></tr>
+<tr><td>&#9744; G9</td><td>With the finger mouse on and the simulator pinching, watch the mouse.</td><td>Glove pinches click. The terminal prints click, grab and drop buzzes [87].</td><td>Check "Use glove fingers..." and "Buzz on grab..." [90].</td><td>{AUTO}<br><span class="tn">gloves</span><br>{NTS}</td></tr>
+<tr><td>&#9744; G10</td><td>Stop the simulator with Ctrl+C. Press <b>Unpair</b> on both.</td><td>Within 150 ms the camera takes over again. The gloves go back to "Found, not paired" or vanish [88].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">gloves, Rust gloves</span></td></tr>
+</table>
 <div class="how"><b>After the session:</b> note every failed row number and what you saw. A builder can fix it from the row number and the chapter it points to.</div>
 </section>
