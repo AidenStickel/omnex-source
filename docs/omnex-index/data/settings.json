@@ -258,7 +258,7 @@
   "field": "theme",
   "area": "App",
   "type": "Theme",
-  "default": "\"linear\"",
+  "default": "\"slate\"",
   "doc": "",
   "source": "src/lib/settings.tsx",
   "device": false
@@ -269,7 +269,7 @@
   "field": "themeVariant",
   "area": "App",
   "type": "string",
-  "default": "\"graphite\"",
+  "default": "\"dark\"",
   "doc": "Redesign: the look's variant (graphite, snow, ink; soft, paper, sepia). Syncs.",
   "source": "src/lib/settings.tsx",
   "device": false
@@ -5499,13 +5499,13 @@
   "device": false
  },
  {
-  "id": "setting:ui.redesignApplied",
-  "key": "ui.redesignApplied",
-  "field": "REDESIGN_KEY",
+  "id": "setting:ui.pillTabsApplied",
+  "key": "ui.pillTabsApplied",
+  "field": "PILLS_KEY",
   "area": "Other stored keys",
   "type": "",
   "default": "",
-  "doc": "Set once the redesign's one-time switch to Linear Pro ran (decode); after that your pick stays.",
+  "doc": "Set once the one-time switch to Clean Slate (Pill Tabs) ran (decode); after that your pick stays.",
   "source": "src/lib/settings.tsx",
   "device": false
  },

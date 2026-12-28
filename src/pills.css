@@ -1,0 +1,175 @@
+/* Pill Tabs (owner's pick, 2026-12-27): Clean Slate A from docs/overhaul-looks/preview (r2-cs.css, base.css).
+   Tokens for data-look="slate" (dark, light), the pill header and its hover menus, the hub title row with pill
+   tabs, Home, and the soft-pill restyle of the shared parts (cards, buttons, tabs, inputs, chips, meters,
+   toggles), so every page takes the look before its phase 2 restyle. Spec: 2026-12-27-pill-tabs-app.md. */
+:root[data-look="slate"] { --rd-bg: #0b0c0e; --rd-side: #16181b; --rd-surface: #16181b; --rd-surface2: #1e2125; --rd-hover: #1e2125; --rd-line: #24272c; --rd-line2: #2e3238; --rd-text: #f1f2f4; --rd-muted: #979ba3; --rd-dim: #696d75; --rd-acc: #2fe6ff; --rd-acc2: #2fe6ff; --rd-accbg: rgba(47, 230, 255, .12); --rd-ok: #3ddc97; --rd-warn: #ffb547; --rd-bad: #ff6b78; --px-on: #00161b; --px-pop: 0 14px 36px rgba(0, 0, 0, .5), 0 0 0 1px #24272c; --px-soft: none; }
+:root[data-look="slate"][data-variant="light"] { --rd-bg: #f5f5f7; --rd-side: #ffffff; --rd-surface: #ffffff; --rd-surface2: #ececef; --rd-hover: #ececef; --rd-line: #e3e3e8; --rd-line2: #d4d4da; --rd-text: #1d1d1f; --rd-muted: #6e6e73; --rd-dim: #9d9da3; --rd-acc: #2fe6ff; --rd-acc2: #007f99; --rd-accbg: rgba(0, 170, 204, .12); --rd-ok: #1f9d63; --rd-warn: #b8730a; --rd-bad: #d93f4c; --px-pop: 0 14px 36px rgba(20, 20, 40, .14), 0 0 0 1px #e3e3e8; --px-soft: 0 1px 3px rgba(0, 0, 0, .06); }
+html:root[data-look="slate"] { --rd-r: 16px; --rd-r-sm: 10px; --rd-fs: 13px; --rd-hfont: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; --accent-contrast: var(--px-on, #00161b); --cp-r: 16px; }
+html:root[data-look="slate"] body { line-height: 1.42; }
+
+/* ---------- app frame ---------- */
+.app.pills { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; background: var(--rd-bg); }
+html:root[data-look] .app.pills > .content { margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--rd-bg) !important; min-height: 0; }
+.app.pills button { font: inherit; }
+.app.pills .grow { flex: 1; min-width: 0; }
+
+/* ---------- header: logo, hub pills, tools ---------- */
+.px-top { height: 64px; flex: none; display: flex; align-items: center; padding: 0 22px; position: relative; z-index: 30; background: var(--rd-bg); }
+.px-brand { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; color: var(--rd-text); background: none; border: 0; padding: 4px 6px; border-radius: 10px; cursor: pointer; }
+.px-brand img { display: block; }
+.px-brand b { font-weight: 650; }
+.px-bar { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; background: var(--rd-surface); border-radius: 999px; box-shadow: var(--px-soft); }
+.px-hub { position: relative; }
+.px-pill { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; border: 0; background: none; color: var(--rd-muted); font-weight: 550; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.px-pill:hover, .px-hub.open > .px-pill { color: var(--rd-text); background: color-mix(in srgb, var(--rd-surface2) 70%, transparent); }
+.px-pill.on { background: var(--rd-surface2); color: var(--rd-text); }
+[data-variant="light"] .px-bar .px-pill.on { background: #1d1d1f; color: #fff; }
+.px-pill:focus-visible, .px-mi:focus-visible, .px-tabs button:focus-visible, .px-sa button:focus-visible { outline: 2px solid var(--rd-acc); outline-offset: 1px; }
+.px-pill.icon { width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 50%; }
+.px-dot { position: absolute; top: 5px; right: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--rd-acc); }
+.px-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.px-ib { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 50%; border: 0; background: none; color: var(--rd-muted); cursor: pointer; flex: none; padding: 0; }
+.px-ib:hover { background: var(--rd-surface2); color: var(--rd-text); }
+.px-sa { display: inline-flex; padding: 3px; gap: 2px; background: var(--rd-surface); border-radius: 999px; box-shadow: var(--px-soft); }
+.px-sa button { padding: 5px 11px; border-radius: 999px; border: 0; background: none; color: var(--rd-muted); font-weight: 550; font-size: 12.5px; cursor: pointer; }
+.px-sa button.on { background: var(--rd-acc); color: var(--px-on, #00161b); font-weight: 650; }
+.px-off { height: 26px; padding: 0 10px; border-radius: 999px; border: 0; background: color-mix(in srgb, var(--rd-warn) 18%, transparent); color: var(--rd-warn); font-weight: 650; font-size: 12px; cursor: pointer; }
+.px-nc.nc-buttons { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; padding: 0; margin: 0; border: 0; position: static; }
+.px-nc .nc-btn { width: 32px; height: 32px; border-radius: 50% !important; border: 0 !important; background: none !important; color: var(--rd-muted); display: inline-grid; place-items: center; position: relative; padding: 0; }
+.px-nc .nc-btn:hover, .px-nc .nc-btn.active { background: var(--rd-surface2) !important; color: var(--rd-text); }
+.px-nc .avatar-btn { width: 30px; height: 30px; border-radius: 50%; border: 0; background: var(--rd-accbg); color: var(--rd-acc2); font-weight: 700; display: inline-grid; place-items: center; overflow: hidden; padding: 0; }
+.px-nc .avatar-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- hover menu under a pill ---------- */
+.px-menu { position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); min-width: 216px; padding: 6px; display: flex; flex-direction: column; gap: 2px; background: var(--rd-surface); border-radius: 16px; box-shadow: var(--px-pop); z-index: 60; animation: px-menu-in .12s ease-out; }
+.px-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+.px-right .px-menu { left: auto; right: 0; transform: none; animation-name: px-menu-in-r; }
+@keyframes px-menu-in { from { opacity: 0; transform: translate(-50%, -4px); } }
+@keyframes px-menu-in-r { from { opacity: 0; transform: translateY(-4px); } }
+html[data-motion="reduce"] .px-menu { animation: none; }
+.px-mi { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 11px; border: 0; background: none; color: var(--rd-text); text-align: left; cursor: pointer; white-space: nowrap; font-size: 13px; }
+.px-mi:hover, .px-mi:focus-visible { background: var(--rd-surface2); }
+.px-mi.on { background: var(--rd-accbg); color: var(--rd-acc2); font-weight: 600; }
+.px-mi-ic { width: 18px; display: inline-grid; place-items: center; color: var(--rd-muted); flex: none; }
+.px-mi.on .px-mi-ic { color: var(--rd-acc2); }
+.px-mi-ic .nav-svg { width: 16px; height: 16px; }
+.px-mi-l { flex: 1; }
+.px-adv { font-style: normal; font-size: 9.5px; font-weight: 700; padding: 1px 4px; margin-left: 6px; border-radius: 4px; background: var(--rd-accbg); color: var(--rd-acc2); }
+.px-n { font-style: normal; font-size: 11px; font-weight: 700; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--rd-acc); color: var(--px-on, #00161b); text-align: center; }
+
+/* ---------- hub title row with pill tabs ---------- */
+.px-head { display: flex; align-items: center; gap: 14px; padding: 10px 40px 0; flex: none; min-width: 0; }
+.px-title { min-width: 0; }
+html:root .px-title h1 { margin: 0; font: 650 26px/1.15 var(--rd-hfont); letter-spacing: -.5px; color: var(--rd-text); }
+.px-title p { margin: 0; color: var(--rd-muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px-gear { width: 32px; height: 32px; flex: none; display: inline-grid; place-items: center; border-radius: 50%; border: 0; background: var(--rd-surface); color: var(--rd-muted); cursor: pointer; box-shadow: var(--px-soft); }
+.px-gear:hover { color: var(--rd-text); background: var(--rd-surface2); }
+.px-tabs { display: inline-flex; flex: none; max-width: 100%; overflow-x: auto; padding: 3px; gap: 0; background: var(--rd-surface); border-radius: 11px; scrollbar-width: none; }
+.px-tabs button { display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 8px; border: 0; background: none; color: var(--rd-muted); font-weight: 550; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.px-tabs button:hover { color: var(--rd-text); }
+.px-tabs button.on { background: var(--rd-surface2); color: var(--rd-text); }
+[data-variant="light"] .px-tabs { background: #e8e8ec; }
+[data-variant="light"] .px-tabs button.on { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.px-tc { margin-left: 5px; color: var(--rd-acc2); font-weight: 650; }
+.px-acts { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.px-acts:empty { display: none; }
+
+/* ---------- Home ---------- */
+.px-home { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 28px 40px 40px; min-height: 100%; }
+.px-home-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.px-argus { color: var(--rd-acc2); filter: drop-shadow(0 0 10px rgba(47, 230, 255, .3)); }
+html:root .px-home .px-greet { margin: 0; font: 650 42px/1.1 var(--rd-hfont); letter-spacing: -1px; color: var(--rd-text); text-align: center; }
+.px-sub { margin: -6px 0 0; color: var(--rd-muted); font-size: 16px; }
+.px-ask { width: min(780px, 100%); margin-top: 6px; padding: 14px 14px 10px 20px; background: var(--rd-surface); border-radius: 20px; box-shadow: var(--px-soft); }
+html:root[data-look] .px-home .px-ask textarea { width: 100%; min-height: 28px; padding: 4px 0 !important; resize: none; border: 0 !important; background: transparent !important; box-shadow: none !important; outline: none; color: var(--rd-text); font-family: inherit; font-size: 15px; line-height: 1.4; }
+.px-ask-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.px-hint { color: var(--rd-dim); font-size: 11.5px; margin-right: 4px; }
+.px-send { width: 32px; height: 32px; display: inline-grid; place-items: center; border-radius: 50%; border: 0; background: var(--rd-acc); color: var(--px-on, #00161b); cursor: pointer; }
+.px-send:disabled { opacity: .45; cursor: default; }
+.px-sugg { width: min(1020px, 100%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+.px-sg { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--rd-surface); color: var(--rd-text); text-align: left; cursor: pointer; min-width: 0; box-shadow: var(--px-soft); }
+.px-sg:hover { background: var(--rd-surface2); }
+.px-sg > svg { color: var(--rd-acc2); margin-bottom: 6px; }
+.px-sg b, .px-sg small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.px-sg small, .px-row small { color: var(--rd-muted); font-size: 11.5px; }
+.px-today { width: min(1020px, 100%); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 6px; align-items: stretch; }
+.px-soft { background: var(--rd-surface); border-radius: 16px; padding: 12px 16px 8px; min-width: 0; box-shadow: var(--px-soft); }
+.px-soft h4 { display: flex; align-items: center; gap: 7px; margin: 0 0 2px; font-size: 12.5px; font-weight: 600; color: var(--rd-muted); }
+.px-soft h4 em { font-style: normal; color: var(--rd-acc2); }
+.px-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 0; border: 0; border-bottom: 1px solid var(--rd-surface2); background: none; color: var(--rd-text); text-align: left; cursor: pointer; min-width: 0; }
+.px-row:last-child { border-bottom: 0; }
+.px-row > span { flex: 1; min-width: 0; }
+.px-row b, .px-row > span > small { display: block; }
+.px-row code { flex: none; width: 66px; color: var(--rd-acc2); font: 600 12px var(--rd-mono); }
+.px-row .px-tag { font-size: 11px; letter-spacing: .02em; }
+.px-pc { display: grid; grid-template-columns: 52px minmax(0, 1fr) 92px; align-items: center; gap: 12px; padding: 5px 0; }
+.px-pc > span:first-child { color: var(--rd-muted); }
+.px-pc b { text-align: right; font-weight: 650; white-space: nowrap; }
+.px-meter { display: block; height: 5px; border-radius: 3px; background: var(--rd-line); overflow: hidden; }
+.px-meter i { display: block; height: 100%; border-radius: 3px; background: var(--rd-acc); }
+.px-meter.warn i { background: var(--rd-warn); }
+.px-empty-t { color: var(--rd-muted); margin: 6px 0; }
+@media (max-width: 1100px) { .px-sugg { grid-template-columns: repeat(2, minmax(0, 1fr)); } .px-today { grid-template-columns: 1fr; } }
+@media (max-width: 1240px) { .px-pill span { display: none; } .px-pill { padding: 8px 10px; } }
+
+/* ---------- every page: the soft pill look (shared parts) ---------- */
+html:root[data-look="slate"] .page { padding: 16px 40px 40px; max-width: none; }
+html:root[data-look="slate"] .page h1 { font-size: 18px; }
+html:root[data-look="slate"] :is(.card, .st-widget, .st-card, .st-strip-item, .st-stat, .alert) { border-color: transparent !important; background: var(--rd-surface) !important; border-radius: var(--rd-r) !important; box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .card .card { background: var(--rd-surface2) !important; box-shadow: none; }
+html:root[data-look="slate"] .btn { border-radius: 999px !important; }
+html:root[data-look="slate"] .btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger) { background: var(--rd-surface2) !important; border-color: transparent !important; }
+html:root[data-look="slate"] .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: color-mix(in srgb, var(--rd-text) 10%, var(--rd-surface2)) !important; }
+html:root[data-look="slate"] .btn-primary { color: var(--px-on, #00161b) !important; font-weight: 650; }
+html:root[data-look="slate"] .btn-danger { border-color: transparent !important; background: color-mix(in srgb, var(--rd-bad) 14%, transparent) !important; color: var(--rd-bad) !important; }
+html:root[data-look="slate"] :is(.seg, .acc-tabs, .inbox-filter, .hub-bar) { background: var(--rd-surface) !important; border: 0 !important; border-radius: 11px !important; padding: 3px !important; }
+html:root[data-look="slate"] :is(.seg, .acc-tabs) > button { border-radius: 8px !important; }
+html:root[data-look="slate"] :is(.seg button.on, .acc-tabs button.on, .seg button[aria-selected="true"], .conn-tab.active) { background: var(--rd-surface2) !important; color: var(--rd-text) !important; box-shadow: none !important; }
+html:root[data-look="slate"][data-variant="light"] :is(.seg, .acc-tabs, .inbox-filter, .hub-bar) { background: #e8e8ec !important; }
+html:root[data-look="slate"][data-variant="light"] :is(.seg button.on, .acc-tabs button.on, .seg button[aria-selected="true"]) { background: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; }
+html:root[data-look="slate"] .card :is(.seg, .acc-tabs) { background: var(--rd-surface2) !important; }
+html:root[data-look="slate"] .card :is(.seg button.on, .acc-tabs button.on) { background: var(--rd-bg) !important; }
+html:root[data-look="slate"] :is(.input, .select, select, textarea, input[type=text], input[type=search], input[type=number], input[type=password], input[type=url], input[type=email]) { border-color: transparent !important; background: var(--rd-surface2) !important; border-radius: 10px !important; }
+html:root[data-look="slate"] input[type=search] { border-radius: 999px !important; }
+html:root[data-look="slate"] :is(.chip, .pill, .badge) { border-radius: 999px !important; }
+html:root[data-look="slate"] .chip { border-color: transparent !important; background: var(--rd-surface2); }
+html:root[data-look="slate"] :is(.modal, .ho-dialog, .fb-dialog, .update-modal, .tour-card, .notif-panel, .popover) { border-radius: 18px !important; border-color: transparent !important; box-shadow: var(--px-pop) !important; }
+html:root[data-look="slate"] :is(table th, table td, .row) { border-color: var(--rd-surface2); }
+html:root[data-look="slate"] :is(.st-meter, .plan-meter, progress) { border-radius: 3px; background: var(--rd-line); }
+html:root[data-look="slate"] :is(.st-meter i, .plan-meter i) { background: var(--rd-acc); }
+html:root[data-look="slate"] :is(.st-meter i, .plan-meter i):is(.tone-warn, .warn) { background: var(--rd-warn); }
+html:root[data-look="slate"] :is(.st-meter i, .plan-meter i):is(.tone-bad, .bad) { background: var(--rd-bad); }
+html:root[data-look="slate"] .update-banner { border-radius: 999px; margin: 8px 40px 0; border: 0; background: var(--rd-accbg); }
+/* Toggles: checkboxes become the example's soft switch (32 x 18, cyan when on). */
+html:root[data-look="slate"] input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 32px; height: 18px; flex: none; margin: 0 2px; border-radius: 10px; background: var(--rd-line2); position: relative; cursor: pointer; transition: background .15s; vertical-align: middle; border: 0; }
+html:root[data-look="slate"] input[type=checkbox]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+html:root[data-look="slate"] input[type=checkbox]:checked { background: var(--rd-acc); }
+html:root[data-look="slate"] input[type=checkbox]:checked::before { left: 16px; background: var(--px-on, #00161b); }
+html:root[data-look="slate"] input[type=checkbox]:disabled { opacity: .45; cursor: default; }
+html:root[data-look="slate"] input[type=checkbox]:focus-visible { outline: 2px solid var(--rd-acc); outline-offset: 2px; }
+html:root[data-look="slate"] .sv-tog i.on::after { background: var(--px-on, #00161b); }
+
+/* ---------- Downloads bar: a soft floating strip ---------- */
+html:root[data-look="slate"] body:has(.dl-bar) .app { height: calc(100% - 58px); }
+html:root[data-look="slate"] .dl-bar { left: 50%; right: auto; transform: translateX(-50%); width: min(880px, calc(100% - 32px)); bottom: 8px; height: 46px; padding: 0 8px 0 18px; gap: 12px; border: 0; border-radius: 999px; background: var(--rd-surface); box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .dl-bar-mid { background: transparent !important; border: 0 !important; flex: 1 1 auto; }
+html:root[data-look="slate"] .dl-bar-mid:hover { background: transparent !important; }
+html:root[data-look="slate"] .dl-bar-side { flex: none; }
+html:root[data-look="slate"] .dl-bar-line > i { background: var(--rd-acc); }
+html:root[data-look="slate"] .dl-bar-more { border: 0; border-radius: 999px; background: var(--rd-accbg); color: var(--rd-acc2); }
+html:root[data-look="slate"] .dl-bar-ib { border-radius: 50% !important; background: var(--rd-surface2) !important; width: 30px; height: 30px; }
+
+/* ---------- page tab strips: pill tabs everywhere (any role="tablist") ---------- */
+html:root[data-look="slate"] [role="tablist"]:not(.px-tabs) { width: fit-content; max-width: 100%; gap: 0 !important; padding: 3px !important; background: var(--rd-surface) !important; border: 0 !important; border-radius: 11px !important; box-shadow: var(--px-soft); }
+html:root[data-look="slate"] [role="tablist"]:not(.px-tabs) > button { margin: 0 !important; padding: 6px 13px; height: auto; border: 0 !important; border-radius: 8px !important; background: none !important; color: var(--rd-muted) !important; box-shadow: none !important; }
+html:root[data-look="slate"] [role="tablist"]:not(.px-tabs) > button:is(.on, .active, [aria-selected="true"]) { background: var(--rd-surface2) !important; color: var(--rd-text) !important; }
+html:root[data-look="slate"][data-variant="light"] [role="tablist"]:not(.px-tabs) { background: #e8e8ec !important; }
+html:root[data-look="slate"][data-variant="light"] [role="tablist"]:not(.px-tabs) > button:is(.on, .active, [aria-selected="true"]) { background: #fff !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; }
+html:root[data-look="slate"] .card [role="tablist"]:not(.px-tabs) { background: var(--rd-surface2) !important; box-shadow: none; }
+html:root[data-look="slate"] .card [role="tablist"]:not(.px-tabs) > button:is(.on, .active, [aria-selected="true"]) { background: var(--rd-bg) !important; }
+
+/* ---------- Chat and Code side panels: the hub pills replace their logo row, switch and Menu button ---------- */
+.app.pills .cx-shellside :is(.cx-rail, .cx-topicons, .cx-brand, .cx-seg, .cx-menubtn, .cx-bottombar) { display: none !important; }
+.app.pills .cx-side { padding-top: 10px; }
+html:root[data-look="slate"] .cx { --x-r: 10px; --x-side: var(--rd-bg); --x-line: var(--rd-surface2); }
+html:root[data-look="slate"] .cx .cx-send { background: var(--rd-acc) !important; color: var(--px-on, #00161b) !important; border-radius: 50% !important; }

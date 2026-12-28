@@ -5,9 +5,9 @@ import { listen } from "@tauri-apps/api/event";
 import { api, OFFLINE_CHANGED } from "./api";
 import { rootAttrs } from "./themes";
 
-export type Theme = "linear" | "notion" | "dark" | "light" | "oled" | "carbon" | "bento" | "workbench" | "mica" | "graphite" | "sand";
-/** Redesign 2026-12: Linear Pro (the default) and Notion Workspace, each with variants (lib/themes.ts); Carbon Pro and Light stay as extra choices. */
-export const THEMES: Theme[] = ["linear", "notion", "carbon", "light"];
+export type Theme = "slate" | "linear" | "notion" | "dark" | "light" | "oled" | "carbon" | "bento" | "workbench" | "mica" | "graphite" | "sand";
+/** Pill Tabs (2026-12-27): Clean Slate is the default (dark or light); the classic looks stay under Advanced → Appearance. */
+export const THEMES: Theme[] = ["slate", "linear", "notion", "carbon", "light"];
 /** 5.5: light themes (the picker groups Dark / Light). */
 export const LIGHT_THEMES: Theme[] = ["light"];
 
@@ -56,8 +56,8 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
-  // Redesign 2026-12: everyone starts on Linear Pro Graphite (see decode for the one-time switch).
-  theme: "linear",
+  // Pill Tabs 2026-12-27: everyone starts on Clean Slate (see decode for the one-time switch).
+  theme: "slate",
   introEnabled: true,
   introSound: true,
   introVolume: 0.6,
@@ -83,7 +83,7 @@ const DEFAULTS: Settings = {
   codeParts: "",
   serverLook: 1,
   navPlaces: false,
-  themeVariant: "graphite",
+  themeVariant: "dark",
   shellMenu: "m2",
 };
 
@@ -118,8 +118,9 @@ const KEYS: Record<keyof Settings, string> = {
   themeVariant: "ui.themeVariant",
   shellMenu: "ui.shellMenu",
 };
-/** Set once the redesign's one-time switch to Linear Pro ran (decode); after that your pick stays. */
-const REDESIGN_KEY = "ui.redesignApplied";
+/** Set once the one-time switch to Clean Slate (Pill Tabs) ran (decode); after that your pick stays. */
+const PILLS_KEY = "ui.pillTabsApplied";
+const LIGHT_PICKS = ["light", "snow", "paper", "sepia"];
 
 function decode(raw: Record<string, string>): Settings {
   const s: Settings = { ...DEFAULTS };
@@ -142,9 +143,12 @@ function decode(raw: Record<string, string>): Settings {
   if (!(s.codeLook >= 1 && s.codeLook <= 10)) s.codeLook = 7;
   if (!(s.menuStyle >= 1 && s.menuStyle <= 10)) s.menuStyle = 10;
   if (!(s.serverLook >= 1 && s.serverLook <= 5)) s.serverLook = 1;
-  if (!THEMES.includes(s.theme)) s.theme = s.theme === "sand" ? "light" : "linear";
-  // Redesign 2026-12 (owner's pick): every install moves to Linear Pro once; Carbon Pro and Light stay in Appearance.
-  if (!raw[REDESIGN_KEY]) s.theme = "linear";
+  if (!THEMES.includes(s.theme)) s.theme = s.theme === "sand" ? "light" : "slate";
+  // Pill Tabs (owner's pick, 2026-12-27): every install moves to Clean Slate once, light if you used a light look.
+  if (!raw[PILLS_KEY]) {
+    s.themeVariant = LIGHT_PICKS.includes(s.theme) || LIGHT_PICKS.includes(s.themeVariant) ? "light" : "dark";
+    s.theme = "slate";
+  }
   if (s.shellMenu !== "m3") s.shellMenu = "m2";
   if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
   // 5.6: the tutorial is required on new installs only; existing users open it with ?.
@@ -178,7 +182,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         const s = decode(raw);
         setSettings(s);
         if (raw[KEYS.theme] === undefined && !raw[KEYS.lastSeenVersion]) void api.settingsSet(KEYS.theme, s.theme).catch(() => {});
-        if (!raw[REDESIGN_KEY]) void api.settingsSet(KEYS.theme, s.theme).then(() => api.settingsSet(REDESIGN_KEY, "1")).catch(() => {});
+        if (!raw[PILLS_KEY]) void api.settingsSet(KEYS.theme, s.theme).then(() => api.settingsSet(KEYS.themeVariant, s.themeVariant)).then(() => api.settingsSet(PILLS_KEY, "1")).catch(() => {});
       })
       .catch(() => setSettings({ ...DEFAULTS, introEnabled: !devTheme }))
       .finally(() => {

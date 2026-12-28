@@ -1,11 +1,12 @@
-// Redesign 2026-12: Settings → Appearance picks the look (Linear Pro, Notion Workspace, Carbon Pro, Light), the
-// look's variant and the menu (M2 sectioned sidebar or M3 top bar + mega-menu).
+// Settings → Appearance. Pill Tabs (owner's pick, 2026-12-27): Clean Slate (Dark or Light) is the look. In Advanced
+// mode, "Classic looks" keeps the earlier ones (Linear Pro, Notion Workspace, Carbon Pro, Light) with their variants
+// and menus (M2 sectioned sidebar or M3 top bar + mega-menu).
 import { useSettings, type Theme } from "../lib/settings";
 import { isLookTheme, LOOK_NAMES, LOOK_VARIANTS, variantOf, type Variant } from "../lib/themes";
 import "../themePicker.css";
 
 const LOOKS: { id: Theme; note: string; swatch: [string, string, string, string] }[] = [
-  { id: "linear", note: "Default · dense, calm, keyboard-first", swatch: LOOK_VARIANTS.linear[0].swatch },
+  { id: "linear", note: "Dense, calm, keyboard-first", swatch: LOOK_VARIANTS.linear[0].swatch },
   { id: "notion", note: "Soft, roomy, like a document", swatch: LOOK_VARIANTS.notion[0].swatch },
   { id: "carbon", note: "Flat charcoal, the earlier default", swatch: ["#141414", "#111111", "#8b5cf6", "#ededed"] },
   { id: "light", note: "The earlier bright look", swatch: ["#ffffff", "#f6f4fb", "#7a2be0", "#1c1530"] },
@@ -32,10 +33,24 @@ export function ThemePicker() {
   const current = variantOf(settings.theme, settings.themeVariant);
   const pickVariant = (v: Variant) => void set("themeVariant", v.id);
   const sw = current?.swatch ?? LOOKS.find((l) => l.id === settings.theme)?.swatch ?? LOOKS[0].swatch;
+  const slate = settings.theme === "slate";
+  const pickSlate = (v: Variant) => void set("themeVariant", v.id).then(() => set("theme", "slate"));
   return (
     <div className="card theme-picker">
       <h3>Look</h3>
-      <div className="tp-grid" role="radiogroup" aria-label="Look">
+      <p className="muted small">Clean Slate: hub pills on top (point at one to see its pages), soft panels and Argus cyan.</p>
+      <div className="tp-grid two" role="radiogroup" aria-label="Clean Slate">
+        {LOOK_VARIANTS.slate.map((v) => (
+          <button key={v.id} role="radio" aria-checked={slate && current?.id === v.id} className={"tp-card" + (slate && current?.id === v.id ? " on" : "")} onClick={() => pickSlate(v)}>
+            <Preview swatch={v.swatch} menu="m3" />
+            <span className="tp-name"><b>Clean Slate · {v.name}</b><small>{v.note}</small></span>
+          </button>
+        ))}
+      </div>
+      {(settings.advancedMode || !slate) && <>
+      <h4>Classic looks</h4>
+      <p className="muted small">The earlier looks with a sidebar menu. Clean Slate above is the default.</p>
+      <div className="tp-grid" role="radiogroup" aria-label="Classic look">
         {LOOKS.map((l) => (
           <button key={l.id} role="radio" aria-checked={settings.theme === l.id} className={"tp-card" + (settings.theme === l.id ? " on" : "")} onClick={() => void set("theme", l.id)}>
             <Preview swatch={l.swatch} />
@@ -43,7 +58,8 @@ export function ThemePicker() {
           </button>
         ))}
       </div>
-      {look && (
+      </>}
+      {look && !slate && (
         <>
           <h4>{LOOK_NAMES[look]} variant</h4>
           <div className="tp-grid three" role="radiogroup" aria-label={`${LOOK_NAMES[look]} variant`}>

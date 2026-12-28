@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, typ
 import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
-import { allNav, Sidebar, type NavProps, type Page } from "./components/Sidebar";
+import type { NavProps, Page } from "./components/Sidebar";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
 import { center, NAVIGATE, requestOpenConversation } from "./lib/api";
@@ -10,7 +10,6 @@ import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
 import { refreshEverything, REFRESH_DONE } from "./components/RefreshButton";
 import "./browser.css";
-import { OverviewPage } from "./pages/OverviewPage";
 import "./integrations.css";
 import "./studio.css";
 import "./v55.css";
@@ -42,7 +41,11 @@ import { VoiceControl } from "./components/VoiceControl";
 import { VoiceCommandsReviewHost } from "./components/VoiceCommandsReviewHost";
 import { CalibrateHost } from "./components/calibrate/CalibrateHost";
 import { FleetPrompt } from "./components/FleetPrompt";
-import { HUBS, hubOf } from "./lib/hubs";
+import { allNav, HUBS, hubOf } from "./lib/hubs";
+import { pillNav } from "./lib/pillHubs";
+import { PillHead, PillShell } from "./components/pills/PillShell";
+import { PillHome } from "./components/pills/PillHome";
+import "./pills.css";
 import { OPEN_TOUR, OPEN_WHATS_NEW_TOUR, Tour } from "./components/Tour";
 import { WHATS_NEW_TOUR } from "./lib/tour";
 import { NotificationCenter } from "./components/NotificationCenter";
@@ -54,8 +57,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
 import { OPEN_SWITCHER, TOGGLE_SIDE_PANEL } from "./lib/shellEvents";
 import { pageTimer } from "./lib/speed";
-import { isLookTheme } from "./lib/themes";
-import { ShellCrumb, ShellNav } from "./components/shell/Shell";
+import { isLookTheme, isPillTheme } from "./lib/themes";
 
 // N202: pages load only when opened (one small file each) and then stay loaded. Chat, Overview and sign-in
 // draw at start. A few seconds after start the rest load one at a time while the window is idle, so a page
@@ -66,6 +68,13 @@ function onOpen<M extends Record<K, ComponentType<any>>, K extends keyof M>(load
   return lazy(() => load().then((m) => ({ default: m[name] })));
 }
 const CodePage = onOpen(() => import("./pages/CodePage"), "CodePage");
+const OverviewPage = onOpen(() => import("./pages/OverviewPage"), "OverviewPage");
+// Pill Tabs: the classic menus (and their tabs) load only when a classic look is picked.
+const classic = () => import("./components/shell/Classic");
+const ClassicNav = lazy(() => classic().then((m) => ({ default: m.ClassicNav })));
+const ClassicTabs = lazy(() => classic().then((m) => ({ default: m.ClassicTabs })));
+const ChatModeBar = lazy(() => classic().then((m) => ({ default: m.ChatModeBar })));
+const ShellCrumb = lazy(() => classic().then((m) => ({ default: m.ShellCrumb })));
 const DeveloperPage = onOpen(() => import("./pages/DeveloperPage"), "DeveloperPage");
 const AnalyticsPage = onOpen(() => import("./pages/AnalyticsPage"), "AnalyticsPage");
 const LocalModelsPage = onOpen(() => import("./pages/LocalModelsPage"), "LocalModelsPage");
@@ -352,6 +361,8 @@ export default function App() {
   // N199: with seven places on, Ctrl+1..7 open the places.
   const placesRef = useRef(settings.navPlaces);
   placesRef.current = settings.navPlaces;
+  const pillsRef = useRef(false);
+  pillsRef.current = isPillTheme(settings.theme);
   // Ctrl+1..9 jumps to the first nine sections in sidebar order; Ctrl+Shift+A toggles Advanced mode.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -373,7 +384,7 @@ export default function App() {
       }
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
-      const items = allNav(false, advancedRef.current, menuRef.current, placesRef.current);
+      const items = pillsRef.current ? pillNav() : allNav(false, advancedRef.current, menuRef.current, placesRef.current);
       if (n >= 1 && n <= items.length) {
         e.preventDefault();
         setPage(items[n - 1].id);
@@ -480,15 +491,17 @@ export default function App() {
   const railNow = menuCollapsed;
   // 5.10 (N156): Chat and Code carry their own side panel with one big Menu button, so the main menu steps aside.
   // Redesign 2026-12: Linear Pro and Notion Workspace draw one app shell (M2 or M3) on every page, Chat and Code included.
-  const shell = !SECONDARY && isLookTheme(settings.theme);
+  // Pill Tabs (2026-12-27): Clean Slate draws the pill header and title row (components/pills) on every page.
+  const pills = !SECONDARY && isPillTheme(settings.theme);
+  const shell = !SECONDARY && isLookTheme(settings.theme) && !pills;
   shellRef.current = shell;
   const m3 = settings.shellMenu === "m3";
-  const ownPanel = !shell && !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
+  const ownPanel = !shell && !pills && !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
   // N199: Settings → General → "Seven places" (both menus run for one release; classic is the default).
   const placesOn = settings.navPlaces;
   const navProps: NavProps = {
     // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat). N199: the seven places get the page itself.
-    page: placesOn || shell ? page : hubOf(page)?.id ?? page,
+    page: placesOn || shell || pills ? page : hubOf(page)?.id ?? page,
     onNavigate: setPage,
     devMode: settings.devMode,
     hasUnreadNews: unreadNews,
@@ -541,9 +554,9 @@ export default function App() {
           }}
         />
       )}
-      <div className={`app layout-${layout}` + (ownPanel ? " own-panel" : "") + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (shell ? (m3 ? " shell shell-m3" : " shell shell-m2") : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
+      <div className={`app layout-${layout}` + (ownPanel ? " own-panel" : "") + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (shell ? (m3 ? " shell shell-m3" : " shell shell-m2") : pills ? " pills" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
         {/* 5.12: Carbon Pro and Light both use the sidebar/rail shell (the top bar and IDE shells were removed). */}
-        {ownPanel ? null : shell ? <ShellNav {...navProps} rail={railNow} setRail={(on) => on !== railNow && toggleMenu()} /> : <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={toggleMenu} />}
+        {ownPanel ? null : pills ? <PillShell {...navProps} /> : <Suspense fallback={null}><ClassicNav {...navProps} shell={shell} rail={railNow} toggleMenu={toggleMenu} /></Suspense>}
         <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
@@ -579,33 +592,23 @@ export default function App() {
           {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
           {!SECONDARY && testCopy === false && <FleetPrompt updater={updater} version={version} />}
           {/* N199: Chat and Code keep their own panel (its Menu button lists every page), so no tabs above them. */}
-          {shell && !m3 && <ShellCrumb page={page} onNavigate={setPage} />}
-          {hub && hubTabs && !ownPanel && !shell && !SECONDARY && (
-            <div className="seg hub-tabs" role="tablist" aria-label={hub.label}>
-              {hubTabs.map((t) => (
-                <button key={t.id} role="tab" aria-selected={page === t.id} className={page === t.id ? "on" : ""} onClick={() => setPage(t.id)}>
-                  {t.icon && <span aria-hidden>{t.icon} </span>}
-                  {t.label}
-                </button>
-              ))}
-            </div>
-          )}
+          {pills && <PillHead page={page} advanced={settings.advancedMode} devMode={settings.devMode} onNavigate={setPage} />}
+          <Suspense fallback={null}>
+            {shell && !m3 && <ShellCrumb page={page} onNavigate={setPage} />}
+            {hub && hubTabs && !ownPanel && !shell && !pills && !SECONDARY && <ClassicTabs hub={hub} tabs={hubTabs} page={page} onNavigate={setPage} />}
+          </Suspense>
           {/* 5.12: Refresh remounts only these data pages. Chat, Code and the editors keep their streams and unsaved work. */}
+          <Suspense fallback={<PageLoading />}>
           <Fragment key={"top" + refreshKey}>
-            {BANNER_PAGES.includes(page) && page !== "multi" && page !== "images" && <PageBanner page={page} onNavigate={setPage} />}
-            {page === "overview" && <OverviewPage onNavigate={setPage} />}
+            {BANNER_PAGES.includes(page) && !pills && page !== "multi" && page !== "images" && <PageBanner page={page} onNavigate={setPage} />}
+            {page === "overview" && (pills ? <PillHome onNavigate={setPage} advanced={settings.advancedMode} devMode={settings.devMode} /> : <OverviewPage onNavigate={setPage} />)}
           </Fragment>
+          </Suspense>
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat" && page !== "multi" && page !== "images"} className="chat-host chat-hub">
             {/* N199: with seven places, the Chat place's tabs above already switch Chat, Multi-AI and Images. */}
-            {!SECONDARY && !placesOn && !shell && !(["chat"] as Page[]).includes(page) && (
-              <div className="seg hub-bar" role="tablist" aria-label="Chat mode">
-                <button role="tab" aria-selected={page === "chat"} className={page === "chat" ? "on" : ""} onClick={() => setPage("chat")}>✦ Chat</button>
-                <button role="tab" aria-selected={page === "multi"} className={page === "multi" ? "on" : ""} onClick={() => setPage("multi")}>⁂ Multi-AI</button>
-                <button role="tab" aria-selected={page === "images"} className={page === "images" ? "on" : ""} onClick={() => setPage("images")}>🖼 Images</button>
-              </div>
-            )}
-            {(page === "multi" || page === "images") && <PageBanner page={page} onNavigate={setPage} />}
+            {!SECONDARY && !placesOn && !shell && !pills && page !== "chat" && <Suspense fallback={null}><ChatModeBar page={page} onNavigate={setPage} /></Suspense>}
+            {(page === "multi" || page === "images") && !pills && <PageBanner page={page} onNavigate={setPage} />}
             <div className="hub-body chat-body" hidden={page !== "chat"}>
               <ChatPage secondaryWindow={SECONDARY} layout={layout} />
             </div>
