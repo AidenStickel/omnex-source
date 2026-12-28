@@ -1,0 +1,95 @@
+/* Pill Tabs phase 2 (P2-B): the Argus and Camera hubs as Clean Slate A (docs/overhaul-looks/preview/r2-cs-a.js).
+   Loaded with the Companion, Voice and Camera pages (lazy), so it adds nothing to start-up. */
+.agx { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.agx-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.agx-stage.p2-stage { display: flex; flex: 1; }
+.agx-stage > .p2-cb { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto; gap: 10px 14px; }
+.agx-stage > .p2-cb > :is(.cp-stage, .cp-ask) { grid-column: 1 / -1; }
+.agx-stage .cp-stage { height: auto; min-height: 300px; }
+.agx-protos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.agx-pp { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; padding: 10px 14px; border: 0; border-radius: 18px; background: var(--rd-surface, var(--bg-elev)); color: var(--rd-text, var(--text)); text-align: left; font: inherit; cursor: pointer; min-width: 0; box-shadow: var(--px-soft, none); }
+.agx-pp:hover { background: var(--rd-surface2, var(--bg-elev-2)); }
+.agx-pp > svg { grid-row: span 2; color: var(--rd-acc2, var(--accent)); }
+.agx-pp b { font-size: 13px; }
+.agx-pp small { font-size: 11.5px; line-height: 1.25; color: var(--rd-muted, var(--text-muted)); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.agx-pp.add { background: transparent; box-shadow: inset 0 0 0 1px var(--rd-line, var(--border)); }
+.agx-msg { display: block; margin-top: 6px; }
+.agx-acts { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.agx-acts .cp-seg { flex-wrap: nowrap; }
+.agx-more { font-size: 13px; font-weight: 600; color: var(--rd-muted, var(--text-muted)); margin: 10px 0 -4px; }
+@media (max-width: 1100px) { .agx { grid-template-columns: minmax(0, 1fr); } .agx-protos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Clean Slate: the soft panels of the example (no borders), page titles on the hub's title row. */
+html:root[data-look="slate"] .cp-page { padding: 16px 40px 40px; }
+html:root[data-look="slate"] .cp-page > .cp-head { display: none; }
+html:root[data-look="slate"] .cp-tabs { margin: 0 0 14px; }
+html:root[data-look="slate"] :is(.p2-card, .cam-panel, .cp-panel) { border-color: transparent; background: var(--rd-surface); border-radius: 16px; box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .p2-ch { font-size: 13.5px; }
+html:root[data-look="slate"] .p2-ci { color: var(--rd-acc2); }
+html:root[data-look="slate"] .p2-all { color: var(--rd-acc2); font-weight: 600; }
+html:root[data-look="slate"] .cp-seg { border: 0; border-radius: 11px; padding: 3px; background: var(--rd-surface2); }
+html:root[data-look="slate"] .cp-seg button { border-radius: 8px; padding: 5px 11px; }
+html:root[data-look="slate"] .cp-seg button.on { background: var(--rd-bg); }
+html:root[data-look="slate"][data-variant="light"] .cp-seg { background: #ececef; }
+html:root[data-look="slate"][data-variant="light"] .cp-seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+html:root[data-look="slate"] .cp-stage { border: 0; border-radius: 14px; }
+html:root[data-look="slate"] .cp-check { border-color: transparent; background: var(--rd-surface2); }
+html:root[data-look="slate"] .cc-pane { border-color: transparent; border-radius: 16px; background: var(--rd-surface); }
+html:root[data-look="slate"] .px-acts .cp-onbtn { border: 0; border-radius: 999px; background: var(--rd-surface); padding: 5px 12px 5px 6px; font-size: 13px; box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .px-acts .btn { border-radius: 999px; }
+html:root[data-look="slate"] .px-acts .btn-primary .lx-ic { margin-right: 2px; vertical-align: -3px; }
+
+/* Camera hub: camera view + three facts on the left, "What can I do?" and Practice on the right. */
+.cam-left, .cam-right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.cam-left > .cam-panel, .cam-right > .cam-panel, .cam-right > div > .cam-panel { margin-bottom: 0; }
+.cam-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.cam-fact { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: center; padding: 11px 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--rd-surface, var(--bg-elev)); color: var(--rd-text, var(--text)); text-align: left; font: inherit; cursor: pointer; min-width: 0; }
+.cam-fact > svg { grid-row: span 2; color: var(--rd-acc2, var(--accent)); }
+.cam-fact b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cam-fact small { color: var(--rd-muted, var(--text-muted)); font-size: 11.5px; }
+.cam-src > summary { display: flex; gap: 10px; align-items: baseline; cursor: pointer; padding: 4px 0; font-size: 13px; }
+.cam-src[open] > summary { margin-bottom: 6px; }
+.cam-ph > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.cam-ph .lx-ic { color: var(--rd-acc2, var(--accent)); }
+.hub-full { font-weight: 600; }
+.hub-blurb { flex: 1 1 200px; font-size: 12px; }
+.hub-tools { padding-top: 2px; }
+.hub-grps { display: flex; flex-wrap: wrap; gap: 6px; }
+.hub-grp { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border: 1px solid var(--rd-line, var(--border)); border-radius: 999px; background: none; color: var(--rd-muted, var(--text-muted)); font: inherit; font-size: 12.5px; cursor: pointer; }
+.hub-grp .k { font-size: 10.5px; opacity: .8; }
+.hub-grp.on { border-color: var(--rd-acc, var(--accent)); color: var(--rd-acc2, var(--accent)); background: var(--rd-accbg, transparent); }
+.hub-group { border-top: 0; }
+.hub-line { flex-wrap: nowrap; gap: 10px; }
+.hub-gi { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 9px; background: var(--rd-surface2, var(--bg-elev-2)); color: var(--rd-acc2, var(--accent)); }
+.hub-gt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hub-gt small { font-size: 12px; color: var(--rd-muted, var(--text-muted)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-line .hub-badge { border: 0; font-weight: 650; }
+.hub-gh { cursor: default; padding: 4px 2px; }
+@media (max-width: 1100px) { .cam-facts { grid-template-columns: minmax(0, 1fr); } }
+
+html:root[data-look="slate"] .cam-page { padding: 16px 40px 40px; }
+html:root[data-look="slate"] .cam-page > .cam-head { display: none; }
+html:root[data-look="slate"] .cam-grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); margin-top: 0; }
+html:root[data-look="slate"] .cam-ph { border-bottom: 0; padding: 12px 16px 2px; font-weight: 600; font-size: 13.5px; }
+html:root[data-look="slate"] .cam-ph .r { color: var(--rd-acc2); }
+html:root[data-look="slate"] .cam-pb { padding: 8px 16px 14px; }
+html:root[data-look="slate"] .cam-prev { border-radius: 20px; }
+html:root[data-look="slate"] .cam-prev .cam-ph { display: none; }
+html:root[data-look="slate"] .cam-prev .cam-pb { padding: 0 0 12px; }
+html:root[data-look="slate"] .cam-prev .cam-pb > :not(.cam-stage) { margin: 0 16px; }
+html:root[data-look="slate"] .cam-prev .cam-stage { border-radius: 20px 20px 0 0; }
+html:root[data-look="slate"] .cam-fact { border-color: transparent; box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .cam-fact:hover { background: var(--rd-surface2); }
+html:root[data-look="slate"] .cam-g { border-color: transparent; border-bottom: 1px solid var(--rd-surface2); border-radius: 0; background: none; }
+html:root[data-look="slate"] .hub-note { border: 0; background: var(--rd-surface2); border-radius: 10px; }
+/* The section tabs ride on the title row: centered like other hubs' tabs, the buttons after them. */
+html:root[data-look="slate"] .px-acts:has(> .cam-ptabs) { display: contents; }
+html:root[data-look="slate"] .px-head:has(.cam-ptabs) > span.grow:last-of-type { order: 2; }
+html:root[data-look="slate"] .px-acts > .cam-ptabs ~ * { order: 3; }
+html:root[data-look="slate"] .px-acts > .cam-ptabs { order: 1; }
+
+/* Voice and Voice Studio (Argus hub tabs). */
+html:root[data-look="slate"] .vp-tiles .ins-tile { border-color: transparent; background: var(--rd-surface); border-radius: 16px; box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .vp-tiles .ins-tile:hover { background: var(--rd-surface2); }
+html:root[data-look="slate"] .vp-box .input { border-radius: 999px; border-color: transparent; background: var(--rd-surface); }
+html:root[data-look="slate"] .px-acts .seg > button { padding: 5px 12px; }

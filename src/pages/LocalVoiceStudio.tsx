@@ -14,6 +14,7 @@ import { loadVoices, playFile, playUrl, sayWith, stopAudio, studio, voiceLine, e
 import { parseScript, plainFromDoc, splitNarration, NARRATOR, type ScriptLine } from "../lib/voice/studio/script";
 import { findVoiceByWords, linesPrompt, parseLinesAnswer, STUDIO_REQUEST_EVENT, STUDIO_REQUEST_KEY, type StudioRequest } from "../lib/voice/studioCommands";
 import { askYes } from "../lib/ask";
+import "../pills-arguscam.css";
 
 const ENGINES: [Engine, string][] = [["orpheus", "Orpheus (best, main)"], ["kokoro", "Kokoro (instant drafts)"], ["chatterbox", "Chatterbox (copies a clip)"], ["elevenlabs", "ElevenLabs (costs money)"]];
 const CHAR_FX: [EffectId, string][] = [["robot", "Robot"], ["radio", "Radio"], ["phone", "Phone"], ["monster", "Monster"], ["small_creature", "Small creature"], ["cave", "Echo / cave"], ["megaphone", "Megaphone"]];

@@ -23,6 +23,7 @@ import { TALK_STEPS } from "../../../lib/companion/talk";
 import { Drawer, P2Card, RightNow, Sel } from "./P2Parts";
 import { CalibrateButton } from "../../calibrate/CalibrateButton";
 import { MoodsFull, MoodsShort } from "./P2Moods";
+import { PERSONALITY, StageTop } from "./StageTop";
 import { PhoneFull, PhoneShort } from "./P2Phone";
 import "../../../companionP2.css";
 
@@ -61,8 +62,9 @@ const SpotifyFull = lazy(() => import("../../argus/SpotifyCard").then((m) => ({ 
 const ConvoShort = lazy(() => import("../../argus/ConvoCard").then((m) => ({ default: m.ConvoShort })));
 const ConvoFull = lazy(() => import("../../argus/ConvoCard").then((m) => ({ default: m.ConvoFull })));
 
+/** Cards drawn in the top section (StageTop), so the grid doesn't repeat them. */
+const TOP = new Set(["calling"]);
 type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
-const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
 const VISION: [CompanionSettings["vision"], string][] = [["off", "Off"], ["ask", "Ask each time"], ["look", "When I say “look”"], ["always", "Always allowed"]];
 
 function Personality(props: { s: CompanionSettings; set: SetFn }) {
@@ -182,7 +184,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
   ];
 }
 
-export function HomeP2(props: { s: CompanionSettings; set: SetFn; chip: string; setChip: (c: string) => void; showStatus: () => void }) {
+export function HomeP2(props: { s: CompanionSettings; set: SetFn; chip: string; setChip: (c: string) => void; showStatus: () => void; adv?: boolean }) {
   const { s, set } = props;
   const [open, setOpen] = useState<string | null>(null);
   const close = useCallback(() => setOpen(null), []);
@@ -195,17 +197,28 @@ export function HomeP2(props: { s: CompanionSettings; set: SetFn; chip: string; 
   }, []);
   const card = list.find((c) => c.key === open);
   const name = s.name || charName(s.character);
+  const adv = !!props.adv;
   return (
     <div className="p2">
-      <div className="p2-top">
-        <section className="p2-card p2-stage" aria-label="Live stage">
-          {isHolo(s.character) ? <HoloPreview size={s.holoSize} onSize={(n) => set("holoSize", n)} /> : <StagePreview s={s} chip={props.chip} onChip={props.setChip} onSize={(n) => set("size", n)} onWhy={(v) => set("showWhy", v)} />}
-          <AskLine character={s.character} name={s.name} />
-        </section>
-        <RightNow s={s} name={name} onStatus={props.showStatus} />
-      </div>
+      {/* Pill Tabs (Clean Slate A): the Live stage and protocols, then Calling it, How Argus acts and HUD / Tune. */}
+      <StageTop
+        s={s}
+        set={set}
+        adv={adv}
+        openCard={setOpen}
+        tune={<Suspense fallback={null}><TuneShort onOpen={() => setOpen("tune")} /></Suspense>}
+        bubble={<Bubble s={s} set={set} />}
+        stage={
+          <>
+            {isHolo(s.character) ? <HoloPreview size={s.holoSize} onSize={(n) => set("holoSize", n)} /> : <StagePreview s={s} chip={props.chip} onChip={props.setChip} onSize={(n) => set("size", n)} onWhy={(v) => set("showWhy", v)} />}
+            <AskLine character={s.character} name={s.name} />
+          </>
+        }
+      />
+      <h2 className="agx-more">More settings</h2>
       <div className="p2-cards">
-        {list.map((c) => <P2Card key={c.key} title={c.title} icon={c.icon} onAll={() => setOpen(c.key)}>{c.short}</P2Card>)}
+        <RightNow s={s} name={name} onStatus={props.showStatus} />
+        {list.filter((c) => !TOP.has(c.key) && !(adv && c.key === "tune") && !(!adv && !isHolo(s.character) && c.key === "bubble")).map((c) => <P2Card key={c.key} title={c.title} icon={c.icon} onAll={() => setOpen(c.key)}>{c.short}</P2Card>)}
       </div>
       <p className="p2-foot muted small">Drag {name} on the stage to try a spot. The Camera page has every camera setting; <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "camera" }))}>open it</button>.</p>
       {card && (card.key === "tune" ? <Suspense fallback={null}><TunePanel onClose={close} /></Suspense> : <Drawer title={card.title} onClose={close}>{card.full}</Drawer>)}

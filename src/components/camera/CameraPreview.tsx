@@ -142,7 +142,7 @@ export function CameraPreview(props: {
   };
   const g = live?.gesture && Date.now() - live.gesture.at < 2500 ? GESTURE_LABEL[live.gesture.g] : "";
   return (
-    <Panel title="Live preview" right={size || "mirrored, like a mirror"}>
+    <Panel title="Live preview" right={size || "mirrored, like a mirror"} className="cam-prev">
       <div className="cam-stage">
         <span className="cam-tag">
           <LiveTag on={props.on} users={props.users} />
@@ -169,6 +169,12 @@ export function CameraPreview(props: {
           {live.error ? live.error : `${live.present ? "You're there." : live.faces.length ? "I see a face…" : "No one in view."}${live.pose && live.pose !== "other" ? ` Hand: ${live.pose}.` : ""}${typeof live.smile === "number" ? ` Smile ${Math.round(live.smile * 100)}%.` : ""} Checking ${live.rate}× a second.`}
         </p>
       )}
+      {/* Pill Tabs: the source, camera, size and frame rate fold under one line (open it to change them). */}
+      <details className="cam-src">
+        <summary>
+          <b>Camera source and size</b>
+          <span className="cam-muted">{s.source === "phone" ? "Phone camera" : "This PC's camera"} · {s.width} × {s.height} · {s.fps} fps</span>
+        </summary>
       <PhoneSource s={s} set={set} on={props.on} />
       {s.source !== "phone" && <Row label="Camera">
         <select className="cam-sel" value={pickCamera(cams, s.deviceId)} onChange={(e) => void pickDevice(e.target.value)} aria-label="Camera">
@@ -198,6 +204,7 @@ export function CameraPreview(props: {
           ))}
         </select>
       </Row>
+      </details>
     </Panel>
   );
 }

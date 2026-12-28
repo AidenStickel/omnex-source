@@ -25,6 +25,7 @@ import {
 import { MODEL_SLOTS_OPEN } from "../lib/modelSlotsApi";
 import "../launcher.css";
 import "../voicePage.css";
+import "../pills-arguscam.css";
 
 /** What the page needs from the voice controller (the real one by default; tests pass a stand-in). */
 export interface PageController {

@@ -1,14 +1,18 @@
 // Voice page home (Concept 3): the header with the big mic, the command box, the service chips, the last
 // command and what is waiting for your OK. State lives in VoicePage; these only draw it.
+import { createPortal } from "react-dom";
+import { useTitleSlot } from "../companion/TitleSlot";
 import type { FormEvent, ReactNode, RefObject } from "react";
 import { CHIP_WORD, parseTimes, sheetTitle, VP_TILES, type Chip, type CommandRow, type SheetId } from "../../lib/voicePage";
 
 export function VoiceHeader(props: { line: string; listening: string; live: boolean; onMic: () => void; action?: ReactNode }) {
+  // Pill Tabs: on the Argus hub the title and the Calibrate button sit on the hub's title row.
+  const { slot, checked } = useTitleSlot();
   return (
     <header className="ins-head vp-head">
       <button className={`vp-mic ${props.live ? "live" : ""}`} onClick={props.onMic} aria-label="Speak a command" title="Speak a command">🎙</button>
-      <h1>Voice</h1>
-      {props.action && <span className="vp-head-action">{props.action}</span>}
+      {checked && !slot && <h1>Voice</h1>}
+      {props.action && (slot ? createPortal(props.action, slot) : checked && <span className="vp-head-action">{props.action}</span>)}
       <p className="muted">{props.line}</p>
       <p className="vp-listen">
         <span className={`vp-bars ${props.live ? "on" : ""}`} aria-hidden><i /><i /><i /><i /><i /></span>

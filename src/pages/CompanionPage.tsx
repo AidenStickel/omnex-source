@@ -9,6 +9,9 @@ import { Panel, Toggle } from "../components/companion/HomeParts";
 import { HomeP2 } from "../components/companion/p2/HomeP2";
 import { useCompanion } from "../components/companion/useCompanion";
 import { useChatTab } from "../components/companion/chat/AskLine";
+import { TitleSlot, useAdvanced } from "../components/companion/TitleSlot";
+import { LineIco } from "../components/argus/LineIco";
+import { VOICE_LISTEN } from "../lib/voice/events";
 
 // Part 1d: the Chat tab is the companion's own chat page, loaded when it opens.
 const ChatTab = lazy(() => import("./CompanionChatPage").then((m) => ({ default: m.CompanionChatPage })));
@@ -16,6 +19,7 @@ const ChatTab = lazy(() => import("./CompanionChatPage").then((m) => ({ default:
 const MemoryTab = lazy(() => import("../components/companion/p2/P2Memory").then((m) => ({ default: m.MemoryFull })));
 const LessonsTab = lazy(() => import("../components/companion/p2/P2Lessons").then((m) => ({ default: m.LessonsFull })));
 import "../companion.css";
+import "../pills-arguscam.css";
 
 const TABS = ["Home", "Lessons", "Knowledge", "Skills", "Memory"] as const;
 type Tab = (typeof TABS)[number];
@@ -31,6 +35,7 @@ export function CompanionPage() {
   const [tab, setTab] = useState<Tab>("Home");
   const [chip, setChip] = useState("auto");
   const [chat, setChat] = useChatTab();
+  const adv = useAdvanced();
   const name = s.name || charName(s.character);
   const where = isHolo(s.character) ? "floats where you put it" : ROAM_LINE[s.roam];
   const sub = `${name} · ${where}${s.mode ? ` · ${s.mode} mode` : ""} · listening for “Hey Omnex” or “Hey ${s.name || charWakeNames(s.character)[0]}” · local only · Windows + Mac`;
@@ -56,12 +61,18 @@ export function CompanionPage() {
           <h1>Companion</h1>
           <p className="cp-sub">{sub}</p>
         </div>
-        <label className="cp-onbtn">
-          <Toggle on={s.on} onChange={(v) => void setOn(v)} label="Companion on" /> Companion on
-        </label>
-        <button className="btn" onClick={() => void reset()} title="Stuck, hiding, asleep, sideways or not doing what you want? This puts it back to normal on your main screen.">↺ Reset</button>
-        <button className="btn" onClick={() => void whatsNew()} title="The companion shows you what's new in this version">What's new</button>
-        <button className="btn btn-primary" onClick={() => void test()}>▶ Test it</button>
+        {/* Pill Tabs: these buttons sit on the Argus hub's title row (Simple: on, Reset, Talk; Advanced adds more). */}
+        <TitleSlot>
+          <label className="cp-onbtn">
+            <Toggle on={s.on} onChange={(v) => void setOn(v)} label="Companion on" /> Companion on
+          </label>
+          <button className="btn" onClick={() => void reset()} title="Stuck, hiding, asleep, sideways or not doing what you want? This puts it back to normal on your main screen.">↺ Reset</button>
+          {adv && <button className="btn" onClick={() => void whatsNew()} title="The companion shows you what's new in this version">What's new</button>}
+          {adv && <button className="btn" onClick={() => void test()} title="Shows the companion and makes it wave">▶ Test it</button>}
+          <button className="btn btn-primary" onClick={() => window.dispatchEvent(new Event(VOICE_LISTEN))} title="Listens for one command now, like the wake word">
+            <LineIco n="mic" s={15} /> Talk to {name}
+          </button>
+        </TitleSlot>
       </header>
       <nav className="cp-tabs" role="tablist">
         {TABS.map((t) => (
@@ -80,7 +91,7 @@ export function CompanionPage() {
         </Suspense>
       ) : tab === "Home" ? (
         // Redesign 2026-12, P2 "Stage hero + cards": the stage and Right now on top, the settings as even cards.
-        <HomeP2 s={s} set={set} chip={chip} setChip={setChip} showStatus={() => void showStatus()} />
+        <HomeP2 s={s} set={set} chip={chip} setChip={setChip} showStatus={() => void showStatus()} adv={adv} />
       ) : tab === "Memory" || tab === "Lessons" ? (
         <div className="cp-soon">
           <Panel title={tab === "Memory" ? "Memory of you" : "Lessons"}>
