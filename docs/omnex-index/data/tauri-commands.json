@@ -747,6 +747,24 @@
   "async": true
  },
  {
+  "id": "tauri:argus_talk::hud::argus_hud_screens",
+  "name": "argus_hud_screens",
+  "module": "argus_talk::hud",
+  "file": "src-tauri/src/argus_talk/hud.rs",
+  "registered": true,
+  "doc": "The monitors again (the page asks when it loads), in its pixels.",
+  "async": false
+ },
+ {
+  "id": "tauri:argus_talk::hud::argus_hud_show",
+  "name": "argus_hud_show",
+  "module": "argus_talk::hud",
+  "file": "src-tauri/src/argus_talk/hud.rs",
+  "registered": true,
+  "doc": "Shows the HUD over every monitor (true) or hides it (false). Returns the monitors in the page's pixels.",
+  "async": true
+ },
+ {
   "id": "tauri:argus_talk::intent::argus_intent",
   "name": "argus_intent",
   "module": "argus_talk::intent",

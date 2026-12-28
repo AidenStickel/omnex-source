@@ -139,6 +139,12 @@ export function TalkFull() {
         <Row label="What I'm doing" sub="On “what are you doing?” and while multi-step work runs"><Toggle on={s.cardsActivity} onChange={(v) => set("cardsActivity", v)} label="What I'm doing card" /></Row>
         <Row label="Try them"><button className="btn btn-sm" onClick={() => void import("../../lib/argus/talk/cards").then((m) => m.sampleCards(Date.now()).forEach((p) => showPanel(p)))}>Show sample cards</button></Row>
       </>}
+      <h4>Full HUD</h4>
+      <Row label="Full HUD" sub="“Argus, HUD on”: time, weather, system, tasks, cards, music and calendar over every monitor. Esc or “HUD off” hides it."><Toggle on={s.hud} onChange={(v) => set("hud", v)} label="Full HUD" /></Row>
+      {s.hud && <>
+        <Row label="HUD motion" sub="Reduced motion in Settings keeps it still"><Sel label="HUD motion" value={s.hudMotion} onChange={(v) => set("hudMotion", v)} options={[["subtle", "Subtle"], ["full", "Full"], ["off", "Still"]]} /></Row>
+        <Row label="Try it"><button className="btn btn-sm" onClick={() => void import("../../lib/argus/hud/hudRt").then((m) => m.hudShow(!m.hudShown()))}>Show or hide the HUD</button></Row>
+      </>}
       <h4>Four monitors</h4>
       <Options label="Monitors" value={s.monitors} onChange={(v) => set("monitors", v)} options={MON} />
       <h4>Move with the camera</h4>

@@ -32,11 +32,15 @@ export interface ControlSettings {
   gameFolders: string[];
   /** Program names that never count as a game. */
   ignoreGames: string[];
+  /** Protocols run dramatically (owner's answer 7, 2026-12-27): announcement, HUD card ticking off, light accent. */
+  dramatic: boolean;
+  /** The short power-up sound when a protocol starts (part of the show). */
+  protoSound: boolean;
 }
 
 export const CONTROL_DEFAULTS: ControlSettings = {
   rgbOn: true, rgbPort: 16038, rgbPulse: false, rgbPulseFloor: 30, haOn: false, autoPerf: true, autoProtocol: false,
-  unloadOllama: true, pauseVoice: false, parseModel: "quality", gameFolders: [], ignoreGames: [],
+  unloadOllama: true, pauseVoice: false, parseModel: "quality", gameFolders: [], ignoreGames: [], dramatic: true, protoSound: true,
 };
 
 const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
@@ -64,6 +68,8 @@ export function decodeControl(raw: Record<string, string | undefined>): ControlS
     parseModel: v.parseModel === "fast" || v.parseModel === "auto" ? v.parseModel : "quality",
     gameFolders: list(v.gameFolders),
     ignoreGames: list(v.ignoreGames),
+    dramatic: bool(v.dramatic, d.dramatic),
+    protoSound: bool(v.protoSound, d.protoSound),
   };
 }
 

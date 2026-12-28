@@ -69,7 +69,9 @@ test("Control card: lights, pulse, a protocol run, a protocol from a sentence, H
   // A ready-made protocol: Game mode for the card, Neon Shift for the lights, and its line.
   const gaming = s.host.querySelector('li[aria-label="Gaming protocol"]');
   await s.click([...gaming.querySelectorAll("button")].find((b) => b.textContent === "Run"));
-  await settleUntil(() => /Gaming protocol engaged/.test(s.text()));
+  // Dramatic protocols (2026-12-27): the steps tick off a beat apart, so wait for the run itself, not its listed line.
+  await settleUntil(() => s.sent("argus_rgb_url").some((c) => c.args.url.startsWith("effect/apply/Neon%20Shift")), 8000);
+  await settleUntil(() => /Gaming protocol engaged\. The graphics card is all yours\.(?!”)/.test(s.text()), 8000);
   assert.deepEqual(s.sent("gpu_mode_set")[0].args, { mode: "game" });
   assert.ok(s.sent("argus_rgb_url").some((c) => c.args.url.startsWith("effect/apply/Neon%20Shift")));
 

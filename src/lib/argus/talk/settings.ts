@@ -16,7 +16,8 @@ export type MonitorMode = "follow" | "stay" | "home";
 
 /** Answer 5: how often a reply asks something back (at most one question per reply). */
 export type AskBack = "sometimes" | "often" | "never";
-/** Answer 13: opinions and wit. Serious while working or when something is wrong, whatever the pick. */
+/** Answer 13: opinions and wit. Serious while working or when something is wrong, whatever the pick. Default "lots"
+ *  since the JARVIS answers (answer 11, 2026-12-27). */
 export type Wit = "light" | "lots" | "neutral";
 /** Answer 14: several asks in one sentence. */
 export type MultiAsk = "all" | "each" | "first";
@@ -57,7 +58,8 @@ export const CONVO_DEFAULTS: ConvoSettings = {
   smallTalk: true,
   chat: true,
   askBack: "sometimes",
-  wit: "light",
+  // JARVIS wit (owner's answer 11, 2026-12-27): lots of dry wit by default, calm and never mean (convo/wit.ts).
+  wit: "lots",
   multi: "all",
   knowledge: "offline",
   address: "sir",
@@ -127,6 +129,11 @@ export interface TalkSettings extends ConvoSettings {
   camPoint: boolean;
   /** The monitor the camera sits on, left to right from 1; -1 = the main screen. Look + gesture and follow use it. */
   camScreen: number;
+  /** The full HUD over every monitor ("Argus, HUD on"; owner's answer 9, 2026-12-27). */
+  hud: boolean;
+  /** How much the full HUD moves: subtle (default: a slow ring turn and soft fades), full (scan sweep, livelier
+   *  rings) or off (still). Reduced motion in Settings always means still. */
+  hudMotion: "subtle" | "full" | "off";
 }
 
 export const TALK_DEFAULTS: TalkSettings = {
@@ -162,6 +169,8 @@ export const TALK_DEFAULTS: TalkSettings = {
   camFingers: true,
   camPoint: true,
   camScreen: -1,
+  hud: true,
+  hudMotion: "subtle",
 };
 
 export const talkKey = (k: keyof TalkSettings) => `argus.${k}`;
@@ -179,6 +188,7 @@ const CHOICES: Partial<Record<keyof TalkSettings, readonly (string | number)[]>>
   monitors: ["follow", "stay", "home"],
   units: ["f", "c"],
   // camMove.ts LOOK_GESTURES (kept here as plain ids so this file stays free of imports).
+  hudMotion: ["subtle", "full", "off"],
   camLookGesture: ["sign:pinch", "sign:rockOn", "sign:peace", "sign:three", "sign:heart", "sign:ok", "draw:check"],
 };
 const RANGES: Partial<Record<keyof TalkSettings, [number, number]>> = { homeScreen: [-1, 15], camScreen: [-1, 16], convoSecs: [4, 30], ownerMatch: [0.3, 0.8] };

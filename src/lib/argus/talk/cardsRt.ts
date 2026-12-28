@@ -219,7 +219,9 @@ let extra: { downloads: string[]; queue: ActivityIn["queue"]; at: number } = { d
 let shown: "busy" | "asked" | null = null;
 let askedUntil = 0;
 
-async function activityNow(fresh = false): Promise<ActivityIn> {
+/** What he is doing and what waits on the owner (the full HUD asks too, passing the voice controller). */
+export async function activityNow(fresh = false, c?: VoiceController): Promise<ActivityIn> {
+  if (c && !ctl) ctl = c;
   const now = Date.now();
   if (fresh || now - extra.at > 3000) {
     const [snap, q] = await Promise.all([invoke<DlSnapshot>("downloads_list").catch(() => null), invoke<{ counts?: Record<string, number> }>("automation_status").catch(() => null)]);

@@ -159,3 +159,58 @@ one PowerShell call every 30 minutes; devices: `arp -a` every 5 minutes. The win
 **Unverified on the real PC:** UI Automation text from Windows Terminal and the VS Code terminal (the text pattern of
 the focused element), exit codes of real builds (handle rights), the crash query's XML on this Windows build,
 `Get-PhysicalDisk` output, the neighbor table with Docker/Hyper-V adapters, and the vision model's KIND/NAME format.
+
+## As built: full HUD (answer 9)
+- **Phrases:** "Argus, HUD on", "show me the HUD", "bring up the HUD", "full HUD", "suit up", "heads up display on" show it. "HUD off", "hide the HUD", "close the HUD", "dismiss the HUD", "HUD away" hide it. "Toggle the HUD" flips it. The phrases sit first in the phrase table (`src/lib/voice/argusHudCommands.ts`, action `argus_hud`), so the older "hide the HUD" (clear the panels) can't take them. HUD off also clears the panels beside Argus. The phrases work whichever companion is out.
+- **Window:** one transparent, always-on-top, click-through window covers the box around every monitor (the owner's four 1920 x 1080 screens, x -1920 to 5760). Rust `argus_hud_show(on)` / `argus_hud_screens` live in `src-tauri/src/argus_talk/hud.rs`. The page is `index.html?window=hud` (`src/components/argus/hud/HudWindow.tsx`, its own lazy chunk). It turns clicks on only while the mouse is over one of its buttons (a `companion_cursor` hit test eight times a second, then `companion_passthrough`).
+- **Esc:** the window never takes the keyboard. While it shows, a Rust thread watches the Esc key (`GetAsyncKeyState`, every 40 ms), hides the window and sends `omnex://argus-hud-closed`. A press of Esc in any program hides it.
+- **Layout** (`src/lib/argus/hud/model.ts` `hudLayout`):
+  - Main monitor: the time and date on top, Argus's rings in the middle with what he's doing ("Listening", "Working on it", "Waiting on you", "Standing by"), and now playing below.
+  - Left of main: system status (Guardian bars for CPU, GPU, VRAM, RAM and drives, plus the network line and the status line).
+  - Right of main: tasks and what waits on you, then the next calendar event.
+  - The next monitor right: the latest popup cards, then the weather.
+  - With fewer monitors the groups share a screen (system in the left column, the rest in the right column).
+- **When panels show:** the time, the rings, system and tasks always show. Now playing shows only while something plays (Omnex's welcome song, or the PC's media session through `lyrics_now_playing`). The calendar shows only with an event in the next day (Mind's `mind.events`). Cards show only when there are any (the HUD window listens to the same `omnex://argus-panel` event as the companion). Weather shows only with the city set, weather allowed (`briefWeather`) and not offline, fetched at most every 20 minutes.
+- **Data:** `src/lib/argus/hud/hudRt.ts` in the main window sends a snapshot every 2 s while the HUD shows (`omnex://argus-hud-data`) and stops when it hides or Esc is pressed. `cardsRt.ts` `activityNow` is exported for the tasks.
+- **Look and motion:** near-black glass, thin cyan #2fe6ff lines, corner brackets on every monitor and box (`hudWindow.css`). The motion setting `argus.hudMotion` offers Subtle (default: slow ring turns), Full (faster rings, a scan sweep, a breathing core) and Still. Reduced motion in Settings always means still.
+- **Settings:** Companion, Argus: talk, "Full HUD" has an on/off switch (`argus.hud`, on), a HUD motion choice and a "Show or hide the HUD" button.
+- **Tests:** `tests/ui/jarvisHud.test.mjs` covers panels, layout with 4, 3, 2 and 1 monitors, show/hide rules and Esc, motion, words and phrases. `tests/ui/jarvisHudScreen.test.mjs` draws the HUD over four monitors, checks the close and Open buttons, and checks the Talk card rows. Rust unit tests in `hud.rs` cover the monitor box, the page coordinates and the main monitor.
+- **Not verified on the real screens:** the window spanning all four monitors (including mixed scaling), click-through with the cursor hit test, Esc from other programs, and how the transparent overlay performs on top of games.
+
+## As built: voice-built, dramatic protocols (answer 7)
+- **Create:** "Argus, create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60" works with a colon, with commas, with "that", or with no punctuation at all. `createRule` in `argusControlCommands.ts` runs before the phrase table, and `protocolParse.ts` `splitNameBody` ends the name at the first step word.
+- **How steps are checked:**
+  1. The built-in rules run first. "Dim the lights to purple" becomes two steps: the color, then 30 % brightness.
+  2. Omnex's own safe voice commands come next, through the new `voice` step kind (`protoOps.ts` `knownStep`). Examples are "open the downloads page" or a website. A command is refused when its risk isn't "safe", when it sends text to the AI, when it types or presses, or when it is another protocol.
+  3. The home AI comes last.
+  4. A sentence said without "and" or commas is split at its step words (`splitAtVerbs`) when that helps. Spoken numbers become digits.
+- **Unknown steps:** the read-back names any part it couldn't place: "I didn't understand 'juggle oranges'. Shall I save it without that part? Or say it again." Nothing is saved without a yes.
+- **Other phrases:**
+  - "change House Party to ..." replaces the steps.
+  - "add open Steam to the House Party protocol" adds steps.
+  - "rename the House Party protocol to Party Time" renames it. A ready-made protocol is copied, then hidden.
+  - "delete the House Party protocol" asks first (the action's risk is "confirm"). A ready-made protocol is hidden.
+  - "list my protocols", and "run House Party protocol" or just "House Party protocol".
+- **Dramatic run** (`protocolShow.ts` `runShow`; the ready-made Gaming, Work, Night, Focus and Movie protocols get it too):
+  1. Argus speaks the announcement in the films' style ("Initiating House Party protocol, sir.") while the steps start.
+  2. A short power-up sound plays. It is made with WebAudio, with no sound file and nothing downloaded, and it is skipped during do-not-disturb.
+  3. A HUD card (`protocol`) shows the steps ticking off (◦ ▸ ✓ ✗), a step meter and a status line. The steps run a beat apart (280 ms) so the ticks can be seen.
+  4. A SignalRGB accent plays when the lights are on: brightness up, down, up and back with the API, else a cyan flash and back.
+  5. The protocol's own closing line plays, or "House Party protocol complete, sir.", plus any step that failed.
+  - "Stand down" runs without the show.
+- **Settings:** Control card, "Dramatic protocols" (on) and "Play a short sound when a protocol starts" (on), stored in `device.argus.control` as `dramatic` and `protoSound`.
+- **Tests:** `tests/ui/jarvisProtocols.test.mjs` covers parsing, the voice phrases, validation, unknown parts, change, add, rename, delete, the run sequence, the announcement, failures and the switches. `tests/ui/jarvisProtocolOps.test.mjs` runs end to end with the Rust side faked.
+- **Not verified on the real PC:** the accent with the owner's SignalRGB setup, how loud the sound is, and voice steps run through the live controller.
+
+## As built: more JARVIS wit (answer 11)
+- **New pools:** `src/lib/convo/wit.ts` adds film-style dry line pools for acknowledgements, completions, errors, protocol start, done, failed, saved and deleted. Examples: "As you wish, sir.", "Done, sir. Shall I alert the media?", "I've taken the liberty of seeing to it, sir.", "A minor setback, sir: ...". Every pool has plain and witty lines.
+- **How lines are picked:**
+  - The wit setting sets the odds (neutral 0, light 0.35, lots 0.75).
+  - At work (the professional style) Argus stays plain.
+  - The same line never comes twice in a row.
+  - `{a}` follows the address setting ("sir", the first name, or nothing).
+- **Argus's spoken replies:** `signature.ts` `styleAck` now takes the wit level, so a bare "Done." and "That didn't work: ..." come out in his words (`talkRt.ts` passes `talk.s.wit`).
+- **Small talk:** `replies.ts` has more witty lines for thanks, praise, hello, good night, bye, how are you, what's up, who are you, sorry, ack, laugh, no worries, insult, present, happy and bored. The "alert the media" line is in happy and praise.
+- **Fixed lines:** `personality.ts` has more butler variants for ack, done, status, end of conversation, welcome back and nothing new. These fixed lines also never repeat back to back.
+- **Default:** `argus.wit` is now **lots** (it was light). Lots of wit in the chat prompt asks Argus for calm, gentle, never-mean wit. CRT Bot shares the setting, so its playful lines also come up more often. The Wit choice lists "Lots of wit (default)" first.
+- **Tests:** `tests/ui/jarvisWit.test.mjs` covers the lines, the setting, the address, no repeats and variety, and spoken replies. `convoBrain.test.mjs` now expects the new default.

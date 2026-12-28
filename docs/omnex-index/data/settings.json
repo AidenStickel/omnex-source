@@ -332,6 +332,18 @@
   "note": "one JSON value"
  },
  {
+  "id": "setting:device.argus.control.dramatic",
+  "key": "device.argus.control.dramatic",
+  "field": "dramatic",
+  "area": "Argus Control",
+  "type": "boolean",
+  "default": "true",
+  "doc": "Protocols run dramatically (owner's answer 7, 2026-12-27): announcement, HUD card ticking off, light accent.",
+  "source": "src/lib/argus/control/settings.ts",
+  "device": true,
+  "note": "one JSON value"
+ },
+ {
   "id": "setting:device.argus.control.gameFolders",
   "key": "device.argus.control.gameFolders",
   "field": "gameFolders",
@@ -387,6 +399,18 @@
   "type": "boolean",
   "default": "false",
   "doc": "Gaming performance also pauses the Orpheus voice servers Omnex started (off unless the owner allows it).",
+  "source": "src/lib/argus/control/settings.ts",
+  "device": true,
+  "note": "one JSON value"
+ },
+ {
+  "id": "setting:device.argus.control.protoSound",
+  "key": "device.argus.control.protoSound",
+  "field": "protoSound",
+  "area": "Argus Control",
+  "type": "boolean",
+  "default": "true",
+  "doc": "The short power-up sound when a protocol starts (part of the show).",
   "source": "src/lib/argus/control/settings.ts",
   "device": true,
   "note": "one JSON value"
@@ -1268,6 +1292,30 @@
   "note": ""
  },
  {
+  "id": "setting:argus.hud",
+  "key": "argus.hud",
+  "field": "hud",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "true",
+  "doc": "The full HUD over every monitor (\"Argus, HUD on\"; owner's answer 9, 2026-12-27).",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
+  "id": "setting:argus.hudMotion",
+  "key": "argus.hudMotion",
+  "field": "hudMotion",
+  "area": "Argus Talk",
+  "type": "\"subtle\" | \"full\" | \"off\"",
+  "default": "\"subtle\"",
+  "doc": "How much the full HUD moves: subtle (default: a slow ring turn and soft fades), full (scan sweep, livelier rings) or off (still). Reduced motion in Settings always means still.",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
   "id": "setting:argus.knowledge",
   "key": "argus.knowledge",
   "field": "knowledge",
@@ -1489,7 +1537,7 @@
   "field": "wit",
   "area": "Argus Talk",
   "type": "string",
-  "default": "\"light\"",
+  "default": "\"lots\"",
   "doc": "",
   "source": "src/lib/argus/talk/settings.ts",
   "device": false,

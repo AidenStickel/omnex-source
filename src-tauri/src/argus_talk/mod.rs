@@ -18,6 +18,7 @@ use tauri::{ipc::Channel, AppHandle, Manager};
 use crate::error::{AppError, AppResult};
 use crate::storage::Db;
 
+pub mod hud;
 pub mod intent;
 pub mod song;
 pub mod voiceprint;

@@ -18,7 +18,7 @@ test("settings: the owner's defaults, choices checked, encode/decode round trip"
   const d = decodeTalk({});
   assert.deepEqual({ ...CONVO_DEFAULTS }, Object.fromEntries(Object.keys(CONVO_DEFAULTS).map((k) => [k, d[k]])));
   assert.equal(d.askBack, "sometimes");
-  assert.equal(d.wit, "light");
+  assert.equal(d.wit, "lots", "JARVIS answer 11 (2026-12-27): lots of dry wit by default");
   assert.equal(d.multi, "all");
   assert.equal(d.knowledge, "offline", "end-goal answer 6: offline by default, web opt-in");
   assert.equal(d.address, "sir");

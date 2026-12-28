@@ -95,7 +95,7 @@ function shape(text: string): string {
   const w = whispering(inHours(quietHours()));
   setReplyVolume(w ? WHISPER_VOLUME : 1);
   // Conversation answer 18: "Done." becomes "Consider it done, sir." (plain at work).
-  const t = talk.s.signature && !w ? styleAck(text, "argus", { address: talk.s.address, name: talk.s.callName || talk.userName }, Math.random(), talk.style === "professional") : text;
+  const t = talk.s.signature && !w ? styleAck(text, "argus", { address: talk.s.address, name: talk.s.callName || talk.userName }, Math.random(), talk.style === "professional", talk.s.wit) : text;
   return w ? whisperText(t) : t;
 }
 

@@ -1,21 +1,22 @@
 // Argus Control: what the "argus_control" voice action does (loaded on first use). Lights, smart home,
 // performance modes and protocols, all plain code; only a protocol made by voice may ask the home AI to
-// understand the parts the built-in rules can't. Nothing here buys, sends messages, deletes files or types
-// passwords. Tests: tests/ui/argusControl.test.mjs (the parts) and tests/ui/argusControlVoice.test.mjs.
+// understand the parts the built-in rules can't. The protocol ops (made, changed, renamed, run dramatically) are in
+// protoOps.ts. Nothing here buys, sends messages, deletes files or types passwords. Tests:
+// tests/ui/argusControl.test.mjs (the parts), tests/ui/argusControlVoice.test.mjs, tests/ui/jarvisProtocols.test.mjs.
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { api } from "../../api";
 import { colorHex, colorName, brightnessFor } from "./colors.ts";
 import { findEntity, haCache, haPlan, haRun, haSummary, planLine, refreshHa } from "./homeAssistant.ts";
 import { PERF_LABEL, perfOf, perfSwitch, type PerfMode } from "./perfMode.ts";
-import { parseProtocol } from "./protocolParse.ts";
-import { reportLine, runProtocol, type RunDeps } from "./protocolRun.ts";
+import type { RunDeps } from "./protocolRun.ts";
 import { PROTOCOLS_KEY, decodeControl, type ControlSettings } from "./settings.ts";
-import { STAND_DOWN, allProtocols, decodeStore, encodeStore, findProtocol, readBack, remove, upsert, type Protocol } from "./protocols.ts";
+import { allProtocols, decodeStore, findProtocol, readBack } from "./protocols.ts";
 import { Rgb, matchEffect, type Invoke } from "./signalrgb.ts";
-import { controlLive, hasPending } from "./state.ts";
+import { controlLive } from "./state.ts";
+import type { RunCtx } from "../../voice/registry";
+import { protoCreate, protoDelete, protoRename, protoSave, runNamedWith, voiceStep, type CreateMode, type OpResult, type Speak } from "./protoOps.ts";
 
-export interface OpResult { say: string; quiet?: boolean }
-type Speak = (text: string) => Promise<void>;
+export type { OpResult } from "./protoOps.ts";
 
 const invoke: Invoke = (cmd, args) => tauriInvoke(cmd, args);
 const TALK_BEFORE = "omnex.companion.talkBefore";
@@ -28,10 +29,11 @@ export async function loadAll() {
 }
 
 /** The helpers a protocol's steps use (the voice command, the page's Run button and the game watcher share them). */
-export function makeDeps(s: ControlSettings, inv: Invoke = invoke): RunDeps {
+export function makeDeps(s: ControlSettings, inv: Invoke = invoke, ctx?: RunCtx): RunDeps {
   const rgb = new Rgb(inv, s.rgbPort);
   return {
     rgb,
+    voice: voiceStep(ctx),
     pc: (kind, args) => inv("pc_action", { kind, args, confirmed: true }),
     perf: (mode) => perfSwitch(inv, mode, s),
     companionMode: async (mode) => {
@@ -84,33 +86,15 @@ export function makeAi(s: ControlSettings) {
   };
 }
 
-async function saveStore(store: ReturnType<typeof decodeStore>) {
-  await api.settingsSet(PROTOCOLS_KEY, encodeStore(store));
-  controlLive.protocols = allProtocols(store);
-}
-
-/** Keep listening without the wake word for the yes or no (as the tour does). */
-async function waitForYes() {
-  const { voiceCtl } = await import("../../companion/cmdKit");
-  const ctl = await voiceCtl();
-  if (ctl.ui.phase === "wake" || ctl.ui.phase === "asleep") void ctl.idle(true, "Save it? Yes or no.");
-}
-
-export async function runNamed(name: string, speak?: Speak): Promise<OpResult> {
+/** Runs a protocol by name (the voice command, the page's Run button, the game watcher): dramatically by default. */
+export async function runNamed(name: string, speak?: Speak, ctx?: RunCtx): Promise<OpResult> {
   const { s } = await loadAll();
-  const p = /^stand ?down$/i.test(name.trim()) ? STAND_DOWN : findProtocol(name, controlLive.protocols);
-  if (!p) return { say: `I don't have a ${name} protocol. Say “list my protocols” to hear them.` };
-  const r = await runProtocol(p, makeDeps(s));
-  const line = reportLine(p, r);
-  if (speak) {
-    await speak(line);
-    return { say: "", quiet: true };
-  }
-  return { say: line };
+  return runNamedWith(name, s, makeDeps(s, invoke, ctx), invoke, speak);
 }
 
-/** One "argus_control" step. `a` = the step's arguments (op, arg, and for smart home: target, value). */
-export async function controlOp(a: Record<string, string | boolean>, speak?: Speak): Promise<OpResult> {
+/** One "argus_control" step. `a` = the step's arguments (op, arg, and for smart home: target, value). `ctx` = the
+ *  voice controller's run context (a protocol's voice command steps run with it). */
+export async function controlOp(a: Record<string, string | boolean>, speak?: Speak, ctx?: RunCtx): Promise<OpResult> {
   const op = String(a.op ?? "");
   const arg = String(a.arg ?? "").trim();
   const { s, store } = await loadAll();
@@ -165,7 +149,7 @@ export async function controlOp(a: Record<string, string | boolean>, speak?: Spe
       const g = await invoke<{ mode: string }>("gpu_mode_get").catch(() => null);
       return { say: g ? `${PERF_LABEL[perfOf(g.mode)]} performance is on.` : "I can't read the graphics card mode right now." };
     }
-    case "proto_run": return runNamed(arg, speak);
+    case "proto_run": return runNamed(arg, speak, ctx);
     case "proto_list": {
       const names = controlLive.protocols.map((p) => p.name);
       return { say: names.length ? `Your protocols: ${names.join(", ")}.` : "You have no protocols." };
@@ -175,37 +159,15 @@ export async function controlOp(a: Record<string, string | boolean>, speak?: Spe
       return { say: p ? readBack(p) : `I don't have a ${arg} protocol.` };
     }
     case "proto_create": {
-      const name = arg;
-      const parsed = await parseProtocol(name, String(a.body ?? ""), controlLive.effects, makeAi(s));
-      if (!parsed.steps.length) return { say: `I couldn't turn that into steps. Try something like “create a protocol called ${name} that dims the lights and opens Netflix”.` };
-      const existing = findProtocol(name, controlLive.protocols);
-      const p: Protocol = { id: existing?.id ?? "", name, steps: parsed.steps };
-      controlLive.pending = { protocol: p, until: Date.now() + 120000 };
-      const skipped = parsed.unknown.length ? ` I skipped “${parsed.unknown.join("”, “")}”.` : "";
-      const line = `${readBack(p)}${existing ? " It replaces the one you have." : ""}${skipped} Shall I save it?`;
-      if (speak) {
-        await speak(line);
-        void waitForYes().catch(() => {});
-        return { say: "", quiet: true };
-      }
-      return { say: line };
+      const mode: CreateMode = a.mode === "change" || a.mode === "add" ? a.mode : "create";
+      return protoCreate(arg, String(a.body ?? ""), mode, controlLive.effects, makeAi(s), speak);
     }
-    case "proto_save": {
-      if (!hasPending()) return { say: "There's no new protocol waiting." };
-      const p = controlLive.pending!.protocol;
-      controlLive.pending = null;
-      await saveStore(upsert(store, p));
-      return { say: `Saved. Say “engage ${p.name.toLowerCase()} protocol” to run it.` };
-    }
+    case "proto_save": return protoSave(store);
     case "proto_discard":
       controlLive.pending = null;
       return { say: "Okay, not saved." };
-    case "proto_delete": {
-      const p = findProtocol(arg, controlLive.protocols);
-      if (!p) return { say: `I don't have a ${arg} protocol.` };
-      await saveStore(remove(store, p.id, true));
-      return { say: p.builtIn ? `The ${p.name} protocol is hidden. Reset it on the Companion page to bring it back.` : `Deleted the ${p.name} protocol.` };
-    }
+    case "proto_delete": return protoDelete(store, arg);
+    case "proto_rename": return protoRename(store, arg, String(a.to ?? ""));
   }
   return { say: "Argus Control doesn't know that one." };
 }

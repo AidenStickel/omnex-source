@@ -80,6 +80,22 @@
   "source": "src/lib/voice/commands.ts"
  },
  {
+  "id": "action:argus_hud",
+  "action": "argus_hud",
+  "group": "Argus Control",
+  "describe": "Argus's full HUD over every monitor: time, weather, system status, tasks, cards, now playing, calendar (Esc hides it).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text"
+  ],
+  "examples": [
+   "hud on",
+   "hud off"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
   "id": "action:argus_protocol_delete",
   "action": "argus_protocol_delete",
   "group": "Argus Control",

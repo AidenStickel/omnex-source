@@ -807,6 +807,16 @@
   "source": "src/lib/voice/catalog.ts"
  },
  {
+  "id": "voice:argus-control:add-steps-to-a-protocol",
+  "group": "Argus Control",
+  "describe": "add steps to a protocol",
+  "example": "add open steam to the movie night protocol",
+  "phrases": [
+   "[hey] [argus|hologram|companion] add {body} to [the|my] {name} protocol"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
   "id": "voice:argus-control:brighter-lights",
   "group": "Argus Control",
   "describe": "brighter lights",
@@ -816,6 +826,16 @@
    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) (brighter|up)",
    "[hey] [argus|hologram|companion] (turn|bring) [the|my] (lights|light|rgb|leds|lighting) up",
    "[hey] [argus|hologram|companion] brighter lights"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
+  "id": "voice:argus-control:change-a-protocol-s-steps",
+  "group": "Argus Control",
+  "describe": "change a protocol's steps",
+  "example": "change movie night to dim the lights and open netflix",
+  "phrases": [
+   "[hey] [argus|hologram|companion] (change|update|edit|redo|rewrite) [the|my] {name} [protocol] (to|so it|so that it|so it will) {body}"
   ],
   "source": "src/lib/voice/catalog.ts"
  },
@@ -865,6 +885,20 @@
   "source": "src/lib/voice/argusControlCommands.ts"
  },
  {
+  "id": "voice:argus-control:full-hud-on-every-monitor",
+  "group": "Argus Control",
+  "describe": "full HUD on every monitor",
+  "example": "hud on",
+  "phrases": [
+   "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) on [please]",
+   "[hey] [argus|hologram|companion] (show|open|bring up|pull up|turn on|activate|give me|start) [me] [the|my|your] [full] (hud|heads up display|helmet view) [please]",
+   "[hey] [argus|hologram|companion] full (hud|heads up display|helmet view)",
+   "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) mode [on]",
+   "[hey] [argus|hologram|companion] suit up"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
   "id": "voice:argus-control:full-brightness",
   "group": "Argus Control",
   "describe": "full brightness",
@@ -887,6 +921,18 @@
    "[hey] [argus|hologram|companion] performance mode (gaming|game)",
    "[hey] [argus|hologram|companion] (free|clear) [up] the (graphics card|gpu) [for (gaming|games|my game)]",
    "[hey] [argus|hologram|companion] give the (graphics card|gpu) to (the game|games|my game|gaming)"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
+  "id": "voice:argus-control:hide-the-full-hud",
+  "group": "Argus Control",
+  "describe": "hide the full HUD",
+  "example": "hud off",
+  "phrases": [
+   "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) off [please]",
+   "[hey] [argus|hologram|companion] (hide|close|dismiss|turn off|deactivate|kill|lose) [the|my|your] [full] (hud|heads up display|helmet view) [please]",
+   "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) (away|down)"
   ],
   "source": "src/lib/voice/catalog.ts"
  },
@@ -982,6 +1028,17 @@
   "source": "src/lib/voice/catalog.ts"
  },
  {
+  "id": "voice:argus-control:rename-a-protocol",
+  "group": "Argus Control",
+  "describe": "rename a protocol",
+  "example": "rename the movie night protocol to film night",
+  "phrases": [
+   "[hey] [argus|hologram|companion] (rename|call) [the|my] {name} protocol [to] {to}",
+   "[hey] [argus|hologram|companion] change the name of [the|my] {name} protocol to {to}"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
   "id": "voice:argus-control:run-a-protocol",
   "group": "Argus Control",
   "describe": "run a protocol",
@@ -1026,6 +1083,16 @@
    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) [to] {c}",
    "[hey] [argus|hologram|companion] {c} lights [please]",
    "[hey] [argus|hologram|companion] make (it|everything) {c}"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
+  "id": "voice:argus-control:show-or-hide-the-full-hud",
+  "group": "Argus Control",
+  "describe": "show or hide the full HUD",
+  "example": "toggle the hud",
+  "phrases": [
+   "[hey] [argus|hologram|companion] toggle [the|my|your] [full] (hud|heads up display|helmet view)"
   ],
   "source": "src/lib/voice/catalog.ts"
  },

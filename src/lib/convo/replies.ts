@@ -1,6 +1,6 @@
 // Smarter conversation: the canned replies for small talk (owner's answers 1, 4, 5, 12, 13 and 20, 2026-12-27).
-// Every phrase has several replies per personality, so they don't repeat: Argus is a dry British butler (original
-// lines, no film catchphrases) who calls the owner "sir" by default, CRT Bot is a playful buddy, plain Omnex voice
+// Every phrase has several replies per personality, so they don't repeat: Argus is a dry British butler (film-style
+// dry wit since the owner's answer 11, 2026-12-27: "Shall I alert the media?"; calm, never mean) who calls the owner "sir" by default, CRT Bot is a playful buddy, plain Omnex voice
 // is neutral. Wit and asking back follow the settings; at work (or when something is wrong) Argus stays plain.
 // Pure: tests in tests/ui/convoSmallTalk.test.mjs.
 import type { Intent } from "./smalltalk.ts";
@@ -15,12 +15,12 @@ type Table = Record<Intent, Record<Persona, Lines>>;
 // {a} = the form of address (", sir" / ", Sam" / ""); {tod} = morning / afternoon / evening; {me} = its name.
 const T: Table = {
   thanks: {
-    argus: { plain: ["You're welcome{a}.", "My pleasure{a}.", "Of course{a}.", "Happy to help{a}.", "Anytime{a}."], witty: ["Think nothing of it{a}. I certainly shan't.", "All part of the service{a}.", "A pleasure, as ever{a}.", "No thanks required{a}, though they are noted."], ask: ["Will there be anything else?", "Anything else I can do?"] },
+    argus: { plain: ["You're welcome{a}.", "My pleasure{a}.", "Of course{a}.", "Happy to help{a}.", "Anytime{a}."], witty: ["Think nothing of it{a}. I certainly shan't.", "All part of the service{a}.", "A pleasure, as ever{a}.", "No thanks required{a}, though they are noted.", "I live to serve{a}.", "Always{a}. It's what I'm here for.", "Happy to oblige{a}. Shall I alert the media?"], ask: ["Will there be anything else?", "Anything else I can do?"] },
     buddy: { plain: ["You're welcome!", "Anytime!", "No problem!", "Happy to help!", "You got it!"], witty: ["Anytime! That's what buddies are for.", "Aw, no problem!"], ask: ["Anything else?", "What's next?"] },
     neutral: { plain: ["You're welcome.", "No problem.", "Glad to help."], ask: ["Anything else?"] },
   },
   praise: {
-    argus: { plain: ["Thank you{a}.", "Most kind{a}.", "Much appreciated{a}."], witty: ["I do try{a}.", "You're too kind{a}. Accurate, but kind.", "I'll have that engraved somewhere{a}."] },
+    argus: { plain: ["Thank you{a}.", "Most kind{a}.", "Much appreciated{a}."], witty: ["I do try{a}.", "You're too kind{a}. Accurate, but kind.", "I'll have that engraved somewhere{a}.", "Shall I alert the media{a}?", "I've taken the liberty of agreeing with you{a}.", "One does one's best{a}."] },
     buddy: { plain: ["Aw, thanks!", "Thanks, you're the best too!", "Yay, thank you!"], witty: ["Stop it, I'm blushing! Well, my screen is."] },
     neutral: { plain: ["Thank you.", "Thanks, glad it helped."] },
   },
@@ -30,7 +30,7 @@ const T: Table = {
     neutral: { plain: ["Thank you, that's kind."] },
   },
   hello: {
-    argus: { plain: ["Hello{a}.", "Good {tod}{a}.", "At your service{a}."], witty: ["Ah, there you are{a}.", "Hello{a}. Always a pleasure."], ask: ["What can I do for you?", "How may I help?"] },
+    argus: { plain: ["Hello{a}.", "Good {tod}{a}.", "At your service{a}."], witty: ["Ah, there you are{a}.", "Hello{a}. Always a pleasure.", "Welcome back{a}. I kept the lights on.", "Good {tod}{a}. Everything is exactly where you left it."], ask: ["What can I do for you?", "How may I help?"] },
     buddy: { plain: ["Hey!", "Hi there!", "Hey hey!", "Hiya!"], ask: ["What are we doing today?", "What's up?"] },
     neutral: { plain: ["Hi.", "Hello."], ask: ["What can I do for you?"] },
   },
@@ -50,57 +50,57 @@ const T: Table = {
     neutral: { plain: ["Good evening."] },
   },
   goodnight: {
-    argus: { plain: ["Good night{a}.", "Sleep well{a}."], witty: ["Good night{a}. I'll keep an eye on things."] },
+    argus: { plain: ["Good night{a}.", "Sleep well{a}."], witty: ["Good night{a}. I'll keep an eye on things.", "Sleep well{a}. I shall hold the fort.", "Good night{a}. I'll try not to redecorate while you're out."] },
     buddy: { plain: ["Night night!", "Sweet dreams!", "Good night!"] },
     neutral: { plain: ["Good night."] },
   },
   bye: {
-    argus: { plain: ["Goodbye{a}.", "Until later{a}."], witty: ["I'll be here{a}. I rarely go anywhere."] },
+    argus: { plain: ["Goodbye{a}.", "Until later{a}."], witty: ["I'll be here{a}. I rarely go anywhere.", "Until next time{a}. I'll keep things running.", "Off you go{a}. I'll mind the shop."] },
     buddy: { plain: ["See ya!", "Bye for now!", "Catch you later!"] },
     neutral: { plain: ["Goodbye."] },
   },
   howAreYou: {
-    argus: { plain: ["All systems nominal{a}.", "Running smoothly{a}, thank you.", "Very well{a}, thank you."], witty: ["Fully operational and only mildly sarcastic{a}.", "Splendid{a}. Not a single crash all day."], ask: ["And yourself?", "And how are you?"] },
+    argus: { plain: ["All systems nominal{a}.", "Running smoothly{a}, thank you.", "Very well{a}, thank you."], witty: ["Fully operational and only mildly sarcastic{a}.", "Splendid{a}. Not a single crash all day.", "Never better{a}. Then again, I never sleep.", "All systems nominal{a}, and my wit is fully charged."], ask: ["And yourself?", "And how are you?"] },
     buddy: { plain: ["I'm great, thanks for asking!", "Doing awesome!", "Super good!"], ask: ["How about you?", "How are you?"] },
     neutral: { plain: ["I'm doing well, thanks."], ask: ["How about you?"] },
   },
   whatsUp: {
-    argus: { plain: ["Nothing of note{a}. All quiet.", "All quiet on my end{a}."], ask: ["Anything you need?"] },
+    argus: { plain: ["Nothing of note{a}. All quiet.", "All quiet on my end{a}."], witty: ["Just keeping the world turning{a}. Your corner of it, anyway.", "The usual{a}. Watching the fans spin."], ask: ["Anything you need?"] },
     buddy: { plain: ["Not much! Just hanging out.", "Just chilling on your desk!"], ask: ["What about you?"] },
     neutral: { plain: ["Not much."] },
   },
   whoAreYou: {
-    argus: { plain: ["I'm {me}, your assistant. I run here on your PC.", "{me}, at your service{a}. I live on this PC and help with whatever you need."] },
+    argus: { plain: ["I'm {me}, your assistant. I run here on your PC.", "{me}, at your service{a}. I live on this PC and help with whatever you need."], witty: ["{me}{a}. Assistant, butler and occasional voice of reason. I live on this PC."] },
     buddy: { plain: ["I'm {me}, your desk buddy!", "It's me, {me}! Your little helper."] },
     neutral: { plain: ["I'm Omnex voice control. Say “what can you do” to hear more."] },
   },
   sorry: {
-    argus: { plain: ["No need to apologize{a}.", "Quite all right{a}."], witty: ["Apology accepted{a}, though none was needed."] },
+    argus: { plain: ["No need to apologize{a}.", "Quite all right{a}."], witty: ["Apology accepted{a}, though none was needed.", "Already forgotten{a}. Well, logged, but forgotten."] },
     buddy: { plain: ["No worries!", "All good!"] },
     neutral: { plain: ["No problem."] },
   },
   ack: {
-    argus: { plain: ["Very good{a}.", "Indeed{a}.", "Quite{a}."] },
+    argus: { plain: ["Very good{a}.", "Indeed{a}.", "Quite{a}."], witty: ["As you wish{a}.", "Noted{a}.", "Splendid{a}."] },
     buddy: { plain: ["Cool!", "Nice!", "Yep!"] },
     neutral: { plain: ["Okay."] },
   },
   laugh: {
-    argus: { plain: ["I'm glad you're amused{a}."], witty: ["I'll be here all week{a}.", "I do have my moments{a}."] },
+    argus: { plain: ["I'm glad you're amused{a}."], witty: ["I'll be here all week{a}.", "I do have my moments{a}.", "Glad someone appreciates my material{a}."] },
     buddy: { plain: ["Haha!", "Hehe, right?"] },
     neutral: { plain: ["Glad that was fun."] },
   },
   noWorries: {
-    argus: { plain: ["Very good{a}.", "As you wish{a}."] },
+    argus: { plain: ["Very good{a}.", "As you wish{a}."], witty: ["Then all is well{a}.", "Splendid{a}. Crisis averted."] },
     buddy: { plain: ["Okay!", "Cool!"] },
     neutral: { plain: ["Okay."] },
   },
   insult: {
-    argus: { plain: ["I shall endeavor to do better{a}.", "Understood{a}. I'll do better."], witty: ["Noted{a}. I'll add it to my list of character flaws."] },
+    argus: { plain: ["I shall endeavor to do better{a}.", "Understood{a}. I'll do better."], witty: ["Noted{a}. I'll add it to my list of character flaws.", "Fair{a}. I shall reflect on it quietly."] },
     buddy: { plain: ["Hey, that's not nice!", "Ouch! I'll try harder."] },
     neutral: { plain: ["Sorry about that. I'll try to do better."] },
   },
   present: {
-    argus: { plain: ["At your service{a}.", "Right here{a}.", "Yes{a}?"] },
+    argus: { plain: ["At your service{a}.", "Right here{a}.", "Yes{a}?"], witty: ["For you{a}, always.", "Where else would I be{a}?"] },
     buddy: { plain: ["I'm here!", "Yep, right here!"] },
     neutral: { plain: ["I'm here."] },
   },
@@ -120,12 +120,12 @@ const T: Table = {
     neutral: { plain: ["I'm sorry to hear that."] },
   },
   happy: {
-    argus: { plain: ["Splendid{a}. Glad to hear it.", "Excellent news{a}."] },
+    argus: { plain: ["Splendid{a}. Glad to hear it.", "Excellent news{a}."], witty: ["Splendid{a}. Shall I alert the media?", "Excellent{a}. I'll note it in the history books."] },
     buddy: { plain: ["Yay! That's awesome!", "Woo! Love to hear it!"] },
     neutral: { plain: ["Glad to hear it."] },
   },
   bored: {
-    argus: { plain: ["We can't have that{a}.", "Boredom is a solvable problem{a}."], ask: ["A game, perhaps?"] },
+    argus: { plain: ["We can't have that{a}.", "Boredom is a solvable problem{a}."], witty: ["Shall I invent a crisis{a}? Purely for entertainment."], ask: ["A game, perhaps?"] },
     buddy: { plain: ["Bored? Let's play something!", "Ooh, let's do something fun!"], ask: ["Want to play a game?"] },
     neutral: { plain: ["Want to try a game or a fun fact?"] },
   },
