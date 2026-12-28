@@ -1687,6 +1687,17 @@
   "device": true
  },
  {
+  "id": "setting:device.onepress.settings",
+  "key": "device.onepress.settings",
+  "field": "SETTINGS",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/onepress/store.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.phonePairs",
   "key": "device.phonePairs",
   "field": "PAIRS_SETTING",
@@ -1772,6 +1783,17 @@
   "default": "",
   "doc": "",
   "source": "src-tauri/src/senses.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.voice.meaningModel",
+  "key": "device.voice.meaningModel",
+  "field": "MODEL_SETTING",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "One-press setup can move the ladder to Ollama's copy of nomic (the same v1.5 vectors): \"ollama::nomic-embed-text\".",
+  "source": "src-tauri/src/voice3/embed.rs",
   "device": true
  },
  {

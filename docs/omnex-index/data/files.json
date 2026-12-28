@@ -767,6 +767,14 @@
    ]
   },
   {
+   "id": "storage:omnex.onepress.open",
+   "key": "omnex.onepress.open",
+   "files": [
+    "src/lib/onepress/api.ts",
+    "src/pages/LocalModelsPage.tsx"
+   ]
+  },
+  {
    "id": "storage:omnex.openBrain",
    "key": "omnex.openBrain",
    "files": [

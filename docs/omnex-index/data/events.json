@@ -387,6 +387,16 @@
   "doc": "offline-changed\";"
  },
  {
+  "id": "event:omnex://onepress",
+  "name": "omnex://onepress",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/onepress/service.rs",
+   "src/lib/onepress/api.ts"
+  ],
+  "doc": "Tauri event with the run's progress."
+ },
+ {
   "id": "event:omnex://open-chat",
   "name": "omnex://open-chat",
   "kind": "Tauri event (between windows and the backend)",
@@ -877,10 +887,21 @@
    "src/lib/companion/chat/hub.ts",
    "src/lib/companion/ops1c.ts",
    "src/lib/modelSlotsApi.ts",
+   "src/lib/onepress/api.ts",
    "src/pages/CodePage.tsx",
    "src/pages/VoicePage.tsx"
   ],
   "doc": "In-window request to switch the main page (e.g. Connections → Chat)."
+ },
+ {
+  "id": "event:omnex:onepress-open",
+  "name": "omnex:onepress-open",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/onepress/api.ts",
+   "src/pages/LocalModelsPage.tsx"
+  ],
+  "doc": "Window event: open the panel on the Local AI Center (detail { scan?: boolean, from?: string })."
  },
  {
   "id": "event:omnex:open-brain",

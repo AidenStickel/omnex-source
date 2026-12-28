@@ -279,7 +279,7 @@ export function InboxPage() {
         {shown.length === 0 && <p className="muted">Nothing here. Agents, alerts and finished runs show up here as they happen; connect live telemetry on the Usage page for agent alerts.</p>}
         {shown.map((n) => (
           <button key={n.id} className={"inbox-item" + (n.read ? "" : " unread")} style={{ ["--ai" as string]: n.providerId ? aiColor(n.providerId) : "var(--accent)" }}
-            onClick={() => { if (!n.read) act(notifications.markRead(n.id)); if (String(n.kind).startsWith("usage") || ["pace", "reset", "spike", "weekly"].includes(String(n.kind))) window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "usage" })); else if (n.kind === "task") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "automation" })); else if (n.kind === "server") openServer("tracking"); }}>
+            onClick={() => { if (!n.read) act(notifications.markRead(n.id)); if (String(n.kind).startsWith("usage") || ["pace", "reset", "spike", "weekly"].includes(String(n.kind))) window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "usage" })); else if (n.kind === "task") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "automation" })); else if (n.kind === "server") openServer("tracking"); else if (n.kind === "models") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "models" })); }}>
             <span className="ai-dot" style={{ background: n.providerId ? aiColor(n.providerId) : "var(--accent)" }} />
             <span className="grow"><b>{n.title}</b><small>{n.body}</small></span>
             <span className="muted small">{timeAgo(n.createdAt)}</span>

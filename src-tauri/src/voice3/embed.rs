@@ -22,9 +22,25 @@ pub fn batch_timeout(total_texts: usize) -> Duration {
 pub const MAX_TEXTS: usize = 5000;
 pub const MAX_CHARS: usize = 300;
 
+/// One-press setup can move the ladder to Ollama's copy of nomic (the same v1.5 vectors): "ollama::nomic-embed-text".
+pub const MODEL_SETTING: &str = "device.voice.meaningModel";
+
 /// The request body for one batch.
+#[cfg(test)]
 pub fn body(texts: &[String]) -> serde_json::Value {
-    serde_json::json!({ "model": EMBED_MODEL, "input": texts.iter().map(|t| t.chars().take(MAX_CHARS).collect::<String>()).collect::<Vec<_>>() })
+    body_for(EMBED_MODEL, texts)
+}
+
+pub fn body_for(model: &str, texts: &[String]) -> serde_json::Value {
+    serde_json::json!({ "model": model, "input": texts.iter().map(|t| t.chars().take(MAX_CHARS).collect::<String>()).collect::<Vec<_>>() })
+}
+
+/// Where the ladder's phrases go and which model: LM Studio's nomic (default), or Ollama's when the setting says so.
+pub fn target(setting: Option<&str>, ollama_base: Option<&str>) -> (String, String) {
+    match setting.and_then(|s| s.strip_prefix("ollama::")).map(str::trim).filter(|m| !m.is_empty()) {
+        Some(m) => (format!("{}/v1/embeddings", ollama_base.unwrap_or("http://127.0.0.1:11434").trim_end_matches('/')), m.to_string()),
+        None => (EMBED_URL.to_string(), EMBED_MODEL.to_string()),
+    }
 }
 
 /// The vectors from an `/v1/embeddings` answer, in input order (`index` decides when given).
@@ -41,15 +57,20 @@ pub fn parse(v: &serde_json::Value, want: usize) -> Result<Vec<Vec<f32>>, String
     out.into_iter().map(|v| v.ok_or_else(|| "The meaning model skipped a phrase.".to_string())).collect()
 }
 
-/// Embeds `texts` at `url` in batches.
+/// Embeds `texts` at `url` in batches (LM Studio's model).
+#[cfg(test)]
 pub async fn embed_at(url: &str, texts: &[String]) -> Result<Vec<Vec<f32>>, String> {
+    embed_with(url, EMBED_MODEL, texts).await
+}
+
+pub async fn embed_with(url: &str, model: &str, texts: &[String]) -> Result<Vec<Vec<f32>>, String> {
     if texts.len() > MAX_TEXTS {
         return Err("Too many phrases at once.".into());
     }
     let client = reqwest::Client::builder().no_proxy().timeout(batch_timeout(texts.len())).build().map_err(|e| e.to_string())?;
     let mut all = Vec::with_capacity(texts.len());
     for chunk in texts.chunks(BATCH) {
-        let r = client.post(url).json(&body(chunk)).send().await.map_err(|e| if e.is_timeout() { TOO_SLOW.to_string() } else { NOT_RUNNING.to_string() })?;
+        let r = client.post(url).json(&body_for(model, chunk)).send().await.map_err(|e| if e.is_timeout() { TOO_SLOW.to_string() } else { NOT_RUNNING.to_string() })?;
         if !r.status().is_success() {
             return Err(NOT_RUNNING.into());
         }
@@ -61,8 +82,11 @@ pub async fn embed_at(url: &str, texts: &[String]) -> Result<Vec<Vec<f32>>, Stri
 
 /// Phrase vectors for the meaning ladder.
 #[tauri::command]
-pub async fn voice3_embed(texts: Vec<String>) -> AppResult<Vec<Vec<f32>>> {
-    embed_at(EMBED_URL, &texts).await.map_err(AppError::Invalid)
+pub async fn voice3_embed(db: tauri::State<'_, crate::storage::Db>, texts: Vec<String>) -> AppResult<Vec<Vec<f32>>> {
+    let set = db.setting_get(MODEL_SETTING).ok().flatten();
+    let base = crate::local_center::base(&db, "ollama").ok();
+    let (url, model) = target(set.as_deref(), base.as_deref());
+    embed_with(&url, &model, &texts).await.map_err(AppError::Invalid)
 }
 
 #[cfg(test)]
@@ -75,6 +99,14 @@ mod tests {
         assert_eq!(b["model"], EMBED_MODEL);
         assert_eq!(b["input"][0], "hi");
         assert_eq!(b["input"][1].as_str().unwrap().len(), MAX_CHARS);
+    }
+
+    #[test]
+    fn one_press_can_move_the_ladder_to_ollama() {
+        assert_eq!(target(None, None), (EMBED_URL.to_string(), EMBED_MODEL.to_string()));
+        assert_eq!(target(Some("lmstudio"), None).1, EMBED_MODEL);
+        assert_eq!(target(Some("ollama::nomic-embed-text"), Some("http://127.0.0.1:11434/")), ("http://127.0.0.1:11434/v1/embeddings".to_string(), "nomic-embed-text".to_string()));
+        assert_eq!(body_for("nomic-embed-text", &["hi".into()])["model"], "nomic-embed-text");
     }
 
     #[test]

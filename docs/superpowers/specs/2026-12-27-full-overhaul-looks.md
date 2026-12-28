@@ -36,3 +36,17 @@ Standing rules:
 - **Hub map (9 hubs):** Home, Chat, Argus, Camera, Code, Library, AI, System, Settings. Every page id in `src/components/Sidebar.tsx` (46) plus 5 helper screens is mapped to a hub and tab in the PDF's first chapter.
 - **The 10 looks:** 1 Argus HUD (icon rail, Argus-first Home, JARVIS HUD), 2 Command (Ctrl K first, palette Home, Raycast-like), 3 Workbench (sectioned sidebar, status dashboard, Linear-like), 4 Clean Slate (centered pill tabs, chat-first, Apple-like), 5 Launcher (bottom dock, launcher grid, calm gaming), 6 Briefing (numbered index, front-page Home, editorial), 7 Orbit (Argus ring launcher, calm sci-fi), 8 Split (top tabs plus an Argus pane, IDE-like), 9 Blocks (top bar plus tab rail, bento board, flat), 10 Focus (Menu button and mega menu, centered column, warm large type).
 - **Calls made:** Settings counts as one of the 9 hubs; sample data are realistic examples, not live values; only each hub's first tab is drawn.
+
+## Round 2: three finalists, three variations each (owner, 2026-12-27)
+
+Owner (verbatim): "I've narrowed down my top 3. I want 3 different examples of every page of each 3 … improve upon these 3: clean slate, launcher, Orbit. I really like clean slate so keep that in mind."
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | From Clean Slate | **Big greeting + one ask box**, **centered pill tabs on top**, and **its soft, minimal look**. (Lots of empty space was not picked, so density stays balanced.) |
+| 2 | From Launcher / Orbit | *Skipped twice; builder's call:* Launcher keeps its **bottom dock + hub tiles + Continue card**; Orbit keeps its **ring around Argus + calm sci-fi glow**. |
+| 3 | Hub screens | **Fully different per look**: every hub is redrawn in each variation's own layout, not just a different frame. |
+| 4 | Variation | **Clearly different**: the 3 variations of each finalist differ clearly (layout and organization) while staying recognizably that look. |
+| 5 | Blend | **Keep each look pure**: Clean Slate, Launcher and Orbit stay distinct; no cross-blending. |
+
+Clean Slate is the favorite, so its 3 variations get the most care. The deliverable is 9 variations × 9 hubs (+ a light sample each), as a PDF plus the clickable preview.

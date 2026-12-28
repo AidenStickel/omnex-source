@@ -4941,6 +4941,15 @@
   "async": false
  },
  {
+  "id": "tauri:onepress::service::onepress_call",
+  "name": "onepress_call",
+  "module": "onepress::service",
+  "file": "src-tauri/src/onepress/service.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
   "id": "tauri:outputs::output_attach",
   "name": "output_attach",
   "module": "outputs",

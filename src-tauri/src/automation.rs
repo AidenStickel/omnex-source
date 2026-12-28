@@ -812,6 +812,7 @@ pub fn start(app: AppHandle) {
                 crate::routine::tick(&app);
                 crate::localtools::update_tick(&app);
                 crate::localtools::tick(&app);
+                crate::onepress::service::tick(&app);
             }
             if auto.ticks.load(Ordering::SeqCst) % 1200 == 1 {
                 let _ = app.state::<Db>().tasks_prune(); // about once an hour

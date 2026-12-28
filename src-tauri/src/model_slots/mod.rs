@@ -19,7 +19,7 @@ pub mod detect;
 pub mod download;
 mod fetch;
 pub mod plan;
-mod probe;
+pub(crate) mod probe;
 pub mod rank;
 pub mod service;
 pub mod settings;
