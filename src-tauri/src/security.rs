@@ -73,7 +73,7 @@ fn seed_test_keys(svc: &str) {
 /// Removes a test copy's entries (called by the real Omnex when its test data is forgotten).
 pub fn forget_test_entries(data_dir: &str) {
     let svc = service_for(data_dir);
-    let names = CREDENTIAL_PROVIDERS.iter().map(|p| format!("provider:{p}")).chain(["test:seeded", "auth:session", "sync:vaultkey", "integration:github", "integration:lmstudio", "office:token"].map(String::from));
+    let names = CREDENTIAL_PROVIDERS.iter().map(|p| format!("provider:{p}")).chain(["test:seeded", "auth:session", "sync:vaultkey", "integration:github", "integration:lmstudio", "office:token", "spotify:token"].map(String::from));
     for n in names {
         if let Ok(e) = keyring::Entry::new(&svc, &n) {
             let _ = e.delete_credential();

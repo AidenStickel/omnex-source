@@ -6741,6 +6741,15 @@
   "async": true
  },
  {
+  "id": "tauri:spotify::spotify_call",
+  "name": "spotify_call",
+  "module": "spotify",
+  "file": "src-tauri/src/spotify/mod.rs",
+  "registered": true,
+  "doc": "Everything Spotify, one command (see the module notes for the ops).",
+  "async": true
+ },
+ {
   "id": "tauri:stats::drives",
   "name": "drives",
   "module": "stats",

@@ -15,3 +15,13 @@
 .ac-steps li { display: grid; grid-template-columns: 170px 1fr auto; gap: 6px; align-items: center; }
 .ac-steps li.bad select, .ac-steps li.bad input { outline: 1px solid var(--danger, #c44); }
 .ac-devs { margin: 6px 0; padding-left: 18px; max-height: 180px; overflow: auto; }
+
+/* Spotify card (SpotifyCard.tsx). */
+.sp-player { display: grid; gap: 6px; margin: 4px 0 8px; }
+.sp-art { float: left; width: 64px; height: 64px; margin-right: 10px; border-radius: 4px; object-fit: cover; }
+.sp-np { display: grid; gap: 2px; min-height: 64px; align-content: center; }
+.sp-lists { list-style: none; padding: 0; margin: 4px 0; max-height: 260px; overflow: auto; }
+.sp-lists li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-bottom: 1px solid rgba(127, 127, 127, 0.15); }
+.sp-steps { margin: 4px 0 6px 18px; padding: 0; display: grid; gap: 4px; }
+.sp-uri { display: flex; align-items: center; gap: 8px; margin: 2px 0 6px 18px; }
+.sp-uri code { user-select: all; padding: 2px 6px; border-radius: 4px; background: rgba(127, 127, 127, 0.15); }

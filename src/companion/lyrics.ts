@@ -54,6 +54,8 @@ export class Lyrics {
   private timers: number[] = [];
   private un: Promise<UnlistenFn>[] = [];
   private polling = false;
+  /** Spotify's exact track, used for the lookup while it matches what plays. */
+  private exact: { title: string; artist: string; album: string; durationMs: number } | null = null;
 
   constructor(private rt: CompanionRuntime) {}
 
@@ -84,8 +86,20 @@ export class Lyrics {
   }
 
   /** Voice commands: "show the lyrics", "caption this", "stop captions". */
-  tell(op: string, arg: string): boolean {
+  tell(op: string, arg0: string): boolean {
     if (op !== "lyrics") return false;
+    // "exact:{…}": Spotify's exact track for the lookup (spotify/runtime.ts exactTrack), then as "show".
+    let arg = arg0;
+    if (arg.startsWith("exact:")) {
+      try {
+        const x = JSON.parse(arg.slice(6)) as { title?: unknown; artist?: unknown; album?: unknown; durationMs?: unknown };
+        this.exact = typeof x.title === "string" && x.title ? { title: x.title, artist: String(x.artist ?? ""), album: String(x.album ?? ""), durationMs: Number(x.durationMs) || 0 } : null;
+      } catch {
+        this.exact = null;
+      }
+      this.key = ""; // look it up again with the exact track
+      arg = "show";
+    }
     if (arg === "stop") {
       this.asked = "";
       this.stoppedKey = this.key || "-";
@@ -146,6 +160,17 @@ export class Lyrics {
     if (!t || !c?.title) return;
     this.lookup = "pending";
     const ask = (title: string, artist: string) => invoke<Hit | null>("lyrics_lookup", { title, artist, album: t.album, durationSecs: Math.round(t.durationMs / 1000), cacheOnly: false }).catch(() => null);
+    // Spotify's exact track first, while it's this song.
+    const x = this.exact && this.exact.title.toLowerCase() === t.title.toLowerCase() ? this.exact : null;
+    if (!x) this.exact = null;
+    const ex = x ? await invoke<Hit | null>("lyrics_lookup", { title: x.title, artist: x.artist, album: x.album || t.album, durationSecs: Math.round((x.durationMs || t.durationMs) / 1000), cacheOnly: false }).catch(() => null) : null;
+    if (key !== this.key) return;
+    if (ex?.synced || ex?.instrumental) {
+      this.lrc = ex.synced ? parseLrc(ex.synced) : [];
+      this.instrumental = !!ex.instrumental && !this.lrc.length;
+      this.lookup = "found";
+      return;
+    }
     // The player's own title first: Spotify's is exact ("(feat. …)" included) and finds this very cut of the song;
     // the cleaned-up title (for video-style titles) only when that finds nothing. Live 2026-12-26: looking up the
     // cleaned title matched another cut of the song and the lyrics ran out of sync.

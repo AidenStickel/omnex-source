@@ -301,12 +301,15 @@ pub fn delete_day(c: &Connection, day: &str) -> AppResult<usize> {
         return Err(bad("That isn't a day."));
     }
     init(c)?;
+    // The listening log (Spotify) lives in this file and goes with its day.
+    let _ = crate::spotify::log::forget(c, Some(day));
     Ok(c.execute("DELETE FROM spans WHERE day = ?1", [day])?)
 }
 
 pub fn clear(c: &Connection) -> AppResult<usize> {
     init(c)?;
     let n = c.execute("DELETE FROM spans", [])?;
+    let _ = crate::spotify::log::forget(c, None);
     let _ = c.execute_batch("VACUUM");
     Ok(n)
 }

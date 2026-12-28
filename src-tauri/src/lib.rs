@@ -155,6 +155,7 @@ mod dltrack; // Downloads: one queue for everything Omnex downloads
 mod companion; // Companion: the desktop companion's window
 mod argus_talk; // Argus: spoken answers, weather, voiceprint
 mod lyrics; // Lyrics and captions in the companion's bubble
+mod spotify; // Spotify for Argus: sign-in, playback on this PC, library, ducking, beat, listening log
 mod camera; // Camera: webcam recordings folder, files and the local vision models
 mod gloves; // Smart gloves: DIY glove packets over UDP 9876, pairing, haptics (spec 2026-12-27-gloves)
 mod argus; // Argus: the JARVIS-like assistant (Hands: apps on screen, games)

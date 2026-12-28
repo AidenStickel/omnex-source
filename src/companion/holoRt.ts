@@ -2,6 +2,7 @@
 // when Argus is the character). Each frame it turns the voice payload into a look (listening, thinking,
 // speaking, error, idle), feeds the mic level, the voice's bands and tone to the model and paints the canvas.
 // About 60 frames a second while it shows; a few a second while it sleeps as a dim dot.
+import { listen } from "@tauri-apps/api/event";
 import type { VoicePayload } from "../lib/companion/events";
 import { paintHolo } from "../lib/companion/holo/draw";
 import { holoCanvasPx, holoHit } from "../lib/companion/holo/id";
@@ -23,11 +24,18 @@ export interface HoloFrame {
   y: number;
 }
 
+/** Spotify's beat (Rust, the PC's sound: spotify/beat.rs), only sent while Spotify plays with the beat setting on. */
+const BEAT_EVENT = "omnex://spotify-beat";
+
 export class HoloRt {
   readonly model = new HoloModel();
   private last = 0;
   private lastDraw = 0;
   private errorUntil = 0;
+
+  constructor() {
+    if (typeof window !== "undefined") void listen<{ s?: number }>(BEAT_EVENT, (e) => this.model.beat(Number(e.payload?.s) || 0.5)).catch(() => {});
+  }
 
   onVoice(p: VoicePayload, prev: VoicePayload | null, now: number) {
     if (p.error && p.error !== prev?.error) this.errorUntil = now + ERROR_MS;

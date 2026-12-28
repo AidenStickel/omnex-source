@@ -79,6 +79,8 @@ async function thumbs(up: boolean, px: CameraPlus, details: boolean, phaseAsking
   if (target === "song") {
     if (!title) return void (await botLine("Nothing's playing right now.", "bubble")), true;
     rateSong(title, up);
+    // Spotify (its "Camera gestures" setting): a thumbs up also likes the song in Spotify.
+    if (up) void import("../spotify/gestures").then((m) => m.gestureLike()).catch(() => {});
     botAnim(up ? "thumbsup" : "shakeno", up ? "happy" : "sorry");
     if (!up) void media("next");
     await botLine(up ? `Saved “${title}” to songs you like.` : "Skipping that one.", "bubble");
@@ -182,6 +184,13 @@ export async function runAction(m: string, s: CameraSettings, px: CameraPlus = D
     case "minimize":
     case "maximize":
       void pc("window", { op: m }).catch(() => {});
+      break;
+    // Spotify actions (pick them in the Gestures hub): through Spotify when connected, else the media keys.
+    case "spotifyNext":
+    case "spotifyPrev":
+    case "spotifyPause":
+    case "spotifyLike":
+      void import("../spotify/gestures").then((g) => g.gestureAction(m)).catch(() => {});
       break;
     case "volumeUp":
     case "volumeDown":

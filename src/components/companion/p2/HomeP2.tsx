@@ -55,6 +55,9 @@ const TalkFull = lazy(() => import("../../argus/TalkCard").then((m) => ({ defaul
 /** Argus awareness: live awareness, screen watching, show and act, the private day log (spec 2026-12-27-jarvis-next). */
 const AwareShort = lazy(() => import("../../argus/AwareCard").then((m) => ({ default: m.AwareShort })));
 const AwareFull = lazy(() => import("../../argus/AwareCard").then((m) => ({ default: m.AwareFull })));
+/** Spotify (spec 2026-12-27-spotify): connect, now playing, playlists and its settings. */
+const SpotifyShort = lazy(() => import("../../argus/SpotifyCard").then((m) => ({ default: m.SpotifyShort })));
+const SpotifyFull = lazy(() => import("../../argus/SpotifyCard").then((m) => ({ default: m.SpotifyFull })));
 const ConvoShort = lazy(() => import("../../argus/ConvoCard").then((m) => ({ default: m.ConvoShort })));
 const ConvoFull = lazy(() => import("../../argus/ConvoCard").then((m) => ({ default: m.ConvoFull })));
 
@@ -153,6 +156,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
     // Conversation (2026-12-27): Argus has it inside "Argus: talk"; CRT Bot gets its own card.
     ...(!holo ? [{ key: "convo", title: "Conversation", icon: "💭", short: <Suspense fallback={null}><ConvoShort /></Suspense>, full: <Suspense fallback={null}><ConvoFull argus={false} /></Suspense> }] : []),
     { key: "where", title: "Where and when", icon: "⌖", short: <><Row label="Where it lives"><Sel label="Where it lives" value={s.roam} onChange={(v) => set("roam", v)} options={[["wander", "Wander the screen"], ["edges", "Window edges"], ["follow", "Follow the mouse"], ["stay", "Stay put"]]} /></Row><Row label="Shows"><Sel label="When it shows" value={s.show} onChange={(v) => set("show", v)} options={[["hideGames", "Always, hide in games"], ["voiceOn", "While voice is on"], ["afterWake", "After the wake word"], ["always", "Always"]]} /></Row></>, full: <><h4>Where it lives</h4><WhereLives s={s} set={set} /><h4>When it shows</h4><WhenShows s={s} set={set} /></> },
+    { key: "spotify", title: "Spotify", icon: "♫", short: <Suspense fallback={null}><SpotifyShort /></Suspense>, full: <Suspense fallback={null}><SpotifyFull /></Suspense> },
     { key: "control", title: "Control", icon: "⚡", short: <Suspense fallback={null}><ControlShort /></Suspense>, full: <Suspense fallback={null}><ControlFull /></Suspense> },
     { key: "desktop", title: "Desktop and screen", icon: "🖥", short: <Suspense fallback={null}><DesktopShort s={s} set={set} /></Suspense>, full: <Suspense fallback={null}><DesktopFull s={s} set={set} /></Suspense> },
     { key: "calling", title: "Calling it", icon: "🎤", short: <><Check on={s.callWake} label="Wake word" onChange={(v) => set("callWake", v)} /><Check on={s.callPtt} label="Push-to-talk key" onChange={(v) => set("callPtt", v)} /><Check on={s.callClick} label="Click on it" onChange={(v) => set("callClick", v)} /><Row label="Always listen"><Toggle on={s.alwaysListen} onChange={(v) => set("alwaysListen", v)} label="Always listen for my wake word" /></Row><CalibrateButton tool="voice" small /></>, full: <><HowToCall s={s} set={set} /><CalibrateButton tool="voice" small /><h4>Commands</h4><Commands s={s} set={set} /></> },

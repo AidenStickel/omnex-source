@@ -23,7 +23,8 @@ export const HUD_TICK_MS = 2000;
 /** Weather is fetched at most this often while the HUD is used (ms). */
 export const WEATHER_MS = 20 * 60_000;
 
-export interface HudSong { title: string; artist: string; pos: number; len: number; playing: boolean; app: string }
+/** `spotify`: Spotify on this PC (the panel adds its buttons); `art` a data: picture; `liked` in the owner's library. */
+export interface HudSong { title: string; artist: string; pos: number; len: number; playing: boolean; app: string; spotify?: boolean; art?: string; liked?: boolean }
 export interface HudEvent { title: string; start: number; end: number; allDay: boolean; where: string }
 
 export interface HudSnapshot {

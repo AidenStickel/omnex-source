@@ -611,6 +611,26 @@
   "doc": "settings-changed\";"
  },
  {
+  "id": "event:omnex://spotify-beat",
+  "name": "omnex://spotify-beat",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/spotify/beat.rs",
+   "src/companion/holoRt.ts"
+  ],
+  "doc": "Spotify's beat (Rust, the PC's sound: spotify/beat.rs), only sent while Spotify plays with the beat setting on."
+ },
+ {
+  "id": "event:omnex://spotify-track",
+  "name": "omnex://spotify-track",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/spotify/watch.rs",
+   "src/lib/spotify/runtime.ts"
+  ],
+  "doc": "spotify-track\";"
+ },
+ {
   "id": "event:omnex://sync-changed",
   "name": "omnex://sync-changed",
   "kind": "Tauri event (between windows and the backend)",
@@ -1224,6 +1244,15 @@
    "src/components/CommandPalette.tsx",
    "src/components/SkillsStore.tsx",
    "src/components/localskills/LocalSkillsSettings.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:spotify-changed",
+  "name": "omnex:spotify-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/spotify/settings.ts"
   ],
   "doc": ""
  },
