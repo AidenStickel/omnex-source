@@ -24,6 +24,7 @@ import { CAMERA_SEE_EVENT } from "./events";
 import { decodeLearned, GestureTracker, handPose, HeldTracker, NO_LEARNED, type Gesture, type GestureLearned, type HandPose, type P3 } from "./gestures";
 import { lookAt, mainFace, PresenceTracker, type Face } from "./presence";
 import { allowed, cameraKey, decodeCamera, visionRate, type CameraSettings, type Feature } from "./settings";
+import { errorPause } from "./graphErr";
 import { decodePlus, poseModelFor, type CameraPlus } from "./plus";
 import { customHoldMs, customKey, decodeGestures, gestureSens, itemOf, type GestureCfg } from "./gestureCfg";
 import { DRAW_IDS, SIGN_IDS } from "./gestureList";
@@ -482,7 +483,7 @@ async function tick() {
     live.fps = doneTicks.length;
   } catch (e) {
     live.error = e instanceof Error ? e.message : String(e);
-    pauseUntil = Date.now() + 30000;
+    pauseUntil = Date.now() + (await errorPause(live.error));
   } finally {
     busy = false;
     changed();

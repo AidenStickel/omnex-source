@@ -37,6 +37,12 @@ async function withFallback<T>(make: (d: Delegate) => Promise<T>, want: Delegate
 }
 
 const cache = new Map<string, Promise<unknown>>();
+
+/** Forget (and close) every loaded model so the next check builds fresh ones. */
+export function resetModels() {
+  for (const p of cache.values()) void p.then((m) => (m as { close?: () => void } | null)?.close?.(), () => {});
+  cache.clear();
+}
 function cached<T>(key: string, make: () => Promise<T>): Promise<T> {
   let p = cache.get(key) as Promise<T> | undefined;
   if (!p) {
