@@ -2,7 +2,11 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-27: Argus, the JARVIS-like companion, all five parts; Gestures hub; 64 GB RAM)
+## Resume here (updated 2026-12-28: read HANDOFF_NOW.md first — autonomy system live, pipeline waiting to install 61fcce8, widget WIP)
+
+**Start with `HANDOFF_NOW.md` at the repo root (or type `/handoff resume`).** It has the full state, what is left and the rules. The 2026-12-27 notes below are older context.
+
+### Older (2026-12-27): Argus, the JARVIS-like companion, all five parts; Gestures hub; 64 GB RAM
 
 **Branch overhaul is far ahead of main and not merged** (owner decides). Latest f18c286: npm build OK (start-up JS 1493/1500 KB: almost full, keep new UI lazy), 1403 UI tests, 1,378 Rust tests, clippy clean (Linux CI dead-code fix 2c224e4). Today: Argus hologram companion (name Argus, voice char:atlas) and its five parts merged: Control (SignalRGB, protocols, performance modes, Home Assistant), Guardian (health, security, away briefing), Hands (apps on screen, games), Talk (proactivity, briefings, personality, conversation, voiceprint, whisper, HUD panels, monitors), Mind (memory, inbox, research, builder, skills, cloud fallback, self-improve). Also: lessons speak without lag (voice made ahead), quiet mode, Camera Gestures hub. Specs: docs/superpowers/specs/2026-12-27-*.md. Guides: Companion 64 pp, Camera 40 pp, How-To 76 pp, What's New Dec 27. PC now 64 GB RAM: qwen4:35b-a3b 14.2 tok/s 10/10 logic (smart default), qwen3:1.7b 131.8 tok/s (quick). Not verified on real hardware: lights, mic/voiceprint, camera, email/Discord, Hands on real apps. Delete builder target folders after merging (G: filled up today).
 

@@ -1,3 +1,9 @@
+## 2026-12-28 — Overnight: Pill Tabs everywhere, Spotify, voice + camera fixes, full autonomy system, handoff (main session, Claude)
+
+- Merged to overhaul (016b5f1): Pill Tabs phase 1+2 (all hubs), Spotify for Argus, Mock AI test-only + Roadmap page removed, Home Smart pick, voice fixes (Kokoro normalizer + CMUdict, failed-take fallback, long replies checked), muted-mic warning, Argus flicker fix (quiet-hours sleep), camera self-heal, hand mode 30 fps + clap + mic-by-name + health follows providers, autonomy page + scripts + golden baseline + Versions folder drop.
+- Main Omnex (N:\Omnex) installed by hand at e5e506c; settings carried over via WMI/node (AppData is redirected for this app). Pipeline passed every check for 61fcce8 and waits for the install window; baseline + 24/7 worker follow automatically.
+- Floating automation widget: WIP on worktree-agent-a969b018c8605b0d3 (674be02). Old Dec 1 handoff archived to docs/handoffs/. New HANDOFF_NOW.md written (account 1 at 85% weekly).
+
 ## 2026-12-27 — Argus (JARVIS-like hologram companion, five parts), Gestures hub, lessons without voice lag (main session, Claude)
 
 - **Lessons:** every lesson/quiz/guided line is made ahead in the main voice and plays whole (voice/v3/prerender.ts, lessons/prepare.ts); brain gets a caption-free 2,500-char excerpt and 90 s; short sentences join into fewer voice requests; setup runs in the background so the voice command can't trip the 15 s watchdog.
