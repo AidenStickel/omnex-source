@@ -16,6 +16,8 @@ export const mind = {
   fix: null as (FixPlan & { problem: string; done: number[] }) | null,
   report: null as { title: string; docId: string; at: number } | null,
   lastCloud: "" as string,
+  /** Argus awareness (aware/run.ts) gives the calendar reminders while Argus is out, so Mind's own minute check stays quiet. */
+  awareCal: false,
 };
 
 export const MIND_STATE = "omnex:argus-mind-state";

@@ -7,3 +7,6 @@ pub mod hands_games; // Hands: the owner's game libraries (answer 12)
 pub mod hands_input; // Hands: SendInput mouse and keys
 pub mod hands_play; // Hands: launching games, in-game keys, FPS (answer 12)
 pub mod hands_uia; // Hands: UI Automation reading of the window in front
+pub mod aware; // Awareness: day log sampling, screen signals, internet, devices, drives (answers 5, 8, 14)
+pub mod aware_sense; // Awareness: the cheap local signals, parsed
+pub mod daylog; // Day log: private, this PC only (answer 14)

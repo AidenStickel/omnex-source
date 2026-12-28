@@ -140,12 +140,15 @@ export function startTalk() {
   const m = window.setInterval(() => void (talk.argus && talk.s.fastVoice && refreshModels()), 5 * 60000);
   const un = listen(COMPANION_SETTINGS_EVENT, () => void apply());
   stops = [() => window.clearInterval(t), () => window.clearInterval(m), () => void un.then((f) => f())];
+  // Live awareness and gentle screen watching (spec 2026-12-27-jarvis-next.md), its own lazy chunk.
+  void import("../aware/run").then((a) => a.startAware()).catch(() => {});
 }
 
 export function stopTalk() {
   if (!running) return;
   running = false;
   stopCards();
+  void import("../aware/run").then((a) => a.stopAware()).catch(() => {});
   stops.forEach((f) => f());
   stops = [];
   talk.argus = false;

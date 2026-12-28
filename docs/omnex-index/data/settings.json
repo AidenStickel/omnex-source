@@ -4384,6 +4384,17 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.daylog",
+  "key": "device.argus.daylog",
+  "field": "DAYLOG_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "Answer 14: \"0\" pauses the private day log (Rust reads it too: src-tauri/src/argus/daylog.rs PAUSE_KEY).",
+  "source": "src/lib/argus/aware/settings.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.voiceprint",
   "key": "device.argus.voiceprint",
   "field": "VOICEPRINT_KEY",
@@ -4755,6 +4766,17 @@
   "default": "",
   "doc": "",
   "source": "src/lib/camera/gestureCfg.ts",
+  "device": false
+ },
+ {
+  "id": "setting:omnex.argus.awareSeen",
+  "key": "omnex.argus.awareSeen",
+  "field": "SEEN_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/aware/run.ts",
   "device": false
  },
  {

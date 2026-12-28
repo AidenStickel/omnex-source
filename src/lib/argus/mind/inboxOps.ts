@@ -133,7 +133,7 @@ export function startReminders(say: (t: string) => void) {
   if (remindTimer || typeof window === "undefined") return;
   const tick = async () => {
     const { s } = await loadMind();
-    if (s.remindMin <= 0) return;
+    if (s.remindMin <= 0 || mind.awareCal) return;
     const now = Date.now();
     const evs = await calendarRange(now - 60_000, now + (s.remindMin + 1) * 60_000).catch(() => []);
     for (const e of dueReminders(evs, s.remindMin, reminded, now)) {

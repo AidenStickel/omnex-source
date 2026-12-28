@@ -24,6 +24,9 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
   switch (op) {
     case "ask": {
       if (!need("showAsk")) return { say: OFF("Show-and-ask") };
+      // Argus out with "show and act" on: the answer also offers what to do with it (aware/actions.ts).
+      const act = arg === "read" ? null : await import("../argus/aware/actions").catch(() => null);
+      if (act && (await act.showActOn())) return { say: await act.showAndAct() };
       const r = await (await ask()).askCamera(arg === "read" ? "read" : "what");
       return { say: r.error ?? (r.answer || "I couldn't make that out.") };
     }

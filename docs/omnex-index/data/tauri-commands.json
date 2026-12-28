@@ -162,6 +162,87 @@
   "async": false
  },
  {
+  "id": "tauri:argus::aware::argus_aware_active",
+  "name": "argus_aware_active",
+  "module": "argus::aware",
+  "file": "src-tauri/src/argus/aware.rs",
+  "registered": true,
+  "doc": "The window turns the watching on (Argus is out) and says which parts. The day log runs either way.",
+  "async": false
+ },
+ {
+  "id": "tauri:argus::aware::argus_aware_forget_devices",
+  "name": "argus_aware_forget_devices",
+  "module": "argus::aware",
+  "file": "src-tauri/src/argus/aware.rs",
+  "registered": true,
+  "doc": "\"Forget the devices I know\": the next look learns the network again (from the card).",
+  "async": false
+ },
+ {
+  "id": "tauri:argus::aware::argus_aware_state",
+  "name": "argus_aware_state",
+  "module": "argus::aware",
+  "file": "src-tauri/src/argus/aware.rs",
+  "registered": true,
+  "doc": "",
+  "async": false
+ },
+ {
+  "id": "tauri:argus::daylog::argus_daylog_clear",
+  "name": "argus_daylog_clear",
+  "module": "argus::daylog",
+  "file": "src-tauri/src/argus/daylog.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
+  "id": "tauri:argus::daylog::argus_daylog_days",
+  "name": "argus_daylog_days",
+  "module": "argus::daylog",
+  "file": "src-tauri/src/argus/daylog.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
+  "id": "tauri:argus::daylog::argus_daylog_delete_day",
+  "name": "argus_daylog_delete_day",
+  "module": "argus::daylog",
+  "file": "src-tauri/src/argus/daylog.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
+  "id": "tauri:argus::daylog::argus_daylog_last",
+  "name": "argus_daylog_last",
+  "module": "argus::daylog",
+  "file": "src-tauri/src/argus/daylog.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
+  "id": "tauri:argus::daylog::argus_daylog_status",
+  "name": "argus_daylog_status",
+  "module": "argus::daylog",
+  "file": "src-tauri/src/argus/daylog.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
+  "id": "tauri:argus::daylog::argus_daylog_summary",
+  "name": "argus_daylog_summary",
+  "module": "argus::daylog",
+  "file": "src-tauri/src/argus/daylog.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
   "id": "tauri:argus::guardian::guardian_close",
   "name": "guardian_close",
   "module": "argus::guardian",
