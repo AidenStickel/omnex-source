@@ -2,7 +2,7 @@
 // deciding and listening. The gated clone API (streamed), the older clone servers, Kokoro sentence by sentence
 // with a cache of short replies, and the system voice. Each call checks `token`: stop() cuts everything off.
 import { Channel, invoke } from "@tauri-apps/api/core";
-import { splitSentences } from "../text";
+import { splitSentences, wantsQuickVoice } from "../text";
 import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
 import { PreRender, speechChunks } from "./prerender";
@@ -13,7 +13,9 @@ import type { EngineEnv, VoicePrefs } from "../engines";
 
 export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean",
   // Conversation (2026-12-27): the commonest small-talk replies, instant on the quick voice.
-  "You're welcome.", "You're welcome, sir.", "My pleasure, sir.", "One moment, sir.", "Good night, sir.", "At your service, sir.", "All systems nominal, sir.", "You're welcome!", "Anytime!"];
+  "You're welcome.", "You're welcome, sir.", "My pleasure, sir.", "One moment, sir.", "Good night, sir.", "At your service, sir.", "All systems nominal, sir.", "You're welcome!", "Anytime!",
+  // 2026-12-28: the short lines the main voice failed most often ("Okay.", "Opened.") now go to the quick voice.
+  "Okay.", "Opened.", "Got it.", "Sure."];
 
 /** Replies up to this many characters are made whole (checked, retried, cached); longer ones stream. Was 200:
  *  live 2026-12-26 a 150-character PC-status reply waited for two whole takes (the first failed the gate's
@@ -36,6 +38,8 @@ export class SpeakerCore {
   private end: (() => void) | null = null;
   private audio: HTMLAudioElement | null = null;
   private cache = new Map<string, string>();
+  /** Quick-voice stand-ins for main-voice lines: played, never cached under the main voice (it may pass next time). */
+  private standIns = new Set<string>();
   /** Lines made ahead (lessons): they play whole, at a normal pace, instead of streaming. */
   private pre = new PreRender();
   warmed = false;
@@ -70,13 +74,31 @@ export class SpeakerCore {
       try {
         const key = `server:${s.url}:${s.voice}:${tone ?? ""}`;
         if (s.stream && text.length > SHORT_REPLY && !this.preparedAll(text, key)) await this.stream(text, my, s.url, s.voice, tone);
-        else await this.pipelined(text, my, key, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed, tone: tone ?? null }));
+        else await this.pipelined(text, my, key, this.serverSynth(s, tone));
         return;
       } catch (e) {
         last = e;
       }
     }
     throw last;
+  }
+
+  /** One line in a server voice. With the quick voice ready, the server is asked to check the line (voice.rs):
+   *  a short line its reply cache doesn't have, or a take that failed its check (cut off, babble at the end),
+   *  is said with Kokoro instead, for that line only. */
+  private serverSynth(s: { url: string; voice: string }, tone?: string): (x: string) => Promise<string> {
+    const { prefs, env, quickSid } = this.cfg();
+    const checked = !!env.naturalVoice;
+    return (x) =>
+      invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed, tone: tone ?? null, checked }).catch(async (e) => {
+        if (!checked || !wantsQuickVoice(e)) throw e;
+        console.debug(`[voice] quick voice for "${x.slice(0, 40)}": ${String((e as Error)?.message ?? e).slice(0, 160)}`);
+        // The warm list ("Okay.", "Opened.") is already made in the quick voice: instant.
+        const url = this.cache.get(`kokoro:${quickSid}:${prefs.naturalSpeed}|${x}`) ?? (await invoke<string>("voice_tts_local", { text: x, sid: quickSid, speed: prefs.naturalSpeed }));
+        if (this.standIns.size > 16) this.standIns.clear();
+        this.standIns.add(url);
+        return url;
+      });
   }
 
   /** Plays a streamed reply as it arrives. Fails only if no audio played at all (then the next voice tries). */
@@ -165,7 +187,13 @@ export class SpeakerCore {
   /** Sentence by sentence with Kokoro: the first plays while the next is being made. */
   natural(text: string, my: number) {
     const { prefs, quickSid } = this.cfg();
-    return this.pipelined(text, my, `kokoro:${quickSid}:${prefs.naturalSpeed}`, (s) => invoke<string>("voice_tts_local", { text: s, sid: quickSid, speed: prefs.naturalSpeed }));
+    // The whole reply goes with its first sentence, so the voice learns all its new words at once (voice_tts.rs).
+    let ahead: string | null = text;
+    return this.pipelined(text, my, `kokoro:${quickSid}:${prefs.naturalSpeed}`, (s) => {
+      const a = ahead;
+      ahead = null;
+      return invoke<string>("voice_tts_local", { text: s, sid: quickSid, speed: prefs.naturalSpeed, ahead: a });
+    });
   }
 
   private async pipelined(text: string, my: number, voiceKey: string, synth: (s: string) => Promise<string>) {
@@ -178,7 +206,7 @@ export class SpeakerCore {
       const ahead = this.pre.get(key);
       if (ahead) return ahead.then((url) => url ?? synth(s));
       return synth(s).then((url) => {
-        if (s.length <= 40) {
+        if (!this.standIns.delete(url) && s.length <= 40) {
           if (this.cache.size > 60) this.cache.delete(this.cache.keys().next().value as string);
           this.cache.set(key, url);
         }
@@ -205,7 +233,7 @@ export class SpeakerCore {
       const s = chain.length > 1 && env.mainServerUp === false ? chain[1] : chain[0];
       if (!s) return Promise.resolve(false);
       voiceKey = `server:${s.url}:${s.voice}:${tone ?? ""}`;
-      synth = (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed, tone: tone ?? null });
+      synth = this.serverSynth(s, tone);
     } else if (mode === "natural") {
       voiceKey = `kokoro:${quickSid}:${prefs.naturalSpeed}`;
       synth = (x) => invoke<string>("voice_tts_local", { text: x, sid: quickSid, speed: prefs.naturalSpeed });
@@ -234,12 +262,15 @@ export class SpeakerCore {
   /** Makes the common short replies once in the background, so they play at once later (instant replies). */
   async warm() {
     this.warmed = true;
+    let ahead: string | null = WARM.join(" ");
     for (const s of WARM) {
       const { prefs, quickSid } = this.cfg();
       const key = `kokoro:${quickSid}:${prefs.naturalSpeed}|${s}`;
       if (this.cache.has(key)) continue;
       try {
-        this.cache.set(key, await invoke<string>("voice_tts_local", { text: s, sid: quickSid, speed: prefs.naturalSpeed }));
+        const a = ahead;
+        ahead = null;
+        this.cache.set(key, await invoke<string>("voice_tts_local", { text: s, sid: quickSid, speed: prefs.naturalSpeed, ahead: a }));
       } catch {
         return;
       }

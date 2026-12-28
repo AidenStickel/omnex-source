@@ -1951,6 +1951,17 @@
   "device": true
  },
  {
+  "id": "setting:device.voice.cmudict",
+  "key": "device.voice.cmudict",
+  "field": "SETTING",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "Per computer (device.* never syncs): the CMU pronouncing dictionary (cmudict.dict) the quick voice falls back on for words its lexicon lacks. Empty = the default place; a missing file is simply not used.",
+  "source": "src-tauri/src/voice_tts/cmudict.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.voice.hearingEngine",
   "key": "device.voice.hearingEngine",
   "field": "ENGINE_SETTING",

@@ -281,13 +281,13 @@ async fn speak(app: &AppHandle, text: &str) -> AppResult<String> {
         )
     };
     match pick_voice(&speaking, &url, &voice, natural, sid, speed).map_err(AppError::Invalid)? {
-        Voice::Server { url, voice } => match crate::voice::voice_speak_server(url, voice, text.to_string(), 1.0, None).await {
+        Voice::Server { url, voice } => match crate::voice::voice_speak_server(url, voice, text.to_string(), 1.0, None, None).await {
             Ok(a) => Ok(a),
             // The speech server is off: the natural voice stands in when it is there.
-            Err(e) if natural => crate::voice_tts::voice_tts_local(app.clone(), text.to_string(), sid, speed).await.map_err(|_| e),
+            Err(e) if natural => crate::voice_tts::voice_tts_local(app.clone(), text.to_string(), sid, speed, None).await.map_err(|_| e),
             Err(e) => Err(e),
         },
-        Voice::Natural { sid, speed } => crate::voice_tts::voice_tts_local(app.clone(), text.to_string(), sid, speed).await,
+        Voice::Natural { sid, speed } => crate::voice_tts::voice_tts_local(app.clone(), text.to_string(), sid, speed, None).await,
     }
 }
 
@@ -613,7 +613,7 @@ mod tests {
         let answer = spoken_text(v["choices"][0]["message"]["content"].as_str().unwrap_or(""));
         assert!(answer.to_lowercase().contains("paris"), "{answer}");
         // 4. Speak it.
-        let audio = crate::voice::voice_speak_server("http://127.0.0.1:8095".into(), "clone:omnex-justin".into(), answer.clone(), 1.0, None).await.unwrap();
+        let audio = crate::voice::voice_speak_server("http://127.0.0.1:8095".into(), "clone:omnex-justin".into(), answer.clone(), 1.0, None, None).await.unwrap();
         assert!(audio.starts_with("data:audio/"));
         eprintln!("heard: {heard}\nanswer: {answer}\naudio: {} bytes", audio.len());
     }
