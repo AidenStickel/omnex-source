@@ -188,6 +188,8 @@ try {
     $exeHash = Get-FileSha256 $stagedExe
     Write-JsonAtomic (Join-Path $stage 'build.json') ([ordered]@{ commit = $sha; version = $version; builtAt = (Get-IsoNow); installer = $installer[0].Name; exeSha256 = $exeHash })
     Remove-OldBuilds $builds 5
+    # Owner, 2026-12-28: every new test version also goes to Desktop\Omnex Stuff\Versions with a "what changed" PDF.
+    try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'version-drop.ps1') -Stage $stage | Out-Null } catch { }
 
     # ---------- live check ----------
     Enter-Step 'live-check' 'live-check'
