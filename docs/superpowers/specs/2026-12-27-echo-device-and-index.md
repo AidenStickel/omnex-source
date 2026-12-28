@@ -25,3 +25,11 @@ Notes:
 | 3 | Updates | **Both, checked:** a deterministic script (no AI tokens) generates the lists from the code. Written explanations are added on top. A check fails when something in the code has no glossary entry. |
 | 4 | History | **A decisions and versions chapter:** every release and every owner decision, dated. |
 | 5 | Size | **One big PDF with clickable links** (contents, index entries and cross-references jump to the page). |
+
+## Part 2 as built (2026-12-27)
+- **Output:** `docs/Omnex_Complete_Index.pdf`, one PDF with internal links (contents, glossary see-also and "in the lists" links, topic index, citations, table cross-references).
+- **Generator (zero tokens):** `docs/omnex-index/collect.mjs` reads the code: phrase lists and actions (imported with Node type stripping; every exported `CatalogEntry[]`/`ActionDef[]` module, after its `install*()` runs), settings (settings.tsx as text; the settings modules' defaults and key functions; every Tune everything tunable; `*_KEY` constants in the app and `*_SETTING`/`*_KEY` constants in Rust), gestures, Tauri commands (`#[tauri::command]` + handlers.rs), event names, ports, app-data files, browser storage keys, pages and places, Ollama models, roadmap releases and features, CHANGELOG versions and tags. `generate.mjs` writes sorted JSON to `docs/omnex-index/data/`.
+- **Glossary:** `docs/omnex-index/glossary/*.json` (term, area, definition, see-also, covers). **Check:** `tests/ui/omnexIndex.test.mjs` fails when an item has no covering term. Ports, pages, files, hand gestures, gesture actions and events are matched one by one; large families match a narrow pattern (phrase group, action group, settings area, Rust module).
+- **Chapters:** front (Purpose, EX, contents), overview, A–Z glossary, the generated lists, technical reference (parts/50), decisions and versions (parts/60), Echo device (parts/70), topic index, references (refs/*.json, IEEE numbers by first use).
+- **Build:** `PLAYWRIGHT_CORE=<playwright-core> node docs/omnex-index/build.mjs [--png <dir> --pages 1,2]` prints with Edge until page numbers stop moving (page numbers come from the PDF's named destinations), then checks links, "@", "BLUF" and blank pages.
+- **Re-run after code changes:** `node docs/omnex-index/generate.mjs` (lists what lacks a glossary term), add terms, then build.

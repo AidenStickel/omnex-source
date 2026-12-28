@@ -1,0 +1,607 @@
+<section>
+<h2 id="technical">Technical reference</h2>
+<p>This chapter explains how Omnex works inside. It covers the processes and windows, the local servers and their ports, the interfaces another device can use, the voice pipeline, and the data folders. It ends with a plan for the planned {g:Echo device}. Every fact was checked against the source code on 2026-12-27, on the branch that follows release 5.12.0. {cite:tech-tauri-conf}</p>
+<div class="px">
+<p><b>How to read this chapter.</b> File paths are relative to the repository root unless they start with a drive letter. A path in a citation is the evidence for the sentence before it. {INF} marks an inference. {ASSUME} marks an assumption. {NT} marks something not tested on real hardware.</p>
+<p>The complete lists live in the generated tables: ports in <a href="#tbl-ports">the ports table</a>, commands in <a href="#tbl-tauri">the Tauri commands table</a>, events in <a href="#tbl-events">the events table</a>, files in <a href="#tbl-files">the data files table</a> and settings in <a href="#tbl-settings">the settings table</a>. This chapter explains them.</p>
+</div>
+<h3 id="tech-stack">The stack in one table</h3>
+<table class="sm"><thead><tr><th>Layer</th><th>Technology</th><th>Where</th></tr></thead><tbody>
+<tr><td class="nw">Desktop shell</td><td>{g:Tauri} 2, product name Omnex, identifier com.omnex.app, version 5.12.0. {cite:tech-tauri-conf}</td><td class="nw">src-tauri/tauri.conf.json</td></tr>
+<tr><td class="nw">User interface</td><td>React with Vite. The dev server uses port 1420 with a strict port. {cite:tech-vite}</td><td class="nw">src/</td></tr>
+<tr><td class="nw">Backend</td><td>Rust. One crate holds every command, local server and background loop. {cite:tech-lib}</td><td class="nw">src-tauri/src/</td></tr>
+<tr><td class="nw">Database</td><td>{g:SQLite} file omnex.db in WAL mode, with foreign keys on and a 5 s busy timeout. {cite:tech-storage-db}</td><td class="nw">%APPDATA%\com.omnex.app</td></tr>
+<tr><td class="nw">Secrets</td><td>Windows {g:Credential Manager} through the keyring crate, under the service name "Omnex". {cite:tech-security}</td><td class="nw">src-tauri/src/security.rs</td></tr>
+<tr><td class="nw">Phone app</td><td>Flutter app named omnex_mobile, version 5.12.0+27. {cite:tech-mobile-pubspec}</td><td class="nw">mobile/</td></tr>
+<tr><td class="nw">Browser extension</td><td>{g:Omnex in Chrome}: a Chromium extension with a native messaging host and a WebSocket mode. {cite:tech-ext-connection}</td><td class="nw">extension/</td></tr>
+<tr><td class="nw">Sync server</td><td>Self-hosted {g:Supabase} in Docker, reached over {g:Tailscale}. {cite:tech-selfhost-readme}</td><td class="nw">selfhost/</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2 id="tech-architecture">Architecture</h2>
+<p>Omnex is one desktop process with several web views. The Rust backend owns the database, the secrets, the local servers and every action on the computer. The web views draw the screens and run the voice logic. {cite:tech-architecture}</p>
+
+<h3 id="tech-processes">Processes and windows</h3>
+<p>One executable, omnex.exe, starts the app. A second launch focuses the running copy instead of opening a second one on the same data. {cite:tech-lib} The same executable has two windowless modes. The argument --chrome-host runs only the native messaging relay for the browser extension. The argument --chrome-mcp runs only the stdio relay for Code sessions. Both exit when their work ends. {cite:tech-lib}</p>
+<p>Every window loads the same index.html. A query parameter named window picks what it draws. {cite:tech-main-tsx}</p>
+<table class="sm"><thead><tr><th>Window label</th><th>Page loaded</th><th>What it is</th><th>Opened by</th></tr></thead><tbody>
+<tr><td class="nw"><code>main</code></td><td class="nw">index.html</td><td>The main Omnex window. It runs voice control, Argus logic and every page. {cite:tech-tauri-conf}</td><td>Start-up</td></tr>
+<tr><td class="nw"><code>omnex-&lt;8 chars&gt;</code></td><td class="nw">?window=secondary</td><td>Extra workspace windows. They skip the intro and the update check. At most 6 windows may be open. {cite:tech-commands-rs}</td><td class="nw">window_open</td></tr>
+<tr><td class="nw"><code>omnex-companion</code></td><td class="nw">?window=companion</td><td>The {g:Companion} window. It is transparent, frameless, always on top, off the taskbar and never takes focus by itself. Clicks pass through except on the character. {g:Argus} and {g:CRT Bot} are drawn here. {cite:tech-companion-rs}</td><td class="nw">companion::open</td></tr>
+<tr><td class="nw"><code>omnex-companion-dot</code>, <code>-blocks</code>, <code>-mouse</code></td><td class="nw">companion-overlay.html</td><td>Overlay windows for the companion's camera dot, block games and mouse effects. {cite:tech-companion-play}</td><td class="nw">companion/play.rs</td></tr>
+<tr><td class="nw"><code>omnex-argus-hands</code></td><td class="nw">App page</td><td>The "Argus is working" banner while {g:Hands} operates apps. {cite:tech-hands-rs}</td><td class="nw">argus/hands.rs</td></tr>
+<tr><td class="nw"><code>omnex-popover</code></td><td class="nw">?window=popover</td><td>The tray popover. {cite:tech-desktop-rs}</td><td class="nw">desktop.rs</td></tr>
+<tr><td class="nw"><code>omnex-quick</code></td><td class="nw">?window=quick</td><td>The quick-entry box. {cite:tech-quick-rs}</td><td class="nw">quick.rs</td></tr>
+<tr><td class="nw"><code>omnex-wallboard</code></td><td class="nw">?window=wallboard</td><td>The wallboard view. {cite:tech-routine-rs}</td><td class="nw">routine.rs</td></tr>
+<tr><td class="nw"><code>hf-browser</code></td><td class="nw">External site</td><td>A Hugging Face browser window. {cite:tech-hf-hub}</td><td class="nw">hf_hub.rs</td></tr>
+<tr><td class="nw">Sign-in windows</td><td class="nw">External site</td><td>Tailscale and Docker Hub sign-in pages inside Omnex. {cite:tech-weblogin}</td><td class="nw">server/weblogin.rs</td></tr>
+</tbody></table>
+<p>The capability file named default covers the windows <code>main</code> and <code>omnex-*</code>. It allows opening https links and http links on localhost and 127.0.0.1 only. {cite:tech-capabilities}</p>
+
+<h3 id="tech-startup">Start-up and shutdown</h3>
+<p>The setup step in lib.rs runs in a fixed order. {cite:tech-lib}</p>
+<ol class="tight">
+<li>Finish an interrupted version-switch folder swap. Find the data folder. Apply a pending backup restore.</li>
+<li>Open omnex.db. Mark streams left open by a crash as cancelled. Recover automation tasks. Purge temporary chats.</li>
+<li>Start the background loops: automation, session sync, cloud sync, the mobile relay, the search index, the {g:MCP server} (off unless switched on), the {g:Home AI} queue, Docker auto-start, the tray, auto backups, usage metrics, the telemetry listener, the Office listener, Code, the browser extension bridge, the home engines, modes, Learn, downloads and the companion.</li>
+</ol>
+<p>On exit, Omnex stops only what it started. That covers Code sessions, local servers, home engines and its own speech servers. {cite:tech-lib}</p>
+
+<h3 id="tech-command-flow">From a click to Rust: the command flow</h3>
+<p>The React code calls Rust through Tauri's <code>invoke</code>. src/lib/api.ts holds the typed wrappers. {cite:tech-api-ts} Feature modules such as voice, Argus and the companion also call <code>invoke</code> directly. {cite:tech-meaning}</p>
+<div class="flowx">
+<div class="st"><b>1. Page</b>A React page calls a wrapper, for example <code>api.settingsSet(key, value)</code>.</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. invoke</b>Tauri sends the command name and JSON arguments to Rust.</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. Command</b>A <code>#[tauri::command]</code> function checks its input and runs.</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Result</b>JSON comes back. Errors pass through redaction first.</div>
+</div>
+<p>Every command is registered in one list in src-tauri/src/handlers.rs. That list holds about 856 commands. {cite:tech-handlers} The full list is in <a href="#tbl-tauri">the Tauri commands table</a>.</p>
+<p>Streams use a Tauri Channel. Chat replies arrive as <code>started</code>, then <code>delta</code> events, then <code>finished</code> with a status. A closed window drops the channel, which counts as a cancel. {cite:tech-architecture}</p>
+<p>Every command error is serialized through <code>security::redact</code>. It masks text that looks like an API key or a bearer token. {cite:tech-error} No command takes a file path from the window. {cite:tech-architecture}</p>
+
+<h3 id="tech-events">Events: between windows and inside a window</h3>
+<p>Omnex uses two kinds of events. The names tell them apart.</p>
+<table class="sm"><thead><tr><th>Kind</th><th>Name form</th><th>Reach</th><th>Example</th></tr></thead><tbody>
+<tr><td class="nw">Tauri event</td><td class="nw"><code>omnex://name</code></td><td>Crosses windows and goes from Rust to windows.</td><td><code>omnex://conversations-changed</code> closes a deleted chat in every window. {cite:tech-architecture}</td></tr>
+<tr><td class="nw">DOM event</td><td class="nw"><code>omnex:name</code></td><td>Stays inside one window.</td><td><code>omnex:voice-prefs-changed</code> reloads the voice settings. {cite:tech-engines-ts}</td></tr>
+</tbody></table>
+<p>A text search finds about 58 distinct <code>omnex://</code> names and about 69 distinct <code>omnex:</code> names. {cite:tech-text-search}{INF} A name built at run time is missed by such a search. The full list is in <a href="#tbl-events">the events table</a>.</p>
+<p>The main window and the companion window talk only through Tauri events. These matter most for a device that mirrors Argus. {cite:tech-companion-events}</p>
+<table class="sm"><thead><tr><th>Event</th><th>Direction</th><th>Payload</th></tr></thead><tbody>
+<tr><td class="nw"><code>omnex://companion-voice</code></td><td>Main &rarr; companion</td><td>Voice state: phase, mic level, heard text, partial words, reply, error, speaking flag, speech level, 12 frequency bands, tone, quiet flag, time. {cite:tech-companion-events}</td></tr>
+<tr><td class="nw"><code>omnex://companion-cues</code></td><td>Main &rarr; companion</td><td>Gesture cues of a reply. {cite:tech-companion-events}</td></tr>
+<tr><td class="nw"><code>omnex://companion-tell</code></td><td>Main &rarr; companion</td><td><code>&#123; op, arg &#125;</code>: come, corner, perch, hide, dance, say and more. {cite:tech-companion-events}</td></tr>
+<tr><td class="nw"><code>omnex://argus-panel</code></td><td>Main &rarr; companion</td><td><code>&#123; panel &#125;</code> with id, title, lines and ttlMs, or <code>&#123; hide: id &#125;</code>. At most 3 panels show. The default life is 12 s. {cite:tech-hud}</td></tr>
+<tr><td class="nw"><code>omnex://companion-cmd</code></td><td>Companion &rarr; main</td><td><code>&#123; op, text &#125;</code>: listen, typed, speak, hello, wakeup, chat, status, camgame, file. {cite:tech-companion-events}</td></tr>
+<tr><td class="nw"><code>omnex://companion-state</code></td><td>Companion &rarr; main</td><td>Moods, the last reason and whether it sleeps. {cite:tech-companion-events}</td></tr>
+<tr><td class="nw"><code>omnex://companion-mood</code></td><td>Companion &rarr; main</td><td>Emotion, strength, reason, mode, time. {cite:tech-companion-events}</td></tr>
+<tr><td class="nw"><code>omnex://companion-visible</code></td><td>Companion &rarr; main</td><td>true or false. {cite:tech-companion-events}</td></tr>
+<tr><td class="nw"><code>omnex://phone-voice</code></td><td>Rust &rarr; main</td><td>One voice turn from the phone link: id, text, confirmId, yes. {cite:tech-phone-voice}</td></tr>
+</tbody></table>
+
+<h3 id="tech-storage">Storage: database, vault and sync</h3>
+<p>All app data sits in one {g:SQLite} file, omnex.db. The connection turns on foreign keys, WAL journaling and a 5 s busy timeout. {cite:tech-storage-db} The schema version is tracked with <code>PRAGMA user_version</code>. Migrations run in order from the stored version. {cite:tech-storage}</p>
+<p>Secrets never enter the database. Provider keys go to Windows {g:Credential Manager} under the service "Omnex". The database keeps only references. React receives a status and never the key. {cite:tech-security}</p>
+<p>Cloud sync copies 24 tables, from settings and conversations to notes and crash reports. Triggers record each change in <code>sync_outbox</code>. The newest edit wins per row, dated by a hybrid logical clock. {cite:tech-sync} Section <a href="#tech-sync">Sync</a> describes the network side.</p>
+</section>
+
+<section>
+<h2 id="tech-servers">Local servers and ports</h2>
+<p>Omnex runs some servers itself and talks to others. Most listen on 127.0.0.1 only, so other devices cannot reach them. Three paths accept other devices on purpose: the {g:Phone link}, the sync server through Tailscale Serve, and {g:ntfy} through Tailscale Serve. {cite:tech-link}{cite:tech-selfhost-tailnet}{cite:tech-ntfy-setup}</p>
+
+<h3 id="tech-ports-rules">Rules that apply to every port</h3>
+<ul class="tight">
+<li>Speech servers must be on this computer. Omnex refuses a speech-to-text or text-to-speech address that is not loopback. {cite:tech-speech-rs}{cite:tech-voice-rs}</li>
+<li>The home engines llama.cpp and Strata start with <code>--host 127.0.0.1</code>. Ollama starts with <code>OLLAMA_HOST=127.0.0.1:&lt;port&gt;</code>. LM Studio starts with <code>--bind 127.0.0.1</code>. {cite:tech-engine}</li>
+<li>Omnex never stops an engine or voice server it did not start. {cite:tech-engine}{cite:tech-voicelab-rs}</li>
+<li>Tailscale Funnel (public internet) is allowed only on port 8443 and never for the sync server. {cite:tech-tailscale}</li>
+<li>The sherpa-onnx servers for {g:Parakeet} and live hearing listen on every network card. Windows Firewall blocks other computers unless the owner allows them. {cite:tech-voice3-hearing}</li>
+</ul>
+
+<h3 id="tech-ports-table">Port table</h3>
+<p>"Omnex" in the second column means Omnex opens the port. "Outside" means another program opens it and Omnex is a client. The generated <a href="#tbl-ports">ports table</a> repeats the ports found in code.</p>
+<table class="sm"><thead><tr><th>Port</th><th>Opened by</th><th>What</th><th>Bound to</th><th>Protocol</th><th>Source</th></tr></thead><tbody>
+<tr class="grp"><td colspan="6">Reachable from other devices</td></tr>
+<tr><td class="num">20130</td><td>Omnex</td><td>Phone link (live link). Port setting device.mobileLinkPort. {cite:tech-link}</td><td>0.0.0.0, private peers only</td><td>HTTPS (self-signed, pinned), JSON, SSE</td><td class="nw">link.rs</td></tr>
+<tr><td class="num">8000</td><td>Outside (Docker)</td><td>Self-hosted Supabase API gateway. {cite:tech-selfhost-readme}{cite:tech-watchdog}</td><td>Local; shared on the tailnet by Tailscale Serve on 443</td><td>HTTP, REST, WebSocket</td><td class="nw">selfhost/README.md</td></tr>
+<tr><td class="num">443</td><td>Outside (Tailscale)</td><td>Tailscale Serve share of the sync server, tailnet only. {cite:tech-selfhost-tailnet}{cite:tech-tailscale}</td><td>Tailnet</td><td>HTTPS</td><td class="nw">tailnet-windows.ps1</td></tr>
+<tr><td class="num">2586</td><td>Outside (Docker)</td><td>ntfy push server container. {cite:tech-ntfy-setup}</td><td>127.0.0.1</td><td>HTTP</td><td class="nw">ntfy-setup.ps1</td></tr>
+<tr><td class="num">8443</td><td>Outside (Tailscale)</td><td>Tailscale Serve share of ntfy on the tailnet. It is also the only port allowed for a public Funnel site. They cannot share it. {cite:tech-ntfy-setup}{cite:tech-tailscale}</td><td>Tailnet (Serve) or internet (Funnel)</td><td>HTTPS</td><td class="nw">tailscale.rs</td></tr>
+<tr class="grp"><td colspan="6">Speech and voice (this PC only)</td></tr>
+<tr><td class="num">8081</td><td>Outside (Omnex can start it)</td><td>{g:Whisper} speech to text (whisper.cpp server). Omnex's New PC setup can start it. {cite:tech-speech-server}{cite:tech-voicelab-rs}</td><td>127.0.0.1</td><td>HTTP multipart</td><td class="nw">installs/speech_server.rs</td></tr>
+<tr><td class="num">8083</td><td>Omnex</td><td>Parakeet TDT 0.6B v2 int8 in the sherpa-onnx offline WebSocket server. {cite:tech-voice3-hearing}</td><td>All cards (firewall)</td><td>WebSocket</td><td class="nw">voice3/hearing.rs</td></tr>
+<tr><td class="num">8084</td><td>Omnex</td><td>Live partial words: streaming Nemotron in the sherpa-onnx online server. {cite:tech-voice3-hearing}{cite:tech-voice3-stream}</td><td>All cards (firewall)</td><td>WebSocket</td><td class="nw">voice3/hearing.rs</td></tr>
+<tr><td class="num">8090</td><td>Outside (Omnex can start it)</td><td>{g:Orpheus} model (llama-server). {cite:tech-voicelab-rs}</td><td>Lab script decides</td><td>HTTP</td><td class="nw">installs/voicelab.rs</td></tr>
+<tr><td class="num">8091</td><td>Outside (Omnex can start it)</td><td>Orpheus speech API, fine-tuned voices. Needs 8090. {cite:tech-voicelab-rs}{cite:tech-voice-studio-engines}</td><td>Lab script decides</td><td>HTTP, OpenAI speech API</td><td class="nw">installs/voicelab.rs</td></tr>
+<tr><td class="num">8092</td><td>Outside (Omnex can start it)</td><td>Chatterbox speech API. {cite:tech-voicelab-rs}</td><td>Lab script decides</td><td>HTTP, OpenAI speech API</td><td class="nw">installs/voicelab.rs</td></tr>
+<tr><td class="num">8094</td><td>Outside (Omnex can start it)</td><td>Voice-copy model (Orpheus 3B pretrained, llama.cpp). {cite:tech-voicelab-rs}{cite:tech-voice-api-md}</td><td>Lab script decides</td><td>HTTP</td><td class="nw">installs/voicelab.rs</td></tr>
+<tr><td class="num">8095</td><td>Outside (Omnex can start it)</td><td>Gated voice-copy API, the main voice <code>clone:&lt;owner-voice&gt;</code>. Needs 8094 and 8090. {cite:tech-voicelab-rs}{cite:tech-voice-api-md}</td><td>127.0.0.1</td><td>HTTP, OpenAI speech API, streaming</td><td class="nw">VOICE-API.md</td></tr>
+<tr><td class="num">8096</td><td>Outside</td><td>Development copy of the 8095 API. Omnex does not use it. {cite:tech-voice-api-md}</td><td>127.0.0.1</td><td>HTTP</td><td class="nw">VOICE-API.md</td></tr>
+<tr class="grp"><td colspan="6">Local AI engines (this PC only)</td></tr>
+<tr><td class="num">11434</td><td>Outside (Omnex can start it)</td><td>{g:Ollama}. Argus Talk uses it. {cite:tech-engine}{cite:tech-argus-talk-rs}</td><td>127.0.0.1 when Omnex starts it</td><td>HTTP</td><td class="nw">engine.rs</td></tr>
+<tr><td class="num">1234</td><td>Outside (Omnex can start it)</td><td>{g:LM Studio}. The embedding model for meaning-match runs here. {cite:tech-engine}{cite:tech-meaning}</td><td>127.0.0.1 when Omnex starts it</td><td>HTTP, OpenAI API</td><td class="nw">engine.rs</td></tr>
+<tr><td class="num">8080</td><td>Outside (Omnex can start it)</td><td>{g:Home AI}: llama.cpp or Strata server. Code Home sessions use it too. {cite:tech-engine}{cite:tech-code-home}</td><td>127.0.0.1</td><td>HTTP, OpenAI API</td><td class="nw">engine.rs</td></tr>
+<tr><td class="num">20128</td><td>Outside (Omnex can start it)</td><td>OmniRoute AI gateway. {cite:tech-providers}{cite:tech-installs-rs}</td><td>127.0.0.1 when Omnex starts it</td><td>HTTP, OpenAI API</td><td class="nw">providers/mod.rs</td></tr>
+<tr><td class="num">1337</td><td>Outside</td><td>Jan, default endpoint. {cite:tech-providers}</td><td>Program decides</td><td>HTTP, OpenAI API</td><td class="nw">providers/mod.rs</td></tr>
+<tr><td class="num">4891</td><td>Outside</td><td>GPT4All, default endpoint. {cite:tech-providers}</td><td>Program decides</td><td>HTTP, OpenAI API</td><td class="nw">providers/mod.rs</td></tr>
+<tr><td class="num">8188</td><td>Outside</td><td>ComfyUI image server, default address. {cite:tech-comfy}</td><td>Program decides</td><td>HTTP</td><td class="nw">comfy.rs</td></tr>
+<tr><td class="num">7860</td><td>Outside</td><td>Stable Diffusion WebUI or Forge, started with --api. {cite:tech-images}</td><td>Program decides</td><td>HTTP</td><td class="nw">images.rs</td></tr>
+<tr class="grp"><td colspan="6">Omnex helper listeners (this PC only)</td></tr>
+<tr><td class="num">20140</td><td>Omnex</td><td>MCP server for other AI programs. Off by default. {cite:tech-mcp-server}</td><td>127.0.0.1</td><td>HTTP, MCP Streamable HTTP</td><td class="nw">mcp_server.rs</td></tr>
+<tr><td class="num">47319</td><td>Omnex</td><td>Browser extension bridge. {cite:tech-chrome-bridge}</td><td>127.0.0.1</td><td>WebSocket</td><td class="nw">chrome/bridge.rs</td></tr>
+<tr><td class="num">47318&ndash;47327</td><td>Omnex</td><td>Telemetry: OTLP metrics and logs plus Claude Code and Codex hooks. The first free port is used. {cite:tech-telemetry}</td><td>127.0.0.1</td><td>HTTP, OTLP JSON</td><td class="nw">telemetry.rs</td></tr>
+<tr><td class="num">47340&ndash;47349</td><td>Omnex</td><td>Office add-in listener. {cite:tech-office}</td><td>127.0.0.1</td><td>HTTP with CORS</td><td class="nw">office.rs</td></tr>
+<tr><td class="num">53682</td><td>Omnex</td><td>Google sign-in callback, open only during sign-in. {cite:tech-cloud}</td><td>127.0.0.1</td><td>HTTP</td><td class="nw">cloud.rs</td></tr>
+<tr class="grp"><td colspan="6">Devices and apps Omnex reads</td></tr>
+<tr><td class="num">16038</td><td>Outside</td><td>SignalRGB local lighting API, used by Argus {g:Control}. {cite:tech-argus-control}</td><td>127.0.0.1</td><td>HTTP</td><td class="nw">argus_control.rs</td></tr>
+<tr><td class="num">8085</td><td>Outside</td><td>LibreHardwareMonitor web server, read by Argus {g:Guardian} for temperatures. {cite:tech-guardian-sense}</td><td>127.0.0.1</td><td>HTTP JSON</td><td class="nw">argus/guardian_sense.rs</td></tr>
+<tr><td class="num">8123</td><td>Outside</td><td>Home Assistant hub, example address only. Untested: no hub yet. {cite:tech-argus-ha}{NT}</td><td>LAN</td><td>HTTP(S)</td><td class="nw">argus_control_ha.rs</td></tr>
+<tr><td class="num">9</td><td>Phone (UDP send)</td><td>{g:Wake-on-LAN} magic packet from the phone. {cite:tech-mobile-wake}</td><td>LAN broadcast</td><td>UDP</td><td class="nw">mobile/lib/wake.dart</td></tr>
+<tr class="grp"><td colspan="6">Development only</td></tr>
+<tr><td class="num">1420</td><td>Vite</td><td>Dev server for <code>tauri dev</code>. Hot reload uses 1421 when a host is set. {cite:tech-vite}</td><td>localhost</td><td>HTTP</td><td class="nw">vite.config.ts</td></tr>
+<tr><td class="num">5173</td><td>Vite (user projects)</td><td>Appears only as a typical project dev URL in Code and browser tests. Omnex does not open it. {cite:tech-code-run}</td><td>-</td><td>-</td><td class="nw">code/run.rs</td></tr>
+</tbody></table>
+
+<h3 id="tech-ports-unconfirmed">Ports that could not be confirmed</h3>
+<ul class="tight">
+<li><b>1440.</b> No dev server or listener on 1440 exists in the code, scripts or configs. The number appears only as minutes per day and as a screen height. {cite:tech-vite}</li>
+<li><b>5173.</b> It is not an Omnex port. It appears only as an example project URL. {cite:tech-code-run}</li>
+<li><b>Bind address of the voice lab servers 8090 to 8094.</b> The lab's start scripts decide it. Omnex only checks the ports. VOICE-API.md states 127.0.0.1 for 8095. {cite:tech-voicelab-rs}{cite:tech-voice-api-md}</li>
+<li><b>Bind address of Jan, GPT4All, ComfyUI and Stable Diffusion WebUI.</b> These programs decide it. Omnex stores only a default address. {cite:tech-providers}{cite:tech-comfy}{cite:tech-images}</li>
+</ul>
+</section>
+
+<section>
+<h2 id="tech-apis">Interfaces another device can use</h2>
+<p>This part lists every interface by who can reach it. A new device such as the {g:Echo device} can reach only the first three rows without new Omnex code. {INF}</p>
+<table class="sm"><thead><tr><th>Interface</th><th>Reach</th><th>Auth</th><th>Use for a device</th></tr></thead><tbody>
+<tr><td class="nw">Phone link :20130</td><td>Home Wi-Fi and Tailscale</td><td>Paired-device token or phone sign-in token</td><td>Voice turns, status, chat, companion, wake info {cite:tech-link}</td></tr>
+<tr><td class="nw">Sync server</td><td>Tailscale (or a public server)</td><td>Supabase public key plus user sign-in</td><td>Relay when the PC is off: synced requests and snapshots {cite:tech-mobile-rs}</td></tr>
+<tr><td class="nw">ntfy :8443</td><td>Tailscale</td><td>Random topic</td><td>Content-free wake-up pushes {cite:tech-push}</td></tr>
+<tr><td class="nw">Voice server :8095</td><td>This PC only</td><td>None</td><td>Only through the phone link {cite:tech-voice-rs}</td></tr>
+<tr><td class="nw">Whisper :8081</td><td>This PC only</td><td>None</td><td>Only through the phone link {cite:tech-speech-rs}</td></tr>
+<tr><td class="nw">MCP server :20140</td><td>This PC only</td><td>Per-program key</td><td>Not for devices {cite:tech-mcp-server}</td></tr>
+<tr><td class="nw">Chrome bridge :47319</td><td>This PC only</td><td>Pinned extension origin plus token</td><td>Not for devices {cite:tech-chrome-bridge}</td></tr>
+</tbody></table>
+
+<h3 id="tech-voice-api">The voice server API (gated clone API, 127.0.0.1:8095)</h3>
+<p>The {g:Voice lab} on the owner's PC runs the main voice. The server is orpheus-server/server.js, started by start-orpheus-clone-api.cmd. It speaks <code>clone:&lt;owner-voice&gt;</code> with Orpheus 3B pretrained Q4_0 on llama.cpp Vulkan at :8094. Whisper at :8081 checks every take. No language model is used for the checks. {cite:tech-voice-api-md}</p>
+<p><b>Speak.</b> <code>POST /v1/audio/speech</code> takes an OpenAI-compatible body. Omnex sends <code>&#123; "model": "tts-1", "input": text, "voice": voice, "response_format": "wav", "speed": 0.5..2 &#125;</code>, plus an optional <code>tone</code>. {cite:tech-voice-rs} The server adds these optional fields. {cite:tech-voice-api-md}</p>
+<table class="sm"><thead><tr><th>Field</th><th>Values</th><th>Effect</th></tr></thead><tbody>
+<tr><td class="nw"><code>tone</code></td><td>calm, excited, apologetic, neutral, auto (default), or a short phrase</td><td>Prosody for this reply</td></tr>
+<tr><td class="nw"><code>instructions</code></td><td>Free text</td><td>Same as tone when it names one</td></tr>
+<tr><td class="nw"><code>speed</code></td><td>0.5 to 2.0</td><td>Tempo after the take, whole-file replies only</td></tr>
+<tr><td class="nw"><code>stream</code></td><td>true</td><td>Low-latency streaming, with <code>response_format</code> pcm or wav</td></tr>
+<tr><td class="nw"><code>cache</code></td><td>false</td><td>Skip the instant reply cache</td></tr>
+<tr><td class="nw"><code>learn</code></td><td>false</td><td>Do not add this reply to the cache</td></tr>
+<tr><td class="nw"><code>guard</code></td><td>"off"</td><td>Stream without the opening check</td></tr>
+<tr><td class="nw"><code>temperature</code></td><td>0.3 to 1.0</td><td>Sampling override, testing only</td></tr>
+</tbody></table>
+<p>Response headers report the cache result, tone, attempts, the gate log, audio seconds and generation seconds: <code>x-cache</code>, <code>x-cache-id</code>, <code>x-tone</code>, <code>x-attempts</code>, <code>x-gate</code>, <code>x-audio-seconds</code>, <code>x-generation-seconds</code>. {cite:tech-voice-api-md}</p>
+<p><b>Streaming.</b> With <code>stream: true</code> and <code>response_format: "pcm"</code>, the body is raw 24 kHz, 16-bit, mono audio sent as it is made. The first audio leaves after 3 frames. The first ~170 ms of voiced speech is checked. A failed opening restarts the sentence with a new seed, up to 2 times. {cite:tech-voice-api-md} Omnex treats only a server on port 8095 as a streaming server. {cite:tech-phone-voice-stream}</p>
+<p><b>Instant reply cache.</b> About 90 common short replies are made ahead at start-up. Replies of 80 characters or less that pass the gate are learned, up to 400. {cite:tech-voice-api-md}</p>
+<table class="sm"><thead><tr><th>Endpoint</th><th>Answer</th></tr></thead><tbody>
+<tr><td class="nw"><code>GET /v1/cache?voice=…</code></td><td>Index: voice, folder, sample rate, format, templates, items (id, text, tone, seconds, source, template, slot, file, url), prerender state</td></tr>
+<tr><td class="nw"><code>GET /v1/cache/&lt;id&gt;?voice=…</code></td><td>audio/wav; <code>&amp;format=pcm</code> gives raw 24 kHz 16-bit mono</td></tr>
+<tr><td class="nw"><code>GET /v1/cache/lookup?text=…&amp;tone=auto</code></td><td><code>&#123; hit, tone, item &#125;</code>. Omnex uses it to tell a ready reply. {cite:tech-phone-voice-stream}</td></tr>
+<tr><td class="nw"><code>POST /v1/cache/prerender</code></td><td>Re-renders the named ids, or all of them</td></tr>
+<tr><td class="nw"><code>DELETE /v1/cache/&lt;id&gt;?voice=…</code></td><td>Removes an entry</td></tr>
+<tr><td class="nw"><code>GET</code>, <code>PUT /v1/pronunciations</code></td><td>The pronunciation list (up to 2000 entries)</td></tr>
+<tr><td class="nw"><code>POST /v1/pronunciations/preview</code></td><td>Exactly what the voice will read for a text</td></tr>
+</tbody></table>
+<p>Preset cache ids include done, okay, on-it, one-moment, listening, timer-set, goodbye and templates such as open-&lt;app&gt; ("Opening &#123;app&#125;."). {cite:tech-voice-api-md} The cache folder is voices/cache/clone-&lt;owner-voice&gt; with index.json and 24 kHz mono WAV files. {cite:tech-voice-api-md}</p>
+<p>Omnex also lists voices from <code>/v1/audio/voices</code>, <code>/v1/voices</code> or <code>/voices</code>, whichever answers. {cite:tech-voice-rs}</p>
+<div class="how"><p><b>For a device.</b> The voice server is loopback only. Omnex refuses any speech server address that is not on the PC. A device gets the voice through the phone link's voice routes. {cite:tech-voice-rs}</p></div>
+
+<h3 id="tech-hearing-api">Speech-to-text servers</h3>
+<p><b>Whisper.</b> Omnex posts the WAV as multipart form data to <code>http://127.0.0.1:8081/inference</code>. The form has <code>file</code> (speech.wav), <code>response_format=json</code>, <code>temperature=0</code>, <code>temperature_inc=0</code>, <code>no_timestamps=true</code> and a language (setting device.voice.language, default en). The answer's <code>text</code> is cleaned of noise tags such as [BLANK_AUDIO]. {cite:tech-speech-rs}</p>
+<p><b>Parakeet.</b> Omnex starts the sherpa-onnx offline WebSocket server on 8083 with the owner's words as hotwords (score 1.5) and connects to <code>ws://127.0.0.1:8083</code>. Measured on the owner's PC: 154 ms median and 88.5% of clean commands exactly right, against 494 ms and 78.8% for whisper base.en. {cite:tech-voice3-hearing}</p>
+<p><b>Live words.</b> The streaming Nemotron model on 8084 sends partial words while the owner talks. The window feeds it through the commands hearing_stream_start, hearing_stream_push and hearing_stream_end. {cite:tech-voice3-stream}{cite:tech-live-ts}</p>
+
+<h3 id="tech-phone-link">The phone link (live link)</h3>
+<p>The {g:Phone link} is a small HTTPS server inside Omnex. The Android app talks to it directly for chat, statistics, models, PC control and voice. It runs only on the phone's host computer and only while Omnex runs. {cite:tech-link}</p>
+<p><b>Switching it on.</b> The device-only setting device.mobileLink turns it on. device.mobileLinkPort sets the port, 20130 by default. A taken port fails with a clear message. {cite:tech-link}</p>
+<p><b>Transport.</b> The server binds 0.0.0.0 with TLS. The certificate is self-signed for the names omnex-pc and localhost. It is kept in &lt;data&gt;\mobile-link\cert.pem and key.pem. Its SHA-256 fingerprint is lowercase hex pairs joined by colons. {cite:tech-link}</p>
+<p><b>Discovery.</b> Omnex publishes a JSON value in the synced setting mobile.liveHost: device id, name, port, fingerprint, wake details, addresses and update time. The addresses come from <code>tailscale ip -4</code> (kind tailscale) and the home network (kind wifi). The phone tries Tailscale first and pins the fingerprint. {cite:tech-link}{cite:tech-mobile-live-link}</p>
+<p><b>Who may connect.</b> Every request passes a guard. {cite:tech-link}</p>
+<ol class="tight">
+<li>The peer address must be private: loopback, 10/8, 172.16/12, 192.168/16, link-local, Tailscale 100.64.0.0/10, or IPv6 unique-local (which includes Tailscale) and link-local. Others get 403 and an audit line.</li>
+<li><code>POST /v1/pair</code> passes without a token.</li>
+<li>Any other request needs <code>Authorization: Bearer &lt;token&gt;</code>. A missing token gets 401.</li>
+<li>A token whose SHA-256 matches a paired device passes. This works while the sync server is down.</li>
+<li>Any other token is checked with the sync server's <code>/auth/v1/user</code>. It passes only when it belongs to the same account as the PC. A good answer is cached for 5 minutes.</li>
+</ol>
+<p>Guard refusals come back as plain text with the status code. Route errors come back as JSON <code>&#123; "error": "…" &#125;</code> with a plain-language message. The body limit is 40 MB. {cite:tech-link}</p>
+<table class="sm"><thead><tr><th>Route</th><th>Method</th><th>What it does</th></tr></thead><tbody>
+<tr><td class="nw"><code>/v1/hello</code></td><td>GET</td><td><code>&#123; name, device, version &#125;</code> {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/status</code></td><td>GET</td><td>The PC status snapshot {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/stats?range=</code></td><td>GET</td><td>Usage report, month by default {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/models</code></td><td>GET</td><td>Available models {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/conversations</code></td><td>GET</td><td>Up to 80 conversations {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/conversations/&#123;id&#125;/messages</code></td><td>GET</td><td>One conversation's messages {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/tasks</code></td><td>GET</td><td>Up to 100 automation tasks {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/control</code></td><td>POST</td><td><code>&#123; type, … &#125;</code> with type automation, task, server, workflow, approval, openChat, selfBuild ({g:Self-build}), improve or emergencyStop {cite:tech-mobile-rs}</td></tr>
+<tr><td class="nw"><code>/v1/chat</code></td><td>POST</td><td>A chat turn, streamed as server-sent events {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/chat/cancel</code></td><td>POST</td><td><code>&#123; streamId &#125;</code> &rarr; <code>&#123; cancelled &#125;</code> {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/home</code></td><td>GET</td><td>Home AI queue, wake details and PC id {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/code</code></td><td>POST</td><td>Code sessions from the phone or another PC {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/chrome</code></td><td>POST</td><td>Browser tasks: list, start, approve, stop {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/pair</code></td><td>POST</td><td>Pair with the 6-digit code {cite:tech-phone-pair}</td></tr>
+<tr><td class="nw"><code>/v1/pcx</code></td><td>POST</td><td>Home AI engines, graphics card mode and Learn {cite:tech-link}</td></tr>
+<tr><td class="nw"><code>/v1/voice</code></td><td>POST</td><td>One voice turn, one JSON answer with audio {cite:tech-phone-voice}</td></tr>
+<tr><td class="nw"><code>/v1/voice/stream</code></td><td>POST</td><td>One voice turn, reply audio streamed as events {cite:tech-phone-voice-stream}</td></tr>
+<tr><td class="nw"><code>/v1/voice/hear</code></td><td>POST</td><td>Transcribe only, run nothing {cite:tech-phone-voice-stream}</td></tr>
+<tr><td class="nw"><code>/v1/companion</code></td><td>GET, POST</td><td>GET: CRT Bot's check-in. POST <code>&#123; op &#125;</code>: poke, wave, hi, handoff, back {cite:tech-link-routes}</td></tr>
+<tr><td class="nw"><code>/v1/camera</code></td><td>GET</td><td>Whether the PC wants the phone's camera, rate and size {cite:tech-link-routes}</td></tr>
+<tr><td class="nw"><code>/v1/camera/frame</code></td><td>POST</td><td>One raw JPEG; the answer says whether to send the next {cite:tech-link-routes}</td></tr>
+</tbody></table>
+<p><b>Chat streaming.</b> <code>POST /v1/chat</code> takes <code>conversationId</code>, <code>projectId</code>, <code>providerId</code>, <code>model</code>, <code>text</code>, <code>privacy</code> (allow, redact or check), <code>web</code>, up to 4 <code>images</code> as <code>&#123; name, data &#125;</code> in base64, and shared <code>phone</code> context. The first event is named <code>conversation</code> with the conversation, stream and message ids. Chat events follow. Keep-alives come every 15 s. The chat goes through the same gateway as the PC, so the privacy firewall, budget, offline switch and limits apply. {cite:tech-link} A Home AI chat first sends <code>queue</code> events with the place in line. The header <code>X-Omnex-Device</code> names the device for its limits. {cite:tech-link}{cite:tech-home-queue}</p>
+
+<h3 id="tech-pairing">Pairing without the sync server</h3>
+<p>A device can pair with a code instead of a sync sign-in. {cite:tech-phone-pair}</p>
+<ol class="tight">
+<li>The owner opens Server &rarr; Phone and PCs and presses Pair a phone. The command phone_pair_start makes a 6-digit code. It lasts 5 minutes and allows 5 wrong tries.</li>
+<li>The device sends <code>POST /v1/pair</code> with <code>&#123; "code": "123456", "name": "Kitchen" &#125;</code>. Only digits in the code count. The name is cut to 60 characters.</li>
+<li>A right code answers <code>&#123; token, id, pc, device, fingerprint, check &#125;</code>. The token is 64 hex characters from two random UUIDs. The PC keeps only its SHA-256, in the device-only setting device.phonePairs.</li>
+<li>The device compares the fingerprint with the certificate it saw. Both screens show <code>check</code>, the first 4 fingerprint bytes in capitals. From then on the device pins that fingerprint. {cite:tech-mobile-voice-api}</li>
+<li>Every later request sends <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+</ol>
+<p>An example exchange follows. The values are placeholders. {cite:tech-phone-pair}{cite:tech-mobile-voice-api}</p>
+<pre>POST https://&lt;pc-address&gt;:20130/v1/pair
+Content-Type: application/json
+
+&#123; "code": "&lt;6 digits&gt;", "name": "Echo" &#125;
+
+200 OK
+&#123; "token": "&lt;64 hex characters&gt;", "id": "&lt;12 characters&gt;",
+  "pc": "&lt;pc-name&gt;", "device": "&lt;pc device id&gt;",
+  "fingerprint": "&lt;sha-256 pairs joined by colons&gt;",
+  "check": "&lt;first 4 pairs, capitals&gt;" &#125;</pre>
+<p>Wrong codes answer 401 with the tries left. Too many answer 429. Up to 8 paired devices are kept; the oldest falls off. phone_pair_remove stops a token at once. phone_pair_status and phone_pair_cancel complete the command set. {cite:tech-phone-pair}</p>
+<p>The phone keeps its pairing under the key omnex.pairedPc and its sign-in session in Android Keystore-backed secure storage. {cite:tech-mobile-voice-api}{cite:tech-mobile-secure}</p>
+
+<h3 id="tech-phone-voice">Voice from the phone to Omnex</h3>
+<p>The phone hears its wake phrase itself. It records one short command and sends it to the PC. {cite:tech-phone-voice} The phone's wake check is a fuzzy text match on its own speech model's output, like the desktop's matchWake. {cite:tech-mobile-voice-wake}</p>
+<p><b>Request.</b> <code>POST /v1/voice</code> takes JSON. {cite:tech-phone-voice}</p>
+<table class="sm"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody>
+<tr><td class="nw"><code>audio</code></td><td>Base64 WAV, 16 kHz mono 16-bit. At most 8 s (256,044 bytes); the phone stops at about 6 s.</td></tr>
+<tr><td class="nw"><code>text</code></td><td>Typed text, or the phone's own transcript, instead of audio. At most 500 characters.</td></tr>
+<tr><td class="nw"><code>confirmId</code>, <code>yes</code></td><td>The answer to a confirm question.</td></tr>
+<tr><td class="nw"><code>voice</code></td><td>"main" (default), "fast" or "none".</td></tr>
+</tbody></table>
+<p><b>What the PC does.</b> {cite:tech-phone-voice}</p>
+<ol class="tight">
+<li>Hear: whisper on 8081 turns the WAV into text. This path uses whisper, not Parakeet.</li>
+<li>Understand and do: Rust sends <code>omnex://phone-voice</code> to the main window. src/lib/voice/phone.ts runs the same pipeline as desktop voice. The window answers with the command phone_voice_answer within 30 s. {cite:tech-phone-ts}</li>
+<li>Risky steps do not run. The answer has <code>status: "confirm"</code> and a <code>confirmId</code>. A second request with that id and <code>yes: true</code> runs them.</li>
+<li>Speak: the main voice (device.voice.serverUrl, default 127.0.0.1:8095, voice clone:&lt;owner-voice&gt;) if it answers within 8 s. Otherwise the Kokoro fast twin bm_george (speaker 26) speaks. Never a cloud voice.</li>
+</ol>
+<p><b>Response.</b> <code>&#123; heard, status, reply, actions, phoneActions, confirmId, via, audio, audioMime, voice, timings &#125;</code>. Status is done, confirm, ask, nothing or error. Timings give hearMs, thinkMs, speakMs and totalMs. Replies are cut to about 400 characters at a sentence. {cite:tech-phone-voice} Steps that suit the phone come back in <code>phoneActions</code>. A timer is <code>&#123; kind: "timer", seconds, label &#125;</code>. {cite:tech-phone-ts}</p>
+<p><b>Streamed variant.</b> <code>POST /v1/voice/stream</code> takes the same body. It answers with server-sent events. {cite:tech-phone-voice-stream}</p>
+<ul class="tight">
+<li><code>turn</code>: the /v1/voice fields without audio, sent when the window has answered.</li>
+<li><code>audio</code>: <code>&#123; mime, b64 &#125;</code> pieces in order. The main voice streams raw PCM with mime <code>audio/L16;rate=24000;channels=1</code>. Replies of 8 words and 60 characters or less use the fast voice. A short reply already in the 8095 cache plays in the main voice at once.</li>
+<li><code>end</code>: <code>&#123; voice, firstAudioMs, speakMs, totalMs &#125;</code>.</li>
+</ul>
+<p>An example stream follows. The values are placeholders and the audio is cut short. {cite:tech-phone-voice-stream}</p>
+<pre>POST https://&lt;pc-address&gt;:20130/v1/voice/stream
+Authorization: Bearer &lt;token&gt;
+Content-Type: application/json
+
+&#123; "audio": "&lt;base64 WAV, 16 kHz mono&gt;", "voice": "main" &#125;
+
+event: turn
+data: &#123;"heard":"what time is it","status":"done","reply":"&lt;reply&gt;",
+       "actions":[...],"phoneActions":[],"confirmId":null,"via":"&lt;rung&gt;", ...&#125;
+
+event: audio
+data: &#123;"mime":"audio/L16;rate=24000;channels=1","b64":"&lt;pcm piece&gt;"&#125;
+
+event: end
+data: &#123;"voice":"main","firstAudioMs":&lt;n&gt;,"speakMs":&lt;n&gt;,"totalMs":&lt;n&gt;&#125;</pre>
+<p>If the main voice sends nothing within 2.5 s, the fast voice speaks instead. One reply may stream at most 24 MB. {cite:tech-phone-voice-stream} <code>POST /v1/voice/hear</code> answers only <code>&#123; heard &#125;</code>. The phone uses it to check a phone command before doing it. {cite:tech-phone-voice-stream}</p>
+<div class="how"><p><b>Requirement.</b> The Omnex main window must be open, even hidden. Otherwise the PC answers that the window isn't open. {cite:tech-phone-voice}</p></div>
+
+<h3 id="tech-sync">Sync: self-hosted Supabase over Tailscale</h3>
+<p>Accounts and sync use {g:Supabase}, hosted or self-hosted. Nothing runs until the owner signs in. The offline switch stops sync. {cite:tech-cloud}</p>
+<p><b>Server.</b> The selfhost kit runs Supabase's official Docker setup plus an Omnex overlay. The API gateway listens on port 8000. GoTrue serves /auth/v1, PostgREST serves /rest/v1 and Storage serves /storage/v1. PostgreSQL applies row-level security per user. {cite:tech-selfhost-readme}</p>
+<p><b>Private reach.</b> {g:Tailscale} keeps the server private. selfhost/tailnet-windows.ps1 checks Docker and <code>http://127.0.0.1:8000/auth/v1/health</code>. Then it runs <code>tailscale serve --bg http://127.0.0.1:8000</code>. The server then answers at <code>https://&lt;pc-name&gt;.&lt;tailnet&gt;.ts.net</code> with a real certificate, for tailnet devices only. It needs MagicDNS and HTTPS certificates on in the Tailscale admin console. {cite:tech-selfhost-tailnet} The script writes the connection details to a private file. That file is never committed or quoted.</p>
+<p><b>Data path.</b> {cite:tech-cloud}</p>
+<ul class="tight">
+<li>Rows: <code>omnex_rows</code> holds the latest state of every synced row. Pulls page through <code>seq</code>. Pushes call <code>rpc/omnex_push</code>.</li>
+<li>Files: attachments and snapshots go to private Storage objects.</li>
+<li>Secrets: <code>omnex_vault</code> holds only an encrypted bundle. The key comes from the sync passphrase through Argon2. XChaCha20-Poly1305 seals it. {cite:tech-sync}</li>
+<li>Live: a Realtime WebSocket on <code>/realtime/v1/websocket</code> subscribes to changes in omnex_rows and wakes the sync loop.</li>
+<li>Health: Omnex checks /auth/v1/health, /rest/v1/omnex_vault, /storage/v1/version and /realtime/v1/api/ping.</li>
+</ul>
+<p><b>What never syncs.</b> Settings whose keys start with sync., auth., device. or cloud. stay on one computer. So do offline.enabled, actions.grants, sessionSync.folders, app.lastSeenVersion and update.lastCheck. {cite:tech-sync}</p>
+<p><b>Watchdog.</b> When sync cannot reach the server, the watchdog checks the host for the usual causes: Docker stopped, nothing on port 8000, Tailscale Serve off. It offers a one-click repair on the host and an explanation elsewhere. {cite:tech-watchdog}</p>
+<p><b>Relay when the link is down.</b> The phone writes rows to the synced <code>phone_requests</code> table. The host PC turns each into a task, a chat or a control action. The answer syncs back. The host also publishes mobile.pcStatus and mobile.stats as synced settings. {cite:tech-mobile-rs}</p>
+<p><b>Live chat sync.</b> chatsync.rs imports claude.ai and ChatGPT chats sent by the browser extension as ordinary conversations keyed by source and site id. {cite:tech-chatsync}</p>
+
+<h3 id="tech-ntfy">Push wake-ups with ntfy</h3>
+<p>selfhost/ntfy-setup.ps1 runs the official {g:ntfy} image as container omnex-ntfy on 127.0.0.1:2586. It publishes it on the tailnet with <code>tailscale serve --https=8443</code>. It refuses to run when a public Funnel site uses 8443. {cite:tech-ntfy-setup}</p>
+<p>The phone registers a UnifiedPush address and syncs it as <code>fleet.push.&lt;phone id&gt;</code>. When an approval or notice appears, the host sends each phone a wake-up. {cite:tech-push}</p>
+<ul class="tight">
+<li>The body carries no content: <code>&#123;"omnex":"wake","at":&lt;snapshot time&gt;&#125;</code>. The phone reads details from the synced snapshot.</li>
+<li>Addresses must be https, or http on loopback, a home network, .local, .ts.net or Tailscale addresses. No user name or password in the URL.</li>
+<li>Close wake-ups merge after 1.5 s. Addresses older than 90 days are ignored. At most 5 are used.</li>
+</ul>
+
+<h3 id="tech-mcp">The MCP server</h3>
+<p>The {g:MCP server} lets Claude Code, Pi and other programs on the PC read the owner's notes, library passages, project documents and task status. It is off until switched on. {cite:tech-mcp-server}</p>
+<ul class="tight">
+<li>Transport: MCP Streamable HTTP with JSON answers at <code>http://127.0.0.1:20140/mcp</code>. Protocol versions 2025-06-18, 2025-03-26 and 2024-11-05.</li>
+<li>Safety: 127.0.0.1 only. The Host and Origin headers must be this PC. Each program has its own key; Omnex keeps only its SHA-256. Wrong keys get 401. Over 20 calls a second get 429.</li>
+<li>Tools: search, read_note, read_library, list_projects, task_status, add_note, append_note and request_status. Writing tools create an Inbox card; nothing changes until the owner presses Allow.</li>
+<li>No AI runs inside: plain word matching, SQLite FTS5 and the library index.</li>
+</ul>
+
+<h3 id="tech-chrome">The browser extension bridge</h3>
+<p>{g:Omnex in Chrome} connects through one WebSocket server on 127.0.0.1:47319. It has three doors. {cite:tech-chrome-bridge}</p>
+<ul class="tight">
+<li><code>/host</code>: the native messaging relay (<code>omnex.exe --chrome-host</code>, native host name com.omnex.bridge). It proves itself with a host token from a file only this Windows user can read.</li>
+<li><code>/ext</code>: the extension in WebSocket mode. The Origin must be the pinned extension. It pairs once with a 6-digit code (5 minutes, 5 tries). The token lasts 90 days; Omnex keeps its SHA-256.</li>
+<li><code>/mcp</code>: the stdio MCP relay for Code sessions (<code>omnex.exe --chrome-mcp</code>).</li>
+</ul>
+<p>Messages are JSON envelopes: <code>req</code> with id, method and params; <code>res</code> with ok and result or error; <code>event</code>; and <code>part</code> chunks that join into one message. {cite:tech-ext-connection}</p>
+
+<h3 id="tech-other-listeners">Telemetry and Office listeners</h3>
+<p>The telemetry listener takes OpenTelemetry metrics and logs from Claude Code at <code>POST /v1/metrics</code> and <code>/v1/logs</code>. Hook events arrive at <code>/hooks/claude</code> and <code>/hooks/codex</code>. A per-install secret protects it. It never takes 47319. {cite:tech-telemetry}</p>
+<p>The Office listener serves the Excel, Word and PowerPoint task pane. It answers only the download site's origin and needs the pairing code kept in the OS vault. It runs one AI question at a time. {cite:tech-office}</p>
+</section>
+
+<section>
+<h2 id="tech-voice">The voice pipeline</h2>
+<p>Voice control runs in the main window. Rust supplies hearing, speaking and computer actions. Nothing leaves the PC unless the owner picks a cloud stage. A missing local engine is never replaced by a cloud one. {cite:tech-engines-ts}{cite:tech-controller}</p>
+<div class="flowx">
+<div class="st"><b>1. Mic</b>Browser audio with echo cancelling and noise suppression.</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Wake</b>Short clips go to speech-to-text; text is matched to the {g:Wake word}.</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. Hear</b>Parakeet, then whisper. Live words on the side.</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Mean</b>The {g:Meaning ladder}: rules, then meaning-match, then the Home AI.</div><div class="ar">&rarr;</div>
+<div class="st"><b>5. Do</b>The action registry, with confirm rules.</div><div class="ar">&rarr;</div>
+<div class="st"><b>6. Speak</b>Main voice or fast twin; the companion shows it.</div>
+</div>
+
+<h3 id="tech-voice-settings">Voice settings</h3>
+<p>Voice settings live under device.voice.* keys, so each computer keeps its own microphone setup. {cite:tech-engines-ts}</p>
+<table class="sm"><thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead><tbody>
+<tr><td class="nw">device.voice.enabled</td><td>off</td><td>Voice control on or off</td></tr>
+<tr><td class="nw">device.voice.start</td><td>wake</td><td>"wake" listens for the wake phrase too; "hotkey" only after the hotkey or mic button</td></tr>
+<tr><td class="nw">device.voice.wakePhrase</td><td>Hey Omnex</td><td>Up to 40 characters</td></tr>
+<tr><td class="nw">device.voice.hotkey</td><td>Ctrl+Shift+Space</td><td>Push to talk</td></tr>
+<tr><td class="nw">device.voice.hearing</td><td>local</td><td>local or cloud</td></tr>
+<tr><td class="nw">device.voice.understanding</td><td>local</td><td>local, cloud or off</td></tr>
+<tr><td class="nw">device.voice.speaking</td><td>server</td><td>server, natural (Kokoro), local (system voices), cloud or off</td></tr>
+<tr><td class="nw">device.voice.serverUrl</td><td>http://127.0.0.1:8095</td><td>The local speech server</td></tr>
+<tr><td class="nw">device.voice.serverVoice</td><td>clone:&lt;owner-voice&gt;</td><td>The main voice</td></tr>
+<tr><td class="nw">device.voice.followUp</td><td>on</td><td>Listen about 8 s for a follow-up without the wake phrase</td></tr>
+<tr><td class="nw">device.voice.fastQuick</td><td>on</td><td>Kokoro says short replies; the main voice reads answers</td></tr>
+</tbody></table>
+<p>The full list is in <a href="#tbl-settings">the settings table</a>.</p>
+
+<h3 id="tech-wake">Wake word</h3>
+<p>The {g:Wake word} check runs on this computer only. {cite:tech-engines-ts} There is no separate keyword model. Each burst of speech goes through the hearing engine with purpose "wake" (clips up to 8 s). The text is matched against the wake phrase. {cite:tech-voice-backend}{cite:tech-voice3-hearing}</p>
+<ul class="tight">
+<li>A sensitivity slider runs from 1 to 10, default 4 (strict). It sets the minimum match score, how many lead words may come first and the longest sentence allowed. {cite:tech-wake-ts}</li>
+<li>No wake check runs while Omnex speaks or in the echo just after. {cite:tech-wake-ts}</li>
+<li>Known mishearings are fixed first. Parakeet writes a lone "Hey Omnex" as "Hey I'm next", so that counts right after a greeting. {cite:tech-wake-ts}</li>
+<li>Companion characters add their own names. Argus wakes on "Hey Argus". {cite:tech-characters}{cite:tech-holo-id}</li>
+</ul>
+<p>An optional {g:Voiceprint} limits commands to the owner's voice. sherpa-onnx's speaker-embedding model makes the vector on the PC. Only the vector goes back to the window. {cite:tech-voiceprint-rs}</p>
+
+<h3 id="tech-mic">Microphone and hearing</h3>
+<p>The microphone opens with the browser's echo cancellation, noise suppression and level control. A tested extra denoiser made recognition worse, so none runs. {cite:tech-mic} The controller detects speech with a voice activity detector, cuts silence and downsamples to 16 kHz. It sends the clip as a base64 WAV. The microphone is never locked: newer speech supersedes older. {cite:tech-controller}</p>
+<p>Hearing goes fastest first: {g:Parakeet} on 8083, then {g:Whisper} on 8081 with the owner's words as a prompt. When Parakeet is unsure, whisper's text comes back too, and the window keeps whichever is a command. {cite:tech-voice3-hearing} The cloud stage uses OpenAI transcription only when picked, and never offline. {cite:tech-speech-rs}</p>
+
+<h3 id="tech-meaning">The meaning ladder</h3>
+<p>The {g:Meaning ladder} turns text into steps. The first rungs are plain code with zero tokens. {cite:tech-resolve}</p>
+<ol class="tight">
+<li>The owner's corrections.</li>
+<li>Built-in commands from the catalog.</li>
+<li>Learned phrasings, which fill only misses.</li>
+<li>Custom and learned commands, follow-ups, several commands in a row, synonyms, facts and PC context.</li>
+<li>Meaning-match: the phrase's vector against every example phrase. The embedding model is text-embedding-nomic-embed-text-v1.5 in LM Studio. Vectors are kept as int8 in the voice store. {cite:tech-meaning}</li>
+<li>The Home AI, up to 5 s, with "Still thinking…" at 1 s. Its plan counts only when grounded in the words said. {cite:tech-ladder}{cite:tech-resolve}</li>
+<li>Ask "Did you mean …?" with the closest command, or say it isn't a command and suggest 1 to 3. {cite:tech-ladder}</li>
+</ol>
+<p>A guess must clear a sureness bar (1 to 10, default 6) and beat the next meaning by a margin. Risky steps always ask. With LM Studio off, the embedding call fails at once and the rung is skipped. {cite:tech-ladder}</p>
+
+<h3 id="tech-catalog">Command catalog and action registry</h3>
+<p>Three files define what voice can do. {cite:tech-commands-ts}</p>
+<table class="sm"><thead><tr><th>File</th><th>Role</th></tr></thead><tbody>
+<tr><td class="nw">src/lib/voice/catalog.ts</td><td>The built-in phrasings. Each entry has a group, a description, an example and patterns. <code>(a|b)</code> picks one, <code>[the]</code> is optional and <code>&#123;slot&#125;</code> captures words. Tests check that every example matches its entry. {cite:tech-catalog-ts}</td></tr>
+<tr><td class="nw">src/lib/voice/commands.ts</td><td>The action list, the zero-token matcher, the confirm and refusal rules and the parser for AI answers. {cite:tech-commands-ts}</td></tr>
+<tr><td class="nw">src/lib/voice/registry.ts</td><td>What each action does: pages, chats, settings, automation, notes, Code and anything on screen. PC actions go to src-tauri/src/pc.rs. {cite:tech-registry-ts}</td></tr>
+</tbody></table>
+<p>Adding an action takes four steps: add it to ACTIONS, add a rule or catalog phrase, add a handler in registry.ts, and decide needsConfirm. {cite:tech-commands-ts} The full lists are in <a href="#tbl-voice">the voice commands table</a> and <a href="#tbl-actions">the actions table</a>.</p>
+<p>Timers and reminders are kept in the voice brain (voice3/brain.json). They survive a restart. {cite:tech-timers-ts}</p>
+
+<h3 id="tech-talk">Argus Talk and the local models</h3>
+<p>{g:Argus} answers plain spoken questions himself. That part is {g:Talk}. A question is plain when it starts like a question or ends with "?" and is not a task. {cite:tech-route-ts}</p>
+<ul class="tight">
+<li>Quick questions go to Ollama's qwen3:1.7b (131.8 tokens/s measured). Long or reasoning questions go to qwen4:35b-a3b (14.2 tokens/s, 10/10 on the logic set). Thinking is off for both. {cite:tech-route-ts}</li>
+<li>More than 16 words or words such as why, explain or compare make a question hard. {cite:tech-route-ts}</li>
+<li>LM Studio's qwen3.5-4b is never used for voice. It always thinks first. {cite:tech-route-ts}</li>
+<li>Rust's argus_ask calls Ollama's <code>/api/chat</code>, streamed, with <code>"think": false</code>, kept loaded for half an hour. {cite:tech-argus-talk-rs}</li>
+<li>Each finished sentence is spoken while the next is written. Talking over Argus stops him. {cite:tech-talk-answer}</li>
+</ul>
+<p>Tasks and anything else go to the companion chat's full agent. {cite:tech-talk-answer} The other Argus parts are {g:Control} (lights, protocols, apps), {g:Guardian} (PC health and security), {g:Hands} (operating apps on screen) and {g:Mind} (mail, notes, memory, research). {cite:tech-argus-mod}</p>
+
+<h3 id="tech-tts">Text to speech</h3>
+<p>The default speaking stage is the local speech server. {cite:tech-engines-ts}</p>
+<ul class="tight">
+<li><b>Main voice.</b> {g:Orpheus} clone <code>clone:&lt;owner-voice&gt;</code> on 8095, a deep British male voice. Argus and CRT Bot share it. {cite:tech-holo-id}{cite:tech-voice-api-md}</li>
+<li><b>Fast twin.</b> Kokoro through sherpa-onnx's offline program on the PC, with no port. It says short replies and stands in when the main voice is off. {cite:tech-voice-tts}{cite:tech-engines-ts}</li>
+<li><b>Other servers.</b> Orpheus fine-tuned voices on 8091 and Chatterbox on 8092. {cite:tech-voice-studio-engines}</li>
+<li><b>{g:Prerender}.</b> Lines are turned into audio one at a time, in order, before they are said. Short sentences join up to 180 characters per request. One at a time keeps the 8 GB graphics card free. A failed line is made live. {cite:tech-prerender}</li>
+</ul>
+
+<h3 id="tech-companion-window">The companion window's role</h3>
+<p>The {g:Companion} window draws the character and its HUD panels. It does not run voice control. {cite:tech-companion-rs} The main window sends it the voice state on <code>omnex://companion-voice</code>. The window draws the ring, the visualizer and the speech level from that payload. {cite:tech-companion-events} Clicks, typed text and "listen" go back on <code>omnex://companion-cmd</code>. {cite:tech-companion-events} A device with a light ring and a screen needs the same two streams. {INF}</p>
+</section>
+
+<section>
+<h2 id="tech-data">Data folders and files</h2>
+<p>Omnex keeps its data in the app data folder, <code>%APPDATA%\com.omnex.app</code> on Windows. The environment variable OMNEX_DATA_DIR replaces it for a test copy. {cite:tech-versions} No data file is quoted here.</p>
+
+<h3 id="tech-appdata">The app data folder</h3>
+<p>Many folders appear only when their feature first runs. {cite:tech-appdata-listing}{INF}</p>
+<table class="sm"><thead><tr><th>Name</th><th>What it holds</th><th>Source</th></tr></thead><tbody>
+<tr><td class="nw">omnex.db, -wal, -shm</td><td>The database and its WAL files {cite:tech-storage-db}</td><td class="nw">storage/db.rs</td></tr>
+<tr><td class="nw">attachments\</td><td>Chat attachments {cite:tech-attachments}</td><td class="nw">attachments.rs</td></tr>
+<tr><td class="nw">backups\</td><td>Database backups {cite:tech-backup}</td><td class="nw">backup.rs</td></tr>
+<tr><td class="nw">snapshots\</td><td>Snapshots for sync {cite:tech-cloud}</td><td class="nw">cloud.rs</td></tr>
+<tr><td class="nw">chrome\</td><td>Browser extension state.json and screenshots {cite:tech-chrome-mod}</td><td class="nw">chrome/mod.rs</td></tr>
+<tr><td class="nw">code\</td><td>Code page sessions, logs and CLI config folders {cite:tech-code-mod}</td><td class="nw">code/mod.rs</td></tr>
+<tr><td class="nw">connection-accounts\</td><td>Per-account CLI profiles {cite:tech-accounts}</td><td class="nw">accounts.rs</td></tr>
+<tr><td class="nw">handoff\</td><td>Imported handoff files {cite:tech-handoff}</td><td class="nw">handoff.rs</td></tr>
+<tr><td class="nw">images\</td><td>Generated images {cite:tech-images}</td><td class="nw">images.rs</td></tr>
+<tr><td class="nw">videos\</td><td>Generated videos {cite:tech-creative}</td><td class="nw">creative.rs</td></tr>
+<tr><td class="nw">library\</td><td>The offline library (Kiwix archives), unless another folder is picked {cite:tech-library}</td><td class="nw">library.rs</td></tr>
+<tr><td class="nw">mobile-link\</td><td>Phone link certificate and key {cite:tech-link}</td><td class="nw">link.rs</td></tr>
+<tr><td class="nw">note-files\</td><td>Files attached to notes {cite:tech-notes}</td><td class="nw">notes.rs</td></tr>
+<tr><td class="nw">pdf-notes\</td><td>Notes on PDFs {cite:tech-docread}</td><td class="nw">docread.rs</td></tr>
+<tr><td class="nw">search\everything.db</td><td>The search index {cite:tech-everything}</td><td class="nw">everything.rs</td></tr>
+<tr><td class="nw">skills\, skills-state\</td><td>Local AI skills and their state {cite:tech-local-skills}</td><td class="nw">local_skills/mod.rs</td></tr>
+<tr><td class="nw">voice\</td><td>ElevenLabs voice files; voice\commands keeps recordings only when "Keep recordings" is on {cite:tech-voice-rs}{cite:tech-elevenlabs}</td><td class="nw">voice.rs</td></tr>
+<tr><td class="nw">voice3\</td><td>The voice store: brain, scorecard, voicetest, meanings, brainmodel, quiz and drafts (.json, 4 MB each at most) {cite:tech-voice3-mod}</td><td class="nw">voice3/mod.rs</td></tr>
+<tr><td class="nw">guardian\</td><td>Guardian's startup, seen and log files {cite:tech-guardian}</td><td class="nw">argus/guardian.rs</td></tr>
+<tr><td class="nw">artifact-data\</td><td>Data kept by artifacts {cite:tech-artifacts}</td><td class="nw">artifacts.rs</td></tr>
+<tr><td class="nw">outputs\</td><td>Generated documents {cite:tech-outputs}</td><td class="nw">outputs.rs</td></tr>
+<tr><td class="nw">quick\</td><td>Quick-entry captures {cite:tech-quick-rs}</td><td class="nw">quick.rs</td></tr>
+<tr><td class="nw">screenshots\</td><td>PC action screenshots {cite:tech-pc}</td><td class="nw">pc.rs</td></tr>
+<tr><td class="nw">office\</td><td>The Office add-in manifest {cite:tech-office}</td><td class="nw">office.rs</td></tr>
+<tr><td class="nw">camera-models\</td><td>Camera models, unless an install folder is picked {cite:tech-camera-models}</td><td class="nw">camera/models.rs</td></tr>
+<tr><td class="nw">camera\</td><td>Camera files when there is no Videos folder {cite:tech-camera-files}</td><td class="nw">camera/files.rs</td></tr>
+<tr><td class="nw">downloads-history.json</td><td>The last 200 finished downloads {cite:tech-dltrack}</td><td class="nw">dltrack/store.rs</td></tr>
+<tr><td class="nw">reminders.json</td><td>Plan reset reminders {cite:tech-insights}</td><td class="nw">insights.rs</td></tr>
+<tr><td class="nw">telemetry.json</td><td>Telemetry listener state {cite:tech-telemetry}</td><td class="nw">telemetry.rs</td></tr>
+<tr><td class="nw">undo-before-5.2\</td><td>An old pre-5.2 undo folder seen in the listing {cite:tech-appdata-listing}{INF}</td><td class="nw">-</td></tr>
+</tbody></table>
+<p>The complete list of files is in <a href="#tbl-files">the data files table</a>.</p>
+
+<h3 id="tech-test-copies">Test copies and OMNEX_DATA_DIR</h3>
+<p>The version switcher runs other versions without touching real data. {cite:tech-versions}</p>
+<ul class="tight">
+<li>Test copies live next to the real folder in <code>&lt;data&gt;.versions\&lt;version&gt;</code>. Downloads go to <code>&lt;data&gt;.versions\_downloads\&lt;version&gt;</code>.</li>
+<li>Versions 5.7 and later read OMNEX_DATA_DIR. OMNEX_TEST_VERSION marks a test run.</li>
+<li>Older versions cannot read it, so a helper swaps the folders and swaps them back. A swap.json marker finishes an interrupted swap at the next start.</li>
+<li>Version strings are checked before they become folder names.</li>
+</ul>
+
+<h3 id="tech-settings-table">The settings table and key prefixes</h3>
+<p>Settings are rows of key, value and update time in the SQLite <code>settings</code> table. The window reads them all with settings_get_all and writes one with settings_set. {cite:tech-api-ts}{cite:tech-settings-tsx}</p>
+<table class="sm"><thead><tr><th>Prefix or key</th><th>Syncs</th><th>Examples</th></tr></thead><tbody>
+<tr><td class="nw">device.*</td><td>No</td><td>device.id, device.voice.*, device.mobileLink, device.phonePairs, device.mcpServer, device.engines {cite:tech-sync}{cite:tech-phone-pair}</td></tr>
+<tr><td class="nw">sync.*, auth.*, cloud.*</td><td>No</td><td>Sign-in and sync state {cite:tech-sync}</td></tr>
+<tr><td class="nw">offline.enabled and four more exact keys</td><td>No</td><td>The offline switch, action grants, session folders, last-seen version, last update check {cite:tech-sync}</td></tr>
+<tr><td class="nw">mobile.*</td><td>Yes</td><td>mobile.liveHost, mobile.pcStatus, mobile.stats {cite:tech-link}{cite:tech-mobile-rs}</td></tr>
+<tr><td class="nw">fleet.push.*</td><td>Yes</td><td>Phone push addresses {cite:tech-push}</td></tr>
+<tr><td class="nw">Everything else</td><td>Yes</td><td>Theme, menu order, companion and Argus settings {cite:tech-settings-tsx}</td></tr>
+</tbody></table>
+
+<h3 id="tech-localstorage">Browser localStorage keys</h3>
+<p>The window keeps small view state in the web view's localStorage. Keys start with <code>omnex.</code>, for example omnex.menuCollapsed, omnex.chat.library and omnex.browserUrl. {cite:tech-app-tsx} A text search finds about 81 distinct omnex. strings in src. {INF} Some may be other names, so the generated tables are the reference. localStorage belongs to one computer and never syncs. {INF}</p>
+
+<h3 id="tech-outside-folders">Folders outside the app data folder</h3>
+<table class="sm"><thead><tr><th>Folder</th><th>Role</th></tr></thead><tbody>
+<tr><td class="nw">G:\OmnexWork\voicelab</td><td>The {g:Voice lab}. Omnex finds it as <code>&lt;drive&gt;:\OmnexWork\voicelab</code> on any drive that holds a start script. It holds the start scripts, orpheus-server (the gated API), chatterbox, voices (cache and pronunciation list), refs (reference clips), samples, bench (benchmarks), tools, logs and dl (downloads). {cite:tech-voicelab-rs}{cite:tech-voice-api-md}</td></tr>
+<tr><td class="nw">G:\OmnexWork\voice-data\owner</td><td>The owner's own recordings for tuning hearing (setting device.voice.dataDir). {cite:tech-voice3-mod}</td></tr>
+<tr><td class="nw">G:\OmnexWork\voice-projects</td><td>Voice Studio projects when a G: drive exists. {cite:tech-voice-studio-mod}</td></tr>
+<tr><td class="nw">%LOCALAPPDATA%\Omnex Home AI</td><td>The Home AI setup folder. {cite:tech-setup-wizard}</td></tr>
+<tr><td class="nw">Windows Credential Manager</td><td>Every secret, under service "Omnex". {cite:tech-security}</td></tr>
+<tr><td class="nw">selfhost\supabase\docker</td><td>The sync server's Docker setup and its private .env. Never shared or committed. {cite:tech-selfhost-readme}</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2 id="tech-echo-integration">Integration plan for the Echo device</h2>
+<p>This part is a plan. Nothing in it is built unless it says "exists today". It shows how a portable speaker with a screen, the {g:Echo device}, can work with Omnex. {cite:tech-spec-echo}</p>
+
+<h3 id="tech-echo">What the Echo device would talk to</h3>
+<p>The owner chose one portable, battery-powered device with a mic, a speaker, a light ring and a small screen. The PC does the thinking. It must work on home Wi-Fi, anywhere through Tailscale, and by Bluetooth near the PC. When the PC is off, it wakes it and handles time, timers and alarms itself. {cite:tech-spec-echo}</p>
+<p>The phone link already does most of this for the Android phone. The simplest path is for the device to act as one more paired "phone". {INF}</p>
+<table class="sm"><thead><tr><th>Need</th><th>Existing interface</th><th>Status</th></tr></thead><tbody>
+<tr><td>Pair once, no sync account</td><td><code>POST /v1/pair</code> with the 6-digit code; token plus pinned fingerprint {cite:tech-phone-pair}</td><td>Exists today</td></tr>
+<tr><td>Send a spoken command</td><td><code>POST /v1/voice/stream</code> with a 16 kHz mono WAV up to 8 s {cite:tech-phone-voice-stream}</td><td>Exists today</td></tr>
+<tr><td>Hear the reply in Argus's voice</td><td><code>audio</code> events: raw 24 kHz 16-bit mono PCM, or a WAV from the fast twin {cite:tech-phone-voice-stream}</td><td>Exists today</td></tr>
+<tr><td>Show the reply text</td><td>The <code>turn</code> event's heard and reply {cite:tech-phone-voice-stream}</td><td>Exists today</td></tr>
+<tr><td>Confirm risky steps</td><td>A second request with confirmId and yes {cite:tech-phone-voice}</td><td>Exists today</td></tr>
+<tr><td>Run timers on the device</td><td><code>phoneActions</code> with kind timer, seconds and label {cite:tech-phone-ts}</td><td>Exists today</td></tr>
+<tr><td>Know the PC's addresses and wake details</td><td><code>GET /v1/home</code> gives <code>wake</code> (MAC and broadcast) {cite:tech-link}{cite:tech-home-queue}</td><td>Exists today</td></tr>
+<tr><td>Companion state</td><td><code>GET /v1/companion</code> (poll) {cite:tech-link-routes}</td><td>Exists today, polling only</td></tr>
+<tr><td>Live ring and HUD mirroring</td><td>The data exists inside the PC: <code>omnex://companion-voice</code> and <code>omnex://argus-panel</code> {cite:tech-companion-events}{cite:tech-hud}</td><td>Not built for devices</td></tr>
+<tr><td>Wake word on the device</td><td>The phone does it on the phone {cite:tech-mobile-voice-wake}</td><td>Not built for a device</td></tr>
+<tr><td>Wake the PC</td><td>The phone sends a magic packet to UDP port 9 {cite:tech-mobile-wake}</td><td>Device side not built</td></tr>
+<tr><td>Bluetooth link</td><td>None. A text search finds Bluetooth only as a Windows Settings page. {cite:tech-text-search}</td><td>Not built</td></tr>
+</tbody></table>
+
+<h3 id="tech-echo-flow">Message flow for one spoken command</h3>
+<table class="sm"><thead><tr><th>Step</th><th>Echo device</th><th>Network</th><th>Omnex on the PC</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Hears "Hey Argus" with an on-device wake word. Ring turns to listening. (Not built.)</td><td>-</td><td>-</td></tr>
+<tr><td class="num">2</td><td>Records up to about 6 s at 16 kHz mono. Ring shows "thinking".</td><td>-</td><td>-</td></tr>
+<tr><td class="num">3</td><td>Sends the WAV in base64.</td><td>HTTPS to :20130, pinned certificate, bearer token</td><td>The guard checks the private address and the paired token. {cite:tech-link}</td></tr>
+<tr><td class="num">4</td><td>Waits.</td><td>-</td><td>Whisper on 8081 hears. The main window runs the meaning ladder and acts. {cite:tech-phone-voice}</td></tr>
+<tr><td class="num">5</td><td>Shows heard text and the reply. Runs timer actions.</td><td>SSE event <code>turn</code></td><td>Sends the turn as soon as the window answers. {cite:tech-phone-voice-stream}</td></tr>
+<tr><td class="num">6</td><td>Plays audio pieces as they arrive. Ring pulses with the level.</td><td>SSE events <code>audio</code></td><td>Main voice from 8095, or the fast twin after 2.5 s. {cite:tech-phone-voice-stream}</td></tr>
+<tr><td class="num">7</td><td>Returns to idle, or asks for confirm.</td><td>SSE event <code>end</code></td><td>Reports timings. {cite:tech-phone-voice-stream}</td></tr>
+</tbody></table>
+<div class="flowx">
+<div class="st"><b>Echo device</b>Wake word, record, play, ring, screen, local timers</div><div class="ar">&harr;</div>
+<div class="st"><b>Home Wi-Fi or Tailscale</b>HTTPS :20130 with a pinned certificate</div><div class="ar">&harr;</div>
+<div class="st"><b>Phone link</b>Guard, pairing, voice routes</div><div class="ar">&harr;</div>
+<div class="st"><b>Main window</b>Meaning ladder, actions, Argus Talk</div><div class="ar">&harr;</div>
+<div class="st"><b>Local servers</b>Whisper 8081, voice 8095, Ollama 11434</div>
+</div>
+
+<h3 id="tech-echo-reach">Reaching the PC from each place</h3>
+<ul class="tight">
+<li><b>Home Wi-Fi.</b> The device connects to the PC's wifi address from mobile.liveHost or from pairing. The guard accepts home-network addresses. {cite:tech-link}</li>
+<li><b>{g:Tailscale} anywhere.</b> The guard accepts Tailscale addresses. {cite:tech-link} An ESP32-class board has no official Tailscale client, as far as this chapter's author knows. {ASSUME} So "anywhere" needs a Linux-class board, a relay through the phone, or a new relay in Omnex. {INF}</li>
+<li><b>Bluetooth near the PC.</b> Not built. It needs a Bluetooth bridge on the PC that forwards to the phone link. {INF}</li>
+</ul>
+
+<h3 id="tech-echo-pc-off">When the PC is off or asleep</h3>
+<p>The phone link lives inside Omnex. Nothing answers while the PC sleeps or Omnex is closed. {cite:tech-link}</p>
+<ul class="tight">
+<li><b>Wake.</b> {g:Wake-on-LAN} needs the same Wi-Fi. The device saves the MAC and broadcast address from <code>/v1/home</code>. It sends a magic packet to UDP port 9 on the same Wi-Fi, as the phone does. Mobile data and Tailscale cannot carry it. {cite:tech-mobile-wake}{cite:tech-home-queue} The network card must allow Wake-on-LAN. {ASSUME}</li>
+<li><b>Basics alone.</b> Time, timers and alarms must run on the device. {cite:tech-spec-echo} Time can come from network time. {INF}</li>
+<li><b>"Starting up, sir."</b> The device needs its own stored clips for lines it says while the PC is off. The voice cache on 8095 is loopback only. {cite:tech-voice-api-md}{cite:tech-voice-rs}</li>
+</ul>
+
+<h3 id="tech-echo-missing">What is missing today (not built)</h3>
+<table class="sm"><thead><tr><th>#</th><th>Missing piece</th><th>Why it is needed</th><th>Where it would go</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>A device event stream on the phone link, for example <code>GET /v1/events</code> (SSE)</td><td>Mirror <code>omnex://companion-voice</code> and <code>omnex://argus-panel</code> to the ring and screen. Today the link has only request streams and a poll. {cite:tech-link}{cite:tech-companion-events}</td><td>link.rs, new route {INF}</td></tr>
+<tr><td class="num">2</td><td>A route to fetch voice clips, for example <code>GET /v1/voice/clip/&lt;id&gt;</code></td><td>Store boot and offline lines in Argus's voice on the device. {cite:tech-voice-api-md}</td><td>link.rs proxying the 8095 cache {INF}</td></tr>
+<tr><td class="num">3</td><td>A device kind in pairing</td><td>Paired devices show as phones. The name field works, so this is cosmetic. {cite:tech-phone-pair}</td><td>phone_pair.rs, Server page {INF}</td></tr>
+<tr><td class="num">4</td><td>Streaming mic upload</td><td>Faster replies. Today a turn sends a whole clip. Live hearing is a window-only command. {cite:tech-phone-voice}{cite:tech-voice3-stream}</td><td>link.rs plus voice3/stream.rs {INF}</td></tr>
+<tr><td class="num">5</td><td>Parakeet on the link path</td><td>The link hears with whisper only. Parakeet is faster. {cite:tech-phone-voice}{cite:tech-voice3-hearing}</td><td>phone_voice.rs {INF}</td></tr>
+<tr><td class="num">6</td><td>Bluetooth bridge</td><td>The owner's "near the PC" range. {cite:tech-spec-echo}</td><td>New module {INF}</td></tr>
+<tr><td class="num">7</td><td>A remote path for a board without Tailscale</td><td>The owner's "anywhere" range. {cite:tech-spec-echo}</td><td>Hardware choice or relay {INF}</td></tr>
+<tr><td class="num">8</td><td>Device firmware</td><td>Wake word, audio, TLS pinning, ring, screen, timers, Wake-on-LAN. {cite:tech-spec-echo}</td><td>New project {INF}</td></tr>
+</tbody></table>
+
+<h3 id="tech-echo-checklist">Checklist for firmware built against Omnex today</h3>
+<p>These steps use only routes that exist today. {INF}</p>
+<ol class="tight">
+<li>Ask the owner to switch on the phone link on the PC (device.mobileLink) and press Pair a phone. {cite:tech-link}{cite:tech-phone-pair}</li>
+<li>Connect to the PC's address on port 20130. Accept the self-signed certificate once, during pairing only. {cite:tech-mobile-voice-api}</li>
+<li>Send the code to <code>/v1/pair</code>. Show the <code>check</code> value on the screen so the owner can compare it with the PC. Save the token and fingerprint. {cite:tech-phone-pair}</li>
+<li>Call <code>/v1/hello</code> with the token to confirm the link. {cite:tech-link}</li>
+<li>Call <code>/v1/home</code> and save the <code>wake</code> MAC and broadcast address for later. {cite:tech-link}</li>
+<li>For each command, post a 16 kHz mono 16-bit WAV of at most 8 s to <code>/v1/voice/stream</code>. Parse the event stream. Play PCM pieces at 24 kHz. {cite:tech-phone-voice-stream}</li>
+<li>Run <code>phoneActions</code> of kind timer on the device. {cite:tech-phone-ts}</li>
+<li>On <code>status: "confirm"</code>, ask the owner. Send <code>confirmId</code> with <code>yes</code> true or false. {cite:tech-phone-voice}</li>
+<li>On a connection failure on home Wi-Fi, send the Wake-on-LAN packet and retry after the PC starts. {cite:tech-mobile-wake}</li>
+</ol>
+<h3 id="tech-echo-security">Security rules a device must follow</h3>
+<ul class="tight">
+<li>Pin the certificate fingerprint from pairing. Refuse any other certificate. {cite:tech-mobile-live-link}{cite:tech-mobile-voice-api}</li>
+<li>Store the token in protected storage. The PC keeps only its hash. {cite:tech-phone-pair}</li>
+<li>Send the token only to the paired PC. {INF}</li>
+<li>Expect confirm round trips for risky steps. Never answer "yes" without the owner. {cite:tech-phone-voice}</li>
+<li>Do not open a port on the device that accepts commands from the network. {INF}</li>
+</ul>
+</section>

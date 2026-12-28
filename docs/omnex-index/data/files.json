@@ -1,0 +1,926 @@
+{
+ "appData": [
+  {
+   "id": "file:artifact-data",
+   "name": "artifact-data",
+   "files": [
+    "src-tauri/src/artifacts.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:attachments",
+   "name": "attachments",
+   "files": [
+    "src-tauri/src/attachments.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:backups",
+   "name": "backups",
+   "files": [
+    "src-tauri/src/backup.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:chrome",
+   "name": "chrome",
+   "files": [
+    "src-tauri/src/chrome/mod.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:code",
+   "name": "code",
+   "files": [
+    "src-tauri/src/code/mod.rs",
+    "src-tauri/src/improve/code.rs",
+    "src-tauri/src/selfbuild/app.rs"
+   ],
+   "doc": "Starts the Code store (setup()). Sessions that were running when Omnex closed are marked stopped; sending a message continues them where they left off."
+  },
+  {
+   "id": "file:downloads",
+   "name": "downloads",
+   "files": [
+    "src-tauri/src/server/install.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:guardian",
+   "name": "guardian",
+   "files": [
+    "src-tauri/src/argus/guardian.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:handoff",
+   "name": "handoff",
+   "files": [
+    "src-tauri/src/handoff.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:hotwords.txt",
+   "name": "hotwords.txt",
+   "files": [
+    "src-tauri/src/voice3/hearing.rs"
+   ],
+   "doc": "Starts Parakeet (and the live-words model) when they're found and not running yet. Never touches a server Omnex didn't start."
+  },
+  {
+   "id": "file:images",
+   "name": "images",
+   "files": [
+    "src-tauri/src/images.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:library",
+   "name": "library",
+   "files": [
+    "src-tauri/src/library.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:mobile-link",
+   "name": "mobile-link",
+   "files": [
+    "src-tauri/src/link.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:models",
+   "name": "models",
+   "files": [
+    "src-tauri/src/model_slots/probe.rs"
+   ],
+   "doc": "Where Omnex puts model downloads: the Installs folder (the owner's is on G:)."
+  },
+  {
+   "id": "file:note-files",
+   "name": "note-files",
+   "files": [
+    "src-tauri/src/notes.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:office",
+   "name": "office",
+   "files": [
+    "src-tauri/src/office.rs"
+   ],
+   "doc": "Registers the add-in with Excel, Word and PowerPoint on this computer."
+  },
+  {
+   "id": "file:omnex.db",
+   "name": "omnex.db",
+   "files": [
+    "src-tauri/src/storage.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:outputs",
+   "name": "outputs",
+   "files": [
+    "src-tauri/src/outputs.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:pdf-notes",
+   "name": "pdf-notes",
+   "files": [
+    "src-tauri/src/docread.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:quick",
+   "name": "quick",
+   "files": [
+    "src-tauri/src/quick.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:reminders.json",
+   "name": "reminders.json",
+   "files": [
+    "src-tauri/src/insights.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:screenshots",
+   "name": "screenshots",
+   "files": [
+    "src-tauri/src/pc.rs"
+   ],
+   "doc": "Runs a computer action for voice control. The window passes `confirmed` only after the owner's confirm."
+  },
+  {
+   "id": "file:search",
+   "name": "search",
+   "files": [
+    "src-tauri/src/everything.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:snapshots",
+   "name": "snapshots",
+   "files": [
+    "src-tauri/src/portability.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:telemetry.json",
+   "name": "telemetry.json",
+   "files": [
+    "src-tauri/src/telemetry.rs"
+   ],
+   "doc": ""
+  },
+  {
+   "id": "file:videos",
+   "name": "videos",
+   "files": [
+    "src-tauri/src/creative.rs"
+   ],
+   "doc": "Makes a short video (OpenAI Sora). Waits up to 10 minutes for it to render."
+  },
+  {
+   "id": "file:voice",
+   "name": "voice",
+   "files": [
+    "src-tauri/src/elevenlabs.rs",
+    "src-tauri/src/voice.rs",
+    "src-tauri/src/voice3/extras.rs"
+   ],
+   "doc": "Keeps a command's recording in the Omnex data folder (voice/commands) when the owner turned that on. Returns the file's path, or nothing when saving is off."
+  },
+  {
+   "id": "file:voice3/brain",
+   "name": "voice3/brain",
+   "files": [
+    "src-tauri/src/voice3/mod.rs"
+   ],
+   "doc": "voice3 store kind"
+  },
+  {
+   "id": "file:voice3/brainmodel",
+   "name": "voice3/brainmodel",
+   "files": [
+    "src-tauri/src/voice3/mod.rs"
+   ],
+   "doc": "voice3 store kind"
+  },
+  {
+   "id": "file:voice3/drafts",
+   "name": "voice3/drafts",
+   "files": [
+    "src-tauri/src/voice3/mod.rs"
+   ],
+   "doc": "voice3 store kind"
+  },
+  {
+   "id": "file:voice3/meanings",
+   "name": "voice3/meanings",
+   "files": [
+    "src-tauri/src/voice3/mod.rs"
+   ],
+   "doc": "voice3 store kind"
+  },
+  {
+   "id": "file:voice3/quiz",
+   "name": "voice3/quiz",
+   "files": [
+    "src-tauri/src/voice3/mod.rs"
+   ],
+   "doc": "voice3 store kind"
+  },
+  {
+   "id": "file:voice3/scorecard",
+   "name": "voice3/scorecard",
+   "files": [
+    "src-tauri/src/voice3/mod.rs"
+   ],
+   "doc": "voice3 store kind"
+  },
+  {
+   "id": "file:voice3/voicetest",
+   "name": "voice3/voicetest",
+   "files": [
+    "src-tauri/src/voice3/mod.rs"
+   ],
+   "doc": "voice3 store kind"
+  }
+ ],
+ "browserStorage": [
+  {
+   "id": "storage:omnex-calib-crops",
+   "key": "omnex-calib-crops",
+   "files": [
+    "src/lib/camera/track/crops.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex-camera-force-off",
+   "key": "omnex-camera-force-off",
+   "files": [
+    "src/components/camera/RecordPanel.tsx",
+    "src/lib/camera/stream.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex-game-window",
+   "key": "omnex-game-window",
+   "files": [
+    "src/components/camera/GameWindow.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex-mobile",
+   "key": "omnex-mobile",
+   "files": [
+    "src/components/ProviderIcon.tsx",
+    "src/lib/installCatalog.ts",
+    "src/lib/installsLauncher.ts",
+    "src/lib/pcSetup.ts",
+    "src/pages/InstallsPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex-setup",
+   "key": "omnex-setup",
+   "files": [
+    "src/lib/pcSetup.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex-stuff",
+   "key": "omnex-stuff",
+   "files": [
+    "src/lib/backup/manifest.ts",
+    "src/lib/backup/plan.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex-tracking",
+   "key": "omnex-tracking",
+   "files": [
+    "src/lib/camera/track/aiHelp.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.argus.enroll",
+   "key": "omnex.argus.enroll",
+   "files": [
+    "src/lib/argus/talk/talkOps.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.argus.rgbLast",
+   "key": "omnex.argus.rgbLast",
+   "files": [
+    "src/lib/argus/control/signalrgb.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.argus.voiceStopped",
+   "key": "omnex.argus.voiceStopped",
+   "files": [
+    "src/lib/argus/control/perfMode.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.backupChoices",
+   "key": "omnex.backupChoices",
+   "files": [
+    "src/components/backup/BackupCard.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.briefingDay",
+   "key": "omnex.briefingDay",
+   "files": [
+    "src/components/MissionControl.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.browserUrl",
+   "key": "omnex.browserUrl",
+   "files": [
+    "src/components/ChatWorkbench.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.custom.v1",
+   "key": "omnex.camera.custom.v1",
+   "files": [
+    "src/lib/camera/track/smart.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.doctor.v1",
+   "key": "omnex.camera.doctor.v1",
+   "files": [
+    "src/lib/camera/doctor/store.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.faceIds",
+   "key": "omnex.camera.faceIds",
+   "files": [
+    "src/lib/camera/people/faceId.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.forcedOff",
+   "key": "omnex.camera.forcedOff",
+   "files": [
+    "src/lib/camera/stream.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.gestureStats",
+   "key": "omnex.camera.gestureStats",
+   "files": [
+    "src/lib/camera/hub/reliability.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.moodLog",
+   "key": "omnex.camera.moodLog",
+   "files": [
+    "src/lib/camera/reactions.ts",
+    "src/lib/companion/memory/learn.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.nextChapterAt",
+   "key": "omnex.camera.nextChapterAt",
+   "files": [
+    "src/components/calibrate/camera/cameraDrift.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.scores",
+   "key": "omnex.camera.scores",
+   "files": [
+    "src/lib/camera/games/scores.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.settingsTab",
+   "key": "omnex.camera.settingsTab",
+   "files": [
+    "src/components/camera/SettingsPanel.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.setups.v1",
+   "key": "omnex.camera.setups.v1",
+   "files": [
+    "src/lib/camera/track/setups.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.smart.v1",
+   "key": "omnex.camera.smart.v1",
+   "files": [
+    "src/lib/camera/track/setupSync.ts",
+    "src/lib/camera/track/smart.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.songs",
+   "key": "omnex.camera.songs",
+   "files": [
+    "src/lib/camera/actions.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.tracking.v1",
+   "key": "omnex.camera.tracking.v1",
+   "files": [
+    "src/lib/camera/track/profile.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.chat.library",
+   "key": "omnex.chat.library",
+   "files": [
+    "src/components/chatpane/PaneComposer.tsx",
+    "src/components/chatpane/usePaneState.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.chatPanel",
+   "key": "omnex.chatPanel",
+   "files": [
+    "src/lib/workbench.ts",
+    "src/pages/ChatPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.chatPanels",
+   "key": "omnex.chatPanels",
+   "files": [
+    "src/lib/workbench.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.codeEnv",
+   "key": "omnex.codeEnv",
+   "files": [
+    "src/pages/CodePage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.codeHomeAi",
+   "key": "omnex.codeHomeAi",
+   "files": [
+    "src/lib/homeAi.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.codeSession",
+   "key": "omnex.codeSession",
+   "files": [
+    "src/pages/CodePage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.codeSideHidden",
+   "key": "omnex.codeSideHidden",
+   "files": [
+    "src/pages/CodePage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.codeStart",
+   "key": "omnex.codeStart",
+   "files": [
+    "src/pages/CodePage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.companion.chat.times",
+   "key": "omnex.companion.chat.times",
+   "files": [
+    "src/components/companion/chat/useCompanionChat.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.companion.chatTab",
+   "key": "omnex.companion.chatTab",
+   "files": [
+    "src/components/companion/chat/AskLine.tsx",
+    "src/lib/companion/chat/hub.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.companion.lessons",
+   "key": "omnex.companion.lessons",
+   "files": [
+    "src/lib/companion/lessons/quiz.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.companion.memory",
+   "key": "omnex.companion.memory",
+   "files": [
+    "src/lib/companion/memory/store.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.companion.memoryWiped",
+   "key": "omnex.companion.memoryWiped",
+   "files": [
+    "src/lib/companion/memory/learn.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.companion.talkBefore",
+   "key": "omnex.companion.talkBefore",
+   "files": [
+    "src/lib/argus/control/ops.ts",
+    "src/lib/companion/ops1b.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.dashLayouts",
+   "key": "omnex.dashLayouts",
+   "files": [
+    "src/components/Dashboard.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.dashRanges",
+   "key": "omnex.dashRanges",
+   "files": [
+    "src/components/Dashboard.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.dashWidgets",
+   "key": "omnex.dashWidgets",
+   "files": [
+    "src/components/Dashboard.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.device.megaHeight",
+   "key": "omnex.device.megaHeight",
+   "files": [
+    "src/components/shell/MegaMenu.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.device.pinned",
+   "key": "omnex.device.pinned",
+   "files": [
+    "src/components/shell/shellData.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.device.placeLast",
+   "key": "omnex.device.placeLast",
+   "files": [
+    "src/components/shell/shellData.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.device.recentPages",
+   "key": "omnex.device.recentPages",
+   "files": [
+    "src/components/shell/shellData.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.device.sideWidth",
+   "key": "omnex.device.sideWidth",
+   "files": [
+    "src/components/shell/useSideWidth.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.diffSbs",
+   "key": "omnex.diffSbs",
+   "files": [
+    "src/components/code/Review.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.envParent",
+   "key": "omnex.envParent",
+   "files": [
+    "src/components/code/Envs.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.games.boardFirst",
+   "key": "omnex.games.boardFirst",
+   "files": [
+    "src/lib/camera/games/gBoard.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.games.ratings",
+   "key": "omnex.games.ratings",
+   "files": [
+    "src/lib/camera/games/host.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.games.riddleSeen",
+   "key": "omnex.games.riddleSeen",
+   "files": [
+    "src/lib/camera/games/gWord.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.games.songs",
+   "key": "omnex.games.songs",
+   "files": [
+    "src/lib/camera/games/gSong.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.games.triviaSeen",
+   "key": "omnex.games.triviaSeen",
+   "files": [
+    "src/lib/camera/games/gTrivia.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.games.twentyLearned",
+   "key": "omnex.games.twentyLearned",
+   "files": [
+    "src/lib/camera/games/gTwenty.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.guardian.signinSeen",
+   "key": "omnex.guardian.signinSeen",
+   "files": [
+    "src/lib/argus/guardian/watch.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.installs.bundle",
+   "key": "omnex.installs.bundle",
+   "files": [
+    "src/lib/setupHints.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.installs.open",
+   "key": "omnex.installs.open",
+   "files": [
+    "src/lib/voice/events.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.library.passages",
+   "key": "omnex.library.passages",
+   "files": [
+    "src/lib/library.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.localSkills.model",
+   "key": "omnex.localSkills.model",
+   "files": [
+    "src/components/localskills/LocalSkillsPanel.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.localSkills.offers",
+   "key": "omnex.localSkills.offers",
+   "files": [
+    "src/lib/localSkillsChat.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.localSkills.picks",
+   "key": "omnex.localSkills.picks",
+   "files": [
+    "src/components/localskills/LocalSkillsSettings.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.localSkills.updateCheck",
+   "key": "omnex.localSkills.updateCheck",
+   "files": [
+    "src/components/localskills/LocalSkillsPanel.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.menuCollapsed",
+   "key": "omnex.menuCollapsed",
+   "files": [
+    "src/App.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.menuFavs",
+   "key": "omnex.menuFavs",
+   "files": [
+    "src/components/code/MainMenu.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.menuFolded",
+   "key": "omnex.menuFolded",
+   "files": [
+    "src/components/code/MainMenu.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.modelSlotsFocus",
+   "key": "omnex.modelSlotsFocus",
+   "files": [
+    "src/components/voice/ModelSlots.tsx",
+    "src/lib/modelSlotsApi.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.notifiedUpdate",
+   "key": "omnex.notifiedUpdate",
+   "files": [
+    "src/App.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.openBrain",
+   "key": "omnex.openBrain",
+   "files": [
+    "src/lib/brain.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.openNote",
+   "key": "omnex.openNote",
+   "files": [
+    "src/App.tsx",
+    "src/pages/NotesPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.pinnedChats",
+   "key": "omnex.pinnedChats",
+   "files": [
+    "src/pages/ChatPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.quickTiles",
+   "key": "omnex.quickTiles",
+   "files": [
+    "src/components/MenuExtras.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.recentPages",
+   "key": "omnex.recentPages",
+   "files": [
+    "src/components/code/MainMenu.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.serverGuide.done",
+   "key": "omnex.serverGuide.done",
+   "files": [
+    "src/pages/ServerGuidePage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.serverOpen",
+   "key": "omnex.serverOpen",
+   "files": [
+    "src/components/server/Looks.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.serverTab",
+   "key": "omnex.serverTab",
+   "files": [
+    "src/lib/server.ts",
+    "src/pages/ServerPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.settingsOpen",
+   "key": "omnex.settingsOpen",
+   "files": [
+    "src/devPreview.ts",
+    "src/pages/SettingsPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.skills.fromChat",
+   "key": "omnex.skills.fromChat",
+   "files": [
+    "src/components/localskills/ChatSkills.tsx",
+    "src/components/localskills/LocalSkillsPanel.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.skills.open",
+   "key": "omnex.skills.open",
+   "files": [
+    "src/components/SkillsStore.tsx",
+    "src/components/localskills/ChatSkills.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.skills.view",
+   "key": "omnex.skills.view",
+   "files": [
+    "src/components/CommandPalette.tsx",
+    "src/components/SkillsStore.tsx",
+    "src/components/localskills/ChatSkills.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.slackTab",
+   "key": "omnex.slackTab",
+   "files": [
+    "src/pages/SlackPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.translateTo",
+   "key": "omnex.translateTo",
+   "files": [
+    "src/components/ChatTools.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.voice.muteUntil",
+   "key": "omnex.voice.muteUntil",
+   "files": [
+    "src/lib/voice/v3/quiet.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.voice.tips",
+   "key": "omnex.voice.tips",
+   "files": [
+    "src/components/voice/PanelExtras.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.voiceLibraryOpen",
+   "key": "omnex.voiceLibraryOpen",
+   "files": [
+    "src/lib/voice/library.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.voicePage.sheet",
+   "key": "omnex.voicePage.sheet",
+   "files": [
+    "src/lib/modelSlotsApi.ts",
+    "src/lib/voice/events.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.voiceStudioOpen",
+   "key": "omnex.voiceStudioOpen",
+   "files": [
+    "src/components/code/VoicePanel.tsx",
+    "src/pages/LocalVoiceStudio.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.voiceStudioRequest",
+   "key": "omnex.voiceStudioRequest",
+   "files": [
+    "src/lib/voice/studioCommands.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.voiceStudioTab",
+   "key": "omnex.voiceStudioTab",
+   "files": [
+    "src/pages/VoiceStudioPage.tsx"
+   ]
+  }
+ ]
+}

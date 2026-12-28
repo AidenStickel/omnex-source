@@ -1,0 +1,21 @@
+{
+ "core-spec": "Omnex project, \"Argus Echo device (future) and the complete Omnex + Argus index (owner's answers, 2026-12-27),\" docs/superpowers/specs/2026-12-27-echo-device-and-index.md, Dec. 2026.",
+ "core-collect": "Omnex project, docs/omnex-index/collect.mjs and generate.mjs (the index generator), Dec. 2026.",
+ "core-glossary": "Omnex project, docs/omnex-index/glossary/*.json and tests/ui/omnexIndex.test.mjs (the hand-written glossary and its check), Dec. 2026.",
+ "core-catalog": "Omnex project, src/lib/voice/catalog.ts and the phrase lists it gathers (src/lib/voice/*Commands*.ts, src/lib/argus/talk/talkCommands.ts), Dec. 2026.",
+ "core-commands": "Omnex project, src/lib/voice/commands.ts (the action registry) with src/lib/voice/v3/actions3.ts, calibrateActions.ts, teachActions.ts and src/lib/argus/guardian/voiceActions.ts, Dec. 2026.",
+ "core-settings": "Omnex project, src/lib/settings.tsx (app settings and database keys), Dec. 2026.",
+ "core-settings-parts": "Omnex project, settings modules src/lib/companion/settings.ts, companion/chat/settings.ts, argus/*/settings.ts, camera/settings.ts, camera/plus.ts and camera/track/trackSettings.ts, Dec. 2026.",
+ "core-tune": "Omnex project, src/lib/companion/tune.ts, tuneKit.ts and tune/*.ts (Tune everything), Dec. 2026.",
+ "core-gestures": "Omnex project, src/lib/camera/gestureList.ts, gestureCfg.ts and moveCmds.ts (gestures and gesture actions), Dec. 2026.",
+ "core-handlers": "Omnex project, src-tauri/src/handlers.rs and every #[tauri::command] in src-tauri/src, Dec. 2026.",
+ "core-hubs": "Omnex project, src/lib/hubs.ts and src/lib/places.ts (pages, hubs and the seven places), Dec. 2026.",
+ "core-models": "Omnex project, src/lib/modelCatalog.ts (Ollama model catalog, read from the Ollama library), Dec. 2026.",
+ "core-roadmap": "Omnex project, docs/roadmap.json (releases and features), Dec. 2026.",
+ "core-changelog": "Omnex project, CHANGELOG.md and the git tags v4.0.0 to v5.12.0, Dec. 2026.",
+ "core-architecture": "Omnex project, ARCHITECTURE.md (processes, database, trust boundaries), Dec. 2026.",
+ "core-argus-guide": "Omnex project, \"Omnex Argus Guide,\" docs/Omnex_Argus_Guide.pdf and docs/argus-guide/parts/*.html, Dec. 2026.",
+ "core-argus-spec": "Omnex project, \"Argus: a full JARVIS-like system (owner's 20 answers),\" docs/superpowers/specs/2026-12-27-argus-jarvis.md, Dec. 2026.",
+ "core-memory": "Omnex project, owner decision notes \"North star: local Claude\" and \"Local AI bench 64 GB,\" Claude Code project memory, Dec. 2026.",
+ "core-ieee": "IEEE Standards Association, IEEE SA - IEEE Style Manual, IEEE, 2021."
+}

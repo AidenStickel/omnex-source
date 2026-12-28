@@ -1,0 +1,1050 @@
+<section>
+<h2 id="decisions">Decisions and versions</h2>
+<p>This chapter is the dated history of Omnex. It has two parts. The release history lists every built or published version with what it added. The owner decisions list every decision set the owner made, oldest first. The owner asked for this chapter in the index questions of 2026-12-27. {cite:dec-spec-echo-index}</p>
+<div class="px">
+<p><b>How to read this chapter.</b> Dates use the YYYY-MM-DD form. Each decision table is a short summary. The full wording lives in the cited source. "Setting" in a cell means the owner asked for every choice as a setting, and the default follows in the same cell. "Skipped" means the owner did not answer, so nothing was built for it.</p>
+<p>Choices that AI builders made alone under the work-alone rules are not owner decisions. They are logged in docs/blueprint/QUESTIONS.md and left out here. {cite:dec-questions}</p>
+</div>
+<h3 id="dec-sources">Sources used</h3>
+<table class="sm"><thead><tr><th>Source</th><th>What it holds</th></tr></thead><tbody>
+<tr><td class="nw">CHANGELOG.md</td><td>One heading per published release with its date and name. {cite:dec-changelog}</td></tr>
+<tr><td class="nw">Git tags</td><td>The v4.0.0 to v5.12.0 tags with their creation dates. {cite:dec-tags}</td></tr>
+<tr><td class="nw">DEVELOPMENT_LOG.md</td><td>A dated entry for every work session, newest first, with the owner's requests. {cite:dec-devlog}</td></tr>
+<tr><td class="nw">STATUS.md</td><td>Whether the current version is really published. {cite:dec-status}</td></tr>
+<tr><td class="nw">docs/roadmap.json</td><td>The release plan: id, name, goal and status. {cite:dec-roadmap}</td></tr>
+<tr><td class="nw">Branch overhaul</td><td>The merge history of the unreleased December work. {cite:dec-overhaul-log}</td></tr>
+<tr><td class="nw">docs/superpowers/specs</td><td>Design specs, most with an owner answers table.</td></tr>
+<tr><td class="nw">Project memory notes</td><td>Owner decision notes and standing working rules kept by Claude Code between sessions.</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2 id="releases-history">Release history</h2>
+<p>Omnex started on 2026-11-27 as version 4.0.0, the successor of Claude Auto-Resume 3.0. Version 5.12.0 was the last published release as of 2026-12-27. {cite:dec-status} Every version from 4.0.0 to 5.12.0 is tagged in git. {cite:dec-tags} Work after 5.12.0 lives on the branch overhaul and is not released yet. {cite:dec-overhaul-log}</p>
+
+<h3 id="dec-rel-4x">The 4.x line (2026-11-27 to 2026-11-28)</h3>
+<p>The 4.x line built the Windows app, then accounts, sync, usage tracking and local AI. Each release was built from a git worktree of its own tag. {cite:dec-devlog}</p>
+<table class="sm"><thead><tr><th>Version</th><th>Date</th><th>Name</th><th>What it added</th></tr></thead><tbody>
+<tr><td class="nw">4.0.0</td><td class="nw">2026-11-27</td><td>Windows foundation</td><td>Tauri 2 + React desktop shell with eight sections. Logo intro with a synthesized sound. Mock streaming chat stored in SQLite, split view, a Windows Credential Manager vault, signed in-app updates and a What's New tab. {cite:dec-changelog}</td></tr>
+<tr><td class="nw">4.1.0</td><td class="nw">2026-11-27</td><td>Unified chat</td><td>Real AI in one chat: Claude, {g:Ollama} and OpenAI-compatible APIs (OpenAI, {g:LM Studio}, Gemini, OpenRouter, Mistral, DeepSeek). Privacy firewall, offline switch, budget, attachments and a context meter. {cite:dec-devlog}</td></tr>
+<tr><td class="nw">4.2.0</td><td class="nw">2026-11-27</td><td>Workspaces and history</td><td>Projects, project memory, branching, full-text search, ChatGPT and Claude import, snapshots, export and restore, daily backups.</td></tr>
+<tr><td class="nw">4.3.0</td><td class="nw">2026-11-27</td><td>Memory and knowledge</td><td>Knowledge base (full-text search plus Ollama embeddings), summaries, global memory and memory permissions. Aurora, Bento and Synthwave themes.</td></tr>
+<tr><td class="nw">4.4.0</td><td class="nw">2026-11-27</td><td>Automation core</td><td>Task state machine with a supervised worker. A crashed send is never retried by itself. Backoff, continuation, verification and dry run on by default. Theme-specific layouts.</td></tr>
+<tr><td class="nw">4.4.1</td><td class="nw">2026-11-27</td><td>Subscription bridge</td><td>Use a Claude or ChatGPT plan through its command-line tool, with no API key. {cite:dec-tags}</td></tr>
+<tr><td class="nw">4.4.2</td><td class="nw">2026-11-27</td><td>Bridge fixes</td><td>Clears the connected state of the subscription bridge. Fixes terminal quoting for CLI sign-in.</td></tr>
+<tr><td class="nw">4.5.0</td><td class="nw">2026-11-27</td><td>Task management and desktop controls</td><td>Queue with order, dependencies, schedules and approvals. Usage-limit reset parser with a countdown. Tray, notifications, global shortcuts that stay off until set. Claude Code sessions, Session Sync, approved computer actions, Slack messages and statistics. First macOS build. {cite:dec-devlog}</td></tr>
+<tr><td class="nw">4.6.0</td><td class="nw">2026-11-28</td><td>Accounts and cloud sync</td><td>Sign-in with email or Google, a sync engine for 17 tables, an encrypted key vault and full screen. A self-hosted {g:Supabase} server ran locally for the first time.</td></tr>
+<tr><td class="nw">4.6.1</td><td class="nw">2026-11-28</td><td>Built-in server and local accounts</td><td>A built-in server address and local accounts for when the server can't be reached. Mac in-app updates, signed on the PC.</td></tr>
+<tr><td class="nw">4.6.2</td><td class="nw">2026-11-28</td><td>{g:Tailscale} server</td><td>The built-in server moved onto Tailscale. Sign-in and key checks, a Mac update fix and nightly server backups. The PC and the Mac synced for the first time.</td></tr>
+<tr><td class="nw">4.7.0</td><td class="nw">2026-11-28</td><td>Command center</td><td>Notifications, saved accounts, a recovery key, instant live sync, local AI tuning, Multi-AI with 17 features, Orbit and Workbench themes.</td></tr>
+<tr><td class="nw">4.7.1</td><td class="nw">2026-11-28</td><td>Usage alert fix</td><td>Strict usage-limit detection fixes a false alert. The bell and avatar sit inside each layout.</td></tr>
+<tr><td class="nw">4.7.2</td><td class="nw">2026-11-28</td><td>Exit button</td><td>An Exit button in every layout quits completely, with no confirmation.</td></tr>
+<tr><td class="nw">4.8.0</td><td class="nw">2026-11-28</td><td>Local AI, GitHub and accounts</td><td>Local AI Center (load, unload, downloads, benchmarks, tuning profiles), a GitHub page with reviewed commits, reviewed skill imports and several saved provider accounts.</td></tr>
+<tr><td class="nw">4.9.0</td><td class="nw">2026-11-28</td><td>Usage and cost</td><td>A price catalog with overrides, a usage report with heatmap and forecast, cost previews, subscriptions, task cost caps and CSV export.</td></tr>
+<tr><td class="nw">4.10.0</td><td class="nw">2026-11-28</td><td>OmniRoute gateway</td><td>Optional OmniRoute gateway: vault key, model discovery, health checks and start or stop from Local AI Center. {cite:dec-changelog}</td></tr>
+</tbody></table>
+
+<h3 id="dec-rel-50-56">Versions 5.0 to 5.6.11 (2026-11-29 to 2026-12-01)</h3>
+<p>The 5.x line added the phone app, the reorganized app and the store look. Version 5.0 shipped inside 5.2.0. Versions 5.1 and 5.3 were never used. {cite:dec-changelog}</p>
+<table class="sm"><thead><tr><th>Version</th><th>Date</th><th>Name</th><th>What it added</th></tr></thead><tbody>
+<tr><td class="nw">5.2.0</td><td class="nw">2026-11-29</td><td>Developer Studio, Omnex Mobile, Installs</td><td>Includes 5.0 Developer Studio (reviewed edits, Git, approved commands, AI review). The first Android app over {g:Tailscale}. An Installs page with live detection. A local model browser. Chat and Multi-AI on one page.</td></tr>
+<tr><td class="nw">5.4.0</td><td class="nw">2026-11-29</td><td>Omnex Mobile 2.0</td><td>Phone app 2.0 with Home, Chat, Stats, Tasks and PC tabs. A pinned-HTTPS live link and a relay mode through the sync server. Push through a self-hosted ntfy server.</td></tr>
+<tr><td class="nw">5.5.0</td><td class="nw">2026-11-29</td><td>Simpler, organized Omnex</td><td>Simple and Advanced mode, merged hub pages, Settings tabs, the Mica, Graphite and Sand looks, Docker auto-open, a private server guide and "update all my devices". OmniRoute switched off.</td></tr>
+<tr><td class="nw">5.6.0</td><td class="nw">2026-11-29</td><td>Teams, documents, images and research</td><td>Visual workflows, autopilot, documents with tracked AI edits, web research, local or cloud images, push-to-talk speech, mission control, a feature tutorial and a richer phone. ntfy removed.</td></tr>
+<tr><td class="nw">5.6.1</td><td class="nw">2026-11-29</td><td>Support Omnex</td><td>A support link on desktop and phone.</td></tr>
+<tr><td class="nw">5.6.2</td><td class="nw">2026-11-29</td><td>Hugging Face store</td><td>A live Hugging Face model browser in a locked window.</td></tr>
+<tr><td class="nw">5.6.3</td><td class="nw">2026-11-30</td><td>Installs store</td><td>The Installs page rebuilt as a store. The Mac build did not run. {cite:dec-devlog}</td></tr>
+<tr><td class="nw">5.6.4</td><td class="nw">2026-11-30</td><td>Installs: apps, AI models and AI skills</td><td>An Installs hub with AI models and an AI skills store.</td></tr>
+<tr><td class="nw">5.6.5</td><td class="nw">2026-11-30</td><td>New look and Continue where you left off</td><td>Overview command center, the store look on every page, a rebuilt AI Chat, a collapsible menu, and continuing work from Claude Code, Codex or chat exports.</td></tr>
+<tr><td class="nw">5.6.6</td><td class="nw">2026-11-30</td><td>(built, not published)</td><td>Aurora Glass rebuild and greeting. Tagged but held back. Its changes shipped in 5.6.7. {cite:dec-devlog}</td></tr>
+<tr><td class="nw">5.6.7</td><td class="nw">2026-11-30</td><td>Aurora Glass, a new logo and intro</td><td>Aurora Glass as the default look, the glass ring logo, a new intro with a greeting, and a feedback dialog.</td></tr>
+<tr><td class="nw">5.6.8</td><td class="nw">2026-11-30</td><td>AI Chat toolbar</td><td>Terminal, Changes, Browser and Files panels inside AI Chat.</td></tr>
+<tr><td class="nw">5.6.9</td><td class="nw">2026-11-30</td><td>Live plan usage (Windows only)</td><td>Live Claude and Codex plan usage, a collapsible menu, two themes removed. Macs and phones stayed on 5.6.8.</td></tr>
+<tr><td class="nw">5.6.10</td><td class="nw">2026-11-30</td><td>Multiple AI accounts</td><td>An Accounts page with several Claude, ChatGPT and GitHub accounts, an account switcher and a new menu look.</td></tr>
+<tr><td class="nw">5.6.11</td><td class="nw">2026-12-01</td><td>Live usage every second</td><td>Plan meters every second, a live token and context tracker, Settings search and categories. {cite:dec-changelog}</td></tr>
+</tbody></table>
+
+<h3 id="dec-rel-57-59">Versions 5.7 to 5.9 (2026-12-01 to 2026-12-04)</h3>
+<p>These releases brought live numbers, Claude and ChatGPT features inside Omnex, and many more AIs. The owner swapped 5.8 and 5.9 on 2026-12-01. {cite:dec-mem-5-8-swap}</p>
+<table class="sm"><thead><tr><th>Version</th><th>Date</th><th>Name</th><th>What it added</th></tr></thead><tbody>
+<tr><td class="nw">5.7.0</td><td class="nw">2026-12-01</td><td>Live foundation, Inbox, {g:Voice Studio}, version switcher</td><td>An event bus with history, a telemetry receiver, 28 dashboard widgets, the Inbox, usage insights, the ElevenLabs Voice Studio, the {g:Version switcher} with downgrade from GitHub, and a portable Windows exe. {cite:dec-changelog}</td></tr>
+<tr><td class="nw">5.7.1</td><td class="nw">2026-12-01</td><td>{g:Carbon Pro} theme</td><td>Carbon Pro replaces Aurora Glass as the default. Line icons, Edit workspace and live usage per account.</td></tr>
+<tr><td class="nw">5.8.0</td><td class="nw">2026-12-01</td><td>Claude and ChatGPT in Omnex, agents you can steer</td><td>Artifacts, Canvas, answer versions, thinking levels, temporary chats, About you, styles, deep research, voice mode and a What's New tour. Agent approvals, replay, a connectors hub and shared memory.</td></tr>
+<tr><td class="nw">5.8.1</td><td class="nw">2026-12-01</td><td>The right account, live</td><td>The account in use follows recent Claude Code and Codex activity.</td></tr>
+<tr><td class="nw">5.8.2</td><td class="nw">2026-12-02</td><td>Claude accounts on a Mac</td><td>Saved Claude accounts on macOS show as signed in. The commit log records it as published on every platform. {cite:dec-gitlog-582} The local tag list has no v5.8.2 tag. {INF}</td></tr>
+<tr><td class="nw">5.8.4</td><td class="nw">2026-12-03</td><td>Phone and polish</td><td>Notes on every device, phone approvals and agent view, Share to Omnex, visible reasoning, queued messages, session resume, account health, usage guards, a sync watchdog, Beta and Stable channels, and the Arrange menu. 5.8.3 was folded in. {cite:dec-mem-5-8-4}</td></tr>
+<tr><td class="nw">5.8.5</td><td class="nw">2026-12-04</td><td>Pay what you want</td><td>A Support card (Ko-fi and PayPal), a rare corner nudge, an installer welcome page, a phone card and a download page. Omnex stays free.</td></tr>
+<tr><td class="nw">5.9.0</td><td class="nw">2026-12-04</td><td>Every AI, every account</td><td>More AIs, account rotation that asks first, one history, Office files, a code sandbox, share links, a built-in browser agent, quick entry, pictures in any chat, Slack, Google Drive, an Office pane, a creative studio, a PDF reader, an AI on the phone, and two looks (Carbon Pro, Light).</td></tr>
+</tbody></table>
+
+<h3 id="dec-rel-510-512">Versions 5.10 to 5.12 (2026-12-04 to 2026-12-05)</h3>
+<p>These releases made coding, browser tasks and stability the focus. From 5.11 on, Windows ships first. {cite:dec-fb-windows-first}</p>
+<table class="sm"><thead><tr><th>Version</th><th>Date</th><th>Name</th><th>What it added</th></tr></thead><tbody>
+<tr><td class="nw">5.10.0</td><td class="nw">2026-12-04</td><td>Coding cockpit</td><td>A Code page with Claude Code and Codex sessions, environments, a worktree per session, permission modes, review, pull requests with auto-fix, run and test, keep going on another agent, server-PC sessions, ten looks and ten menus. {cite:dec-changelog}</td></tr>
+<tr><td class="nw">5.10.1</td><td class="nw">2026-12-04</td><td>Skills and connectors per project</td><td>Skills that load in one project only, and per-project connector switches.</td></tr>
+<tr><td class="nw">5.11.0</td><td class="nw">2026-12-05</td><td>{g:Omnex in Chrome}</td><td>The Omnex in Chrome extension: browser tasks, safety gates, shortcuts, schedules, page tools, writing help and voice. A Server page with Docker and {g:Tailscale}. Live sync of Claude and ChatGPT chats and sessions. A Refresh button.</td></tr>
+<tr><td class="nw">5.11.1</td><td class="nw">2026-12-05</td><td>Easier extension install</td><td>A guided extension install with steps for each browser.</td></tr>
+<tr><td class="nw">5.12.0</td><td class="nw">2026-12-05</td><td>Massive Hotfix Update</td><td>All 317 audit findings handled (291 fixed, 24 improved). Backup restore in Settings, private details for browser tasks, refresh without closing work, a single running copy and crash isolation. Published on every platform. {cite:dec-status}</td></tr>
+</tbody></table>
+
+<h3 id="dec-rel-overhaul">Built on overhaul, not yet released (2026-12-24 to 2026-12-27)</h3>
+<p>After 5.12.0 all work went to the branch overhaul. Nothing from it is merged to main or published. {cite:dec-overhaul-log} The What's New text uses a placeholder entry, 5.13.0, named after the {g:Companion}, until the owner releases it. {cite:dec-devlog}</p>
+<table class="sm"><thead><tr><th>Date</th><th>What was built and merged on overhaul</th></tr></thead><tbody>
+<tr class="grp"><td colspan="2">2026-12-24: blueprint and voice</td></tr>
+<tr><td class="nw">2026-12-24</td><td>Blueprint patches 0001 to 0004: home AI fixes, ComfyUI pictures, Improve rules, a Library page with Kiwix archives, and the Learn button. {cite:dec-blueprint}</td></tr>
+<tr><td class="nw">2026-12-24</td><td>Chapter 14 items N174 to N208: a home engine manager, a graphics-card monitor, three modes (Code, Images, Game), a graded benchmark, Code with the {g:Home AI}, any ACP coding agent, proof before done, a router that learns, the Improve page and its tracks, search everything, learn from browsing, skills manager 2, a setup wizard, the Seven places menu, checks on every change, speed budgets, a phone you can trust, Omnex as a tool for other AIs, and {g:Self-build} (Build itself).</td></tr>
+<tr><td class="nw">2026-12-24</td><td>Voice control (wake phrase, 204 commands, PC control), the Voice Library, unlimited and custom commands, a local {g:Voice Studio}, and the Installs redesign (Concept "Launcher").</td></tr>
+<tr class="grp"><td colspan="2">2026-12-25: smarter voice and downloads</td></tr>
+<tr><td class="nw">2026-12-25</td><td>Voice control 3 (fast hearing, never stuck, asks again), the Voice page (Launcher), model slots, the portable brain, voice quality ({g:Orpheus} tone, reply cache, pronunciation list), and phone voice 9.5.</td></tr>
+<tr><td class="nw">2026-12-25</td><td>The {g:Downloads bar} and Downloads page, the voice {g:Meaning ladder} with self-teaching, and voice extras with the Self-improve autopilot.</td></tr>
+<tr class="grp"><td colspan="2">2026-12-26: companion, camera and redesign</td></tr>
+<tr><td class="nw">2026-12-26</td><td>Companion Parts 1, 1b, 1c and 1d. {g:CRT Bot} became the only pixel character. 30 new CRT Bot animations, then 33 more for the camera.</td></tr>
+<tr><td class="nw">2026-12-26</td><td>The Camera page (presence, gestures, show-and-ask, scanning, recording, calls), camera Parts 2 to 4b and 6, 13 new games, 29 emotions with 136 animations, and Tune everything (742 live settings).</td></tr>
+<tr><td class="nw">2026-12-26</td><td>The redesign ({g:Linear Pro} and Notion Workspace themes, one menu shell), local AI skills, lyrics and captions in the bubble, camera and voice calibration, and a New PC setup checklist.</td></tr>
+<tr><td class="nw">2026-12-26</td><td>Hands-free mouse, more than one person in view, window climbing, memory of you, guided lessons, CRT Bot on the phone, the phone as a PC webcam, and air drawings everywhere.</td></tr>
+<tr class="grp"><td colspan="2">2026-12-27: the hologram companion and its parts</td></tr>
+<tr><td class="nw">2026-12-27</td><td>The {g:Argus} hologram companion, then its five parts: {g:Control}, {g:Guardian}, {g:Hands}, {g:Talk} and {g:Mind}. The {g:Gestures hub}, quiet mode by voice, and lesson audio made ahead of time ({g:Prerender}).</td></tr>
+<tr><td class="nw">2026-12-27</td><td>Camera monitor moves for Argus, the Argus guide (55 pages), the {g:Echo device} and index spec, and the end-goal spec. {cite:dec-devlog}</td></tr>
+</tbody></table>
+
+<h3 id="dec-rel-planned">Planned releases</h3>
+<p>Two plans exist side by side. docs/roadmap.json holds the original release plan. {cite:dec-roadmap} The overhaul blueprint adds releases 5.13 to 6.3. {cite:dec-blueprint} Many blueprint items are already built on overhaul.</p>
+<table class="sm"><thead><tr><th>Release</th><th>Name</th><th>Plan</th><th>Goal</th></tr></thead><tbody>
+<tr><td class="nw">3.1</td><td>Legacy recovery</td><td>roadmap.json</td><td>Stabilize and archive Claude Auto-Resume 3.0 before any migration. Never done.</td></tr>
+<tr><td class="nw">5.13</td><td>{g:Home AI} at full strength</td><td>blueprint</td><td>N174 to N179: the home model answers with its full context, survives a restart and has a graded score.</td></tr>
+<tr><td class="nw">5.14</td><td>Create, prove and learn</td><td>blueprint</td><td>N180 to N189: tasks end with passing checks, ComfyUI pictures, answers quoted from downloaded archives.</td></tr>
+<tr><td class="nw">5.15</td><td>Improve</td><td>blueprint</td><td>N190 to N194 and N208: an overnight run keeps at least one proven change, and every change can be undone.</td></tr>
+<tr><td class="nw">6.0</td><td>Platform and intelligence</td><td>both</td><td>The right AI for each job, a local API, plugins and more platforms. The blueprint adds N195 to N198.</td></tr>
+<tr><td class="nw">6.1</td><td>Solid and simple</td><td>blueprint</td><td>N199 to N204: a clean PC installs a signed Omnex, and every change is tested by itself.</td></tr>
+<tr><td class="nw">6.2</td><td>Desktop assistant</td><td>roadmap.json</td><td>Omnex everywhere in Windows and macOS.</td></tr>
+<tr><td class="nw">6.3</td><td>Everywhere</td><td>blueprint</td><td>N205 to N207: a phone on mobile data gets a home answer.</td></tr>
+<tr><td class="nw">later</td><td>{g:Echo device}</td><td>spec</td><td>A portable dev-kit speaker with a small screen that talks to {g:Argus} on the PC. Planned, not built. {cite:dec-spec-echo-index}</td></tr>
+</tbody></table>
+
+<h3 id="dec-rel-numbering">Version numbering notes</h3>
+<table class="sm"><thead><tr><th>Topic</th><th>Note</th></tr></thead><tbody>
+<tr><td>Dates</td><td>The tables use the CHANGELOG date where one exists. Git tag dates can differ by a day: v5.8.5 and v5.6.11 were tagged a day before their CHANGELOG date. {cite:dec-tags} Time zones probably cause this. {INF}</td></tr>
+<tr><td>Skipped numbers</td><td>5.0 shipped inside 5.2.0. 5.1 and 5.3 were never used. 5.8.3 was folded into 5.8.4. {cite:dec-mem-5-8-4}</td></tr>
+<tr><td>Held back</td><td>5.6.6 was tagged and built, then held back for more theme work. {cite:dec-devlog}</td></tr>
+<tr><td>Windows only</td><td>5.6.9 shipped for Windows only. 5.6.3 and 5.6.4 had no Mac build, because GitHub billing blocked the run. Macs went from 5.6.2 to 5.6.5.</td></tr>
+<tr><td>Renumbering</td><td>On 2026-12-01 "Agents and control" moved from 5.9 to 5.8, and "Every AI, every account" from 5.8 to 5.9. Phone and polish moved from 5.8.1 to 5.8.2, 5.8.3 and finally 5.8.4. {cite:dec-mem-5-8-swap}</td></tr>
+<tr><td>Next number</td><td>The overhaul work has no release number yet. 5.13.0 is a placeholder in What's New.</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2 id="owner-decisions">Owner decisions</h2>
+<p>The owner decides through question rounds, usually popups with a recommended pick. Every set below is dated and grouped by date, oldest first. Standing working rules follow in their own table at the end. A later set overrides an earlier one where they conflict, and the later table says so. {cite:dec-mem-preferences}</p>
+
+<h3 id="dec-2026-11-27-start">2026-11-27: the first day</h3>
+<p>Omnex 4.0 was planned in a ChatGPT conversation. Only its handbook PDF reached the first Claude Code session. {cite:dec-devlog}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Starting point</td><td>Build Omnex from the handbook as a Tauri 2 + React app, identifier com.omnex.app, with a release roadmap of 110 + 6 features across 14 releases.</td></tr>
+<tr><td class="num">2</td><td>Updates</td><td>Signed in-app updates from GitHub Releases. The updater signing key stays on the PC, never in the repository.</td></tr>
+<tr><td class="num">3</td><td>Progress reports</td><td>Show a text progress bar and an ETA for every task. Later repeated: every update request, and every 5 minutes during long builds. {cite:dec-fb-progress}</td></tr>
+<tr><td class="num">4</td><td>Phone app</td><td>Later, planned as 5.2. (4.5 decisions.)</td></tr>
+<tr><td class="num">5</td><td>Computer actions</td><td>Approve every computer action.</td></tr>
+<tr><td class="num">6</td><td>Mac</td><td>Build the Mac version on GitHub.</td></tr>
+<tr><td class="num">7</td><td>Chat apps</td><td>Slack only.</td></tr>
+<tr><td class="num">8</td><td>Session Sync</td><td>Opt in per folder.</td></tr>
+<tr><td class="num">9</td><td>Global shortcuts</td><td>Off until the owner sets them.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-28-accounts">2026-11-28: accounts, sync, signing and cost (4.6 to 4.10)</h3>
+<p>These answers shaped accounts, the private server and the usage pages. {cite:dec-devlog}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Sync backend</td><td>Start with {g:Supabase}. Self-hosting is documented in docs/cloud/SETUP.md.</td></tr>
+<tr><td class="num">2</td><td>Sign-in</td><td>Login required, with a "Use offline on this PC" option. Email and Google sign-in.</td></tr>
+<tr><td class="num">3</td><td>Secrets</td><td>Secrets are end-to-end encrypted.</td></tr>
+<tr><td class="num">4</td><td>Sign-in design</td><td>Halo Card (design 1 of the login designs PDF).</td></tr>
+<tr><td class="num">5</td><td>Mac updates</td><td>Keep the private signing key on this PC. Mac update packages are signed locally after the GitHub build.</td></tr>
+<tr><td class="num">6</td><td>4.7 scope</td><td>Version 4.7.0 bundles the planned 4.6.2 to 4.6.4 and 4.9 items with custom features.</td></tr>
+<tr><td class="num">7</td><td>Code signing</td><td>Skip paid code signing. Use the free Mac fix (move to Applications) instead.</td></tr>
+<tr><td class="num">8</td><td>Usage detection</td><td>Only Claude Code, Codex and API keys.</td></tr>
+<tr><td class="num">9</td><td>Sync speed</td><td>Instant live sync.</td></tr>
+<tr><td class="num">10</td><td>4.8 additions</td><td>GitHub repository and skill access, plus several saved GitHub, Claude and ChatGPT accounts with manual switching.</td></tr>
+<tr><td class="num">11</td><td>Pricing (4.9)</td><td>Subscription presets for Claude, ChatGPT and Gemini plus custom ones. A built-in price list with an "as of" date and overrides. Savings compared with the most-used cloud model.</td></tr>
+<tr><td class="num">12</td><td>Exit button (4.7.2)</td><td>Quit completely, no confirmation, no auto-start.</td></tr>
+<tr><td class="num">13</td><td>OmniRoute</td><td>Integrate and publish OmniRoute (4.10.0) before continuing 5.0 and 5.2. Publishing these was approved.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-28-product">2026-11-28: product answers</h3>
+<p>These answers set the scope of Omnex as a personal app. {cite:dec-mem-preferences}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Users</td><td>Omnex is for the owner only (a PC and a MacBook). No multi-user or team scope.</td></tr>
+<tr><td class="num">2</td><td>Server</td><td>The sync server stays on the owner's PC: self-hosted {g:Supabase} over {g:Tailscale}. No VPS, no hosted Supabase.</td></tr>
+<tr><td class="num">3</td><td>Encryption</td><td>Stays as is: only API keys and tokens are end-to-end encrypted. Chats rely on account sign-in and the private server.</td></tr>
+<tr><td class="num">4</td><td>Intro</td><td>Keep the full logo intro with sound at every launch.</td></tr>
+<tr><td class="num">5</td><td>Default theme</td><td>Omnex Dark for new installs. Superseded by Aurora Glass (2026-11-30), then {g:Carbon Pro} (2026-12-01).</td></tr>
+<tr><td class="num">6</td><td>Exit</td><td>In every layout's menu next to the bell and avatar. Quits with no confirmation. No auto-start at sign-in.</td></tr>
+<tr><td class="num">7</td><td>Next release</td><td>No preference between Local AI center and Usage and cost.</td></tr>
+<tr><td class="num">8</td><td>Questions</td><td>Many questions, asked as popups.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-29-handover">2026-11-29: takeover of 5.0 and 5.2</h3>
+<p>The owner switched to a second Claude account after Codex stopped in the middle of 5.0. {cite:dec-devlog}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Bundling</td><td>Ship 5.0 and 5.2 together.</td></tr>
+<tr><td class="num">2</td><td>Phone link</td><td>The phone talks to the PC through the self-hosted {g:Supabase} over {g:Tailscale}.</td></tr>
+<tr><td class="num">3</td><td>Phone app</td><td>A downloadable Android APK, tested on the owner's Android phone.</td></tr>
+<tr><td class="num">4</td><td>Extra requests</td><td>A vision PDF, an Installs page, a local model browser, Chat and Multi-AI merged, and an undo for everything that account did.</td></tr>
+<tr><td class="num">5</td><td>Design concepts</td><td>Concept images must show real Omnex screens. Ten metaphor concepts were rejected as "horrible". {cite:dec-fb-design}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-29-mobile">2026-11-29: Mobile 2.0, releases and priorities (20 answers)</h3>
+<p>The first big popup round set the release style. {cite:dec-mem-2026-11-29}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Phone platform</td><td>Android only, no iPhone.</td></tr>
+<tr><td class="num">2</td><td>Phone chat</td><td>Local and cloud models through the PC.</td></tr>
+<tr><td class="num">3</td><td>Connection</td><td>Both modes: a live link to Omnex on the PC, and the sync server. The live link listens on {g:Tailscale} and home Wi-Fi, protected by the Omnex sign-in.</td></tr>
+<tr><td class="num">4</td><td>Phone statistics</td><td>All: spend and forecast, tokens and models, limits and resets, projects and an activity heatmap.</td></tr>
+<tr><td class="num">5</td><td>Notifications</td><td>Push through self-hosted ntfy, plus in-app. (ntfy was later replaced by built-in phone notifications.)</td></tr>
+<tr><td class="num">6</td><td>Phone screens</td><td>All: chat, statistics, tasks and queue, models and PC control.</td></tr>
+<tr><td class="num">7</td><td>Phone theme</td><td>Follows the desktop theme (synced).</td></tr>
+<tr><td class="num">8</td><td>Release size</td><td>Bigger bundles, not small frequent updates.</td></tr>
+<tr><td class="num">9</td><td>Publishing</td><td>Publish automatically once all checks pass, then tell the owner. Overrode "ask before publishing" at the time.</td></tr>
+<tr><td class="num">10</td><td>Priorities</td><td>Voice and images, writing and research.</td></tr>
+<tr><td class="num">11</td><td>Platforms</td><td>Windows and Mac. No Linux or ARM.</td></tr>
+<tr><td class="num">12</td><td>New looks</td><td>The 10 new looks are ideas only. The logo stays purple; each look may have its own accent.</td></tr>
+<tr><td class="num">13</td><td>Automation</td><td>The owner turns on Automation and turns off dry run personally.</td></tr>
+<tr><td class="num">14</td><td>Undo option</td><td>Keep the undo (backup branch, script, saved database) until told otherwise.</td></tr>
+<tr><td class="num">15</td><td>Progress</td><td>A progress table with bars and an ETA in every message.</td></tr>
+<tr><td class="num">16</td><td>No preference</td><td>The update after 5.2, the $5 budget, which account takes over next. Installing {g:Ollama} had no preference either.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-29-5-5">2026-11-29: version 5.5, a simpler organized Omnex (24 answers)</h3>
+<p>The owner wanted a more organized, better looking and simpler default app. {cite:dec-mem-5-5}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Requests</td><td>Docker Desktop opens with Omnex; Docker is a required install; an in-depth private-server guide; new themes; phone Settings with in-app APK updates; "update all my devices"; merged pages; an Advanced mode toggle.</td></tr>
+<tr><td class="num">2</td><td>Usage pages</td><td>Merge Usage and Analytics into "Usage &amp; Stats" with tabs.</td></tr>
+<tr><td class="num">3</td><td>Setup pages</td><td>Merge Connections, Local AI Center and Installs into "AI &amp; Setup" with tabs, plus a server guide tab.</td></tr>
+<tr><td class="num">4</td><td>Developer</td><td>Developer Studio and GitHub &amp; skills become one "Developer" page, Advanced only.</td></tr>
+<tr><td class="num">5</td><td>Messages</td><td>Its own page, Advanced only.</td></tr>
+<tr><td class="num">6</td><td>What's New</td><td>One page with a Roadmap tab.</td></tr>
+<tr><td class="num">7</td><td>Home</td><td>Overview stays home (compact in Simple mode).</td></tr>
+<tr><td class="num">8</td><td>Settings</td><td>Tabs at the top: General, Appearance, Account &amp; Server, Privacy &amp; Spending, Mobile &amp; Devices, Advanced.</td></tr>
+<tr><td class="num">9</td><td>Server guide</td><td>A tab in AI &amp; Setup, also linked from Settings.</td></tr>
+<tr><td class="num">10</td><td>Simple sidebar</td><td>Overview, AI Chat (with Multi-AI), Projects, Automation, Usage &amp; Stats, AI &amp; Setup, and Settings.</td></tr>
+<tr><td class="num">11</td><td>Simple density</td><td>Compact sidebar with labels, tighter cards. Chat hides nothing in Simple mode.</td></tr>
+<tr><td class="num">12</td><td>Default mode</td><td>Simple for new users. The owner's devices switch to Advanced.</td></tr>
+<tr><td class="num">13</td><td>Toggle</td><td>Sidebar switch, Settings → General and Ctrl+Shift+A. Per device, not synced.</td></tr>
+<tr><td class="num">14</td><td>Advanced adds</td><td>The chat side panel, more card detail and diagnostics. Not a denser layout.</td></tr>
+<tr><td class="num">15</td><td>Phone modes</td><td>Simple: Home, Chat, Tasks. Advanced adds Stats and PC.</td></tr>
+<tr><td class="num">16</td><td>Themes</td><td>Only looks 1 to 3 (Mica Violet, Graphite Pro, Sand &amp; Ink), colors and fonts only. Picker grouped Dark and Light. Default for new users: Mica Violet.</td></tr>
+<tr><td class="num">17</td><td>Remote update</td><td>Other computers install automatically (signed). The phone asks.</td></tr>
+<tr><td class="num">18</td><td>Docker auto-open</td><td>Any computer with Docker, on by default, per-computer switch.</td></tr>
+<tr><td class="num">19</td><td>Phone Settings</td><td>Updates and devices, connection and server, appearance and mode, notifications and account.</td></tr>
+<tr><td class="num">20</td><td>OmniRoute</td><td>Remove it for now (switched off in 5.5.0). {cite:dec-devlog}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-29-5-6">2026-11-29: version 5.6, teams, documents, images and research (40 answers)</h3>
+<p>The owner said "Now": start 5.6 at once and publish automatically when checks pass. The second round overrides the first where they conflict. {cite:dec-mem-5-6}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">Round 1</td></tr>
+<tr><td class="num">1</td><td>Release</td><td>Big bundles. OmniRoute stays off.</td></tr>
+<tr><td class="num">2</td><td>Voice and images</td><td>Speech to text, sending images to AI and generating images. Voice runs local first; cloud is an opt-in fallback. Images: local and cloud, picked per image.</td></tr>
+<tr><td class="num">3</td><td>Writing and research</td><td>A document editor with AI side by side, web research with citations, research across Knowledge files, export to Word, PDF and Markdown. Web search: free keyless search and models with built-in search.</td></tr>
+<tr><td class="num">4</td><td>Phone</td><td>Same features (voice, images, research) on the phone.</td></tr>
+<tr><td class="num">5</td><td>Workflows</td><td>Visual drag-and-drop workflows. Triggers: manual, schedule, phone (no file watching).</td></tr>
+<tr><td class="num">6</td><td>Autonomy</td><td>A setting with three levels: ask before actions, auto within limits, fully automatic.</td></tr>
+<tr><td class="num">7</td><td>Simple mode</td><td>Shows all the new features.</td></tr>
+<tr><td class="num">8</td><td>Solid Ground</td><td>No preference on off-site backup. Signing key: leave as is (no password change).</td></tr>
+<tr><td class="num">9</td><td>Removals</td><td>Keep everything: layout themes, split view and intro stay.</td></tr>
+<tr class="grp"><td colspan="3">Round 2 (overrides round 1)</td></tr>
+<tr><td class="num">10</td><td>Voice</td><td>Push-to-talk speech to text only. Read-aloud dropped entirely.</td></tr>
+<tr><td class="num">11</td><td>Morning greeting</td><td>A "mission control" briefing (overnight tasks, resets, spend) as the Overview top card plus a desktop notice when the PC starts. Not on the phone.</td></tr>
+<tr><td class="num">12</td><td>Magic buttons</td><td>Daily digest, and Continue where I left off.</td></tr>
+<tr><td class="num">13</td><td>Model Arena</td><td>Skip.</td></tr>
+<tr><td class="num">14</td><td>Phone widget</td><td>Usage limits and resets, task queue, quick ask box, today's spending. Plus a live view of PC tasks.</td></tr>
+<tr><td class="num">15</td><td>AI teams</td><td>Preset roles (Researcher, Writer, Coder, Reviewer) with default models, plus custom roles.</td></tr>
+<tr><td class="num">16</td><td>Done while away</td><td>Phone push and a desktop toast.</td></tr>
+<tr><td class="num">17</td><td>Time machine</td><td>Project snapshots, manual only.</td></tr>
+<tr><td class="num">18</td><td>Workflow look</td><td>A classic node graph. Templates: Research squad, Code crew, Content studio, Inbox triage.</td></tr>
+<tr><td class="num">19</td><td>Document editor</td><td>Either a rich-text page or Notion-style blocks. AI edits as track changes.</td></tr>
+<tr><td class="num">20</td><td>Tutorial</td><td>A guided tour of every feature with a Skip button. Shown on new installs; a "?" button restarts it on every platform.</td></tr>
+<tr><td class="num">21</td><td>Phone notices</td><td>Built into the phone app, no third-party app. ntfy removed. {cite:dec-devlog}</td></tr>
+<tr><td class="num">22</td><td>Whole updates</td><td>"Update entirely, not just small milestones." {cite:dec-fb-whole}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-29-looks">2026-11-29 to 2026-11-30: looks, stores and release picks</h3>
+<p>The owner picked designs from concept sets and steered several releases. {cite:dec-devlog}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Hugging Face store</td><td>Hybrid browser, look C.</td></tr>
+<tr><td class="num">2</td><td>Installs store</td><td>Look 1 "Store home".</td></tr>
+<tr><td class="num">3</td><td>Overview</td><td>The command center, plus the new store look on every page. AI Chat mockups 03 and 04 approved as the target.</td></tr>
+<tr><td class="num">4</td><td>Continue</td><td>Continue where you left off from Claude Code, Codex and official chat exports.</td></tr>
+<tr><td class="num">5</td><td>Theme</td><td>Look 03 Aurora Glass, default for new installs. Background levels Frosted fog, Vignette (default) and Muted mesh.</td></tr>
+<tr><td class="num">6</td><td>Logo and intro</td><td>The "Glass ring" logo. Intro D: constellation → ring + OMNEX → greeting with the profile name.</td></tr>
+<tr><td class="num">7</td><td>5.6.6</td><td>Hold it back and add the new theme work first.</td></tr>
+<tr><td class="num">8</td><td>Feedback</td><td>Opens a filled-in email in the user's email app. Chosen over a form service.</td></tr>
+<tr><td class="num">9</td><td>Toolbar</td><td>Release the AI Chat toolbar now as 5.6.8, without waiting for 5.7.</td></tr>
+<tr><td class="num">10</td><td>Builds</td><td>Windows-only releases "until I say build all" (5.6.9). Ended the same day: "Build the update for all platforms" (5.6.10). {cite:dec-fb-windows-only}</td></tr>
+<tr><td class="num">11</td><td>Menu look</td><td>A mix: colored spaces (4), workspace switcher (3), live usage at the bottom of the menu (8), slim icon rail chat list (2).</td></tr>
+<tr><td class="num">12</td><td>5.6.10 timing</td><td>Don't build until the owner adds more.</td></tr>
+<tr><td class="num">13</td><td>5.6.11 asks</td><td>Account switch moves everything at once, meters every second, compact Settings with search, a big collapse button, live per-second token use, Messages hidden, then build all platforms.</td></tr>
+<tr><td class="num">14</td><td>Roadmap</td><td>Build everything in the multi-AI dashboard recommendations, split into 5.7 to 6.0.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-30-claude-chatgpt">2026-11-30: Claude and ChatGPT features in Omnex (28 answers)</h3>
+<p>These picks went into one huge update, later 5.8. {cite:dec-mem-claude-chatgpt}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Memory</td><td>Saves facts automatically; the user reviews, edits and deletes them on a Memory page.</td></tr>
+<tr><td class="num">2</td><td>About you</td><td>One profile for all AIs, off per chat.</td></tr>
+<tr><td class="num">3</td><td>Artifacts</td><td>Both a live preview panel and an editable Canvas.</td></tr>
+<tr><td class="num">4</td><td>Thinking</td><td>Off, Low, Med or High, with collapsible visible reasoning.</td></tr>
+<tr><td class="num">5</td><td>Versions</td><td>Inline edit and regenerate with answer versions.</td></tr>
+<tr><td class="num">6</td><td>Temporary chats</td><td>Yes.</td></tr>
+<tr><td class="num">7</td><td>Model picker</td><td>Auto, Fast, Thinking and Code, plus a "More models" list.</td></tr>
+<tr><td class="num">8</td><td>Deep research</td><td>Long cited reports with visible progress, exportable.</td></tr>
+<tr><td class="num">9</td><td>Data analysis</td><td>Python in a local sandbox, charts and files in the chat.</td></tr>
+<tr><td class="num">10</td><td>Sharing</td><td>Export to PDF or Markdown only.</td></tr>
+<tr><td class="num">11</td><td>Images in chat</td><td>Generate and edit areas, local engine first.</td></tr>
+<tr><td class="num">12</td><td>Agent</td><td>A sandboxed browser agent that asks before risky steps.</td></tr>
+<tr><td class="num">13</td><td>Tasks</td><td>Schedule from any chat through Automation, with PC and phone notices.</td></tr>
+<tr><td class="num">14</td><td>Styles</td><td>Presets plus the user's own styles from writing samples.</td></tr>
+<tr><td class="num">15</td><td>Follow-ups</td><td>Two or three suggested chips under each answer.</td></tr>
+<tr><td class="num">16</td><td>Chat list</td><td>Archive only (no folders or stars). Folders came later in 5.9.</td></tr>
+<tr><td class="num">17</td><td>Ctrl K</td><td>Searches everything, jumps to pages and runs commands.</td></tr>
+<tr><td class="num">18</td><td>Citations</td><td>Inline numbers plus source cards with site icons.</td></tr>
+<tr><td class="num">19</td><td>Web chat sync</td><td>Weekly re-import reminders, plus optional browser-based sync in a window the user controls, with a warning that it may break.</td></tr>
+<tr><td class="num">20</td><td>Files</td><td>Drag and drop anywhere, PDFs with images, pasted screenshots, large files and folders.</td></tr>
+<tr><td class="num">21</td><td>Voice</td><td>Full hands-free voice mode on PC and phone. Phone extras: voice mode only.</td></tr>
+<tr><td class="num">22</td><td>Live usage</td><td>Shown like the real apps: Claude 5-hour and weekly bars, ChatGPT per-model caps.</td></tr>
+<tr><td class="num">23</td><td>Not chosen</td><td>Custom assistants gallery; connectors (Drive, Gmail, GitHub, Notion).</td></tr>
+<tr><td class="num">24</td><td>Priority</td><td>Artifacts and Canvas, Memory and About you, and chat basics first. All in one huge update.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-11-30-version-switcher">2026-11-30: version switcher and downgrade</h3>
+<p>The owner asked for these while away from home, for 5.7. {cite:dec-mem-version-switcher}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>N123 {g:Version switcher}</td><td>A developer toggle that lists every Omnex version on the PC plus the latest local build. Picking one relaunches Omnex as that version, with no install.</td></tr>
+<tr><td class="num">2</td><td>N124 Downgrade</td><td>Pick any earlier GitHub release, download it signature-checked, install it or keep it ready in the switcher.</td></tr>
+<tr><td class="num">3</td><td>Why</td><td>Test and compare versions during development without reinstalling.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-01-carbon-swap">2026-12-01: Carbon Pro, the 5.8 swap and full parity</h3>
+<p>One day changed the look and the release order. {cite:dec-mem-carbon}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Theme</td><td>{g:Carbon Pro} variation 1. Remove Aurora Glass entirely. Carbon Pro is the default for new users (shipped in 5.7.1).</td></tr>
+<tr><td class="num">2</td><td>Color</td><td>"Make things less colorful for that theme." One quiet violet accent, grey data, muted status colors, no gradients, glass or glow. Line icons instead of emoji.</td></tr>
+<tr><td class="num">3</td><td>Release order</td><td>"Agents and control" ships next as 5.8. "Every AI, every account" moves to 5.9. {cite:dec-mem-5-8-swap}</td></tr>
+<tr><td class="num">4</td><td>What's New</td><td>A button that shows what's new as a guided tour, in 5.8.</td></tr>
+<tr><td class="num">5</td><td>Full parity</td><td>"Run Claude or ChatGPT entirely from the Omnex app." The 28 answers of 2026-11-30 move into 5.8, gaps filled.</td></tr>
+<tr><td class="num">6</td><td>How</td><td>Everything runs through the owner's plans via the Claude Code and Codex CLIs. Never scrape the web apps.</td></tr>
+<tr><td class="num">7</td><td>5.7.1 first</td><td>Finish 5.7.1 (Mac signing, APK, server kit, handoff notes) before 5.8. Windows 5.7.1 goes out first, before the usage reset.</td></tr>
+<tr><td class="num">8</td><td>5.8 timing</td><td>At 89% weekly usage: release 5.8 now and move the unbuilt items to 5.8.1. {cite:dec-devlog}</td></tr>
+<tr><td class="num">9</td><td>Weekly handoff</td><td>At 98 to 99% weekly usage, write HANDOFF_NOW.md (plus a PDF) so the other account continues exactly. {cite:dec-fb-weekly}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-02-5-8-4">2026-12-02: version 5.8.4, Phone and polish</h3>
+<p>The owner said "don't update yet" and asked for more questions before building. {cite:dec-mem-5-8-4}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>5.8.3</td><td>No separate 5.8.3. Its Voice Library fix ships inside 5.8.4.</td></tr>
+<tr><td class="num">2</td><td>Roadmap items</td><td>Build N107 phone parity, N50 update other devices from the phone, N108 Beta/Stable and opt-in crash reports, N110 account health, and visible AI reasoning.</td></tr>
+<tr><td class="num">3</td><td>Sandbox</td><td>N60 data-analysis sandbox skipped for now (moved to 6.0).</td></tr>
+<tr><td class="num">4</td><td>Extra picks</td><td>Notes that sync live to every device (the owner's idea), Share to Omnex, Reply from notification, voice messages, a meters widget, what changed since last visit, session resume, queued chat messages, a sync server watchdog.</td></tr>
+<tr><td class="num">5</td><td>Notes</td><td>Checklists and pinned notes, stored plain (not end-to-end encrypted) on the owner's server. A Notes page on every device, chat from a note, attached files.</td></tr>
+<tr><td class="num">6</td><td>Looks</td><td>Drag to reorder or hide menu items, smoother motion with a Reduce motion switch, {g:Carbon Pro} on the phone.</td></tr>
+<tr><td class="num">7</td><td>More</td><td>Tray reset countdown, heavy-use warning, drop files and folders into chat with previews.</td></tr>
+<tr><td class="num">8</td><td>Not built</td><td>Mac-only changes. Voice and agent extras were skipped twice, so they were not built.</td></tr>
+<tr><td class="num">9</td><td>Not picked</td><td>Send files to phone, prompt snippets, read aloud, daily digest, quiet hours, edit and resend, pinned answers, accent picker, font size, and others.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-03-website-parity">2026-12-03: website idea and the narrowed parity list</h3>
+<p>The owner pocketed a public website and narrowed the Claude parity list for 5.9. {cite:dec-mem-website}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Public website</td><td>Pocketed for later. The plan: {g:Tailscale} Funnel on port 8443, never 443 (443 serves the private sync server).</td></tr>
+<tr><td class="num">2</td><td>Parity scope</td><td>Only the 11 "Not in Omnex" items, fully built in 5.9: Office files, code and data charts, Office attachments, Google Drive in Projects, an AI that drives Omnex's own browser, share by link, publish artifacts, AI-powered artifacts, quick entry with screenshot, phone integrations, Office add-ins. {cite:dec-mem-5-9}</td></tr>
+<tr><td class="num">3</td><td>Share links</td><td>Live on the download site, with the content packed into the link. Nothing is stored and links can't be revoked.</td></tr>
+<tr><td class="num">4</td><td>Google Drive</td><td>The owner creates a Google OAuth desktop client. Sign-in runs in the system browser.</td></tr>
+<tr><td class="num">5</td><td>Publishing 5.9</td><td>"Publish after all builds complete": publish 5.9 on every platform when it passes.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-04-5-9">2026-12-04: version 5.9, Every AI, every account</h3>
+<p>The owner wanted everything in one 5.9, with no 5.9.1 split. {cite:dec-mem-5-9}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Scope</td><td>All 16 roadmap features, the 30-question picks, Slack, in-app sign-in windows and image fixes.</td></tr>
+<tr><td class="num">2</td><td>New AIs</td><td>Gemini (CLI and API), OpenRouter, more local servers (llama.cpp, Jan, GPT4All, any OpenAI-compatible), Mistral, DeepSeek, Groq and xAI.</td></tr>
+<tr><td class="num">3</td><td>Account rotation</td><td>Ask first: a popup with the next account and a Switch button. Never switch automatically.</td></tr>
+<tr><td class="num">4</td><td>Themes</td><td>Keep only {g:Carbon Pro} and Light. Users on removed themes move to Carbon Pro.</td></tr>
+<tr><td class="num">5</td><td>History</td><td>Everything in one searchable list, with Move to another AI.</td></tr>
+<tr><td class="num">6</td><td>Extras</td><td>A smart model picker, chat folders and tags across every AI, and the phone gets the new AIs, accounts and history.</td></tr>
+<tr><td class="num">7</td><td>30-question picks</td><td>Fork chats, export, search inside files, scheduled prompts and exports, full Slack, mini mode, an AI on the phone, a PDF reader, local benchmarks, best model per task, image editing, music and video generation, a CPU/GPU monitor, PC-phone hand-off, an offline queue, an AI status page, read aloud, pause agents anywhere.</td></tr>
+<tr><td class="num">8</td><td>Slack</td><td>One "Sign in to Slack" inside Omnex, then everything Slack can do. Slack's own web app runs in an Omnex window, restyled to the Omnex theme, with no Omnex access.</td></tr>
+<tr><td class="num">9</td><td>Sign-in windows</td><td>All sign-in pages open in a window inside Omnex. Google sign-in still needs the system browser.</td></tr>
+<tr><td class="num">10</td><td>Pictures</td><td>"Make an image of X" makes a picture in any chat: local engine, OpenAI key, then a free online engine. ChatGPT images both by API key and in a ChatGPT window the owner operates by hand.</td></tr>
+<tr><td class="num">11</td><td>Not wanted</td><td>A browser extension (later reversed for 5.11). Skipped: app lock, developer extras, extra alert channels, accessibility, personal stats, community, memory editor, prompt extras, Overview additions.</td></tr>
+<tr><td class="num">12</td><td>Menu</td><td>Keep the current menu; Arrange menu covers regrouping. No density setting.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-04-pay">2026-12-04: pay what you want</h3>
+<p>Omnex stays free, with optional support at no platform cost. Shipped in 5.8.5. {cite:dec-mem-pay}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Payment links</td><td>Ko-fi is the main link. PayPal stays as a third option. GitHub Sponsors waits for approval.</td></tr>
+<tr><td class="num">2</td><td>Platform</td><td>Free platforms only. No paid payment service.</td></tr>
+<tr><td class="num">3</td><td>Download popup (P6)</td><td>A popup before downloading on the download page, hosted on GitHub Pages (approved).</td></tr>
+<tr><td class="num">4</td><td>Installer (P3)</td><td>The Windows installer's welcome page says Omnex is free and links to Ko-fi. Automatic updates skip it.</td></tr>
+<tr><td class="num">5</td><td>Nudge (P5)</td><td>A corner card after a big update, at most every 60 days, off on all devices with one click.</td></tr>
+<tr><td class="num">6</td><td>Public page</td><td>Makeover design 1 (Launch page) for the public README.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-04-dashboard">2026-12-04: complete AI dashboard plan (pending)</h3>
+<p>The owner asked for the most important quality-of-life features for a complete AI dashboard. The PDF is a proposal; roadmap.json is unchanged. {cite:dec-mem-dashboard}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Goal</td><td>"Full Claude and ChatGPT implementation so there is no use for using those apps."</td></tr>
+<tr><td class="num">2</td><td>Plan</td><td>Three waves: Comfort, Tools and memory, Every device.</td></tr>
+<tr><td class="num">3</td><td>Pending</td><td>Six questions were never answered: ship Wave 1 alone or hold for 6.0; add a Claude page; keep or drop the Save picture button; the phone with the PC off; leave team, money, health and shopping to the window; computer use later or never.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-04-5-10">2026-12-04: version 5.10, the Coding cockpit</h3>
+<p>The owner said: "I want to raise Omnex to a 9 for coding." The plan scored Omnex 5.9 then and 9.1 after 5.10. {cite:dec-mem-plan-5-10} The answers came after each option's score effect was shown. {cite:dec-mem-5-10}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">The first 8</td></tr>
+<tr><td class="num">1</td><td>Version</td><td>5.10. Platform stays 6.0.</td></tr>
+<tr><td class="num">2</td><td>Starting mode</td><td>The user picks Ask or Accept edits, with a description of each.</td></tr>
+<tr><td class="num">3</td><td>Auto mode</td><td>Only inside a worktree. Off by default, turned on per session.</td></tr>
+<tr><td class="num">4</td><td>Merging</td><td>Ask by default. Auto-merge on passing checks is optional per pull request.</td></tr>
+<tr><td class="num">5</td><td>Where sessions run</td><td>Also on the server PC, steered from the laptop, Mac or phone.</td></tr>
+<tr><td class="num">6</td><td>Plan runs low</td><td>Ask first before continuing on the other agent or account.</td></tr>
+<tr><td class="num">7</td><td>Layout</td><td>Inside AI Chat, with Terminal, Changes, Files and Preview panels.</td></tr>
+<tr><td class="num">8</td><td>Delivery</td><td>Build the whole update, test it with the eight-task test, then publish with the owner's OK.</td></tr>
+<tr class="grp"><td colspan="3">20 more</td></tr>
+<tr><td class="num">9</td><td>Agents</td><td>Full sessions for Claude Code and Codex. Codex gets full Ask approvals.</td></tr>
+<tr><td class="num">10</td><td>Worktrees</td><td>Every session in a git repo gets one (per-session off switch), in .omnex/worktrees, branches named omnex/&lt;task&gt;, kept until deleted.</td></tr>
+<tr><td class="num">11</td><td>Review</td><td>Collect line comments, then send them all as one task.</td></tr>
+<tr><td class="num">12</td><td>Auto-fix</td><td>At most 3 tries per failing check.</td></tr>
+<tr><td class="num">13</td><td>Commits</td><td>The AI suggests the message; the user edits it.</td></tr>
+<tr><td class="num">14</td><td>Git host</td><td>GitHub only, through gh.</td></tr>
+<tr><td class="num">15</td><td>Run and Test</td><td>Detect start and test commands per project; the user can edit them.</td></tr>
+<tr><td class="num">16</td><td>Server PC</td><td>Reached over the existing {g:Tailscale} link.</td></tr>
+<tr><td class="num">17</td><td>Phone</td><td>Can do everything: start, review, approve, merge, with a full diff and line comments.</td></tr>
+<tr><td class="num">18</td><td>Mentions</td><td>Point at files, folders, notes, chats and web pages.</td></tr>
+<tr><td class="num">19</td><td>Instructions</td><td>One editor keeps CLAUDE.md and AGENTS.md in step, with agent-only sections.</td></tr>
+<tr><td class="num">20</td><td>Carry-over</td><td>Both an Omnex-built summary (no AI) and an AI-written one.</td></tr>
+<tr><td class="num">21</td><td>Cost and notices</td><td>Plan %, tokens and dollars per session. Notifications are a setting with three choices.</td></tr>
+<tr class="grp"><td colspan="3">Round 3 and the Code page</td></tr>
+<tr><td class="num">22</td><td>Defaults</td><td>Smart pick model per session, effort High, a parallel cap of 3, 5 or unlimited, sessions in History tagged Code, an Open in terminal fallback.</td></tr>
+<tr><td class="num">23</td><td>Views</td><td>Unified diff with a side-by-side switch, an editable plan checklist, a session board in the sidebar and on Overview, AI-drafted PR descriptions, ask before sending PR comments.</td></tr>
+<tr><td class="num">24</td><td>Code page</td><td>A separate Code page with local environments (a folder plus optional variables) and a Choose environment picker. Detect, import, export and sync Claude Code and Codex environments.</td></tr>
+<tr><td class="num">25</td><td>Look</td><td>Look 7 Split Panel with menu 10 Icon launcher as the default. A much bigger Menu button. All 10 looks and 10 menus in Settings → Appearance. {cite:dec-mem-5-10-build}</td></tr>
+<tr><td class="num">26</td><td>Publish</td><td>"Ship the entire update together all at once when done." Approval for 5.10 only.</td></tr>
+<tr><td class="num">27</td><td>5.10.1</td><td>Close the coding gap with per-project skills and connectors, then "Yes, publish 5.10.1". {cite:dec-devlog}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-05-chrome">2026-12-05: version 5.11, Omnex in Chrome (20 answers)</h3>
+<p>The owner asked for an Omnex browser extension "exactly like the Claude Chrome extension and more". It became {g:Omnex in Chrome}. {cite:dec-mem-chrome} The design spec turned the answers into the build. {cite:dec-spec-chrome}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Omnex closed</td><td>The extension needs Omnex open on this PC.</td></tr>
+<tr><td class="num">2</td><td>Who drives the browser</td><td>All four: AI Chat, Code sessions, Automation, the phone.</td></tr>
+<tr><td class="num">3</td><td>Autonomy</td><td>Acts on its own and asks before risky steps (send, buy, delete, publish, sign in).</td></tr>
+<tr><td class="num">4</td><td>Which AIs</td><td>Claude and ChatGPT only.</td></tr>
+<tr><td class="num">5</td><td>Tabs</td><td>Its own colored "Omnex" tab group in the normal window.</td></tr>
+<tr><td class="num">6</td><td>Parallel</td><td>Many tasks in background tabs while the owner browses.</td></tr>
+<tr><td class="num">7</td><td>Recording</td><td>Record once, edit the steps, save as a shortcut, chain shortcuts.</td></tr>
+<tr><td class="num">8</td><td>Schedules</td><td>Scheduled tasks plus page watching. Results go to the Inbox and the phone.</td></tr>
+<tr><td class="num">9</td><td>Page tools</td><td>All: summarize, ask across tabs, extract to Excel, CSV, Word or PDF, translate in place.</td></tr>
+<tr><td class="num">10</td><td>Writing</td><td>All: fix in place, draft email replies (never sends itself), fill forms from a profile (never passwords or cards), type a slash anywhere.</td></tr>
+<tr><td class="num">11</td><td>Save to Omnex</td><td>All: pages to Notes or Projects, highlights, opt-in browsing memory, AI search of browser history.</td></tr>
+<tr><td class="num">12</td><td>Developer features</td><td>Skipped. (Browser tools for Code sessions were built anyway.)</td></tr>
+<tr><td class="num">13</td><td>Blocked sites</td><td>Banks, payments and crypto; health portals; government and ID; adult and pirated. Blocked until allowed one by one.</td></tr>
+<tr><td class="num">14</td><td>Purchases</td><td>Buy after the owner's OK, showing item, total and the card's last four digits.</td></tr>
+<tr><td class="num">15</td><td>Sign-ins</td><td>The owner signs in, or a password manager fills after an OK. The AI never sees passwords.</td></tr>
+<tr><td class="num">16</td><td>Seeing pages</td><td>Text first through the privacy firewall; screenshots only when text isn't enough.</td></tr>
+<tr><td class="num">17</td><td>Browsers</td><td>Chrome, Edge, Brave, Arc, Opera and Vivaldi. No Firefox.</td></tr>
+<tr><td class="num">18</td><td>Install</td><td>From Omnex, no store: Developer mode and Load unpacked.</td></tr>
+<tr><td class="num">19</td><td>Voice</td><td>Push-to-talk, talk and hear back, or typing only, as options.</td></tr>
+<tr><td class="num">20</td><td>Bigger tasks</td><td>All four: research into cited reports, compare and shop, inbox and calendar chores (approve every send), long forms (check before submit).</td></tr>
+<tr class="grp"><td colspan="3">Follow-ups the same day</td></tr>
+<tr><td class="num">21</td><td>Connection</td><td>Both modes: native messaging (default) and a paired local WebSocket.</td></tr>
+<tr><td class="num">22</td><td>Server page</td><td>A new Server page with Docker and {g:Tailscale} run fully inside Omnex. Funnel only on 8443. Five designs, all selectable; Tabbed Console is the default.</td></tr>
+<tr><td class="num">23</td><td>Live sync</td><td>Claude and ChatGPT conversations plus Claude Code and Codex sessions sync into Omnex with every message.</td></tr>
+<tr><td class="num">24</td><td>Refresh</td><td>An app-wide Refresh button.</td></tr>
+<tr><td class="num">25</td><td>Designs</td><td>10 layouts for every page, 20 feature-idea images, and the Code start screen in the AI Chat look.</td></tr>
+<tr><td class="num">26</td><td>Publish</td><td>"After you're done, build and publish new update." Approval for 5.11 only. Then "Yes, publish 5.11.1" after the install fix. {cite:dec-devlog}</td></tr>
+<tr><td class="num">27</td><td>Windows first</td><td>From now on Windows is built and published first; the rest follows. {cite:dec-fb-windows-first}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-05-5-12">2026-12-05: version 5.12, the Massive Hotfix Update</h3>
+<p>An audit found 317 problems across the app. {cite:dec-devlog}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Scope</td><td>"Yes, fix everything" for all 317 audit findings.</td></tr>
+<tr><td class="num">2</td><td>Name</td><td>The release is called and shown as the "Massive Hotfix Update" everywhere. {cite:dec-mem-5-12-name}</td></tr>
+<tr><td class="num">3</td><td>Publishing</td><td>Needs the owner's OK. Windows goes first.</td></tr>
+<tr><td class="num">4</td><td>Open items</td><td>Seven decisions were listed as open at build time (Fully automatic removal, 30-day cleanup, SmartScreen, a WebView2 flag, a jpeg feature, windows-sys, tokens). The shipped changelog removes Fully automatic and cleans up runs older than 30 days. {cite:dec-changelog} Those two were therefore decided as shipped. {INF}</td></tr>
+<tr><td class="num">5</td><td>Clean-up</td><td>The owner cancelled a C: drive cleanup scan; nothing was deleted.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-24-overhaul">2026-12-24: the overhaul and the work-alone rules</h3>
+<p>The owner set up the Omnex Starter Kit and said "Yes, add them" to its patches. The rules for working without the owner were saved the same day. {cite:dec-auto}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Blueprint</td><td>Apply the kit's patches 0001 to 0004 on a new branch, overhaul. Main stays untouched. {cite:dec-devlog}</td></tr>
+<tr><td class="num">2</td><td>Where to work</td><td>Finish work already started. Work on overhaul or its own worktrees.</td></tr>
+<tr><td class="num">3</td><td>Never</td><td>Push, publish, merge to main, spend money, or touch keys, passwords or the real Omnex data.</td></tr>
+<tr><td class="num">4</td><td>Follow the plan</td><td>Follow Chapter 1 of BLUEPRINT.md without waiting for an OK.</td></tr>
+<tr><td class="num">5</td><td>Checks</td><td>Tests first. Commit only when the build, cargo test and clippy pass.</td></tr>
+<tr><td class="num">6</td><td>Questions</td><td>Don't stop for questions. Pick the safest undoable choice, log it in QUESTIONS.md, continue. Owner-only items are skipped and listed.</td></tr>
+<tr><td class="num">7</td><td>Failures</td><td>After two failed fixes, undo the item, log it and move on.</td></tr>
+<tr><td class="num">8</td><td>Progress</td><td>Tick finished items in Chapter 14.</td></tr>
+<tr><td class="num">9</td><td>N175</td><td>Match the home engine card's inputs to the rest of Omnex, and add a "Start with Omnex" switch, off by default.</td></tr>
+<tr><td class="num">10</td><td>PC first</td><td>Focus entirely on the PC version. The phone 9.5 builder pauses until the PC build is done. {cite:dec-mem-brain-9-5}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-24-installs-voice-studio">2026-12-24: Installs redesign and Voice Studio (25 answers)</h3>
+<p>The Installs page was regrouped, and a local {g:Voice Studio} was planned. {cite:dec-mem-installs-voice-studio}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">Installs page (15 answers)</td></tr>
+<tr><td class="num">1</td><td>Groups</td><td>Four blocks: AI &amp; models, Voice, Coding &amp; Game dev, Media/Remote/System.</td></tr>
+<tr><td class="num">2</td><td>Navigation</td><td>Small category tiles with counts. A click opens that category with a Back button. Concept 2 "Launcher" picked.</td></tr>
+<tr><td class="num">3</td><td>Cards</td><td>Cards with details, Recommended first. Filters: search, installed or not, free only, size.</td></tr>
+<tr><td class="num">4</td><td>Top strip</td><td>A My setup strip and one-click bundles (show the list, untick, Install all).</td></tr>
+<tr><td class="num">5</td><td>Models and servers</td><td>Model files under their tool and in AI &amp; models. Voice servers start and stop on cards and in a Running services view.</td></tr>
+<tr><td class="num">6</td><td>Installed items</td><td>Open, folder, update, uninstall, move to another drive. Paid items get a badge. This computer only.</td></tr>
+<tr><td class="num">7</td><td>Progress</td><td>Bar and ETA on the card, a downloads queue, a done notice and a verified checksum.</td></tr>
+<tr><td class="num">8</td><td>Voice software</td><td>Add all local voice software: {g:Orpheus}, llama.cpp, SNAC, Kokoro/sherpa-onnx, whisper.cpp, Chatterbox, FFmpeg, {g:LM Studio}, uv and the voice lab.</td></tr>
+<tr class="grp"><td colspan="3">Voice Studio (10 answers)</td></tr>
+<tr><td class="num">9</td><td>What it makes</td><td>Lines, narration, dialogue, and new voices (describe, sliders, mix, own recordings with consent).</td></tr>
+<tr><td class="num">10</td><td>Engine</td><td>Mainly Orpheus, with an engine choice.</td></tr>
+<tr><td class="num">11</td><td>Scripts</td><td>Type, import, AI-write or take from chats. Tags, sliders, direction and auto.</td></tr>
+<tr><td class="num">12</td><td>Takes and output</td><td>Both take modes. Output to the G: drive, Godot projects, an in-Omnex library or any folder. Effects: character, rooms, mixing.</td></tr>
+<tr><td class="num">13</td><td>Where</td><td>A new Voice Studio page, chat and voice commands, and a Code page panel. No phone.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-24-voice-control-3">2026-12-24: Voice control 3 (38 answers)</h3>
+<p>Voice commands were often misheard and the panel got stuck on "Understanding". The owner answered 15 questions, then 11 on smart features and 12 on custom commands. {cite:dec-mem-voice-control-3}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">The 15</td></tr>
+<tr><td class="num">1</td><td>Unsure</td><td>One close guess: "Did you mean X?". Nothing close: ask to repeat, listening again with no wake word.</td></tr>
+<tr><td class="num">2</td><td>Speed</td><td>Built-in commands under 0.5 s after you stop talking.</td></tr>
+<tr><td class="num">3</td><td>Hearing</td><td>A better free speech model, custom vocabulary, learn the owner's voice, noise cleanup.</td></tr>
+<tr><td class="num">4</td><td>Not a command</td><td>"I don't have that command", listen again, suggest the closest.</td></tr>
+<tr><td class="num">5</td><td>Always listening</td><td>Never lock the mic. Talk again, correct, or say "stop" any time.</td></tr>
+<tr><td class="num">6</td><td>Thinking limit</td><td>1 s to understand, then "Still thinking" while still listening.</td></tr>
+<tr><td class="num">7</td><td>Confirming</td><td>Never confirm normal commands. Risky ones (shutdown, delete, close unsaved, send) ask once by voice.</td></tr>
+<tr><td class="num">8</td><td>Starting</td><td>"Hey Omnex", a follow-up window, and clicking the mic. No push-to-talk.</td></tr>
+<tr><td class="num">9</td><td>Feedback</td><td>Short sounds, live words, spoken replies in the owner's main voice, silent for simple commands.</td></tr>
+<tr><td class="num">10</td><td>GPU</td><td>The speech model runs on the graphics card next to {g:Orpheus}. {g:LM Studio} stays on the processor in Voice mode.</td></tr>
+<tr><td class="num">11</td><td>Chains</td><td>Chained commands allowed.</td></tr>
+<tr><td class="num">12</td><td>Learning</td><td>Learn from corrections and phrasings automatically, with no approval step.</td></tr>
+<tr><td class="num">13</td><td>Wake word</td><td>Stricter, with a sensitivity slider. Ignore its own voice and playing videos.</td></tr>
+<tr><td class="num">14</td><td>Proof</td><td>A speed and accuracy readout, a 2-minute "test with my voice", and a mistake log.</td></tr>
+<tr class="grp"><td colspan="3">Smart features (11)</td></tr>
+<tr><td class="num">15</td><td>Memory</td><td>Remember the last thing, favorites, facts told (also into Omnex Memory) and routines. Kept on this PC, never synced.</td></tr>
+<tr><td class="num">16</td><td>Blanks and names</td><td>Guess from context, else ask. Ambiguous names: pick the usual one and say which.</td></tr>
+<tr><td class="num">17</td><td>Several windows</td><td>"Close Notepad" with several open: offer close all, the front one, or a list. Unsaved work: ask save, don't save or cancel.</td></tr>
+<tr><td class="num">18</td><td>Abilities</td><td>Windows and apps, media and volume, files and folders, timers and reminders, what's open, PC status, Omnex status.</td></tr>
+<tr><td class="num">19</td><td>Hard requests</td><td>The home AI plans them, else ask. No cloud.</td></tr>
+<tr><td class="num">20</td><td>Other</td><td>Barge-in any time. Routines by voice. Limits skipped, so safe defaults: no money or sign-ins, system changes ask.</td></tr>
+<tr class="grp"><td colspan="3">Custom and self-made commands (12)</td></tr>
+<tr><td class="num">21</td><td>Editor</td><td>Both: a phrase plus a plain-words action that the AI turns into steps, then a step builder.</td></tr>
+<tr><td class="num">22</td><td>Actions and triggers</td><td>Apps, windows, files, media, websites, searches, Omnex actions, typing. Phrases with slots. Triggers: alternate phrasings, hotkey, schedule, events.</td></tr>
+<tr><td class="num">23</td><td>Self-made</td><td>Omnex creates commands from repeated actions, failed requests, new apps and chats. Safe ones turn on with a note; risky ones wait for OK.</td></tr>
+<tr><td class="num">24</td><td>How often and brain</td><td>Settings: idle background by default; home AI only by default.</td></tr>
+<tr><td class="num">25</td><td>Tidy and organize</td><td>Test before enabling, no duplicates, fix broken ones. Groups, search, usage stats, a test button. This PC only. A quiet note plus a spoken mention.</td></tr>
+<tr><td class="num">26</td><td>Voice page</td><td>One whole page for everything voice. Concept 3 "Launcher" picked.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-24-brain">2026-12-24: portable brain, the 9.5 ratings and model slots</h3>
+<p>These answers decided how the local AI carries over between models and how voice reaches 9.5 out of 10. {cite:dec-mem-brain-9-5}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">Portable brain (4)</td></tr>
+<tr><td class="num">1</td><td>What carries over</td><td>Memory and facts, voice commands and fixes, rules and prompts, learned skills.</td></tr>
+<tr><td class="num">2</td><td>How</td><td>A model-free brain in Omnex, plus an automatic LoRA fine-tune once a model is used a while.</td></tr>
+<tr><td class="num">3</td><td>Switching</td><td>Test the new model first, auto-tune prompts and settings, keep the old model one click away.</td></tr>
+<tr><td class="num">4</td><td>Portability</td><td>An encrypted export and import file. Cloud AIs in Omnex also get the brain. No sync to the Mac.</td></tr>
+<tr class="grp"><td colspan="3">Ratings to 9.5 (8)</td></tr>
+<tr><td class="num">5</td><td>Hearing</td><td>Record about 20 minutes of the owner's voice for a fine-tune, a bigger speech model, a mic guide, a two-model check.</td></tr>
+<tr><td class="num">6</td><td>Smarts</td><td>Local by default. "Think harder" uses the cloud, chosen per request.</td></tr>
+<tr><td class="num">7</td><td>Hardware</td><td>Software-only tuning plus an upgrade report with prices. The 8 GB RX 6600 is the limit.</td></tr>
+<tr><td class="num">8</td><td>Phone</td><td>Works without the PC, a wake word trained on the owner, phone app control, faster streamed replies.</td></tr>
+<tr><td class="num">9</td><td>Voice and speed</td><td>Emotion and tone control, fewer glitches, instant start, a pronunciation list. Act while the owner is still talking, pre-warm everything, an instant reply cache.</td></tr>
+<tr><td class="num">10</td><td>Proof and order</td><td>A measured scorecard per area plus a weekly 2-minute test. All at once.</td></tr>
+<tr class="grp"><td colspan="3">Model slots (16)</td></tr>
+<tr><td class="num">11</td><td>Slots</td><td>Thinking, Hearing, Speaking plus Wake word, Live words, Fast voice and Eyes.</td></tr>
+<tr><td class="num">12</td><td>Switching</td><td>From a Voice page tile, by voice, and a quick switcher in the voice panel. Every switch runs a quick before/after test and keeps the old model.</td></tr>
+<tr><td class="num">13</td><td>Model popup</td><td>Fit for this PC (green, yellow, red), ratings, expected speed, size and license.</td></tr>
+<tr><td class="num">14</td><td>Sources and downloads</td><td>{g:LM Studio}, {g:Ollama}, Omnex's own engines and Hugging Face. A missing model: ask, download with progress and checksum to G:, test, switch.</td></tr>
+<tr><td class="num">15</td><td>Presets</td><td>Fastest, Best quality, Balanced, Gaming and the owner's own, by voice. Each slot has a main model and an automatic backup.</td></tr>
+<tr><td class="num">16</td><td>Skipped, defaults used</td><td>Auto-switch only on failure; load only on pick; ask before starting servers; the phone follows the PC when connected.</td></tr>
+<tr><td class="num">17</td><td>Phone build</td><td>2026-12-25: the Full APK (keeps the on-phone AI) over Lite.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-25-meaning-ladder">2026-12-25: the meaning ladder and self-teaching voice (19 answers)</h3>
+<p>The owner said "unpause" and Omnex had no such command. The answers made voice understand everyday wordings and teach itself. {cite:dec-mem-voice-control-3} The spec records the design. {cite:dec-spec-meaning-ladder}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Unknown phrase</td><td>A setting. Default: do the closest safe guess and say what it did. Other choice: always ask "Did you mean".</td></tr>
+<tr><td class="num">2</td><td>Teaching itself</td><td>All four: a synonym quiz by the {g:Home AI}, watching what the owner does after a failed command, a big synonym list, learning from corrections.</td></tr>
+<tr><td class="num">3</td><td>Context</td><td>Use all PC context: paused media, front app, what is open, the last command.</td></tr>
+<tr><td class="num">4</td><td>Telling</td><td>A quiet note plus a weekly recap the owner can undo from.</td></tr>
+<tr><td class="num">5</td><td>Sureness</td><td>The safe guess acts when "fairly sure" (a slider).</td></tr>
+<tr><td class="num">6</td><td>The quiz</td><td>Runs only when the owner says ("train yourself" or a button). The brain is a setting: home AI (default), a bigger local model, or cloud.</td></tr>
+<tr><td class="num">7</td><td>Watching</td><td>15 s after a failure: Omnex clicks, media keys, apps opened or closed, typed commands. A link is used after it is seen twice.</td></tr>
+<tr><td class="num">8</td><td>Undo</td><td>"Forget that" and editing in the Memory tab. Corrections: "no, I meant", "wrong" or "undo", and a cross button in the panel.</td></tr>
+<tr><td class="num">9</td><td>"Unpause"</td><td>With nothing paused it resumes the last thing. Two-meaning words are picked by what is happening, and it says which.</td></tr>
+<tr><td class="num">10</td><td>Home AI</td><td>May think up to 5 s ("Still thinking" after 1 s). Stays loaded while voice is on.</td></tr>
+<tr><td class="num">11</td><td>Learning source</td><td>Typed text in the voice box only. Plus past commands and app help pages.</td></tr>
+<tr><td class="num">12</td><td>The ladder</td><td>"Build it all": built-in → synonyms → learned → context → meaning-match (an embedding model in {g:LM Studio}) → home AI → ask. This is the {g:Meaning ladder}.</td></tr>
+<tr><td class="num">13</td><td>Self-teaching</td><td>AI answers become rules after working twice with no fix. It trains its own small model on this PC and tunes sureness, wake sensitivity, end-of-speech pause and mic boost.</td></tr>
+<tr><td class="num">14</td><td>New abilities</td><td>Proposed as a panel note that opens a draft on the Improve page. Nothing changes before Approve.</td></tr>
+<tr><td class="num">15</td><td>Safety net</td><td>Every self-change is kept only if the score on past commands holds, else rolled back.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-25-downloads">2026-12-25: the Downloads bar and page (8 answers)</h3>
+<p>The owner asked for a Steam-like downloads tracker for everything Omnex downloads. {cite:dec-mem-downloads}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>What it tracks</td><td>Installs page apps, AI models ({g:Ollama}, {g:LM Studio}, Hugging Face, voice and speech), Omnex updates (versions, switcher, APK), the Library and files.</td></tr>
+<tr><td class="num">2</td><td>Bar</td><td>The {g:Downloads bar} is always visible at the bottom of the window.</td></tr>
+<tr><td class="num">3</td><td>Bar shows</td><td>Name, %, a progress line, speed, time left and the queue count.</td></tr>
+<tr><td class="num">4</td><td>Page</td><td>A speed graph (network, peak, disk), an Up next queue, a Finished list, Failed and paused.</td></tr>
+<tr><td class="num">5</td><td>Controls</td><td>Pause, resume, cancel, reorder, retry, open folder, a speed limit, and pause in Game mode.</td></tr>
+<tr><td class="num">6</td><td>Order</td><td>One download at a time, Steam style.</td></tr>
+<tr><td class="num">7</td><td>Scope</td><td>Omnex-started downloads only. No watching of the Downloads folder or the browser.</td></tr>
+<tr><td class="num">8</td><td>Done alerts</td><td>A pop-up note, a sound, and the voice says it. "Voice says it" is a switch in the voice settings.</td></tr>
+<tr><td class="num">9</td><td>Look</td><td>Concept 1 "Steam Strip".</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-25-voice-extras">2026-12-25: voice extras and the Self-improve autopilot (24 answers)</h3>
+<p>The owner said "add as much to the current system as possible, missing buttons, data and analytics". {cite:dec-mem-voice-extras} The spec lists the goals. {cite:dec-spec-voice-extras}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Practice</td><td>Quick and full practice, a scheduled practice (off by default), review new wordings before keeping. No one-area practice.</td></tr>
+<tr><td class="num">2</td><td>Numbers</td><td>Understood-first-try %, speed per step (median and slowest), top and most-failed commands, where answers came from.</td></tr>
+<tr><td class="num">3</td><td>Where</td><td>A new Analytics sheet on the Voice page. Ranges: today, 7 days, 30 days, all time.</td></tr>
+<tr><td class="num">4</td><td>Panel buttons</td><td>Repeat last, teach this, mute replies for 1 hour, hold to talk.</td></tr>
+<tr><td class="num">5</td><td>Live view</td><td>Mic meter, live words, ladder step and sureness %.</td></tr>
+<tr><td class="num">6</td><td>History</td><td>Search and filter, replay the owner's audio (if recordings are on), fix it from history. No CSV export.</td></tr>
+<tr><td class="num">7</td><td>Brain view</td><td>Size, accuracy, last retrain, closest meanings for a typed phrase, a confusion list. No version history.</td></tr>
+<tr><td class="num">8</td><td>Health</td><td>Service lights with Start, one Fix-it button, warnings in the panel, a start-up self-check.</td></tr>
+<tr><td class="num">9</td><td>Data</td><td>Export brain, import brain, storage use. No reset.</td></tr>
+<tr><td class="num">10</td><td>Recap and goals</td><td>The weekly recap goes to the Inbox only. Editable goals with progress bars.</td></tr>
+<tr><td class="num">11</td><td>Modes and tips</td><td>Quiet hours only. Tips: "You could also say" only.</td></tr>
+<tr><td class="num">12</td><td>Benchmarks</td><td>Hearing, thinking and voice, and recommend the winner.</td></tr>
+<tr><td class="num">13</td><td>Not wanted</td><td>Commands-list tools (skipped twice), a privacy page, shortcuts. Phone: PC only.</td></tr>
+<tr><td class="num">14</td><td>Delivery</td><td>Build all at once, one big update.</td></tr>
+<tr class="grp"><td colspan="3">Self-improve autopilot (4)</td></tr>
+<tr><td class="num">15</td><td>Switch</td><td>One switch, off until pressed. It replaces "practice only when I say".</td></tr>
+<tr><td class="num">16</td><td>Schedule</td><td>On idle: nightly quick practice and retrain, weekly full practice with tuning and self-made commands, monthly benchmarks.</td></tr>
+<tr><td class="num">17</td><td>Models</td><td>May switch models when a winner passes its test, with an Inbox note. May download better models up to 10 GB each through the {g:Downloads bar}.</td></tr>
+<tr><td class="num">18</td><td>Review</td><td>With the autopilot on, new wordings are kept by the safety net without review.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-25-north-star">2026-12-25: the north star</h3>
+<p>The owner set the long-term goal for every later choice. {cite:dec-mem-north-star}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Goal</td><td>"Get to the point where I can have my own Claude/ChatGPT AI system but all local but just as smart and fast."</td></tr>
+<tr><td class="num">2</td><td>How to weigh choices</td><td>Prefer local engines ({g:LM Studio}, {g:Ollama}, llama.cpp, local speech, local embeddings). Local is the default; cloud is an option.</td></tr>
+<tr><td class="num">3</td><td>Hardware</td><td>2026-12-26: the owner ordered 32 GB more RAM (64 GB total), installed 2026-12-27. Recommended next: a 24 GB NVIDIA graphics card, 16 GB at minimum.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-25-companion">2026-12-25: the Companion (52 answers)</h3>
+<p>The owner saw a "Local LLM Jarvis" reel and wanted the same in Omnex "and much much more", with Omnex's own characters. {cite:dec-mem-companion} The design spec splits it into three parts. {cite:dec-spec-companion}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">The page and the companion (Q1 to Q30)</td></tr>
+<tr><td class="num">1</td><td>Page</td><td>A new page named {g:Companion} holding the companion and all its settings.</td></tr>
+<tr><td class="num">2</td><td>Characters</td><td>Pixel creature, orb, robot, several: offer all, picked in settings.</td></tr>
+<tr><td class="num">3</td><td>Settings with every choice</td><td>Where it lives, when it shows, personality, how to call it (wake word, push-to-talk, click, typing), the speech bubble, screen vision, reactions.</td></tr>
+<tr><td class="num">4</td><td>Answers</td><td>Spoken plus a bubble. Long ones open a window.</td></tr>
+<tr><td class="num">5</td><td>Lessons</td><td>Animated diagrams, 3D models, slides and live simulations. Pacing is a setting. Buttons, voice, follow-ups and clickable parts. Floating with pop-out. Saved in a library. Quiz only when asked. Length chosen by the owner.</td></tr>
+<tr><td class="num">6</td><td>3D models</td><td>All four sources: a starter pack, free sites, AI-built shapes, a local 3D generator.</td></tr>
+<tr><td class="num">7</td><td>Powers</td><td>Control the PC, browse and research, write and code, run Omnex. Ask first only for risky things.</td></tr>
+<tr><td class="num">8</td><td>Speaks up for</td><td>Reminders and timers, Omnex events, helpful tips.</td></tr>
+<tr><td class="num">9</td><td>Model</td><td>Auto by task by default: a small model for commands, a large model for lessons. Settings for smarter, faster, smaller, larger.</td></tr>
+<tr><td class="num">10</td><td>Scope</td><td>Shared Omnex memory. Local only for now. Windows PC and Mac, no phone. Joins the Self-improve autopilot.</td></tr>
+<tr><td class="num">11</td><td>Voice pill</td><td>Shows only when the companion is hidden. Each character's name works as a wake word.</td></tr>
+<tr class="grp"><td colspan="3">Offline-knowledge lessons (W1 to W10)</td></tr>
+<tr><td class="num">12</td><td>Sources</td><td>Downloaded wikis, own files, learned web pages, model knowledge. Downloads are optional, never required.</td></tr>
+<tr><td class="num">13</td><td>Rules</td><td>Sources beat the model when they disagree. A small source line on lessons. All companion answers use offline knowledge first.</td></tr>
+<tr><td class="num">14</td><td>No source</td><td>A setting: use AI and say so, offer a download, refuse, or search the web.</td></tr>
+<tr><td class="num">15</td><td>Extras</td><td>A full-text and meaning index of wikis as a setting. Export lessons as video or web page, send to Mac or phone. "Teach me this" from own files.</td></tr>
+<tr class="grp"><td colspan="3">Characters and animation (A1 to A12)</td></tr>
+<tr><td class="num">16</td><td>The four</td><td>Vio, Axolotl, Holo Cube and {g:CRT Bot}. Final style: chunky pixel art, row B of the chunky pixel sheet, 16 to 24 px sprites with a dark outline.</td></tr>
+<tr><td class="num">17</td><td>Movement</td><td>Roaming is a setting with all four (wander, sit on windows, follow mouse, stay). Each character moves its own way.</td></tr>
+<tr><td class="num">18</td><td>Life</td><td>Sleeps after idle, in quiet hours or on request. Reacts to events, what the owner does, what it says and the time of day.</td></tr>
+<tr><td class="num">19</td><td>Play</td><td>Poke (dizzy if over-poked), drag and drop, hover-pet, throw.</td></tr>
+<tr><td class="num">20</td><td>Talking</td><td>A voice-synced mouth plus gestures on key words.</td></tr>
+<tr><td class="num">21</td><td>Smoothness and size</td><td>Both 12 fps and 24 fps as a setting. Size 48 to 256 px, default about 96, pixels stay sharp.</td></tr>
+<tr><td class="num">22</td><td>Extras</td><td>Soft per-character sounds, rare surprise idles. No seasonal, unlockable or mood extras.</td></tr>
+<tr class="grp"><td colspan="3">Build</td></tr>
+<tr><td class="num">23</td><td>Order</td><td>"Build everything, companion parts first." Layered pixel parts plus hand-drawn key frames. One character at a time, with GIFs of every animation.</td></tr>
+<tr><td class="num">24</td><td>Behavior brain</td><td>A deterministic brain: signals, moods, a utility chooser, hidden gesture cues in replies, learned likes and dislikes, a "Show why" line.</td></tr>
+<tr><td class="num">25</td><td>Page look</td><td>Look 1 "Live Stage".</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-companion-commands">2026-12-26: companion voice commands and status (Parts 1b and 1c)</h3>
+<p>Every command works with or without the character's name and confirms with a short word and an animation by default. {cite:dec-spec-companion-commands}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">Part 1b (20 answers)</td></tr>
+<tr><td class="num">1</td><td>Groups built</td><td>All of fun, attention, timers, modes, personality, pet care, chat, Omnex, media, info, routines, teach and capture.</td></tr>
+<tr><td class="num">2</td><td>Modes</td><td>Focus, game (hides until the game closes), party and night.</td></tr>
+<tr><td class="num">3</td><td>Personality by voice</td><td>Calmer or more playful, talk less or more, "call me", "your name is" (renames it and its wake word).</td></tr>
+<tr><td class="num">4</td><td>Teach</td><td>"When I say X, do Y" saves a custom command.</td></tr>
+<tr><td class="num">5</td><td>Follow-up listening</td><td>A setting, 0 to 30 s after each answer, no wake word.</td></tr>
+<tr><td class="num">6</td><td>Confirm style</td><td>A setting: short word plus animation (default), animation only, full sentence.</td></tr>
+<tr><td class="num">7</td><td>One at a time</td><td>One companion on screen at a time.</td></tr>
+<tr><td class="num">8</td><td>What's New tour</td><td>After an update the companion asks "Want me to show you what's new?", narrates each item and points at it. A setting: ask (default), start by itself, never.</td></tr>
+<tr><td class="num">9</td><td>Skipped</td><td>Appearance commands (color, glow, see-through). Not built.</td></tr>
+<tr class="grp"><td colspan="3">Part 1c: AI status and usage (30 answers)</td></tr>
+<tr><td class="num">10</td><td>Covers</td><td>Cloud plans (every saved account), Code sessions, the {g:Home AI}, automation and agents.</td></tr>
+<tr><td class="num">11</td><td>Answers</td><td>A short spoken summary plus a live card. Detail is a setting (short then "Want details?" by default).</td></tr>
+<tr><td class="num">12</td><td>Accounts</td><td>Sums up all accounts and names the best one. Nicknames only, never email addresses.</td></tr>
+<tr><td class="num">13</td><td>Alerts</td><td>Near a limit (80, 90, 98% by default, a setting), resets, jobs done, failed or needing the owner, account switches.</td></tr>
+<tr><td class="num">14</td><td>Check-ins</td><td>A setting: only on alerts (default), every hour, when the owner comes back.</td></tr>
+<tr><td class="num">15</td><td>Visuals</td><td>A progress sign with a % bar, mood follows usage, a working animation during sessions.</td></tr>
+<tr><td class="num">16</td><td>Weekly handoff</td><td>Warn at 95%. At 98% offer to start HANDOFF_NOW.</td></tr>
+<tr><td class="num">17</td><td>Card</td><td>A Neon mini dashboard. Auto-hides after about 20 s with a pin (setting). Actions: open Usage, switch account, pause or resume jobs, open the job.</td></tr>
+<tr><td class="num">18</td><td>Job control by voice</td><td>Pause, resume, stop (asks first), retry failed, start next.</td></tr>
+<tr><td class="num">19</td><td>Switch account by voice</td><td>Yes, asks first and names the account.</td></tr>
+<tr><td class="num">20</td><td>Money and forecast</td><td>Dollars plus plan value, a limit forecast, the best time for big jobs when asked, what local saved, which AI was best today.</td></tr>
+<tr><td class="num">21</td><td>Quiet hours</td><td>Alerts stay silent except 98% and "needs you" (shown, no sound). Alert sounds and the daily recap are settings.</td></tr>
+<tr><td class="num">22</td><td>98% with a job running</td><td>Asks: switch account, pause the job, or keep going.</td></tr>
+<tr><td class="num">23</td><td>Phone alerts</td><td>Skipped. Not built.</td></tr>
+<tr><td class="num">24</td><td>Throw to wake</td><td>Grabbing or throwing a sleeping companion wakes it, and it starts listening again.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-companion-hub">2026-12-26: companion hub, play and personality (Part 1d and more)</h3>
+<p>The {g:Companion} page became a prompt hub, and the companion got reactions, toys, emotions and full tuning. {cite:dec-spec-companion-commands}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">Part 1d: the prompt hub (25 answers)</td></tr>
+<tr><td class="num">1</td><td>Goal</td><td>Type or say anything on the Companion page. It goes to the AI or app in use and is done there.</td></tr>
+<tr><td class="num">2</td><td>Target and default</td><td>The AI in use, with a picker. With none active: the last one used, starting with the home AI.</td></tr>
+<tr><td class="num">3</td><td>Answers</td><td>Where they show is a setting (chat, bubble and voice, the app, the live stage). Rich answers with code, artifacts, images and tables.</td></tr>
+<tr><td class="num">4</td><td>Actions</td><td>A full agent with Omnex tools, asking first only for risky things.</td></tr>
+<tr><td class="num">5</td><td>Coding requests</td><td>A setting: start or continue a Code session, or ask which project and tool first.</td></tr>
+<tr><td class="num">6</td><td>History and thread</td><td>Saved in Omnex history, marked "Companion". Spoken and typed requests share one thread, including the desktop type box.</td></tr>
+<tr><td class="num">7</td><td>Layout</td><td>A Chat tab and an "Ask … anything" line on Home. Its own chat page that looks mostly like AI Chat.</td></tr>
+<tr><td class="num">8</td><td>While working</td><td>Step lines, the progress sign, Stop, and which AI is working at what speed.</td></tr>
+<tr><td class="num">9</td><td>Routing</td><td>Mention tags (claude, chatgpt, home, code, agent) route one message. Multi-step jobs show a plan, then go unless changed.</td></tr>
+<tr><td class="num">10</td><td>Extras</td><td>Background job list, a per-message cost line, shared memory, a private local-only switch, a global shortcut, Compare with Claude, saved prompts as slash commands, smart suggestion chips.</td></tr>
+<tr class="grp"><td colspan="3">Improve, rough handling and interactivity</td></tr>
+<tr><td class="num">11</td><td>Improve button</td><td>One button: the companion and home AI keep improving themselves while the PC is idle. Local, Cloud or Auto (cloud only on spare usage, default improver Claude Code). Code changes only in a safe copy, used after the owner's OK.</td></tr>
+<tr><td class="num">12</td><td>Rough handling</td><td>Five patience stages from "Ouch!" to "That's it, I'm out!". Fed up is a setting (sulk, storm off, throw a pixel back). Patience refills in about 15 s.</td></tr>
+<tr><td class="num">13</td><td>Making up</td><td>Pet it, say sorry, give a treat, or wait. Light memory jokes, no lasting grudge. A toss game where it likes being thrown.</td></tr>
+<tr><td class="num">14</td><td>Windows</td><td>Peeks from behind windows, climbs and sits on title bars, naps in a corner. Pushing small windows is a setting, never the window being typed in.</td></tr>
+<tr><td class="num">15</td><td>Games and toys</td><td>Tag, hide and seek, a laser to chase, a ball and yarn, a block tower on the taskbar.</td></tr>
+<tr><td class="num">16</td><td>Menu and files</td><td>A right-click radial menu. Dropped files: summarize, explain, convert, teach me this, file in Library.</td></tr>
+<tr><td class="num">17</td><td>Monitors and comments</td><td>Screens are a setting with three choices. Comments on what the owner does (local, frequency slider).</td></tr>
+<tr><td class="num">18</td><td>Mic and photo</td><td>Reacts to claps, laughs and whistles (local only). Photo mode saves a transparent picture.</td></tr>
+<tr class="grp"><td colspan="3">Lyrics, tuning and emotions</td></tr>
+<tr><td class="num">19</td><td>Lyrics and captions</td><td>Song lyrics from now-playing info, live captions from PC sound through the local speech model. Karaoke or scrolling style. "When I ask" by default. Sings along. Voice comes first.</td></tr>
+<tr><td class="num">20</td><td>Tune everything</td><td>"Every single part of the companion fully tunable." One registry, search, reset, presets, export and import.</td></tr>
+<tr><td class="num">21</td><td>Emotions</td><td>All four groups (negative, positive, thinking, mixed), each with its own face, screen color, posture and antenna lights. Never leaning or tilting sideways.</td></tr>
+<tr><td class="num">22</td><td>Mood system</td><td>A setting: moods build and fade (default) or reactions only. Triggered by treatment, events, the owner's face and commands.</td></tr>
+<tr><td class="num">23</td><td>Animations</td><td>A full set per emotion plus 20 extra general animations, with GIFs.</td></tr>
+<tr class="grp"><td colspan="3">Characters and the branch</td></tr>
+<tr><td class="num">24</td><td>Characters</td><td>Vio, Axolotl and Holo Cube removed. {g:CRT Bot} is the only pixel character. {cite:dec-mem-companion}</td></tr>
+<tr><td class="num">25</td><td>Push</td><td>Commit everything and push the branch overhaul to GitHub, with docs but no APK builds or voice samples. Main and releases stay untouched.</td></tr>
+<tr><td class="num">26</td><td>Voice engines</td><td>Kokoro for instant replies plus an expressive model for narration, benchmarked on the PC.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-camera">2026-12-26: the camera (Parts 1 to 3)</h3>
+<p>The camera lets the companion see the owner, read what is held up, record and play games. {cite:dec-spec-camera}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">The first 25 answers</td></tr>
+<tr><td class="num">1</td><td>Seeing you</td><td>{g:CRT Bot} notices the owner and greets on arrival. No pause-on-leave or auto-lock.</td></tr>
+<tr><td class="num">2</td><td>Show-and-ask</td><td>By voice, a camera button, holding something up, and "read this". Detail is a setting (short plus "Want details?").</td></tr>
+<tr><td class="num">3</td><td>Recording</td><td>Clips (optional screen and mic), photos the companion can photo-bomb, video calls in Omnex, live captions from the local hearing model.</td></tr>
+<tr><td class="num">4</td><td>Gestures</td><td>Wave, thumbs up and down, open palm stop, point and swipe.</td></tr>
+<tr><td class="num">5</td><td>Camera on</td><td>A setting per feature, off by default, with a clear indicator.</td></tr>
+<tr><td class="num">6</td><td>Processing</td><td>A setting per feature: local (default), local plus cloud when asked, cloud allowed.</td></tr>
+<tr><td class="num">7</td><td>Faces</td><td>No face recognition, only "a person is there". Reading expressions is a setting, off by default.</td></tr>
+<tr><td class="num">8</td><td>Devices and pages</td><td>A webcam picker, the phone as a camera, a Camera page plus a Camera section on the {g:Companion} page.</td></tr>
+<tr><td class="num">9</td><td>Files</td><td>Saved to a picked folder and listed in the Library. Never synced unless chosen.</td></tr>
+<tr><td class="num">10</td><td>Calls</td><td>With the owner's devices, with other people, and face to face with CRT Bot.</td></tr>
+<tr><td class="num">11</td><td>Not wanted</td><td>Wellbeing nudges. Camera effects skipped.</td></tr>
+<tr><td class="num">12</td><td>Mirroring</td><td>Playful: waves back, tilts its screen, smiles back.</td></tr>
+<tr><td class="num">13</td><td>Scanning</td><td>Pages to a straightened PDF, page text into Notes, QR codes and barcodes.</td></tr>
+<tr><td class="num">14</td><td>Sensitivity and GPU</td><td>Gesture sensitivity slider (few false triggers by default). Voice first on the graphics card by default.</td></tr>
+<tr><td class="num">15</td><td>Background</td><td>The camera runs only while Omnex runs.</td></tr>
+<tr class="grp"><td colspan="3">Part 2: expressions and the 5 gap fixes (15 answers)</td></tr>
+<tr><td class="num">16</td><td>Reactions</td><td>Mirror light expressions, respond to strong ones, change behavior. A new CRT Bot animation per expression.</td></tr>
+<tr><td class="num">17</td><td>Expressions</td><td>Smile and laugh, surprise, sad, angry, tired, looking away, wink, kiss, tongue out, nod, head shake.</td></tr>
+<tr><td class="num">18</td><td>Settings</td><td>Speaking, frequency, long moods, the mood log (off by default), the thumbs target and face shortcuts are settings.</td></tr>
+<tr><td class="num">19</td><td>Gap fixes</td><td>The cloud setting works on all six features. "Whenever Omnex runs" added to Show and ask and Expressions. Every code in a picture is read, plus a live scan mode.</td></tr>
+<tr class="grp"><td colspan="3">Part 3: every movement and camera games</td></tr>
+<tr><td class="num">20</td><td>Detection</td><td>Hand signs and finger counts 1 to 10, body and pose, head moves, face extras.</td></tr>
+<tr><td class="num">21</td><td>Games</td><td>All eight: rock paper scissors, Simon says, staring contest, peekaboo, copy me, charades, reaction speed, finger math and air drawing.</td></tr>
+<tr><td class="num">22</td><td>Game settings</td><td>RPS brain (fair by default), Simon difficulty, game view and game talk as settings. Up to 2 players. A local scoreboard.</td></tr>
+<tr><td class="num">23</td><td>Outside games</td><td>Sign and move commands as a setting. Posture, stretch breaks, away and back, dance along, each only when turned on.</td></tr>
+<tr><td class="num">24</td><td>Downloads</td><td>About 20 MB of extra models through the {g:Downloads bar}, size and SHA-256 checked. Approved.</td></tr>
+<tr><td class="num">25</td><td>CRT Bot posture</td><td>He never leans sideways.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-camera-tracking">2026-12-26: camera tracking, more games and the gesture manager (Parts 4 to 6)</h3>
+<p>The owner said tracking needed "MUCH more work and smarter tracking" and asked for an automated improver. {cite:dec-spec-camera}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">Part 4: smarter tracking (11 answers)</td></tr>
+<tr><td class="num">1</td><td>Pen down</td><td>A setting: index finger up (default) or pinch.</td></tr>
+<tr><td class="num">2</td><td>Speed</td><td>A slider, auto up to 30 checks per second in hand games. Voice still wins.</td></tr>
+<tr><td class="num">3</td><td>Calibration</td><td>"Teach me your hand" the first time, and any time from settings.</td></tr>
+<tr><td class="num">4</td><td>Improver</td><td>Learns from confirmed guesses, corrections, calibration, clear everyday signs, expressions and pose. When it retunes is a setting (both after games and nightly by default).</td></tr>
+<tr><td class="num">5</td><td>Helper and storage</td><td>Local AI and cloud if allowed. Points only by default, local, never synced.</td></tr>
+<tr><td class="num">6</td><td>Visibility</td><td>A health panel, a debug overlay, reset buttons, export and import.</td></tr>
+<tr><td class="num">7</td><td>Priority</td><td>Drawing, finger math, RPS, Simon and copy me. Letters A to Z, a to z and 0 to 9 in the owner's style. Doodles with colors, undo and guessing.</td></tr>
+<tr class="grp"><td colspan="3">Part 5: more games (9 answers)</td></tr>
+<tr><td class="num">8</td><td>Types</td><td>Word and trivia, camera and body, brain and puzzle. No window games.</td></tr>
+<tr><td class="num">9</td><td>Picks</td><td>Trivia from the owner's wikis, guess the song, quizzes on projects, dance battle, boxing, memory sequence, tic-tac-toe, Connect 4, math sprint, sliding puzzle, riddles, hangman, word chain, 20 questions.</td></tr>
+<tr><td class="num">10</td><td>Strength and players</td><td>Opponent strength is a setting (adaptive by default). Two players on one PC, local leaderboards. No unlocks.</td></tr>
+<tr class="grp"><td colspan="3">Part 4b: maximum-smart tracking</td></tr>
+<tr><td class="num">11</td><td>Build it</td><td>"Implement them and build as well": full hand model on the GPU, zoomed re-checks, the owner's own tiny network, smart labeling, a teacher for hard cases, safe self-improve with rollback, one Improve button and dashboard.</td></tr>
+<tr class="grp"><td colspan="3">Part 6: a tidier Camera page (5 answers)</td></tr>
+<tr><td class="num">12</td><td>Settings</td><td>Tabs inside Settings, one category at a time. {cite:dec-mem-camera-page-gestures}</td></tr>
+<tr><td class="num">13</td><td>Top tabs</td><td>Regroup everything. Gestures gets its own top tab.</td></tr>
+<tr><td class="num">14</td><td>Built-in gestures</td><td>On or off each, change the action, delete with Restore defaults, per-gesture sensitivity.</td></tr>
+<tr><td class="num">15</td><td>Lists</td><td>Two lists, Active and Disabled.</td></tr>
+<tr><td class="num">16</td><td>Findable</td><td>A search box and a Try-it test that shows what it saw without running it.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-calibration">2026-12-26: camera and voice calibration (20 answers)</h3>
+<p>The owner asked for two step-by-step calibration tools that can stop any time and apply what they learned. {cite:dec-spec-calibration}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Request</td><td>Two separate buttons, Calibrate camera and Calibrate voice &amp; commands. Stop any time, continue later, apply on stop.</td></tr>
+<tr><td class="num">2</td><td>Length</td><td>A setting: Quick (about 5 minutes), Normal, Thorough.</td></tr>
+<tr><td class="num">3</td><td>Reminders</td><td>A setting: "when it would help" (at most weekly) or "never". Default never.</td></tr>
+<tr><td class="num">4</td><td>Guide</td><td>{g:CRT Bot} demonstrates each move and says the instructions.</td></tr>
+<tr><td class="num">5</td><td>Feel</td><td>A light game feel with scores and a before/after reveal.</td></tr>
+<tr><td class="num">6</td><td>People</td><td>Profiles per person, switched by voice or in games. No face recognition.</td></tr>
+<tr class="grp"><td colspan="3">Advanced camera calibration (15 answers)</td></tr>
+<tr><td class="num">7</td><td>Variations</td><td>All: distances, angles, positions in the frame, each hand, two hands for counts 6 to 10.</td></tr>
+<tr><td class="num">8</td><td>Conditions</td><td>All: lighting, sitting and standing, accessories, slow and fast.</td></tr>
+<tr><td class="num">9</td><td>Samples and drills</td><td>Adaptive (usually 3 to 5 holds). Targeted drills for mixed-up pairs.</td></tr>
+<tr><td class="num">10</td><td>Positioning</td><td>A live outline guide that turns green and captures by itself.</td></tr>
+<tr><td class="num">11</td><td>Faces, drawing, body</td><td>All options for each: expression strengths and angles, every letter and digit, posture and game moves.</td></tr>
+<tr><td class="num">12</td><td>Target and test</td><td>About 95% per item before moving on. A blind test at the end.</td></tr>
+<tr><td class="num">13</td><td>Setups and frames</td><td>Kept per camera and lighting setup. Frames are a setting: points only (default) or local pictures too.</td></tr>
+<tr><td class="num">14</td><td>Pacing</td><td>About 10 chapters of 3 to 6 minutes, resume any time.</td></tr>
+<tr><td class="num">15</td><td>New gestures</td><td>Teach a custom move about 5 times and map it to any command.</td></tr>
+<tr><td class="num">16</td><td>Ongoing</td><td>Games feed it, and drift detection suggests re-calibrating one part. No random quick checks.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-local-ai-skills">2026-12-26: local AI skills (30 answers)</h3>
+<p>The owner said: "I want to build the local AI GitHub skill system for Omnex." Skills are folders with a SKILL.md, an open standard. {cite:dec-spec-local-ai-skills}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Where</td><td>AI Chat, the {g:Companion}, the Code page and Automation.</td></tr>
+<tr><td class="num">2</td><td>Triggering</td><td>A setting: auto plus ask (default, shows "Using skill: X" with Stop), only when asked, fully automatic.</td></tr>
+<tr><td class="num">3</td><td>Scripts</td><td>A setting: ask first in a safe work folder (default), or trusted skills run freely.</td></tr>
+<tr><td class="num">4</td><td>Models</td><td>Any local model, with a one-time tool-calling check and a warning for heavy skills.</td></tr>
+<tr><td class="num">5</td><td>Sources</td><td>All four: the Omnex skills store, any GitHub link (pinned to a commit), installed Claude Code, Codex and Pi skills, the owner's own.</td></tr>
+<tr><td class="num">6</td><td>Too heavy</td><td>Say why, then offer try anyway, a bigger local model, or hand it to Claude Code if allowed.</td></tr>
+<tr><td class="num">7</td><td>Small-model helpers</td><td>All four: simplified steps, a step runner, learning from runs, a test after install.</td></tr>
+<tr><td class="num">8</td><td>Manage and outputs</td><td>A "Local AI" section on the AI skills page and a picker in every chat. Outputs in a per-skill dated folder with a chat card.</td></tr>
+<tr><td class="num">9</td><td>Voice</td><td>The companion runs skills by voice with a confirm.</td></tr>
+<tr><td class="num">10</td><td>Updates</td><td>Weekly GitHub check that shows exactly what changed. The owner approves each update.</td></tr>
+<tr><td class="num">11</td><td>Suggestions and chains</td><td>Suggest matching store skills and weekly picks. Skills can chain, shown as a plan approved once.</td></tr>
+<tr><td class="num">12</td><td>Tools for skills</td><td>Files (asks before the owner's files), browser and search, notes, documents, voice and companion. Camera, downloads and installs ask first.</td></tr>
+<tr><td class="num">13</td><td>Missing programs</td><td>Detect them and offer one-click installs.</td></tr>
+<tr><td class="num">14</td><td>Sharing</td><td>A setting: export only, publish to GitHub (asks every time), keep private.</td></tr>
+<tr><td class="num">15</td><td>Stats and starter pack</td><td>Time, tokens, success history, step logs, model comparison. Starter skills tuned for small models.</td></tr>
+<tr><td class="num">16</td><td>Phone</td><td>Later.</td></tr>
+<tr><td class="num">17</td><td>Memory and schedules</td><td>Skill memory is a setting (own notes file by default). Scheduling through Automation.</td></tr>
+<tr><td class="num">18</td><td>Progress and questions</td><td>Progress view is a setting (steps card plus {g:CRT Bot} by default). Mid-run question cards, also by voice.</td></tr>
+<tr><td class="num">19</td><td>Idle runs</td><td>A setting per skill: queue heavy skills for idle, or run only while watched.</td></tr>
+<tr><td class="num">20</td><td>Risk check</td><td>A script scan, a prompt-injection check, a plain-words summary, and risky skills blocked until allowed.</td></tr>
+<tr><td class="num">21</td><td>Organize and offers</td><td>Categories, tags, favorites, search, per-project sets. Gentle in-the-moment offers, a few a day at most.</td></tr>
+<tr><td class="num">22</td><td>Make skills</td><td>"Make a skill that…" and "save what we just did as a skill".</td></tr>
+<tr><td class="num">23</td><td>Language</td><td>Keep each skill as written.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-redesign">2026-12-26: the redesign</h3>
+<p>The owner asked to "improve the look of every single thing in Omnex, single menu new for every page, all new page looks, more organized". {cite:dec-mem-redesign} The picks are in the redesign spec. {cite:dec-spec-redesign}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Pain points</td><td>All four: too cluttered, inconsistent, hard to find things, looks dated.</td></tr>
+<tr><td class="num">2</td><td>Scope</td><td>Every page in one consistent system. Keep about today's page count, organized.</td></tr>
+<tr><td class="num">3</td><td>Themes</td><td>Several color themes.</td></tr>
+<tr><td class="num">4</td><td>First deliverable</td><td>A PDF of 5 full concepts on real Omnex pages.</td></tr>
+<tr><td class="num">5</td><td>Keep as is</td><td>The {g:Companion} Live Stage idea, the {g:Downloads bar} (Steam Strip), the Neon bubble and {g:CRT Bot} style, and the Camera page. Restyled only.</td></tr>
+<tr><td class="num">6</td><td>Inspiration</td><td>The Claude and ChatGPT apps, Linear and Notion, Steam and gaming launchers.</td></tr>
+<tr><td class="num">7</td><td>Themes picked</td><td>{g:Linear Pro} (Graphite, Snow, Ink) and Notion Workspace (Soft dark, Paper, Sepia).</td></tr>
+<tr><td class="num">8</td><td>Menu</td><td>M2 sectioned sidebar (default) plus M3 top bar with a mega-menu, with a switch. The same menu on every page.</td></tr>
+<tr><td class="num">9</td><td>Width</td><td>M2 resizes by dragging its edge.</td></tr>
+<tr><td class="num">10</td><td>Companion page</td><td>P2: a stage hero plus cards.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-26-camera-companion-next">2026-12-26: what's missing in camera and companion (10 answers)</h3>
+<p>The owner asked for 10 in-depth questions about gaps. All of it stays local first. {cite:dec-spec-camera-companion-next}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Puppet mode</td><td>No. {g:CRT Bot} stays his own character.</td></tr>
+<tr><td class="num">2</td><td>Hands-free PC</td><td>Both, switchable: a finger mouse and a head mouse. Turned on by gesture or voice only.</td></tr>
+<tr><td class="num">3</td><td>Focus and wellbeing</td><td>Skipped. Ask again before building it. {cite:dec-mem-camera-companion-next}</td></tr>
+<tr><td class="num">4</td><td>Screen awareness</td><td>Reacts to the active app. Reads the screen with the local model only when asked.</td></tr>
+<tr><td class="num">5</td><td>More than one person</td><td>All four as options: main-user lock (default), opt-in local face recognition, guest mode, anyone.</td></tr>
+<tr><td class="num">6</td><td>Desktop life</td><td>Sits on and rides windows, roams all monitors and follows the owner.</td></tr>
+<tr><td class="num">7</td><td>Memory of you</td><td>Routines plus moments, viewable and deletable, local only.</td></tr>
+<tr><td class="num">8</td><td>More characters</td><td>CRT Bot only. Polish him.</td></tr>
+<tr><td class="num">9</td><td>Phone</td><td>All four: CRT Bot on the phone, phone camera games, the phone as a PC webcam, remote check-in.</td></tr>
+<tr><td class="num">10</td><td>Lessons</td><td>Both: on-screen guided help and wiki lessons with spoken quizzes.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-hologram">2026-12-27: Argus, the holographic companion</h3>
+<p>The owner wanted a serious holographic companion with a JARVIS-like feel, but an original look and name. {cite:dec-mem-hologram} The spec records the picks as built. {cite:dec-spec-hologram}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Looks</td><td>Two of eight concept looks: Pulse Core (concentric cyan rings) and the wave ring. Centered, transparent background, readable on any wallpaper, draggable anywhere.</td></tr>
+<tr><td class="num">2</td><td>Morph</td><td>One companion that morphs: rings while idle, listening or thinking; it unfolds into the wave ring when it talks.</td></tr>
+<tr><td class="num">3</td><td>Idle</td><td>"Busy HUD" (picked from a demo of examples).</td></tr>
+<tr><td class="num">4</td><td>Listening</td><td>Both: the rings tighten and turn teal, and ripples follow the mic loudness.</td></tr>
+<tr><td class="num">5</td><td>Speaking</td><td>"Visualizer + emphasis": peaks follow the voice's frequency bands, with flashes on stressed syllables.</td></tr>
+<tr><td class="num">6</td><td>Thinking</td><td>"Radar sweep".</td></tr>
+<tr><td class="num">7</td><td>Colors</td><td>Cyan idle, cyan-white speaking, teal listening, amber errors.</td></tr>
+<tr><td class="num">8</td><td>Mood</td><td>Voice tones change speed and intensity only.</td></tr>
+<tr><td class="num">9</td><td>Wake and sleep</td><td>A boot-up sequence: rings draw in, the core ignites, a pulse follows. Sleep reverses it.</td></tr>
+<tr><td class="num">10</td><td>Dragging</td><td>Tilts with motion, a light trail, a ripple on drop.</td></tr>
+<tr><td class="num">11</td><td>Size</td><td>Resizable from about 120 to 400 px; 400 px picked. A light canvas at about 60 fps.</td></tr>
+<tr><td class="num">12</td><td>Name</td><td>{g:Argus}, also its wake word ("Hey Argus").</td></tr>
+<tr><td class="num">13</td><td>Voice</td><td>First the {g:Orpheus} character voice Atlas. The owner wanted a male British voice like {g:CRT Bot}'s. Atlas sounded female, so Argus now defaults to the same cloned voice as CRT Bot. {cite:dec-mem-argus-voice-monitors}</td></tr>
+<tr><td class="num">14</td><td>Right-click menu</td><td>Talk, gestures, hide, sleep and settings.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-gestures-hub">2026-12-27: the Gestures hub (12 answers)</h3>
+<p>The owner wanted a dedicated gestures spot on the Camera page. The gesture manager from Part 6 stays. {cite:dec-spec-gestures-hub}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Missing</td><td>A "what can I do" guide, a practice area, and gestures that are easy to find.</td></tr>
+<tr><td class="num">2</td><td>Where</td><td>A big {g:Gestures hub} section on the Camera page's first tab, with a button into the full manager.</td></tr>
+<tr><td class="num">3</td><td>Each item</td><td>Short text plus what it does: name, how to do it, current actions.</td></tr>
+<tr><td class="num">4</td><td>Covers</td><td>Hand gestures (and taught ones), air drawings, body and face, the hands-free mouse.</td></tr>
+<tr><td class="num">5</td><td>Groups</td><td>By activity: Music, Windows &amp; PC, {g:Companion} &amp; {g:Argus}, Lessons &amp; quizzes, Games, Mouse.</td></tr>
+<tr><td class="num">6</td><td>Practice</td><td>Free practice with a live confidence %, and a guided drill (5 tries, a score per try, tips).</td></tr>
+<tr><td class="num">7</td><td>Editing</td><td>Full editing in the guide: on/off, actions, sensitivity.</td></tr>
+<tr><td class="num">8</td><td>Reliability</td><td>A badge per gesture from practice and real use, with practice or Calibrate suggestions.</td></tr>
+<tr><td class="num">9</td><td>Multi-action</td><td>Each gesture holds a list of actions; the owner ticks one or more.</td></tr>
+<tr><td class="num">10</td><td>Context</td><td>Actions switch by context (music, lesson, slideshow, game, desktop), and the owner can override.</td></tr>
+<tr><td class="num">11</td><td>Change any time</td><td>By voice ("Hey Argus, make thumbs up pause the music"), in the guide, or from a quick menu. {cite:dec-mem-gestures-hub}</td></tr>
+<tr><td class="num">12</td><td>Profiles</td><td>Named profiles (Music, Gaming, Lessons, Presenting, own) switch the whole set.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-argus-jarvis">2026-12-27: Argus as a full JARVIS-like system (20 answers)</h3>
+<p>The owner wanted {g:Argus} as capable as possible, local first, with no film names or likeness. The work split into five builders: {g:Control}, {g:Guardian}, {g:Hands}, {g:Talk} and {g:Mind}. {cite:dec-spec-argus-jarvis}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>{g:Proactivity}</td><td>A setting: speaks up when it matters (default), very proactive, only when asked.</td></tr>
+<tr><td class="num">2</td><td>{g:Briefing}s</td><td>Morning briefing, evening wrap-up and an on-demand "status report". Each can be turned off.</td></tr>
+<tr><td class="num">3</td><td>Personality</td><td>Dry British butler, strictly professional, or adapts to the owner. Default: adapts.</td></tr>
+<tr><td class="num">4</td><td>Conversation</td><td>Keeps talking without the wake word once started, barge-in, obeys only the owner's voice ({g:Voiceprint}), whisper mode.</td></tr>
+<tr><td class="num">5</td><td>Smart home</td><td>Full capability wanted. The owner has only SignalRGB now, so voice control of SignalRGB comes first.</td></tr>
+<tr><td class="num">6</td><td>Operating apps</td><td>A setting: ask before risky steps, fully on its own (default), just explain. Money, purchases and passwords always need the owner.</td></tr>
+<tr><td class="num">7</td><td>PC guardian</td><td>Health (temps, graphics memory, disk, RAM, closing hogs), security (odd logins, unknown programs, someone at the PC while away), performance modes (gaming or AI, auto-switch).</td></tr>
+<tr><td class="num">8</td><td>HUD panels</td><td>Floating cyan panels beside Argus when relevant, fading when done.</td></tr>
+<tr><td class="num">9</td><td>Memory</td><td>Remembers everything, searchable, local, deletable.</td></tr>
+<tr><td class="num">10</td><td>Inbox</td><td>Read and summarize email, draft replies (approved before sending), calendar, Discord and texts (approved before sending).</td></tr>
+<tr><td class="num">11</td><td>{g:Protocol}s</td><td>Ready-made (Gaming, Work, Night and more) plus the owner's own, made by voice.</td></tr>
+<tr><td class="num">12</td><td>Gaming</td><td>Voice control in games, launch games by voice, a performance watch, tips for the game being played.</td></tr>
+<tr><td class="num">13</td><td>Builder</td><td>Build apps and sites by voice, fix PC problems (asks before system changes), make its own skills (approved).</td></tr>
+<tr><td class="num">14</td><td>Research</td><td>Deep research reports with sources, and live web answers.</td></tr>
+<tr><td class="num">15</td><td>Privacy</td><td>Local first. Cloud AI for hard questions, and it says so.</td></tr>
+<tr><td class="num">16</td><td>Other devices</td><td>Skipped (undecided). Not built. Later answered by the end-goal set.</td></tr>
+<tr><td class="num">17</td><td>Away</td><td>Saves non-urgent things and briefs the owner when the camera sees them return.</td></tr>
+<tr><td class="num">18</td><td>Four monitors</td><td>A setting: follow attention, stay where put (default), home and visit.</td></tr>
+<tr><td class="num">19</td><td>Self-improvement</td><td>A setting: overnight with approval for big changes (default), fully automatic, only when asked.</td></tr>
+<tr><td class="num">20</td><td>First</td><td>Control first, then everything else, all in one update. {cite:dec-mem-argus-jarvis}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-argus-monitors">2026-12-27: moving Argus between monitors with the camera</h3>
+<p>The owner asked to move {g:Argus} to any monitor with the camera: "I want to be able to move my Argus companion to any one of my monitor screens using my camera." {cite:dec-mem-argus-voice-monitors}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Ways</td><td>All four, each with its own switch: look plus a gesture, fingers equal the monitor (1 to 4, left to right), point left or right, follow my eyes.</td></tr>
+<tr><td class="num">2</td><td>Camera position</td><td>The camera sits on monitor 2 (second from left, the primary screen). A "Camera is on monitor" setting.</td></tr>
+<tr><td class="num">3</td><td>Defaults</td><td>Behavior stays unchanged when the switches are off. Music and tours keep their own meaning for pointing and swipes. {cite:dec-spec-argus-jarvis}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-argus-conversation">2026-12-27: smarter conversation for Argus, CRT Bot and Omnex voice (20 answers)</h3>
+<p>"Thank you" used to get the same reply as "hello", and longer phrasings got "I don't have that command". These answers fixed real conversation. {cite:dec-spec-argus-conversation}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Non-commands</td><td>Both: instant canned replies for common phrases, and the local AI brain for everything else. "I don't have that command" only when an action was clearly asked for.</td></tr>
+<tr><td class="num">2</td><td>Reply speed</td><td>A smart model pick per sentence: basics instant (pre-rendered), simple chat on the fast small model (under 1 s), thinking questions on the large model (2 to 5 s) after "One moment".</td></tr>
+<tr><td class="num">3</td><td>Memory</td><td>Remember, never bring up: key facts go into {g:Mind} memory and are used only when the owner asks.</td></tr>
+<tr><td class="num">4</td><td>Personality</td><td>Dry British wit for {g:Argus}.</td></tr>
+<tr><td class="num">5</td><td>Two-way talk</td><td>A setting. Default: sometimes asks back, at most one question per reply.</td></tr>
+<tr><td class="num">6</td><td>Not understood</td><td>Best guess and check ("I believe you meant opening Spotify. Shall I?").</td></tr>
+<tr><td class="num">7</td><td>Follow-ups</td><td>The last few minutes are context, so "it", "that" and "do that again" work.</td></tr>
+<tr><td class="num">8</td><td>Knowledge</td><td>Default: web search allowed. Backup setting: local AI checked against the offline Wikipedia. Overridden the same day by the end goal: offline is the default.</td></tr>
+<tr><td class="num">9</td><td>Reply length</td><td>Short (1 to 2 sentences); "tell me more" gives the long version.</td></tr>
+<tr><td class="num">10</td><td>Mood</td><td>Gently notices mood from voice, words and the camera (if on), adjusts tone, never nags.</td></tr>
+<tr><td class="num">11</td><td>Starting chats</td><td>Follows the {g:Proactivity} setting.</td></tr>
+<tr><td class="num">12</td><td>Form of address</td><td>A setting: sir, first name or nothing. Default "sir". "Call me…" works by voice.</td></tr>
+<tr><td class="num">13</td><td>Wit</td><td>A setting. Default: light wit, serious while working or when something is wrong.</td></tr>
+<tr><td class="num">14</td><td>Several asks at once</td><td>A setting. Default: do all with one confirm.</td></tr>
+<tr><td class="num">15</td><td>Learning</td><td>Remember fixes such as "no, I meant…" and "don't say it like that", on this PC.</td></tr>
+<tr><td class="num">16</td><td>Self-help</td><td>Full self-knowledge: its commands, settings and the Argus guide, taught by voice.</td></tr>
+<tr><td class="num">17</td><td>Typing</td><td>Both, same brain: typed messages get the same replies, spoken unless quiet mode is on.</td></tr>
+<tr><td class="num">18</td><td>Signature touches</td><td>All four: a time-of-day greeting, status quips, styled acknowledgements, "Good night, sir" with dimming or sleep.</td></tr>
+<tr><td class="num">19</td><td>Tuning</td><td>Good and bad answer feedback (or thumbs by camera), nightly autopilot tuning, and a weekly report of misunderstood phrases.</td></tr>
+<tr><td class="num">20</td><td>Who gets it</td><td>Everyone, own personality: the same brain for Argus, {g:CRT Bot} and plain Omnex voice. CRT Bot keeps his playful buddy style.</td></tr>
+<tr><td class="num">21</td><td>Guide</td><td>The owner also asked for a full Argus guide PDF. {cite:dec-mem-argus-voice-monitors}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-models">2026-12-27: model defaults after the RAM upgrade</h3>
+<p>After the upgrade to 64 GB of RAM, local models were measured on the PC. The defaults below follow from those measurements. {cite:dec-mem-bench} They are working picks drawn from the numbers, not a question round. {INF}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Smart answers</td><td>qwen4:35b-a3b for lessons, summaries and hard questions (14.2 tokens per second, 10 of 10 logic questions).</td></tr>
+<tr><td class="num">2</td><td>Quick replies</td><td>qwen3:1.7b for fast voice replies (131.8 tokens per second).</td></tr>
+<tr><td class="num">3</td><td>Avoid</td><td>The {g:LM Studio} qwen3.5-4b model on interactive paths: it always thinks first.</td></tr>
+<tr><td class="num">4</td><td>Voice</td><td>The {g:Orpheus} voice runs at 0.6 times real time, so lesson lines are made ahead ({g:Prerender}). {g:Whisper} base.en hears a line in 0.4 to 0.8 s.</td></tr>
+<tr><td class="num">5</td><td>Fast-card setting</td><td>A fast graphics-card setting for {g:Ollama} in a launcher. {cite:dec-devlog}</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-backup">2026-12-27: backup and moving to a new PC (3 answers)</h3>
+<p>The owner asked for a step-by-step guide to move the whole system, including {g:Argus}, to a new PC, and to back it up. {cite:dec-mem-argus-voice-monitors}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Where backups go</td><td>An external drive.</td></tr>
+<tr><td class="num">2</td><td>How</td><td>By hand for now, plus a Settings → Backup button. It opens a folder picker that asks where to save, then copies exactly what the guide lists.</td></tr>
+<tr><td class="num">3</td><td>New PC</td><td>Everything exactly, a clone of the old setup.</td></tr>
+<tr><td class="num">4</td><td>Secrets</td><td>The signing key and other secrets are never copied automatically. The guide says to copy them by hand.</td></tr>
+<tr><td class="num">5</td><td>Guide</td><td>docs/Omnex_Backup_and_New_PC_Guide.pdf.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-echo-index">2026-12-27: the Echo device and this index (10 answers)</h3>
+<p>The {g:Echo device} is a later project. This index is built now. {cite:dec-spec-echo-index}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr class="grp"><td colspan="3">The Echo device (planned, not built)</td></tr>
+<tr><td class="num">1</td><td>Hardware</td><td>Mic, speaker and light ring plus a small screen. It shows {g:Argus}'s ring, answers, timers and HUD panels. The PC does the thinking.</td></tr>
+<tr><td class="num">2</td><td>Build path</td><td>An off-the-shelf dev kit (for example an ESP32-S3 voice kit with a screen) with custom firmware.</td></tr>
+<tr><td class="num">3</td><td>Range</td><td>All three: home Wi-Fi, anywhere through {g:Tailscale}, and Bluetooth near the PC.</td></tr>
+<tr><td class="num">4</td><td>PC off or asleep</td><td>Both: it wakes the PC (Wake-on-LAN) and handles time, timers and alarms itself meanwhile.</td></tr>
+<tr><td class="num">5</td><td>How many</td><td>One, portable and battery-powered.</td></tr>
+<tr class="grp"><td colspan="3">The complete index</td></tr>
+<tr><td class="num">6</td><td>Depth</td><td>Everything, user and technical: every feature, page, setting, phrase, gesture and term, plus ports, servers, files, data folders and APIs.</td></tr>
+<tr><td class="num">7</td><td>Layout</td><td>An A to Z glossary, a topic index with page links, and complete tables.</td></tr>
+<tr><td class="num">8</td><td>Updates</td><td>Both, checked: a deterministic script (no AI tokens) generates the lists from the code. A check fails when something has no glossary entry.</td></tr>
+<tr><td class="num">9</td><td>History</td><td>A decisions and versions chapter: this chapter.</td></tr>
+<tr><td class="num">10</td><td>Size</td><td>One big PDF with clickable links.</td></tr>
+</tbody></table>
+
+<h3 id="dec-2026-12-27-end-goal">2026-12-27: the end goal for Omnex and Argus (20 answers)</h3>
+<p>The goal is a personal JARVIS that is 100% local and as smart as Claude or ChatGPT. Every later choice is weighed against it. {cite:dec-spec-end-goal}</p>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>Vision</td><td>Built for the owner first, polished enough to share or sell later.</td></tr>
+<tr><td class="num">2</td><td>Local</td><td>100% local, cloud optional. Everything works with the internet unplugged.</td></tr>
+<tr><td class="num">3</td><td>Smartness</td><td>As smart as Claude or ChatGPT, fully local, upgrading hardware and models as needed.</td></tr>
+<tr><td class="num">4</td><td>Devices</td><td>PC and Mac, plus the {g:Echo device} and glasses.</td></tr>
+<tr><td class="num">5</td><td>Phone app</td><td>Later; keep it as is for now.</td></tr>
+<tr><td class="num">6</td><td>Web default</td><td>Offline by default: answers come from the local AI plus the offline Wikipedia. Web search only when switched on or asked. Overrides answer 8 of the conversation set.</td></tr>
+<tr><td class="num">7</td><td>Autonomy</td><td>Routine things happen alone (lights, apps, music, reminders, known fixes). Spending, sending, deleting and installing always ask.</td></tr>
+<tr><td class="num">8</td><td>Creating</td><td>All four: apps and games, documents and PDFs, images, music and video, and improving itself.</td></tr>
+<tr><td class="num">9</td><td>Hardware path</td><td>Upgrade the graphics card when needed (16 to 24 GB is the biggest jump).</td></tr>
+<tr><td class="num">10</td><td>Done means</td><td>All four: the owner uses it all day, it matches Claude and ChatGPT side by side, others use it, and JARVIS moments.</td></tr>
+<tr><td class="num">11</td><td>Distribution</td><td>Decide later.</td></tr>
+<tr><td class="num">12</td><td>Setup for others</td><td>One installer installs Omnex, picks models and voices for the hardware, and downloads them.</td></tr>
+<tr><td class="num">13</td><td>Privacy</td><td>Memory, camera, mic and files never leave the owner's devices. Sync runs only between them.</td></tr>
+<tr><td class="num">14</td><td>Other people</td><td>Owner only, guests limited: obeys the owner's {g:Voiceprint}; guests get safe basics (music, lights, time).</td></tr>
+<tr><td class="num">15</td><td>Home control</td><td>All four: lights and RGB, climate and plugs, security (cameras, locks, doorbell), media and TV.</td></tr>
+<tr><td class="num">16</td><td>Daily life</td><td>All four: schedule and reminders, email and messages (sending needs approval), coding partner, learning coach.</td></tr>
+<tr><td class="num">17</td><td>Gaming</td><td>Skip for now.</td></tr>
+<tr><td class="num">18</td><td>Self-improvement</td><td>Nightly tuning of models, replies and speed. New skills or code changes need the owner's OK.</td></tr>
+<tr><td class="num">19</td><td>Priority</td><td>Smarts and speed first, then devices (Echo, glasses), then sharing.</td></tr>
+<tr><td class="num">20</td><td>Tracking</td><td>Both: a goal scorecard page in Omnex (scored by real tests) plus the roadmap PDF.</td></tr>
+</tbody></table>
+
+<h3 id="dec-standing-rules">Standing working rules</h3>
+<p>These rules apply to every session and every AI that works on Omnex. They come from the owner's instructions and from lessons the project learned. {cite:dec-claude-md}</p>
+<table class="sm"><thead><tr><th>Date</th><th>Rule</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="nw">2026-11-27</td><td>Progress and ETA</td><td>Show a text progress bar and an ETA for every task, at every update request, and about every 5 minutes during long builds. {cite:dec-fb-progress}</td></tr>
+<tr><td class="nw">2026-11-27</td><td>Protected files</td><td>Never commit the signing key, databases, logs, legacy state files or the server connection file. Never write to the legacy Claude Auto-Resume install. {cite:dec-claude-md}</td></tr>
+<tr><td class="nw">2026-11-29</td><td>Design concepts</td><td>Designs show real Omnex screens with the real logo, menu and composer. No metaphor concepts. {cite:dec-fb-design}</td></tr>
+<tr><td class="nw">2026-11-29</td><td>Whole updates</td><td>Build the whole update and release it once complete. Don't stop at milestones to ask. {cite:dec-fb-whole}</td></tr>
+<tr><td class="nw">2026-11-29</td><td>Publishing</td><td>First: publish automatically when checks pass. {cite:dec-mem-2026-11-29} Later each release needs the owner's yes, given once per release (5.9, 5.10, 5.11). {cite:dec-mem-5-10-build}</td></tr>
+<tr><td class="nw">2026-11-30</td><td>Windows-only builds</td><td>A temporary rule for 5.6.9, ended the same day. Releases go to every platform again. {cite:dec-fb-windows-only}</td></tr>
+<tr><td class="nw">2026-12-01</td><td>Weekly handoff</td><td>At 98 to 99% weekly usage, write HANDOFF_NOW.md and a PDF so the other account continues exactly. {cite:dec-fb-weekly}</td></tr>
+<tr><td class="nw">2026-12-05</td><td>Windows first</td><td>Publish the Windows release as soon as it is built. The APK, server kit and Mac follow. {cite:dec-fb-windows-first}</td></tr>
+<tr><td class="nw">2026-12-05</td><td>Start apps outside the sandbox</td><td>Start Omnex and Docker so they see the real app data, never a stale sandbox copy. A lesson from a broken phone link. {cite:dec-fb-launch} {INF}</td></tr>
+<tr><td class="nw">2026-12-24</td><td>Work alone</td><td>Follow docs/blueprint/AUTO.md: decide, log and continue, never push, publish or merge to main. {cite:dec-fb-auto}</td></tr>
+<tr><td class="nw">2026-12-26</td><td>Keep PDFs current</td><td>"Make sure that everything that is said that is important and pertinent to the PDFs gets added now and from now on." {cite:dec-fb-pdfs}</td></tr>
+<tr><td class="nw">2026-12-26</td><td>Stage explicit paths</td><td>Never add the docs folder broadly. A broad add once pushed test APKs, a screenshot and voice samples to the public repo. {cite:dec-fb-git-add} {INF}</td></tr>
+<tr><td class="nw">2026-12-27</td><td>Clean build folders</td><td>Delete a builder's Rust build folder right after its branch merges. The G: drive once filled to 0 bytes. {cite:dec-fb-clean-targets} {INF}</td></tr>
+</tbody></table>
+<p class="small">Rows with an inference mark are working lessons recorded after an incident. They are treated as standing rules, though the owner did not state them as decisions. {INF}</p>
+</section>
