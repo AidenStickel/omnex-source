@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useProviders } from "../lib/providers";
 import { pickerHint } from "../lib/setupHints";
+import { isSmartPick, SMART_PICK } from "../lib/smartPickKey";
 
 /** 5.9: smart model picker. Speed, price and usage left next to each model (refreshed every minute). */
 export interface ModelHint { key: string; tokensPerSec: number | null; avgLatencyMs: number | null; inputPerM: number | null; outputPerM: number | null; usageLeft: number | null; subscription: boolean; local: boolean; best: boolean }
@@ -79,13 +80,15 @@ export function ModelPicker(props: { value: string; onChange: (v: string) => voi
       aria-label="Model"
     >
       {props.emptyLabel !== undefined && <option value="">{props.emptyLabel}</option>}
+      {/* Smart pick (2026-12-28, lib/smartPick.ts): the quick or the smart local model, picked per message. */}
+      {props.quick && <option value={SMART_PICK}>★ Smart pick (local)</option>}
       {quick.length > 0 && (
         <optgroup label="Quick picks">
-          {best && <option value={best.key}>★ Smart pick · {best.key.split("::")[1]}{hintText(best)}</option>}
+          {best && <option value={best.key}>★ Best right now · {best.key.split("::")[1]}{hintText(best)}</option>}
           {quick.map((q) => <option key={q.id} value={`quick:${q.id}`}>{q.label} · {q.model}</option>)}
         </optgroup>
       )}
-      {!knownValue && vp && <option value={props.value}>{vm} ({vp})</option>}
+      {!knownValue && vp && !isSmartPick(props.value) && <option value={props.value}>{vm} ({vp})</option>}
       {statuses.filter((p) => p.available || !OPTIONAL.has(p.id) || p.id === vp).map((p) => {
         const list = models.get(p.id);
         const tag = p.kind === "cloud" ? "☁" : p.kind === "local" ? "⌂" : "⚙";

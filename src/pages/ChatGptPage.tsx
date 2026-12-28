@@ -2,6 +2,7 @@
 // chat opens it with the prompt filled in; you press Send in ChatGPT; "Save picture to Omnex" copies the
 // newest picture into that chat (and the Images library).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { HubActions } from "../components/pills/PillShell";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE, requestOpenConversation } from "../lib/api";
 import { useNativeViewTracking } from "../lib/nativeView";
@@ -59,12 +60,14 @@ export function ChatGptPage() {
   return (
     <div className="page slack-page gpt-page">
       <div className="row wrap slack-web-bar">
-        <h1 className="grow">ChatGPT</h1>
+        <h1 className="grow pg-dup">ChatGPT</h1>
+        <HubActions>
         <button className="btn btn-sm btn-ghost" onClick={() => nav("back")} aria-label="Back">‹</button>
         <button className="btn btn-sm btn-ghost" onClick={() => nav("reload")} aria-label="Reload">↻</button>
         <button className="btn btn-sm btn-ghost" onClick={() => nav("home")}>New chat</button>
         <button className="btn btn-sm btn-primary" disabled={busy} onClick={save} title="Copies the newest picture in this ChatGPT chat into Omnex">{busy ? "Saving…" : "⤓ Save picture to Omnex"}</button>
         {saved && req?.conversationId && <button className="btn btn-sm" onClick={back}>Back to my chat</button>}
+        </HubActions>
       </div>
       <p className="muted small">
         {req?.prompt ? <>Your prompt went to ChatGPT (press Send if it is still waiting). When the picture is done, click Save picture to Omnex. </> : <>Sign in once; ChatGPT makes pictures on your own plan. </>}

@@ -7,7 +7,10 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { center, type ComputerAction, errorText, formatUsd, knowledge, type StoredSummary } from "../../lib/api";
 import { invoke } from "@tauri-apps/api/core";
 
-export const DEFAULT_MODEL = "mock::mock-claude-style";
+import { SMART_PICK } from "../../lib/smartPickKey";
+
+/** Smart pick (2026-12-28): new chats use the quick or the smart local model, picked per message (lib/smartPick.ts). */
+export const DEFAULT_MODEL = SMART_PICK;
 
 /** Split view "send to both panes" (44): the sending pane broadcasts its text. */
 export const PANE_BROADCAST = "omnex:pane-broadcast";

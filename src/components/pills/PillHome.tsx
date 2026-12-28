@@ -11,7 +11,7 @@ import { NOTIFICATION_EVENT, notifications, type OmnexNotification } from "../..
 import { useNc } from "../../lib/ncStore";
 import { pillHub, pillTabs } from "../../lib/pillHubs";
 import { ago, clock, kindTag, pcRows, suggestions, tonight, type Hw, type Scheduled } from "../../lib/pillHome";
-import { VOICE_LISTEN } from "../../lib/voice/events";
+import { HomeAsk } from "../homechat/HomeAsk";
 import { PillIcon } from "./PillIcon";
 import { HubGear, PillTabs } from "./PillShell";
 import { openPillPage } from "./useHoverMenu";
@@ -36,7 +36,6 @@ export function PillHome(props: { onNavigate: (p: Page) => void; advanced: boole
   const nc = useNc();
   const hub = pillHub("home");
   const tabs = pillTabs(hub, props.advanced, props.devMode, "overview");
-  const [text, setText] = useState("");
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [sched, setSched] = useState<Scheduled[]>([]);
@@ -55,20 +54,11 @@ export function PillHome(props: { onNavigate: (p: Page) => void; advanced: boole
     return () => { void un.then((f) => f()); window.clearInterval(t); };
   }, []);
   const last = useMemo(() => [...convs].filter((c) => !c.archived).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null, [convs]);
-  const sugg = suggestions({ lastChat: last, needsYou: tasks.filter((t) => NEEDS_YOU.includes(t.state)).length });
   const runs = tonight(sched, new Date());
+  const needs = tasks.filter((t) => NEEDS_YOU.includes(t.state));
+  const sugg = suggestions({ lastChat: last, needsYou: needs.length, firstTask: needs[0]?.title, next: runs[0] ?? null });
   const rows = pcRows(hw);
   const go = (p: Page) => props.onNavigate(p);
-  const ask = () => {
-    const t = text.trim();
-    if (!t) return;
-    setText("");
-    go("chat");
-    window.setTimeout(() => {
-      requestOpenConversation(null);
-      window.setTimeout(() => window.dispatchEvent(new CustomEvent("omnex:quick-send", { detail: { text: t, attachments: [] } })), 300);
-    }, 200);
-  };
   return (
     <div className="px-home">
       <div className="px-home-top">
@@ -78,17 +68,7 @@ export function PillHome(props: { onNavigate: (p: Page) => void; advanced: boole
       <ArgusMark />
       <h1 className="px-greet">{greeting}</h1>
       <p className="px-sub">What can I do for you?</p>
-      <form className="px-ask" onSubmit={(e) => { e.preventDefault(); ask(); }}>
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask anything, or say “Hey Argus”" aria-label="Ask anything" rows={1}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }} />
-        <div className="px-ask-row">
-          <button type="button" className="px-ib" onClick={() => go("chat")} title="Open Chat to attach files" aria-label="Attach files in Chat"><PillIcon n="attach" /></button>
-          <button type="button" className="px-ib" onClick={() => window.dispatchEvent(new Event(VOICE_LISTEN))} title="Talk instead (voice control)" aria-label="Talk instead"><PillIcon n="mic" /></button>
-          <span className="grow" />
-          <small className="px-hint">Local first</small>
-          <button type="submit" className="px-send" disabled={!text.trim()} aria-label="Send"><PillIcon n="send" /></button>
-        </div>
-      </form>
+      <HomeAsk onNavigate={props.onNavigate} />
       <div className="px-sugg">
         {sugg.map((s) => (
           <button key={s.title} className="px-sg" onClick={() => (s.chat ? (go("chat"), window.setTimeout(() => requestOpenConversation(s.chat ?? null), 150)) : openPillPage({ id: s.page, sub: s.tab }, props.onNavigate))}>

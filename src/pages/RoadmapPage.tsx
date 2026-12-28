@@ -28,7 +28,7 @@ export function RoadmapPage(props: { version: string }) {
 
   return (
     <div className="page">
-      <h1>Roadmap</h1>
+      <h1 className="pg-dup">Roadmap</h1>
       <p className="muted">
         You're on Omnex {props.version || "—"}. {built} of {total} planned features are built ({pct}%).
       </p>

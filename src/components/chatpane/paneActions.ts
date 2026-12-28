@@ -15,6 +15,7 @@ import { setRunnerOn } from "../../lib/codeRunner";
 import { invoke } from "@tauri-apps/api/core";
 import { multi, MULTI_KEYS, type Target } from "../../lib/multi";
 import { PANE_BROADCAST, isOfflineError, autoRoutesImage } from "./parts";
+import { isSmartPick, SMART_PICK } from "../../lib/smartPickKey";
 import type { ChatPaneProps } from "./types";
 import type { PaneState } from "./usePaneState";
 
@@ -172,6 +173,14 @@ export function paneActions(c: PaneState & { props: ChatPaneProps }) {
       notes.push(`Sent to ${mdl} on this PC: the privacy firewall flagged this message.`);
     }
     try {
+      // Smart pick (2026-12-28, lib/smartPick.ts): the quick or the smart local model, by a fixed rule.
+      if (isSmartPick(`${pId}::${mdl}`)) {
+        const r = await (await import("../../lib/smartPickRt")).resolveModel(SMART_PICK, text, atts.length);
+        if (!r) throw new Error("No AI is set up yet. Get a local model in AI → Best models for this PC.");
+        pId = r.providerId;
+        mdl = r.model;
+        notes.push(r.local ? `Smart pick: ${mdl} on this PC (${r.reason}).` : `No local model yet, so ${mdl} answered. Get one in AI → Best models for this PC.`);
+      }
       // 5.9: "make an image of …" makes the picture with Omnex's image engines, whatever AI the chat uses
       // (chat AIs reached through Claude Code / Codex can't paint). Settings → Appearance can turn this off.
       const imageTurn = imageOn || !!opts?.image;

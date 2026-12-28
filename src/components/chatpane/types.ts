@@ -26,6 +26,8 @@ export type ChatPaneProps = {
   projectName?: string;
   /** 5.7: page-level buttons shown in this pane's header (Ask another AI, New window, Panel). */
   headerExtra?: ReactNode;
+  /** Pill Tabs: the chat's extra buttons (Remember, Share, Export…) sit in one "More" menu, like the example. */
+  compactHeader?: boolean;
 };
 
 /** Everything the pane's parts read: its state, its actions, its props and the send handle. */

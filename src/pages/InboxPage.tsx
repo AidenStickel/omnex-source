@@ -2,6 +2,7 @@
 // approval, agents waiting for permission or a question, finished or failed runs, and limit, pace,
 // context and reset alerts. Agent status comes live from Claude Code hooks and Codex notify.
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { HubActions } from "../components/pills/PillShell";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openServer } from "../lib/server";
@@ -224,9 +225,11 @@ export function InboxPage() {
 
   return (
     <div className="page inbox-page">
-      <div className="row"><h1 className="grow">Inbox</h1>
+      <div className="row"><h1 className="grow pg-dup">Inbox</h1>
+        <HubActions>
         {unread > 0 && <button className="btn btn-sm" onClick={() => act(notifications.markRead(null))}>Mark all read</button>}
         {items.length > 0 && <button className="btn btn-sm btn-ghost" onClick={() => act(notifications.clear())}>Clear</button>}
+        </HubActions>
       </div>
       <p className="muted">Everything that needs you, from every AI: approvals, agents waiting for permission, finished runs and alerts.</p>
       {err && <p className="small tone-warn">{err}</p>}

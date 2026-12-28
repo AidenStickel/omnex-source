@@ -16,6 +16,7 @@ import {
   NAVIGATE,
 } from "../lib/api";
 import { useSettings } from "../lib/settings";
+import { isPillTheme } from "../lib/themes";
 import type { Layout } from "../lib/layout";
 import { BentoTiles } from "../components/BentoTiles";
 import { setActiveConversation, setSharedModel, useChatShared } from "../lib/chatShared";
@@ -38,9 +39,11 @@ function ago(ms: number) {
 const ALL = "__all__";
 
 /** Today / Yesterday / Previous 7 days / Earlier, like the Claude and ChatGPT apps. */
-function groupOf(ms: number): string {
+/** Day groups of the chat list; Clean Slate (`two`) has just Today and Earlier, like its example. */
+function groupOf(ms: number, two = false): string {
   const d0 = new Date().setHours(0, 0, 0, 0);
   if (ms >= d0) return "Today";
+  if (two) return "Earlier";
   if (ms >= d0 - 86_400_000) return "Yesterday";
   if (ms >= d0 - 7 * 86_400_000) return "Previous 7 days";
   if (ms >= d0 - 30 * 86_400_000) return "Previous 30 days";
@@ -84,6 +87,7 @@ import { SyncBadge, SyncNowButton, syncSource } from "../components/LiveSync";
 import { TOGGLE_SIDE_PANEL } from "../lib/shellEvents";
 import "../code.css";
 import "../code2.css";
+import "../pills-homechat.css";
 
 export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWindow: boolean; layout?: Layout }) {
   const { settings, set } = useSettings();
@@ -116,7 +120,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
       return next;
     });
   // 5.7 toolbar: one right-hand panel at a time (Terminal, Changes, Browser, Files or Chat details), remembered per chat.
-  const [panel, setPanel] = useState<PanelId | null>(() => panelFor(null));
+  const pillsOn = isPillTheme(settings.theme);
+  const [panel, setPanel] = useState<PanelId | null>(() => panelFor(null, pillsOn ? null : "details"));
   const [termMounted, setTermMounted] = useState(false);
   const [railHidden, setRailHidden] = useState(() => {
     try {
@@ -187,7 +192,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
     layout === "topbar" ? [bentoModel, setBentoModel] : layout === "ide" ? [shared.modelKey, setSharedModel] : null;
   const focusedConversation = panes[focused]?.conversationId ?? null;
   useEffect(() => setActiveConversation(focusedConversation), [focusedConversation]);
-  useEffect(() => setPanel(panelFor(focusedConversation)), [focusedConversation]);
+  useEffect(() => setPanel(panelFor(focusedConversation, pillsOn ? null : "details")), [focusedConversation, pillsOn]);
   const togglePanel = (p: PanelId) => {
     const next = panel === p ? null : p;
     if (next === "terminal") setTermMounted(true);
@@ -255,7 +260,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
 
   function toggleSplit() {
     if (panes.length === 1) {
-      setPanes((ps) => [...ps, { key: Date.now(), conversationId: null, defaultModel: "mock::mock-chatgpt-style" }]);
+      setPanes((ps) => [...ps, { key: Date.now(), conversationId: null, defaultModel: DEFAULT_MODEL }]);
       setFocused(1);
     } else {
       setPanes((ps) => [ps[focused] ?? ps[0]]);
@@ -484,8 +489,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               {visible.length === 0 && <li className="muted conv-empty">No conversations yet.</li>}
               {visible.map((c, idx) => {
                 const openIn = panes.findIndex((p) => p.conversationId === c.id);
-                const group = groupOf(c.updatedAt);
-                const head = idx === 0 || groupOf(visible[idx - 1].updatedAt) !== group;
+                const group = groupOf(c.updatedAt, pillsOn);
+                const head = idx === 0 || groupOf(visible[idx - 1].updatedAt, pillsOn) !== group;
                 return (
                   <Fragment key={c.id}>
                   {head && <li className="cl-group" aria-hidden>{group}</li>}
@@ -655,6 +660,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               onToggleSendBoth={panes.length > 1 ? () => setSendBoth((s) => !s) : undefined}
               projectName={projectName(conversations.find((c) => c.id === p.conversationId)?.projectId ?? (active === ALL ? "default" : active))}
               headerExtra={panes.length === 1 || i === panes.length - 1 ? headerExtra : undefined}
+              compactHeader={pillsOn}
               actions={{
                 onBranch: (mid) => void branch(i, p.conversationId, mid),
                 onRemember: (text) => void remember(p.conversationId, text),

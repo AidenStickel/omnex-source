@@ -68,10 +68,12 @@ export function pcRows(hw: Hw | null): PcRow[] {
 export interface Suggestion { icon: string; title: string; sub: string; page: Page; tab?: string; chat?: string }
 
 /** Four suggestions from what Omnex already knows, with steady fallbacks so there are always four. */
-export function suggestions(o: { lastChat?: { id: string; title: string } | null; needsYou?: number; news?: boolean; version?: string }): Suggestion[] {
+export function suggestions(o: { lastChat?: { id: string; title: string } | null; needsYou?: number; firstTask?: string; next?: { name: string; at: Date } | null; news?: boolean; version?: string }): Suggestion[] {
   const out: Suggestion[] = [];
   if (o.lastChat) out.push({ icon: "chat", title: `Continue “${o.lastChat.title.slice(0, 32) || "your last chat"}”`, sub: "Chat · where you left off", page: "chat", chat: o.lastChat.id });
-  if (o.needsYou) out.push({ icon: "code", title: `${o.needsYou} task${o.needsYou === 1 ? "" : "s"} need${o.needsYou === 1 ? "s" : ""} you`, sub: "Code · queue and autopilot", page: "automation" });
+  if (o.needsYou && o.firstTask) out.push({ icon: "code", title: `Review “${o.firstTask.slice(0, 32)}”`, sub: `Code · needs you${o.needsYou > 1 ? ` · ${o.needsYou - 1} more` : ""}`, page: "automation" });
+  else if (o.needsYou) out.push({ icon: "code", title: `${o.needsYou} task${o.needsYou === 1 ? "" : "s"} need${o.needsYou === 1 ? "s" : ""} you`, sub: "Code · queue and autopilot", page: "automation" });
+  if (o.next) out.push({ icon: "moon", title: `Run “${o.next.name.slice(0, 32)}”`, sub: `Code · scheduled ${clock(o.next.at)}`, page: "schedules" });
   out.push({ icon: "hand", title: "Practice a gesture", sub: "Camera · guided drill", page: "camera", tab: "hub:practice" });
   if (o.news) out.push({ icon: "news", title: "See what's new", sub: `What's New${o.version ? ` · ${o.version}` : ""}`, page: "whatsnew" });
   const more: Suggestion[] = [

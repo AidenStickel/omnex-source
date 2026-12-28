@@ -21,6 +21,7 @@ import { paneActions } from "./chatpane/paneActions";
 import { usePaneEffects } from "./chatpane/usePaneEffects";
 import { PaneMessages } from "./chatpane/PaneMessages";
 import { PaneComposer } from "./chatpane/PaneComposer";
+import { PaneMore } from "./chatpane/PaneMore";
 
 // Other files import these from ChatPane.
 export { DEFAULT_MODEL, isOfflineError, wantsImage, autoRoutesImage } from "./chatpane/parts";
@@ -50,7 +51,7 @@ export function ChatPane(props: ChatPaneProps) {
               ◌ {tempNext ? "Temporary on" : "Temporary"}
             </button>
           )}
-          {!conv && <span className="chip static">{auto ? "⚡ Auto picks the best AI with usage left" : "Pick an AI below, or turn on ⚡ Auto"}</span>}
+          {!conv && <span className="chip static">{auto ? "⚡ Auto picks the best AI with usage left" : providerId === "smart" ? "★ Smart pick: the quick or smart local model" : "Pick an AI below, or turn on ⚡ Auto"}</span>}
           {conv && props.projectName && <span className="chip static">▤ {props.projectName}</span>}
           {conv && <span className="chip static">✦ {model}</span>}
         </span>
@@ -71,6 +72,7 @@ export function ChatPane(props: ChatPaneProps) {
             ))}
           </select>
         )}
+        <PaneMore on={!!props.compactHeader && !!conv}>
         {conv && !conv.temporary && messages.length > 1 && (
           <button className="btn btn-ghost" onClick={() => setMemOpen(true)} disabled={busy} title="The AI suggests what to remember from this chat; you choose what to keep">
             ✚ Remember
@@ -107,7 +109,7 @@ export function ChatPane(props: ChatPaneProps) {
         )}
         {conv && messages.length > 0 && (
           <span className="tt-wrap">
-            <button className={"btn btn-ghost" + (exportOpen ? " btn-active" : "")} onClick={() => setExportOpen((v) => !v)} title="Save this chat as Markdown or PDF">⤓ Export</button>
+            <button className={"btn btn-ghost" + (exportOpen ? " btn-active" : "")} aria-haspopup="menu" aria-expanded={exportOpen} onClick={() => setExportOpen((v) => !v)} title="Save this chat as Markdown or PDF">⤓ Export</button>
             {exportOpen && (
               <span className="tt-menu down" role="menu">
                 {(["md", "pdf"] as const).map((k) => (
@@ -137,6 +139,7 @@ export function ChatPane(props: ChatPaneProps) {
             ⧉ Claude Code
           </button>
         )}
+        </PaneMore>
         <ConversationCost conversationId={conv?.id ?? null} busy={busy} />
         <button className="btn btn-ghost" onClick={() => props.onSelect(null)} disabled={busy} title="New chat">
           + New
