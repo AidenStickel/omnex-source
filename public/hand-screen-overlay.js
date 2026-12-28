@@ -1,6 +1,7 @@
 // Hands on screen overlay: draws what Rust passes in window.hs({ h, w, c, n }).
 // h: hands [{ p: [x0, y0, ... x20, y20] (0..1 of this window), s: state, g: fist progress 0..1, f: 1 just grabbed }]
-// w: windows to outline [{ x, y, w, h (0..1), k: "hover" | "grab" | "fist" }]; c: { m: text, x, y } or null;
+// w: windows to outline [{ x, y, w, h (0..1), k: "hover" | "grab" | "fist" | "lost" (held, hand out of view) }];
+// c: { m: text, x, y } or null;
 // n: seconds before it turns off with no hands (0 = hands in view); m: the speed meter { t, x, y } or null.
 // Between camera checks the joints and outlines are filled in at the screen's own rate (requestAnimationFrame): each
 // refresh covers a share of what is left, and at least as much as the hand moves in that time, never past the
@@ -9,6 +10,9 @@
 (function () {
   var CYAN = "#2fe6ff";
   var BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
+  // Ready, pinched and holding, said under each hand (the fist has its own ring).
+  var SAYS = { idle: "Ready", pinch: "Pinched", none: "Pinched", grab: "Holding", resize: "Holding", tab: "Holding" };
+  var LOST = "Hand lost, still holding";
   var TIPS = { 4: 1, 8: 1, 12: 1, 16: 1, 20: 1 };
   var cv = document.getElementById("c");
   var cx = cv.getContext("2d");
@@ -127,6 +131,22 @@
     return b;
   }
 
+  // A short word with a dark edge, readable on any window.
+  function label(text, x, y) {
+    cx.save();
+    cx.font = "600 13px system-ui, sans-serif";
+    cx.textAlign = "center";
+    cx.textBaseline = "middle";
+    cx.lineWidth = 3;
+    cx.strokeStyle = "rgba(4, 18, 26, 0.88)";
+    cx.shadowBlur = 0;
+    cx.setLineDash([]);
+    cx.strokeText(text, x, y);
+    cx.fillStyle = "#dffaff";
+    cx.fillText(text, x, y);
+    cx.restore();
+  }
+
   function draw() {
     raf = 0;
     var now = performance.now();
@@ -150,15 +170,21 @@
       if (place(a)) moving = true;
       var x = a.at[0] * W, y = a.at[1] * H, w = a.at[2] * W, h = a.at[3] * H;
       cx.save();
-      cx.strokeStyle = r.k === "fist" ? "rgba(255, 170, 70, 0.95)" : r.k === "grab" ? "rgba(160, 248, 255, 0.95)" : "rgba(47, 230, 255, 0.7)";
+      cx.strokeStyle = r.k === "fist" ? "rgba(255, 170, 70, 0.95)" : r.k === "grab" ? "rgba(160, 248, 255, 0.95)" : r.k === "lost" ? "rgba(160, 248, 255, 0.6)" : "rgba(47, 230, 255, 0.7)";
       cx.lineWidth = r.k === "hover" ? 2 : 3;
       if (r.k === "hover") cx.setLineDash([10, 6]);
+      if (r.k === "lost") cx.setLineDash([4, 8]);
       cx.shadowColor = CYAN;
       cx.shadowBlur = r.k === "hover" ? 0 : 14;
       cx.strokeRect(x + 1.5, y + 1.5, Math.max(0, w - 3), Math.max(0, h - 3));
       cx.restore();
       box = grow(box, x, y, 20);
       box = grow(box, x + w, y + h, 20);
+      if (r.k === "lost") {
+        label(LOST, x + w / 2, y + 20);
+        box = grow(box, x + w / 2 - 100, y + 20, 14);
+        box = grow(box, x + w / 2 + 100, y + 20, 14);
+      }
     }
     for (var k = 0; k < target.h.length; k++) {
       var hd = target.h[k];
@@ -199,13 +225,24 @@
         cx.fill();
         box = grow(box, pts[t][0], pts[t][1], 40);
       }
-      // The pinch point, and the fist's progress ring.
-      if (hd.s === "pinch" || grab) {
+      // The pinch point (ready: a thin ring, pinched: filled, holding: filled and ringed), then the fist's ring.
+      if (SAYS[hd.s]) {
         var mx = (pts[4][0] + pts[8][0]) / 2, my = (pts[4][1] + pts[8][1]) / 2;
         cx.beginPath();
         cx.arc(mx, my, grab ? 9 : 7, 0, Math.PI * 2);
         cx.fillStyle = grab ? "rgba(190, 250, 255, 0.9)" : "rgba(47, 230, 255, 0.6)";
-        cx.fill();
+        cx.strokeStyle = "rgba(47, 230, 255, 0.8)";
+        cx.lineWidth = 2;
+        if (hd.s === "idle") cx.stroke();
+        else cx.fill();
+        if (grab) {
+          cx.beginPath();
+          cx.arc(mx, my, 15, 0, Math.PI * 2);
+          cx.stroke();
+        }
+        label(SAYS[hd.s], pts[0][0], pts[0][1] + 24);
+        box = grow(box, pts[0][0] - 45, pts[0][1] + 24, 14);
+        box = grow(box, pts[0][0] + 45, pts[0][1] + 24, 14);
       }
       if (hd.s === "fist" && hd.g > 0) {
         var pc = [0, 5, 9, 13, 17].reduce(function (s2, n) { return [s2[0] + pts[n][0] / 5, s2[1] + pts[n][1] / 5]; }, [0, 0]);

@@ -258,7 +258,7 @@ function frame(skel: { id: number; pts: Pt[] }[], views: HandView[], now: number
   const seen = new Set<string>();
   const w = views
     .filter((v) => v.win)
-    .map((v) => ({ ...unitRect(v.win!), i: v.id, k: v.state === "grab" || v.state === "resize" ? "grab" : v.state === "fist" ? "fist" : "hover" }))
+    .map((v) => ({ ...unitRect(v.win!), i: v.id, k: v.lost ? "lost" : v.state === "grab" || v.state === "resize" ? "grab" : v.state === "fist" ? "fist" : "hover" }))
     .filter((r) => {
       const k = `${r.x},${r.y},${r.w},${r.h}`;
       return seen.has(k) ? false : (seen.add(k), true);

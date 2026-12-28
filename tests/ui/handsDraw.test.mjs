@@ -57,3 +57,18 @@ test("draw: at 4 to 9 checks a second it learns the rate and glides instead of m
     assert.ok(Math.abs(r.endGap) < 0.5);
   }
 });
+
+test("draw: ready, pinched, holding and lost each say so", () => {
+  const o = loadOverlay();
+  const p = Array(42).fill(0.3);
+  let t = 0;
+  const show = (s, w = []) => {
+    o.send((t += 33), { h: s ? [{ i: 1, p, s }] : [], w, c: null, n: 0 });
+    return o.refresh(t + 8);
+  };
+  for (const [state, says] of [["idle", "Ready"], ["pinch", "Pinched"], ["grab", "Holding"], ["resize", "Holding"], ["tab", "Holding"]]) assert.deepEqual(show(state).texts, [says], state);
+  assert.deepEqual(show("fist").texts, []);
+  const lost = show(null, [{ i: 1, x: 0.1, y: 0.1, w: 0.2, h: 0.2, k: "lost" }]);
+  assert.deepEqual(lost.texts, ["Hand lost, still holding"]);
+  assert.ok(lost.dashes.includes("4,8"));
+});

@@ -8,10 +8,12 @@ export const OVERLAY = new URL("../../public/hand-screen-overlay.js", import.met
 export function loadOverlay(source = fs.readFileSync(OVERLAY, "utf8")) {
   let now = 0;
   let queued = null;
-  const drawn = { joints: [], rects: [], texts: [] };
+  const drawn = { joints: [], rects: [], texts: [], dashes: [] };
   const ctx = new Proxy(
     {
       arc: (x, y, r) => void (r < 5 && drawn.joints.push({ x, y })),
+      fillText: (text) => void drawn.texts.push(text),
+      setLineDash: (d) => void drawn.dashes.push(d.join()),
       strokeRect: (x, y, w, h) => void drawn.rects.push({ x, y, w, h }),
     },
     { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true },
@@ -40,8 +42,10 @@ export function loadOverlay(source = fs.readFileSync(OVERLAY, "utf8")) {
       queued = null;
       drawn.joints.length = 0;
       drawn.rects.length = 0;
+      drawn.texts.length = 0;
+      drawn.dashes.length = 0;
       f(t);
-      return { joints: drawn.joints.slice(), rects: drawn.rects.slice() };
+      return { joints: drawn.joints.slice(), rects: drawn.rects.slice(), texts: drawn.texts.slice(), dashes: drawn.dashes.slice() };
     },
   };
 }
