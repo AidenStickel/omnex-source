@@ -313,6 +313,7 @@ macro_rules! omnex_handlers {
             argus_mind::mem::argus_mem_add, argus_mind::mem::argus_mem_search, argus_mind::mem::argus_mem_list, argus_mind::mem::argus_mem_days,
             argus_mind::mem::argus_mem_delete, argus_mind::mem::argus_mem_delete_day, argus_mind::mem::argus_mem_clear,
             argus_mind::mail::argus_mail_status, argus_mind::mail::argus_mail_save, argus_mind::mail::argus_mail_forget, argus_mind::mail::argus_mail_fetch, argus_mind::mail::argus_mail_send,
+            auto::auto_overview, auto::auto_status, auto::auto_stop, auto::auto_resume, auto::auto_answer, auto::auto_run, // Autonomy
             // Ready on open + close.
             ready::ready_status, ready::ready_run, ready::ready_stop, ready::close::ready_close, ready::close::ready_close_reply,
             argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::argus_models, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, argus_talk::hud::argus_hud_show, argus_talk::hud::argus_hud_screens, // Argus: talk + full HUD

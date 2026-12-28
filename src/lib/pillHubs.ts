@@ -61,8 +61,8 @@ export const PILL_HUBS: PillHub[] = [
     { id: "analytics", label: "Spending" }, { id: "improve", label: "Improve" }, { id: "skills", label: "AI skills", advanced: true },
     { id: "aistatus", label: "AI status", advanced: true }, { id: "selfbuild", label: "Build itself", advanced: true },
   ] },
-  { key: "system", label: "System", icon: "sys", gear: "settings:startup", desc: "Your server, apps, downloads and storage", pages: [
-    { id: "server", label: "Server" }, { id: "installs", label: "Apps" }, { id: "downloads", label: "Downloads" }, { id: "storage", label: "Storage" },
+  { key: "system", label: "System", icon: "sys", gear: "settings:startup", desc: "Your server, the 24/7 worker, apps, downloads and storage", pages: [
+    { id: "server", label: "Server" }, { id: "autonomy", label: "Autonomy" }, { id: "installs", label: "Apps" }, { id: "downloads", label: "Downloads" }, { id: "storage", label: "Storage" },
     { id: "pcsetup", label: "New PC setup", advanced: true }, { id: "developer", label: "Developer tools", advanced: true, dev: true },
   ] },
   { key: "settings", label: "Settings", icon: "gear", gear: "settings:general", desc: "Every setting in one place, with search", pages: [

@@ -6,7 +6,9 @@ export type NotificationKind = "update" | "usage_low" | "usage_out" | "usage_res
   // 5.12: kinds the backend already pushed (USE-01).
   | "usage_fast" | "scheduled" | "report" | "heat" | "chrome" | "chrome_wait" | "chrome_watch" | "handoff" | "files" | "reimport" | "budget"
   // One-press local AI setup: finished, or better models found (asks first).
-  | "models";
+  | "models"
+  // Autonomy: the 24/7 worker's every-change notes (quiet) and approvals / problems (needs you).
+  | "auto" | "auto_needs";
 
 export interface OmnexNotification {
   id: string;
@@ -67,6 +69,8 @@ export const KIND_ICON: Record<NotificationKind, string> = {
   reimport: "⟲",
   budget: "$",
   models: "◆",
+  auto: "⟲",
+  auto_needs: "✋",
 };
 
 /** Days / hours / minutes / seconds until `ms` (all zero once passed). */

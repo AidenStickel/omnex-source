@@ -106,6 +106,8 @@ export const HUBS: Hub[] = [
   },
   // 5.11: everything about your own sync server: Docker, Tailscale, setup, phone link, backups, tracking.
   { id: "server", label: "Server", icon: "🛡" },
+  // Autonomy (2026-12-28): the 24/7 worker, Stop, approvals, backups and Omnex Lab.
+  { id: "autonomy", label: "Autonomy", icon: "⟲" },
   {
     // 5.6.4: its own page. Apps, AI models (Ollama + Hugging Face) and AI skills (skillsmp.com).
     id: "installs",

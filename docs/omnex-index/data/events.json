@@ -106,6 +106,16 @@
   "doc": "Companion → main window: a card's button was clicked ({ id, action }: \"stop\" stops the welcome song)."
  },
  {
+  "id": "event:omnex://auto",
+  "name": "omnex://auto",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/auto/mod.rs",
+   "src/lib/auto/api.ts"
+  ],
+  "doc": "Sent by Rust after a stop, resume, answer, script start or new reports."
+ },
+ {
   "id": "event:omnex://automation-changed",
   "name": "omnex://automation-changed",
   "kind": "Tauri event (between windows and the backend)",

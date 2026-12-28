@@ -50,6 +50,13 @@
    "advanced": false
   },
   {
+   "id": "page:autonomy",
+   "page": "autonomy",
+   "label": "Autonomy",
+   "hub": "Autonomy",
+   "advanced": false
+  },
+  {
    "id": "page:browser",
    "page": "browser",
    "label": "Browser",
@@ -344,6 +351,7 @@
    "pages": [
     "settings",
     "server",
+    "autonomy",
     "storage",
     "installs",
     "pcsetup",

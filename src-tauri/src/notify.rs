@@ -26,6 +26,8 @@ pub const KINDS: &[&str] = &[
     "handoff", "files", "reimport", "budget",
     // One-press local AI setup: the run finished, or the monthly check found better models (asks first).
     "models",
+    // Autonomy: the 24/7 worker's every-change notes (quiet) and approvals / problems (needs you).
+    "auto", "auto_needs",
 ];
 /// 5.12: tells open windows (bell, Inbox) to reload after mark-read or clear.
 pub const CHANGED_EVENT: &str = "omnex://notifications-changed";

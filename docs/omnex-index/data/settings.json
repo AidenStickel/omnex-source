@@ -1555,6 +1555,50 @@
   "device": false
  },
  {
+  "id": "setting:device.auto.backups",
+  "key": "device.auto.backups",
+  "field": "BACKUPS_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/auto/paths.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.auto.repo",
+  "key": "device.auto.repo",
+  "field": "REPO_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/auto/paths.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.auto.root",
+  "key": "device.auto.root",
+  "field": "ROOT_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/auto/paths.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.auto.scripts",
+  "key": "device.auto.scripts",
+  "field": "SCRIPTS_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/auto/paths.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.backupCopyTo",
   "key": "device.backupCopyTo",
   "field": "COPY_SETTING",
