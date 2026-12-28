@@ -1,0 +1,91 @@
+# Pill Tabs: the whole app as Clean Slate A (phase 1 foundation, 2026-12-27)
+
+**Purpose:** Record how the owner's pick, Clean Slate A "Pill Tabs", became the real Omnex shell, and how phase 2 restyles every hub on top of it.
+
+**EX:** Omnex now opens in the Clean Slate look: the logo, eight hub pills on one centered bar, the Settings gear, and Simple / Advanced. Pointing at a pill opens a dropdown of that hub's pages under it. Inside a hub, its pages are pill tabs on the title row. Every page id is unchanged. The classic looks stay in Advanced → Appearance → "Classic looks" and load only when picked. Five phase 2 builders restyle the hubs' pages with no shared files.
+
+Owner (verbatim): "I want to go with the new theme as pill tabs. Everything in the examples to be pill tab and all of omnex to be the same as examples. I want the option to hover over each menu button however and it come with the other pages with a drop down menu under the original button with the other pages."
+
+The example is `docs/overhaul-looks/preview/finalist.html?v=CS-A&h=<hub>` (`r2-cs-a.js`, `r2-cs.css`, `r2-core.*`, `base.css`). The earlier decisions in `2026-12-27-full-overhaul-looks.md` still hold: about 9 hubs, Simple / Advanced, near-black + Argus cyan (#2fe6ff) with a light version, and the Companion, Downloads bar, HUD and Live Stage stay.
+
+## What was built
+
+| Part | Files |
+|---|---|
+| Hub map (9 hubs, page ids unchanged) | `src/lib/pillHubs.ts` |
+| Header, hub pills, Simple / Advanced, title row, pill tabs, hub gear, `HubActions` slot | `src/components/pills/PillShell.tsx`, `HubPill.tsx`, `useHoverMenu.ts`, `PillIcon.tsx` |
+| Home (greeting, one ask box, 4 suggestions, Tonight / Waiting for you / This PC) | `src/components/pills/PillHome.tsx`, `src/lib/pillHome.ts` |
+| Tokens and the soft-pill restyle of every shared part | `src/pills.css` |
+| Look "slate" (Dark, Light), default, one-time switch | `src/lib/themes.ts`, `src/lib/settings.tsx` (`ui.pillTabsApplied`) |
+| Classic menus split out of start-up | `src/components/shell/Classic.tsx` (lazy), `allNav` moved to `src/lib/hubs.ts` |
+| Appearance | `src/components/ThemePicker.tsx`: Clean Slate Dark / Light first; "Classic looks" only in Advanced mode |
+| Ctrl+K, Ctrl+1..9, tour | `CommandPalette.tsx` (`pillPalette`), `App.tsx` (`pillNav`), `lib/tour.ts` step "pills" |
+| Tests | `tests/ui/pillHubs.test.mjs`, `tests/ui/pillShell.test.mjs` |
+
+## Hub map (every page → hub)
+
+Tabs marked A show only in Advanced mode (Ctrl+K finds every page in either mode; an Advanced page that is open still shows its tab). The first page of each hub is what its pill opens. Ctrl+1..9 open the hubs in this order.
+
+| Hub (Ctrl) | Page id → tab label |
+|---|---|
+| Home (1) | `overview` Today · `inbox` Inbox · `report` Weekly report · `whatsnew` What's New · `roadmap` Roadmap (A) · old `messages` → Inbox |
+| Chat (2) | `chat` Chat · `multi` Multi-AI · `images` Images · `history` History · `chatgpt` ChatGPT (A) · `slack` Slack (A) |
+| Argus (3) | `companion` Stage · `voicecontrol` Voice · `voice` Voice Studio (A) |
+| Camera (4) | `camera` with its own sections in the menu: Live, Gestures, Face & body, Games, Scan & record, Calls (A); opened with the `omnex:camera-tab` event. No pill tabs (the Camera page keeps its tab row for now). |
+| Code (5) | `code` Sessions · `browser` Browser tasks · `automation` Queue & autopilot · `workflows` Workflows · `schedules` Schedules (A) · `github` GitHub (A) · `studio` Developer (A) |
+| Library (6) | `projects` Projects · `notes` Notes · `documents` Documents · `pdf` PDF reader · `library` Offline Library |
+| AI (7) | `models` Models · `aimodels` Get models · `connections` Connections · `usage` Usage · `analytics` Spending · `improve` Improve · `skills` AI skills (A) · `aistatus` AI status (A) · `selfbuild` Build itself (A) |
+| System (8) | `server` Server · `installs` Apps · `downloads` Downloads · `storage` Storage · `pcsetup` New PC setup (A) · `developer` Developer tools (A, developer mode) |
+| Settings (9, the gear) | `settings` Settings · `accounts` Accounts · `profile` Profile |
+
+Each hub's gear opens its settings: Home and Argus → Settings General, Chat → Privacy & spending, Code → Live sync, Library → Data, AI → Account & sync (API keys), System → Startup (the category opens unfolded), Camera → the Camera page's Settings tab.
+
+## Hover menu rules
+
+- Pointing at a pill opens its menu after 120 ms (`OPEN_MS`); leaving the pill and the menu closes it after 250 ms (`CLOSE_MS`). A transparent bridge covers the gap, so moving down into the menu never closes it. While one menu is open, pointing at another pill switches at once.
+- The menu sits directly under its pill (the Settings gear's menu aligns right). Each row is the page icon and name, an "A" for Advanced-only pages and a count for the Inbox. The open page is marked (`aria-current="page"`, cyan tint).
+- Clicking a page opens it and closes the menu. Clicking the pill opens the hub's first page.
+- Keyboard: keyboard focus, Enter, Space or ArrowDown open the menu and focus its first page; ArrowUp opens on the last. In the menu, ArrowUp / ArrowDown move (wrapping), Home / End jump, Enter opens, Esc closes and returns focus to the pill, Tab closes. ArrowLeft / ArrowRight move between pills.
+- Touch: the first tap on a pill opens its menu; a second tap opens the hub's first page.
+- Simple mode hides Advanced-only pages; developer tools also need developer mode.
+- ARIA: pill `aria-haspopup="menu"`, `aria-expanded`, `aria-controls`; menu `role="menu"` with `role="menuitem"` rows.
+
+## Tokens (`data-look="slate"`)
+
+| Token | Dark | Light |
+|---|---|---|
+| page `--rd-bg` | #0b0c0e | #f5f5f7 |
+| panel `--rd-surface` | #16181b | #ffffff (shadow 0 1px 3px rgba(0,0,0,.06)) |
+| raised `--rd-surface2` | #1e2125 | #ececef |
+| line `--rd-line` | #24272c | #e3e3e8 |
+| text / muted / dim | #f1f2f4 / #979ba3 / #696d75 | #1d1d1f / #6e6e73 / #9d9da3 |
+| accent `--rd-acc` / text accent `--rd-acc2` | #2fe6ff / #2fe6ff | #2fe6ff / #007f99 |
+| on-accent `--px-on` | #00161b | #00161b |
+| ok / warn / bad | #3ddc97 / #ffb547 / #ff6b78 | #1f9d63 / #b8730a / #d93f4c |
+
+Radii: panels 16 px, inputs 10 px, tab strips 11 px with 8 px tabs, buttons, chips and the Downloads bar fully round. Type: Segoe UI Variable (Display for titles: hub title 26 px, greeting 42 px), body 13 px. Header 64 px; title row 40 px side padding; page body 16 px 40 px.
+
+Shared parts restyled app-wide in `pills.css`: cards and widgets (soft panels, no borders), buttons (pills; primary cyan with dark text), every `role="tablist"` and `.seg` (soft pill tabs), inputs, chips and badges, dialogs, meters (cyan, warn amber), checkboxes as the example's 32 × 18 switches, the Downloads bar as a soft floating strip, and the Chat / Code side panels (their logo row, switch and Menu button hide; the hub pills replace them). The legacy names (`--bg`, `--accent` …) keep coming from `--rd-*` in `tokens.css`.
+
+## Calls made
+
+- **Classic looks are kept, not deleted:** Advanced → Appearance → "Classic looks" (Linear Pro, Notion, Carbon Pro, Light with their variants and menus). Their menus and the old Overview load only when picked (`Classic.tsx`, lazy `OverviewPage`), which took the start-up script from 1500 to below 1490 KB.
+- **One-time switch:** every install moves to Clean Slate once (`ui.pillTabsApplied`); anyone on Light, Snow, Paper or Sepia gets Clean Slate Light.
+- **Pages kept their ids**, so App.tsx, NAVIGATE, notifications and voice "open X page" (classic labels, unchanged) all work. Ctrl+K names pages "Hub: Page" in Clean Slate.
+- **Not pages yet:** the example's Argus "Control" and "Lessons", System "Health" and Camera "Calls" tabs are cards or sections inside existing pages, so they are not hub tabs (System opens on Server). Phase 2 can turn them into pages or sections.
+- **Page banners** (`PageBanner`) are hidden in Clean Slate; the title row says what the hub is.
+- **Top right** keeps the bell, profile and Exit (owner: Exit quits without asking) beside search, Simple / Advanced and the gear.
+
+## Phase 2 split (parallel builders, no file overlaps)
+
+Locked to the lead (ask, don't edit): `src/App.tsx`, `src/pills.css`, `src/components/pills/*`, `src/lib/pillHubs.ts`, `src/lib/themes.ts`, `src/lib/settings.tsx`, `src/tokens.css`, `src/looks.css`, `src/carbon.css`, `src/redesign.css`, `src/styles.css`, `src/components/NavGlyph.tsx`, `src/components/code/Ico.tsx`. Each builder puts new rules in its own CSS file named below (scoped with `html:root[data-look="slate"]`), puts page buttons on the title row with `HubActions`, and removes duplicated page titles and banners inside its pages.
+
+| Builder | Hubs | Files it owns |
+|---|---|---|
+| P2-A | Home, Chat | `components/pills/PillHome.tsx` (handed over), `lib/pillHome.ts`, `pages/InboxPage`, `ReportPage`, `WhatsNewPage`, `RoadmapPage`, `ChatPage`, `MultiAIPage`, `ImagesPage`, `HistoryPage`, `ChatGptPage`, `SlackPage`, `MessagesPage`, `components/ChatPane.tsx`, `ChatSidePanel.tsx`, `ChatTools.tsx`, `ChatWorkbench.tsx`, `ChatExtras.tsx`, `components/chatpane/**`; CSS `chat58.css`, `multi.css`, `messaging.css`, new `pills-home-chat.css` |
+| P2-B | Argus, Camera | `pages/CompanionPage`, `CompanionChatPage`, `VoicePage`, `VoiceStudioPage`, `LocalVoiceStudio`, `CameraHost`, `CameraPage`, `components/companion/**`, `components/voicepage/**`, `components/voice/**`, `components/camera/**`, `components/argus/**` (Live Stage and HUD stay working), `src/companion/**`; CSS `companion*.css`, `voicePage.css`, `voice.css`, `camera.css`, new `pills-argus-camera.css`. Owns moving the Camera tab row into the title row. |
+| P2-C | Code | `pages/CodePage`, `BrowserPage`, `AutomationPage`, `WorkflowsPage`, `SchedulesPage`, `StudioPage`, `components/code/**` (not `Ico.tsx`), `components/BrowserAgent.tsx`, `AutopilotCard.tsx`, `MissionControl.tsx`; CSS `code.css`, `code2.css`, `browser.css`, new `pills-code.css` |
+| P2-D | Library, AI | `pages/ProjectsPage`, `NotesPage`, `DocumentsPage`, `PdfReaderPage`, `LibraryPage`, `LocalModelsPage`, `AiModelsPage`, `ConnectionsPage`, `UsagePage`, `AnalyticsPage`, `ImprovePage`, `AiStatusPage`, `SelfBuildPage`, `components/SkillsStore.tsx`, `components/onepress/**`, `components/localskills/**`, `components/brain/**`; CSS `notes.css`, `connections.css`, `usage.css`, `modelslots.css`, `stats.css`, new `pills-library-ai.css` |
+| P2-E | System, Settings | `pages/ServerPage`, `ServerGuidePage`, `InstallsPage`, `DownloadsPage`, `StoragePage`, `PcSetupPage`, `DeveloperPage`, `SettingsPage`, `AccountsPage` (also the Code hub's GitHub tab), `ProfilePage`, `components/server/**`, `components/installs/**`, `components/launcher/**`, `components/backup/**`, `components/startup/**`, `components/DownloadsBar.tsx`, `components/ThemePicker.tsx`; CSS `server.css`, `installs.css`, `launcher.css`, `downloadsPage.css`, `downloadsBar.css`, `pcsetup.css`, `themePicker.css`, new `pills-system-settings.css`. Owns the Settings hub as one page with a category list (example) and a System "Health" view. |
+
+Each builder: render its hubs in Clean Slate Dark and Light, Simple and Advanced, next to `finalist.html?v=CS-A&h=<hub>`, and keep its screen tests passing.

@@ -118,6 +118,13 @@ export const TOUR: TourStep[] = [
     body: "Omnex puts every AI you use in one place: your Claude and ChatGPT subscriptions, API keys and free local models on this computer. This tour shows every feature, one at a time. Use Next and Back, or Skip tutorial anytime. You can restart it with the ? button.",
   },
   {
+    id: "pills",
+    title: "Hubs on top",
+    body: "Every page lives in one of nine hubs: Home, Chat, Argus, Camera, Code, Library, AI and System in the pill bar, and Settings behind the gear. Point at a hub to see its pages in a menu under it, or click it to open its first page. Inside a hub, its pages are pill tabs under the title. Ctrl+1 to Ctrl+9 open the hubs, and Ctrl+K searches everything.",
+    page: "overview",
+    target: ".px-bar",
+  },
+  {
     id: "overview",
     title: "Overview",
     body: "Your home screen: which AIs are ready, recent chats, this month's spending and whether automation is running. Click any card to jump to that part of Omnex.",

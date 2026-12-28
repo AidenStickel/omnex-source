@@ -204,3 +204,15 @@ export function palettePages(advanced: boolean, devMode: boolean, places = false
   const seen = new Set<string>();
   return out.filter((p) => !seen.has(p.id) && seen.add(p.id));
 }
+
+/** All destinations for the current mode, including What's New and the hidden developer page.
+ *  N199: with `places`, the seven places in their fixed order (Ctrl+1..7), and Arrange menu does not apply. */
+export function allNav(devMode: boolean, advanced = true, menu?: { order: string; hidden: string }, places = false) {
+  const hubs = places ? visibleHubs(advanced, true) : menu ? arrangeHubs(visibleHubs(advanced), menu.order, menu.hidden) : visibleHubs(advanced);
+  const items: { id: Page; label: string; icon: string }[] = [
+    ...hubs.map(({ id, label, icon }) => ({ id, label, icon })),
+    { id: NEWS_HUB.id, label: NEWS_HUB.label, icon: NEWS_HUB.icon },
+  ];
+  if (devMode) items.push({ id: "developer", label: "Developer tools", icon: "⌘" });
+  return items;
+}
