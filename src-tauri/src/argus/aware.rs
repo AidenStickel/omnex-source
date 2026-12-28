@@ -390,6 +390,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::default_constructed_unit_structs)] // a unit struct on Linux, fields on Windows
     fn build_poll_is_empty_without_tools() {
         let mut b = builds::Builds::default();
         assert!(b.poll().is_empty());
