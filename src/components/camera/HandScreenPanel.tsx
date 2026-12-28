@@ -7,6 +7,7 @@ import { api } from "../../lib/api";
 import { CAMERA_SETTINGS_EVENT } from "../../lib/camera/settings";
 import { decodeHandScreen, DEFAULT_HANDSCREEN, type HandScreenCfg, type HandSize } from "../../lib/camera/handscreen/activate";
 import type { HsView } from "../../lib/camera/handscreen/run";
+import type { Summary } from "../../lib/camera/handscreen/meter";
 import { Check, Panel, Row, Seg } from "./CamParts";
 import { setCamera } from "./useCamera";
 
@@ -54,11 +55,29 @@ function useView(): HsView {
   return v;
 }
 
+/** The last session's measured speed (kept on this computer only), re-read when hands on screen turns on or off. */
+function useLastSession(on: boolean): string {
+  const [line, setLine] = useState("");
+  useEffect(() => {
+    let alive = true;
+    void import("../../lib/camera/handscreen/meter").then((m) => {
+      const all = m.loadSessions();
+      const s: Summary | undefined = all[all.length - 1];
+      if (alive) setLine(s ? `Last session (${Math.round(s.secs)} s): ${m.meterText(s)}` : "");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [on]);
+  return line;
+}
+
 export function HandScreenPanel() {
   const v = useView();
   const [c, set] = useCfg();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const last = useLastSession(v.on);
   const go = async (turnOn: boolean) => {
     setBusy(true);
     const r = await import("../../lib/camera/handscreen/run");
@@ -99,6 +118,10 @@ export function HandScreenPanel() {
       <Row label="Hand size on screen">
         <Seg<HandSize> label="Hand size on screen" value={c.size} options={[["small", "Small"], ["medium", "Medium"], ["large", "Large"]]} onChange={(x) => set("size", x)} />
       </Row>
+      <Row label="Speed meter" sub="Checks a second and delays, at the bottom left of your main screen while it's on">
+        <Check on={c.meter} label="Show the speed meter" onChange={(x) => set("meter", x)} />
+      </Row>
+      {last && <p className="cam-muted">{last}</p>}
       <Row label="Turn off with no hands for" sub="Seconds">
         <Seg<number> label="Turn off with no hands for" value={c.autoOffSecs} options={[[3, "3 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]]} onChange={(x) => set("autoOffSecs", x)} />
       </Row>

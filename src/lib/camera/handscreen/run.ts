@@ -6,16 +6,19 @@
 // (activate.ts). Off: "hands off", no hands for a few seconds, the camera forced off, or a camera game starting.
 import { invoke } from "@tauri-apps/api/core";
 import { api } from "../../api";
-import { handPose, palmCenter, type P3 } from "../gestures";
-import { handInput } from "../mouse/clicks";
+import type { P3 } from "../gestures";
 import { boxFor, decodeMouse, DEFAULT_MOUSE, type MouseCfg } from "../mouse/mouseCfg";
 import { undoPause } from "../mouse/safety";
-import { anchorOf, FOUR_DESK, FOUR_MONITORS, HandMapper, rawPx, skeleton, toUnit, type Rect } from "./geo";
+import { FOUR_DESK, FOUR_MONITORS, HandMapper, skeleton, toUnit, type Rect } from "./geo";
+import { CALM } from "./adapt";
+import { handInputs, type TrackedHand } from "./inputs";
+import { Meter, meterText, saveSession } from "./meter";
+import { tune } from "../../companion/tune";
 import { DEFAULT_ENGINE, HandScreenEngine, type HandIn, type HandView, type Op, type Win } from "./engine";
 import { AutoOff, bindRun, decodeHandScreen, DEFAULT_HANDSCREEN, PALM_PX, pauseOthers, restoreOthers, type HandScreenCfg, type PauseDeps, type Paused } from "./activate";
 import { askText, UnsavedAsk } from "./ask";
 import { hsFlag } from "./flag";
-import { dragCfg } from "./speed";
+import { dragCfg, lastPlan } from "./speed";
 import type { Pt } from "../mouse/pointer";
 
 export type HsSource = "voice" | "gesture" | "button";
@@ -49,6 +52,13 @@ let mapper: HandMapper | null = null;
 let paused: Paused | null = null;
 let deps: PauseDeps | null = null;
 const auto = new AutoOff();
+/** The speed meter of the session under way (meter.ts). */
+let meter: Meter | null = null;
+let meterLine = "";
+let meterAt = 0;
+let stopFrames: (() => void) | null = null;
+/** The camera settings' graphics choice ("camera first" puts every model on the graphics card). */
+let gpuFirst = false;
 let watchdog = 0;
 let lastTick = 0;
 let ask: { win: Win; a: UnsavedAsk } | null = null;
@@ -154,8 +164,15 @@ async function closeWin(win: Win, mode: "close" | "save") {
   note(r.closed ? `Closed ${short(win.title)}.` : r.asking.length ? `${short(win.title)} is asking whether to save.` : "That window didn't close.", center(win), 2200);
 }
 
+/** Lets go of anything held (a guest, the camera stalled, a question on screen). */
+function letGo(now: number) {
+  for (const op of engine?.release() ?? []) runOp(op, now);
+}
+
 function crush(win: Win, now: number) {
   if (win.unsaved) {
+    // The engine waits during the question: nothing may stay held.
+    letGo(now);
     ask = { win, a: new UnsavedAsk(now) };
     const t = askText(win.title);
     note(t, center(win), 9000);
@@ -211,7 +228,9 @@ const unitRect = (r: Rect) => {
 function sendFrame(state: unknown) {
   if (frameBusy) return void (frameNext = state);
   frameBusy = true;
+  const t0 = performance.now();
   void invoke("handscreen_frame", { state })
+    .then(() => meter?.drawn(performance.now() - t0))
     .catch(() => {})
     .finally(() => {
       frameBusy = false;
@@ -222,7 +241,8 @@ function sendFrame(state: unknown) {
 }
 
 function frame(skel: { id: number; pts: Pt[] }[], views: HandView[], now: number, left: number) {
-  if (now - lastFrame < 30) return;
+  // Every check is drawn (they are at most 30 a second; the overlay fills in between them).
+  if (now - lastFrame < 12) return;
   const h = skel.map((s) => {
     const v = views.find((x) => x.id === s.id);
     return { i: s.id, p: s.pts.flatMap((q) => [r4((q.x - desk.x) / desk.w), r4((q.y - desk.y) / desk.h)]), s: v?.state ?? "idle", g: v ? Math.round(v.prog * 100) / 100 : 0, f: v?.flash ? 1 : 0 };
@@ -230,19 +250,57 @@ function frame(skel: { id: number; pts: Pt[] }[], views: HandView[], now: number
   const seen = new Set<string>();
   const w = views
     .filter((v) => v.win)
-    .map((v) => ({ ...unitRect(v.win!), k: v.state === "grab" || v.state === "resize" ? "grab" : v.state === "fist" ? "fist" : "hover" }))
+    .map((v) => ({ ...unitRect(v.win!), i: v.id, k: v.state === "grab" || v.state === "resize" ? "grab" : v.state === "fist" ? "fist" : "hover" }))
     .filter((r) => {
       const k = `${r.x},${r.y},${r.w},${r.h}`;
       return seen.has(k) ? false : (seen.add(k), true);
     });
   const live = card && performance.now() < card.until ? card : null;
   const c = live ? { m: live.text, ...(() => { const u = toUnit(desk, live.at); return { x: r4(u.x), y: r4(u.y) }; })() } : null;
-  const state = { h, w, c, n: left };
+  // The meter sits at the main monitor's bottom left.
+  const main = screens.find((s) => s.x <= 0 && s.y <= 0 && s.x + s.w > 0 && s.y + s.h > 0) ?? desk;
+  const at = toUnit(desk, { x: main.x, y: main.y + main.h });
+  const m = cfg.meter && meterLine ? { t: meterLine, x: r4(at.x), y: r4(at.y) } : null;
+  const state = { h, w, c, n: left, m };
   const json = JSON.stringify(state);
   if (json === lastJson) return;
   lastJson = json;
   lastFrame = now;
   sendFrame(state);
+}
+
+// ---------- the speed meter ----------
+
+/** Counts the camera's own pictures (how old each is, how many no check looked at), where the browser says. */
+async function watchCamera(m: Meter): Promise<() => void> {
+  const video = (await import("../loop")).liveVideo();
+  if (!video || typeof video.requestVideoFrameCallback !== "function") return () => {};
+  let id = 0;
+  const next = (now: number, f: VideoFrameCallbackMetadata) => {
+    m.cameraFrame(f.captureTime ?? f.receiveTime ?? now, f.presentedFrames);
+    id = video.requestVideoFrameCallback(next);
+  };
+  id = video.requestVideoFrameCallback(next);
+  return () => video.cancelVideoFrameCallback(id);
+}
+
+/** One check's times; `began` is when the loop started it (ms since 1970). */
+function measure(m: Meter, began: number, entered: number, wall: number) {
+  const gpu = (lastPlan()?.gpuHands ?? true) ? !!tune("track.gpuHands") || gpuFirst : gpuFirst;
+  const done = performance.now();
+  m.check({ at: entered, trackMs: Math.max(0, wall - began), engineMs: done - entered }, gpu);
+  if (cfg.meter && done - meterAt > 500) {
+    meterAt = done;
+    meterLine = meterText(m.summary(Date.now()), m.perSecNow());
+  }
+}
+
+function endMeter() {
+  stopFrames?.();
+  stopFrames = null;
+  if (meter) saveSession(meter.summary(Date.now()));
+  meter = null;
+  meterLine = "";
 }
 
 // ---------- on and off ----------
@@ -268,10 +326,11 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     cfg = decodeHandScreen(raw);
     mouse = decodeMouse(raw);
     engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize });
-    // Its own follow settings (speed.ts): "fast" drags without acceleration and with light smoothing and a small
-    // look-ahead, so a held window stays under the hand; "steady" keeps the finger mouse's.
+    // Its own follow settings (speed.ts): "fast" drags without acceleration, with light smoothing and a small
+    // look-ahead, and sits steady while the hand is still (adapt.ts); "steady" keeps the finger mouse's.
     const pc = { speed: mouse.speed, smoothing: mouse.smoothing, accel: mouse.accel, deadZone: mouse.deadZone };
-    mapper = new HandMapper(dragCfg(pc, cfg.feel), cfg.feel === "fast");
+    mapper = new HandMapper(dragCfg(pc, cfg.feel), cfg.feel === "fast", cfg.feel === "fast" ? CALM : null);
+    gpuFirst = raw["camera.gpu"] === "camera";
     deps = { setGate: gr.setGate, mouseOn: mc.mouseOn, stopMouse: () => mc.stopMouse("button", true), startMouse: () => mc.startMouse(undefined, "button") };
     paused = await pauseOthers(deps);
     // The open palms on the way to the gesture may have paused the music: put it back.
@@ -292,11 +351,18 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     refused.clear();
     lastJson = "";
     await lp.want("handscreen", true, { hands: true });
+    const m = (meter = new Meter(performance.now()));
+    void watchCamera(m)
+      .then((stop) => void (meter === m ? (stopFrames = stop) : stop()))
+      .catch(() => {});
     window.clearInterval(watchdog);
-    // Without camera frames (the camera stopped) it still turns off by itself.
+    // Without camera frames (the camera stopped) nothing stays held, and it still turns off by itself.
     watchdog = window.setInterval(() => {
-      if (on && performance.now() - lastTick > cfg.autoOffSecs * 1000 + 1500) void stopHandScreen("auto");
-    }, 1000);
+      if (!on) return;
+      const quiet = performance.now() - lastTick;
+      if (quiet > DEFAULT_ENGINE.holdMs + 500) letGo(Date.now());
+      if (quiet > cfg.autoOffSecs * 1000 + 1500) void stopHandScreen("auto");
+    }, 250);
     const how = "Pinch to grab, a quick pinch clicks, a fist closes. Say “hands off” to stop.";
     note(`Hands on. ${how}`, mainMid(), 3500);
     publish({ on: true, left: cfg.autoOffSecs });
@@ -312,6 +378,7 @@ export async function stopHandScreen(reason: HsOff): Promise<string> {
   on = false;
   hsFlag.on = false;
   window.clearInterval(watchdog);
+  endMeter();
   for (const op of engine?.end() ?? []) if (op.op === "up") input("up", op.at);
   ask = null;
   card = null;
@@ -333,23 +400,24 @@ export const toggleHandScreen = (source: HsSource) => (on ? stopHandScreen(sourc
 
 export function handTick(i: TickIn) {
   if (!on || !engine || !mapper) return;
+  const wall = Date.now();
   lastTick = performance.now();
+  const entered = lastTick;
   if (i.game) return void stopHandScreen("game");
   const hands = i.blocked ? [] : i.hands.filter((h) => h.length >= 21).slice(0, 2);
   music?.handsTick(hands, i.now);
   const offMs = cfg.autoOffSecs * 1000;
   if (auto.update(hands.length > 0, i.now, offMs)) return void stopHandScreen("auto");
   const box = boxFor(mouse, "finger");
+  // A guest or an unknown person: let go at once.
+  if (i.blocked) letGo(i.now);
   const ins: HandIn[] = [];
   const skel: { id: number; pts: Pt[] }[] = [];
-  hands.forEach((h, k) => {
-    const id = (h as P3[] & { id?: number }).id ?? k;
-    const cam = anchorOf(h);
-    const at = mapper!.update(id, cam, box, desk, i.now);
-    if (!at) return;
-    ins.push({ id, at, raw: rawPx(cam, box, mouse.speed, desk), pinch: handInput(h).pinch, pose: handPose(h), palm: palmCenter(h), hover: hoverFor(id, at, i.now) });
-    skel.push({ id, pts: skeleton(h, at, box, PALM_PX[cfg.size], i.aspect) });
-  });
+  const ctx = { mapper, box, speed: mouse.speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now) };
+  for (const x of handInputs(hands as TrackedHand[], ctx)) {
+    ins.push(x.in);
+    skel.push({ id: x.in.id, pts: skeleton(x.h, x.in.at, box, PALM_PX[cfg.size], i.aspect) });
+  }
   mapper.forget(i.now);
   let views: HandView[];
   if (ask) {
@@ -369,6 +437,7 @@ export function handTick(i: TickIn) {
   }
   publish({ hands: ins.length, left: ins.length ? cfg.autoOffSecs : auto.left(i.now, offMs) });
   frame(skel, views, i.now, ins.length ? 0 : auto.left(i.now, offMs));
+  if (meter) measure(meter, lastPlan()?.now ?? i.now, entered, wall);
 }
 
 // Force camera off: hands on screen stops at once.

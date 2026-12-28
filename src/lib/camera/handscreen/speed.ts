@@ -41,9 +41,14 @@ export interface Plan {
   small: boolean;
 }
 
+let last: { gpuHands: boolean; now: number } | null = null;
+/** What the loop's last hands-on check asked for and when it began (the speed meter, meter.ts). */
+export const lastPlan = () => last;
+
 /** What one camera check runs. Outside hands on screen: everything as before (null = no change). */
 export function hsPlan(i: PlanIn): Plan | null {
   if (!i.hs) return null;
+  last = { gpuHands: !i.voiceBusy, now: i.now };
   return { faces: i.now - i.lastFaceAt >= (i.faceEveryMs ?? HS_FACE_MS), extras: false, gpuHands: !i.voiceBusy, small: true };
 }
 
