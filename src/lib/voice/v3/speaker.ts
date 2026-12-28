@@ -5,7 +5,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { splitSentences, wantsQuickVoice } from "../text";
 import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
-import { PreRender, speechChunks } from "./prerender";
+import { PreRender, speechChunks, checkedChunks, speakPlan } from "./prerender";
 import { routeOutput } from "./devices";
 import { firstAudio } from "./turnLog";
 import { meterFeed, meterPulse, meterStart, meterStop } from "./speechMeter";
@@ -73,8 +73,9 @@ export class SpeakerCore {
       if (my !== this.token) return;
       try {
         const key = `server:${s.url}:${s.voice}:${tone ?? ""}`;
-        if (s.stream && text.length > SHORT_REPLY && !this.preparedAll(text, key)) await this.stream(text, my, s.url, s.voice, tone);
-        else await this.pipelined(text, my, key, this.serverSynth(s, tone));
+        const plan = speakPlan({ prepared: this.preparedAll(text, key), checked: !!env.naturalVoice, stream: s.stream, long: text.length > SHORT_REPLY });
+        if (plan === "stream") await this.stream(text, my, s.url, s.voice, tone);
+        else await this.pipelined(text, my, key, this.serverSynth(s, tone), plan === "checked" ? checkedChunks : undefined);
         return;
       } catch (e) {
         last = e;
@@ -196,8 +197,8 @@ export class SpeakerCore {
     });
   }
 
-  private async pipelined(text: string, my: number, voiceKey: string, synth: (s: string) => Promise<string>) {
-    const parts = partsFor(voiceKey, text);
+  private async pipelined(text: string, my: number, voiceKey: string, synth: (s: string) => Promise<string>, chunk?: (t: string) => string[]) {
+    const parts = chunk ? chunk(text) : partsFor(voiceKey, text);
     const make = (s: string): Promise<string> => {
       const key = `${voiceKey}|${s}`;
       const hit = this.cache.get(key);
