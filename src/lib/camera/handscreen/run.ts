@@ -381,7 +381,8 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
     cfg = decodeHandScreen(raw);
     mouse = decodeMouse(raw);
-    engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize });
+    engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize, jump: cfg.jump });
+    engine.screens = screens;
     personal = loadPersonal();
     setup = null;
     applyHands();

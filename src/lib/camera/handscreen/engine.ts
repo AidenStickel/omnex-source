@@ -4,6 +4,7 @@
 //   on a browser's tab strip drags with the real mouse instead, so a tab tears off (or the window moves) as usual.
 // - Two-hand resize: both hands pinching the same window resize it as they pull apart or push together, its edges
 //   following the hands (kept on the desk, never smaller than `minW` x `minH`).
+// - Throw: let go while still sweeping sideways and the window lands on the next monitor (jump.ts).
 // - Flick: a grabbed window thrown down fast is minimized (it comes back where it was before the grab).
 // - Fist-crush: a clear closed fist held `fistMs` over a window, the hand still, asks to close it (the runner checks
 //   unsaved work first).
@@ -18,7 +19,8 @@
 // that needs two sights stretches with the measured time between checks.
 import type { HandPose } from "../gestures.ts";
 import type { Pt } from "../mouse/pointer.ts";
-import type { Rect } from "./geo.ts";
+import { FOUR_MONITORS, type Rect } from "./geo.ts";
+import { nextMonitor, throwDir, type Sight } from "./jump.ts";
 
 /** A window under a hand (from Rust: never Omnex's own, the desktop or the taskbar). */
 export interface Win extends Rect {
@@ -49,7 +51,7 @@ export interface HandIn {
 }
 
 export type Op =
-  | { op: "place"; id: number; rect: Rect; size: boolean }
+  | { op: "place"; id: number; rect: Rect; size: boolean; jump?: boolean }
   | { op: "grab"; id: number; at: Pt }
   | { op: "minimize"; id: number; back: Rect }
   | { op: "crush"; win: Win }
@@ -97,6 +99,8 @@ export interface EngineCfg {
   flick: boolean;
   crush: boolean;
   resize: boolean;
+  /** A sideways throw moves the window to the next monitor. */
+  jump: boolean;
 }
 
 export const DEFAULT_ENGINE: EngineCfg = {
@@ -123,6 +127,7 @@ export const DEFAULT_ENGINE: EngineCfg = {
   flick: true,
   crush: true,
   resize: true,
+  jump: true,
 };
 
 interface Rec {
@@ -140,7 +145,7 @@ interface Rec {
   first: Rect | null;
   cur: Rect | null;
   grabbedAt: number;
-  hist: { t: number; y: number }[];
+  hist: Sight[];
   fistSince: number;
   fistPalm: Pt;
   fistWin: Win | null;
@@ -215,6 +220,8 @@ export class HandScreenEngine {
   desk: Rect;
   private recs = new Map<number, Rec>();
   private rs: Resize | null = null;
+  /** The monitors, for the throw to the next one. */
+  screens: Rect[] = FOUR_MONITORS;
   /** The time between checks as measured (ms). */
   private every = 33;
   private lastStep = -1;
@@ -497,6 +504,7 @@ export class HandScreenEngine {
       }
       case "grab":
         if (this.released(r, h, now)) {
+          this.thrown(r, ops);
           r.state = "idle";
           return;
         }
@@ -527,7 +535,7 @@ export class HandScreenEngine {
 
   private moveGrab(r: Rec, h: HandIn, now: number, ops: Op[]): void {
     if (!r.win || !r.rect0) return;
-    if (!h.predicted) r.hist.push({ t: now, y: h.raw.y });
+    if (!h.predicted) r.hist.push({ t: now, x: h.raw.x, y: h.raw.y });
     // At a slow check rate the throw's two sights are further apart than `flickMs`.
     const flickMs = Math.max(this.cfg.flickMs, this.every * 1.25);
     r.hist = r.hist.filter((s) => now - s.t <= flickMs * 2);
@@ -539,6 +547,14 @@ export class HandScreenEngine {
     const next = moved(r.rect0, r.grabAt, h.at);
     if (!r.cur || next.x !== r.cur.x || next.y !== r.cur.y) ops.push({ op: "place", id: r.win.id, rect: next, size: false });
     r.cur = next;
+  }
+
+  /** Let go mid-sweep: one monitor over from where the window was grabbed. */
+  private thrown(r: Rec, ops: Op[]) {
+    if (!this.cfg.jump || !r.win || !r.first) return;
+    const dir = throwDir(r.hist, r.openSince, this.every, this.desk.w);
+    const to = dir ? nextMonitor(r.first, dir, this.screens) : null;
+    if (to) ops.push({ op: "place", id: r.win.id, rect: to, size: false, jump: true });
   }
 
   private endResize(gone: number) {

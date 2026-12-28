@@ -17,6 +17,7 @@ const HOW = [
   "Pinch on a browser's tabs to drag a tab out, like with the mouse.",
   "Pinch the same window with both hands, then pull apart or push together to resize it.",
   "Grab a window and throw it down fast to minimize it.",
+  "Let go of a window while still sweeping sideways and it jumps to the next monitor.",
   "Make a fist over a window and hold it still for half a second to close it. With unsaved work it asks first: thumbs up saves, a fist closes (the app asks to save), an open hand cancels.",
   "A quick pinch clicks.",
 ];
@@ -123,6 +124,7 @@ export function HandScreenPanel() {
           <Check on={c.tap} label="Quick pinch clicks" onChange={(x) => set("tap", x)} />
           <Check on={c.resize} label="Two-hand resize" onChange={(x) => set("resize", x)} />
           <Check on={c.flick} label="Flick to minimize" onChange={(x) => set("flick", x)} />
+          <Check on={c.jump} label="Throw to the next monitor" onChange={(x) => set("jump", x)} />
           <Check on={c.crush} label="Fist to close" onChange={(x) => set("crush", x)} />
         </span>
       </Row>
