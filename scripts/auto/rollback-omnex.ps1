@@ -48,7 +48,7 @@ try {
     $snap = [IO.Path]::GetFullPath($snap).TrimEnd('\')
     if (-not (Test-PathInside $snap $BackupRoot) -or ($snap -ieq $BackupRoot.TrimEnd('\'))) { throw "The snapshot must be a folder inside $BackupRoot." }
     $snapName = Split-Path -Leaf $snap
-    if ($snapName -notmatch $script:SnapshotPattern) { throw "'$snapName' is not a snapshot folder name." }
+    if ($snapName -notmatch $script:SnapshotPattern -and $snapName -notmatch $script:BaselinePattern) { throw "'$snapName' is not a snapshot folder name." }
     $manifest = Read-JsonFile (Join-Path $snap 'manifest.json')
     if (-not $manifest) { throw "The snapshot has no readable manifest.json." }
     $snapExe = Join-Path $snap ('app\' + (Split-Path -Leaf $ExePath))

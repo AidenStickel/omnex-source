@@ -320,6 +320,12 @@ try {
     [void](Write-AutoReport -Kind 'install' -Title ("Omnex updated to {0}" -f $sha7) -Body $body -Commit $sha -Version $version -Source $src `
             -Actions @((New-AutoAction 'rollback' 'Roll back' $snapshot)))
     Write-AutoStatus -State 'idle' -Task "installed $sha7"
+    # Golden baseline (owner, 2026-12-28): the first install after WAIT-BASELINE was set takes the pinned baseline,
+    # which also releases the autonomy worker.
+    if (Test-Path -LiteralPath (Join-Path $root 'WAIT-BASELINE')) {
+        try { & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'baseline-omnex.ps1') | Out-Null }
+        catch { [void](Write-AutoReport -Kind 'problem' -Title 'Golden baseline failed' -Body "$($_.Exception.Message)" -Source $src) }
+    }
 } catch {
     if (Test-IsStopError $_) { $code = 0 }
     else {

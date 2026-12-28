@@ -992,6 +992,15 @@
   "doc": "5.9: open any chat image full size (ChatPane shows the overlay)."
  },
  {
+  "id": "event:omnex:mic-in-use",
+  "name": "omnex:mic-in-use",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/v3/mic.ts"
+  ],
+  "doc": ""
+ },
+ {
   "id": "event:omnex:mini-mode",
   "name": "omnex:mini-mode",
   "kind": "Window event (inside one window)",

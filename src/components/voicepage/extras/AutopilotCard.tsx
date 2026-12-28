@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "../../../lib/api";
 import { VOICE_PREFS_CHANGED } from "../../../lib/voice/engines";
 import { BRAIN_CHANGED } from "../../../lib/voice/v3/brainStore";
-import { AUTOPILOT_KEY, DEFAULT_MAX_GB, MAX_GB_KEY, parseApState, parseMaxGb, STATE_KEY, stopAutopilot, turnOnState } from "../../../lib/voice/v3/autopilot";
+import { AUTO_DOWNLOAD_GB, AUTOPILOT_KEY, DEFAULT_MAX_GB, MAX_GB_KEY, parseApState, parseMaxGb, STATE_KEY, stopAutopilot, turnOnState } from "../../../lib/voice/v3/autopilot";
 import { voiceController } from "../../VoiceControl";
 
 export default function AutopilotCard() {
@@ -43,6 +43,7 @@ export default function AutopilotCard() {
         It may download a better model for this PC up to{" "}
         <input className="input" type="number" min={1} max={200} style={{ width: 70 }} aria-label="Largest download in GB" value={maxGb} onChange={(e) => { const v = parseMaxGb(e.target.value); setMaxGb(v); void api.settingsSet(MAX_GB_KEY, String(v)).catch(() => {}); }} /> GB each, one at a time (shown in the Downloads bar)
       </label>
+      <p className="muted small">Up to {AUTO_DOWNLOAD_GB} GB it downloads by itself; a bigger one waits for your OK (a note in the Inbox).</p>
       {lines.length > 0 && <ul className="small">{lines.map((l) => <li key={l.at + l.what}><span className="muted">{new Date(l.at).toLocaleString()}</span> {l.what}</li>)}</ul>}
     </div>
   );

@@ -114,10 +114,13 @@ export interface HandScreenCfg {
   flick: boolean;
   crush: boolean;
   resize: boolean;
+  /** How hands follow: "fast" (no acceleration, light smoothing, a small look-ahead) or "steady" (the finger
+   *  mouse's own smoothing and acceleration). */
+  feel: "fast" | "steady";
 }
 
-export const DEFAULT_HANDSCREEN: HandScreenCfg = { gesture: true, autoOffSecs: 4, size: "medium", tap: true, flick: true, crush: true, resize: true };
-export const HS_KEYS = ["gesture", "autoOffSecs", "size", "tap", "flick", "crush", "resize"] as const;
+export const DEFAULT_HANDSCREEN: HandScreenCfg = { gesture: true, autoOffSecs: 4, size: "medium", tap: true, flick: true, crush: true, resize: true, feel: "fast" };
+export const HS_KEYS = ["gesture", "autoOffSecs", "size", "tap", "flick", "crush", "resize", "feel"] as const;
 
 const flag = (v: string | undefined, d: boolean) => (v === "1" || v === "true" ? true : v === "0" || v === "false" ? false : d);
 
@@ -126,6 +129,7 @@ export function decodeHandScreen(raw: Record<string, string | undefined>): HandS
   const r = (k: string) => raw[cameraKey(`handScreen.${k}`)];
   const n = Number(r("autoOffSecs"));
   const sz = r("size");
+  const feel = r("feel");
   return {
     gesture: flag(r("gesture"), d.gesture),
     autoOffSecs: r("autoOffSecs") && Number.isFinite(n) ? Math.max(2, Math.min(30, n)) : d.autoOffSecs,
@@ -134,6 +138,7 @@ export function decodeHandScreen(raw: Record<string, string | undefined>): HandS
     flick: flag(r("flick"), d.flick),
     crush: flag(r("crush"), d.crush),
     resize: flag(r("resize"), d.resize),
+    feel: feel === "fast" || feel === "steady" ? feel : d.feel,
   };
 }
 

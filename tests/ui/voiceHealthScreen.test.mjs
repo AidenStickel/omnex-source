@@ -21,6 +21,7 @@ async function sheet(extra = {}) {
     voice3_export: "G:\\x\\omnex-voice-brain.json",
     voice3_import: ["brain", "quiz"],
     voice3_store: "",
+    settings_get_all: { "device.voice.localModel": "lmstudio::qwen3.5-4b" },
     ...extra,
   });
   await settle(30);
@@ -31,7 +32,7 @@ test("health: lights, Fix it starts LM Studio, storage use", async () => {
   const { s } = await sheet();
   let t = s.text();
   assert.match(t, /LM Studio \(home AI\) · not running/);
-  assert.match(t, /Meaning model · not running/);
+  assert.match(t, /Meaning model \(LM Studio\) · not running/);
   assert.match(t, /Parakeet \(fast hearing\) · running/);
   assert.match(t, /Brain2 KB/);
   assert.match(t, /Recordings3\.0 MB12 files/);
@@ -40,7 +41,7 @@ test("health: lights, Fix it starts LM Studio, storage use", async () => {
   assert.equal(s.sent("local_server_control").length, 1);
   t = s.text();
   assert.match(t, /LM Studio \(home AI\) · running/);
-  assert.match(t, /Meaning model · running/);
+  assert.match(t, /Meaning model \(LM Studio\) · running/);
   await s.unmount();
 });
 

@@ -57,11 +57,18 @@ interface Speaker {
 const SAY_EVERY_MS = 10 * 60 * 1000;
 
 /** Hooks the watch to the microphone for this voice controller (the main window). */
+let muteInstalled = false;
 export async function installMuteWatch(ctl: Speaker, raw: Record<string, string>) {
-  const [{ micTaps }, cards] = await Promise.all([import("./mic"), import("../../argus/talk/cardsRt")]);
+  // Voice control calls this on every settings load: one watch only (each call used to add another).
+  if (muteInstalled) return;
+  muteInstalled = true;
+  const [{ micTaps, micInUse }, cards] = await Promise.all([import("./mic"), import("../../argus/talk/cardsRt")]);
   const w = new SilenceWatch();
   let lastSaid = 0;
   const label = async () => {
+    // The microphone actually open now (it may not be the one picked: an unplugged mic falls back to the default).
+    const now = micInUse();
+    if (now?.label) return now.label;
     const id = (raw["device.voice.micId"] ?? "").trim();
     const devs = await navigator.mediaDevices?.enumerateDevices?.().catch(() => [] as MediaDeviceInfo[]) ?? [];
     const mics = devs.filter((d) => d.kind === "audioinput");

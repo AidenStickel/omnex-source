@@ -18,6 +18,7 @@
 // Gesture doctor (spec 2026-12-27-gesture-doctor.md): the main hand's last 6 s go into a ring (a reported miss saves
 // part of it), and each picture goes to the doctor (doctor/run.ts): your personal model votes with the rules (the
 // rules OR yours), near misses are noticed and the overlay learns why the last try didn't fire.
+// Hands on screen speed: handscreen/speed.ts.
 import { emit } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { CAMERA_SEE_EVENT } from "./events";
@@ -34,7 +35,7 @@ import { setAspect } from "./track/handFeat";
 import { decodeTrack, handRate } from "./track/trackSettings";
 import { learnHand, learnStroke, noteCheck, penParams, setTrackSettings, trackParams, trackSettings } from "./track/learn";
 import { isHard } from "./track/hard";
-import { handSign, readHand } from "./signs";
+import { readHand } from "./signs";
 import { tune } from "../companion/tune";
 import { acquire, FORCE_OFF_EVENT, forcedOff, release } from "./stream";
 import { Steps } from "./loopSteps";
@@ -48,6 +49,8 @@ import type { SceneOut } from "./track/scene";
 import type { AirState, AirStroke } from "./track/airStroke";
 import { ring } from "./doctor/ring";
 import type { DoctorLive } from "./doctor/run";
+import { hsPlan } from "./handscreen/speed";
+import { camFpsOf, learnedPose, noseOf, smallFrame, srcSize, voiceBusy } from "./loopFrame";
 
 export interface Live {
   faces: Face[];
@@ -139,13 +142,10 @@ let air: AirStroke | null = null;
 /** Gesture doctor (loaded with the loop's settings). */
 let docMod: typeof import("./doctor/run") | null = null;
 const airDrawing = () => !!air && (air.state === "armed" || air.state === "drawing");
+/** Hands on screen: when faces were last checked. */
+let lastFaceAt = -Infinity;
+const camFps = () => camFpsOf(video);
 
-/** Part 4: the background gestures read the hand with the learned reader (an open palm still has to point up). */
-function learnedPose(h: P3[]): HandPose {
-  const sg = handSign(h);
-  if (sg === "palm") return h[12].y < h[0].y ? "palm" : "other";
-  return sg === "thumbsUp" || sg === "thumbsDown" || sg === "point" || sg === "fist" ? sg : "other";
-}
 const listeners = new Set<(l: Live) => void>();
 const presence = new PresenceTracker();
 const held = new HeldTracker();
@@ -158,18 +158,6 @@ let unsureHand = -1;
 /** After an error (a model that couldn't download, offline) the loop waits before trying again. */
 let pauseUntil = 0;
 
-/** The biggest face's nose tip (face mesh point 1), or null. */
-function noseOf(marks: P3[][] | undefined): P3 | null {
-  let best: P3[] | null = null;
-  let size = 0;
-  for (const m of marks ?? []) {
-    if (m.length < 2) continue;
-    const xs = m.map((p) => p.x);
-    const w = Math.max(...xs) - Math.min(...xs);
-    if (w > size) (size = w), (best = m);
-  }
-  return best ? best[1] : null;
-}
 
 export const liveView = () => live;
 export const liveVideo = () => video;
@@ -192,11 +180,6 @@ let mouseMod: MouseMod | null = null;
 let hsAct: HsAct | null = null;
 const hsOn = () => !!hsAct?.hsOn();
 let peopleMod: PeopleMod | null = null;
-const voiceBusy = async () => {
-  const [{ isSpeaking }, { voiceController }] = await Promise.all([import("../voice/v3/speechMeter"), import("../../components/VoiceControl")]);
-  const p = voiceController().ui.phase;
-  return isSpeaking() || p === "command" || p === "working" || p === "speaking";
-};
 
 /** What the loop should do with these settings and who wants it. */
 function features(st: CameraSettings, px: CameraPlus) {
@@ -240,11 +223,13 @@ function setRate(r: number) {
 }
 
 function rateFor(st: CameraSettings, px: CameraPlus, f: ReturnType<typeof features>, vb: boolean): number {
+  // Hands on screen: as fast as a check allows, up to the camera's frame rate.
+  if (hsOn() && !f.game) return handRate(trackSettings(), tickMs, vb, camFps());
   // Hand games and drawing: the tracking speed setting; other games keep their camera speed setting.
-  if (f.game && f.gameHands) return handRate(trackSettings(), tickMs, vb);
+  if (f.game && f.gameHands) return handRate(trackSettings(), tickMs, vb, camFps());
   if (f.game) return px.gameSpeed === "full" ? 15 : px.gameSpeed === "balanced" ? 8 : 4;
   // Mouse mode steers a cursor: the tracking speed (auto up to 30 checks a second).
-  if (f.mouse) return handRate(trackSettings(), tickMs, vb);
+  if (f.mouse) return handRate(trackSettings(), tickMs, vb, camFps());
   // Calibration limits fix 3: gestures keep a few checks a second while voice is busy.
   const r = visionRate(st, { gestures: f.gestures, voiceBusy: vb, pageOpen: f.page || f.call, busyGestures: tune("cam.gestures.busyRate") });
   // Part 6: an air drawing under way gets the tracking speed (at most 20), except while voice is busy.
@@ -260,28 +245,36 @@ async function tick() {
     const st = s;
     const px = plus;
     const f = features(st, px);
-    // Voice still wins while you talk: in a game the check is cached for a moment (it runs every check).
+    // Voice still wins while you talk: in a game and with hands on screen the check is cached for a moment.
+    const hsNow = hsOn() && !f.game;
     let vb = false;
     if (st.gpu === "voice") {
-      if (!f.game) vb = await voiceBusy().catch(() => false);
+      const fast = f.game || hsNow;
+      if (!fast) vb = await voiceBusy().catch(() => false);
       else if (Date.now() - talkCache.at > 300) talkCache = { at: Date.now(), v: await voiceBusy().catch(() => false) };
-      if (f.game) vb = talkCache.v;
+      if (fast) vb = talkCache.v;
     }
     const t0 = performance.now();
     setRate(rateFor(st, px, f, vb));
     const d = st.gpu === "camera" || (f.game && px.gameSpeed === "full") ? "GPU" : "CPU";
     const vision = await import("./vision");
     const t = Date.now();
+    // Hands on screen: the hand model on a small copy each check, faces once a second.
+    const plan = hsPlan({ hs: hsNow, voiceBusy: vb, now: t, lastFaceAt });
+    const src = plan?.small ? smallFrame(video) : video;
+    const [sw, sh] = srcSize(src);
+    const faceNow = !plan || plan.faces;
+    if ((f.faces || f.presence) && faceNow) {
+      const fd = await vision.faceDetector(d);
+      live.faces = vision.facesFrom(fd.detectForVideo(src, performance.now()), sw, sh);
+      lastFaceAt = t;
+    }
     // Where a double-check may go: during a call the call's own setting counts.
     const featOf = (feat: Feature): Feature => (f.call ? "calls" : feat);
     const where = (feat: Feature) => st.where[featOf(feat)];
     if (f.faces && !f.presence) {
       // Only for the people setting (who the main user is, a guest): no greeting, no looking.
-      const fd = await vision.faceDetector(d);
-      live.faces = vision.facesFrom(fd.detectForVideo(video, performance.now()), video.videoWidth, video.videoHeight);
-    } else if (f.presence) {
-      const fd = await vision.faceDetector(d);
-      live.faces = vision.facesFrom(fd.detectForVideo(video, performance.now()), video.videoWidth, video.videoHeight);
+    } else if (f.presence && faceNow) {
       const ev = presence.update(live.faces, t);
       live.present = presence.present;
       const m = mainFace(live.faces);
@@ -310,14 +303,15 @@ async function tick() {
         lookSent = false;
         void emit(CAMERA_SEE_EVENT, { look: null, tilt: 0 }).catch(() => {});
       }
-    } else live.faces = [];
+    } else if (!f.presence) live.faces = [];
     if (f.hands) {
       const seeing = await import("./track/seeing");
       const { handDelegate } = await import("./track/scene");
-      const dh = handDelegate({ handGame: f.game && f.gameHands, gpuOk: true, voiceFirst: st.gpu === "voice", voiceBusy: vb, base: d, tuneGpu: tune("track.gpuHands") });
+      // Hands on screen: the graphics card unless voice is busy now (or GPU hands are off).
+      const dh = plan ? (plan.gpuHands && tune("track.gpuHands") ? "GPU" : d) : handDelegate({ handGame: f.game && f.gameHands, gpuOk: true, voiceFirst: st.gpu === "voice", voiceBusy: vb, base: d, tuneGpu: tune("track.gpuHands") });
       // Fix 3: everyday gestures get the hand-sign model and the zoomed re-check too, when the processor has time.
-      const ex = (await import("./track/scene")).everydayExtras({ game: f.game, gestures: f.gestures, voiceBusy: vb, on: tune("track.everyday.boost"), tickMs, budgetMs: tune("track.everyday.budgetMs"), signModel: trackSettings().signModel });
-      const useGestures = ((f.game && f.gameHands) || ex.signModel) && trackSettings().signModel && !gestureFailed;
+      const ex = plan ? { recheck: false, signModel: false } : (await import("./track/scene")).everydayExtras({ game: f.game, gestures: f.gestures, voiceBusy: vb, on: tune("track.everyday.boost"), tickMs, budgetMs: tune("track.everyday.budgetMs"), signModel: trackSettings().signModel });
+      const useGestures = !plan && ((f.game && f.gameHands) || ex.signModel) && trackSettings().signModel && !gestureFailed;
       let raw: ReturnType<typeof vision.rawHands> | null = null;
       if (useGestures) {
         try {
@@ -330,7 +324,7 @@ async function tick() {
       }
       if (!raw) {
         const hl = await vision.handLandmarker(dh);
-        raw = vision.rawHands(hl.detectForVideo(video, performance.now()) as Parameters<typeof vision.rawHands>[0]);
+        raw = vision.rawHands(hl.detectForVideo(src, performance.now()) as Parameters<typeof vision.rawHands>[0]);
         live.handModel = "hands";
       }
       const aspect = video.videoWidth / Math.max(1, video.videoHeight);
@@ -362,13 +356,13 @@ async function tick() {
       const hb = main ? { x: Math.min(...main.map((q) => q.x)), y: Math.min(...main.map((q) => q.y)), w: Math.max(...main.map((q) => q.x)) - Math.min(...main.map((q) => q.x)), h: Math.max(...main.map((q) => q.y)) - Math.min(...main.map((q) => q.y)) } : null;
       void seeing.checkScene(video, live.faceBox, main ? Math.hypot((main[9].x - main[0].x) * aspect, main[9].y - main[0].y) : null, t, hb);
       live.scene = seeing.sceneNow();
-      if (rd && main) seeing.afterRead({ rd, hand: main, sign: live.sign, signSince: live.signSince, body: live.body, now: t, game: f.game, talking: vb, video, feature: "gestures" });
-      if (rd && main && isHard(rd, tune("track.hard.margin"), !!main.predicted) && (f.game || f.gestures)) {
+      if (rd && main && !plan) seeing.afterRead({ rd, hand: main, sign: live.sign, signSince: live.signSince, body: live.body, now: t, game: f.game, talking: vb, video, feature: "gestures" });
+      if (!plan && rd && main && isHard(rd, tune("track.hard.margin"), !!main.predicted) && (f.game || f.gestures)) {
         const v = video;
         void import("./track/aiHelp").then((m) => m.noteHard(v, rd.f, f.game ? "games" : "gestures")).catch(() => {});
       }
       // Everyday signs that clearly worked: still held a second after they fired, and very sure.
-      if (hs.fired && !f.game) firedSign = { sign: hs.fired, at: t, done: false };
+      if (hs.fired && !f.game && !plan) firedSign = { sign: hs.fired, at: t, done: false };
       if (firedSign && !firedSign.done && rd && t - firedSign.at >= 1000) {
         firedSign.done = true;
         if (cur.sign === firedSign.sign && rd.conf >= 0.9 && rd.margin >= 0.6) learnHand(firedSign.sign, null, rd.f, "sign");
@@ -414,13 +408,13 @@ async function tick() {
         if (!f.game) void actions().then((a) => a.gesture(g, st, px, gc));
       }
       // A hand held still in no clear shape for 1.5 s: a cloud model may say which gesture it is.
-      const vague = f.gestures && !f.game && live.pose === "other" && !airBusy;
+      const vague = f.gestures && !f.game && !plan && live.pose === "other" && !airBusy;
       unsureHand = vague ? (unsureHand < 0 ? t : unsureHand) : -1;
       if (vague && !trying && t - unsureHand > 1500) {
         unsureHand = t + 30000;
         void cloud().then((c) => c.checkGesture(video, where("gestures"), featOf("gestures"))).then((cg) => cg && void actions().then((a) => a.gesture(cg, st, px, gcfg)));
       }
-      if (f.held && !f.game && held.update(live.hand, t)) {
+      if (f.held && !f.game && !plan && held.update(live.hand, t)) {
         live.held = t;
         void actions().then((a) => a.noticedHeld());
       }
@@ -437,7 +431,7 @@ async function tick() {
       live.doctor = null;
       if (air?.state !== "idle") air?.reset();
     }
-    if (f.mesh) {
+    if (f.mesh && !plan) {
       const fl = await vision.faceLandmarker(d);
       const r = fl.detectForVideo(video, performance.now());
       const o = steps.face1(r as Parameters<Steps["face1"]>[0], live.hands, t);
@@ -460,7 +454,7 @@ async function tick() {
       live.top = null;
       live.nose = null;
     }
-    if (f.pose) {
+    if (f.pose && !plan) {
       const pid = poseModelFor(px.poseModel, typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 4, slowPose);
       const pl = await vision.poseLandmarker(d, pid);
       const r = pl.detectForVideo(video, performance.now());

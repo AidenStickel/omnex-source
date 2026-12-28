@@ -10,6 +10,8 @@ $script:ActionIds = @('approve', 'decline', 'rollback', 'open')
 $script:BackupReasons = @('pre-install', 'daily', 'manual', 'pre-rollback')
 # <YYYY-MM-DD_HHMM>_<version>_<reason>, with an optional -N when two snapshots land in the same minute.
 $script:SnapshotPattern = '^\d{4}-\d{2}-\d{2}_\d{4}_[0-9A-Za-z.+-]+_(pre-install|daily|manual|pre-rollback)(-\d+)?$'
+# Golden baselines (baseline-omnex.ps1): never matched by the keep-newest rotation, so never pruned; rollback accepts them.
+$script:BaselinePattern = '^\d{4}-\d{2}-\d{2}_\d{4}_[0-9A-Za-z.+-]+_baseline$'
 # The same flags the app passes to WebView2 (src-tauri/tauri.conf.json additionalBrowserArgs). The env var replaces them,
 # so a test copy repeats them next to the CDP port.
 $script:WebViewFlags = '--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required'

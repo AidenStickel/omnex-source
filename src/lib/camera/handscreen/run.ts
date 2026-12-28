@@ -15,6 +15,7 @@ import { DEFAULT_ENGINE, HandScreenEngine, type HandIn, type HandView, type Op, 
 import { AutoOff, bindRun, decodeHandScreen, DEFAULT_HANDSCREEN, PALM_PX, pauseOthers, restoreOthers, type HandScreenCfg, type PauseDeps, type Paused } from "./activate";
 import { askText, UnsavedAsk } from "./ask";
 import { hsFlag } from "./flag";
+import { dragCfg } from "./speed";
 import type { Pt } from "../mouse/pointer";
 
 export type HsSource = "voice" | "gesture" | "button";
@@ -267,7 +268,10 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     cfg = decodeHandScreen(raw);
     mouse = decodeMouse(raw);
     engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize });
-    mapper = new HandMapper({ speed: mouse.speed, smoothing: mouse.smoothing, accel: mouse.accel, deadZone: mouse.deadZone });
+    // Its own follow settings (speed.ts): "fast" drags without acceleration and with light smoothing and a small
+    // look-ahead, so a held window stays under the hand; "steady" keeps the finger mouse's.
+    const pc = { speed: mouse.speed, smoothing: mouse.smoothing, accel: mouse.accel, deadZone: mouse.deadZone };
+    mapper = new HandMapper(dragCfg(pc, cfg.feel), cfg.feel === "fast");
     deps = { setGate: gr.setGate, mouseOn: mc.mouseOn, stopMouse: () => mc.stopMouse("button", true), startMouse: () => mc.startMouse(undefined, "button") };
     paused = await pauseOthers(deps);
     // The open palms on the way to the gesture may have paused the music: put it back.

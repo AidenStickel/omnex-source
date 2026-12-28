@@ -6,7 +6,9 @@ import { api, errorText } from "../../lib/api";
 import { VOICE_PREFS_CHANGED } from "../../lib/voice/engines";
 import { switchChange, switchRows } from "../../lib/voice/v3/allSwitches";
 import { listAudioDevices, testSpeaker, type AudioDevices } from "../../lib/voice/v3/devices";
-import { GAIN_KEY, GAIN_MAX, GAIN_MIN, MIC_KEY, parseGain, SPEAKER_KEY } from "../../lib/voice/v3/switches";
+import { GAIN_KEY, GAIN_MAX, GAIN_MIN, MIC_KEY, MIC_LABEL_KEY, parseGain, SPEAKER_KEY } from "../../lib/voice/v3/switches";
+import { micNote, pickMic } from "../../lib/voice/v3/micPick";
+import { MIC_IN_USE_EVENT, micInUse } from "../../lib/voice/v3/mic";
 import { GUESS_KEY, parseGuessMode, parseSureness, SURENESS_KEY, surenessLabel } from "../../lib/voice/v3/ladderPrefs";
 import { voiceController } from "../VoiceControl";
 
@@ -16,7 +18,13 @@ export function SwitchesSheet() {
   const [err, setErr] = useState("");
   const [level, setLevel] = useState(0);
   const [gain, setGain] = useState(1);
+  const [inUse, setInUse] = useState(micInUse);
   const ctl = useMemo(() => voiceController(), []);
+  useEffect(() => {
+    const re = () => setInUse(micInUse());
+    window.addEventListener(MIC_IN_USE_EVENT, re);
+    return () => window.removeEventListener(MIC_IN_USE_EVENT, re);
+  }, []);
   useEffect(() => ctl.subscribe((u) => setLevel(u.level)), [ctl]);
 
   const loadDevices = () => void listAudioDevices().then(setDev).catch((e) => setErr(errorText(e)));
@@ -38,7 +46,11 @@ export function SwitchesSheet() {
       setErr(errorText(e));
     }
   };
-  const micGone = !!raw[MIC_KEY] && dev.mics.length > 0 && !dev.mics.some((m) => m.id === raw[MIC_KEY]);
+  // The picked mic, found by its id or (ids change between copies of Omnex) by its name.
+  const found = pickMic(dev.mics.map((m) => ({ deviceId: m.id, label: m.label })), raw[MIC_KEY] ?? "", raw[MIC_LABEL_KEY] ?? "");
+  const micGone = !!(raw[MIC_KEY] || raw[MIC_LABEL_KEY]) && dev.mics.length > 0 && found.how === "default";
+  const micValue = found.how === "default" ? raw[MIC_KEY] ?? "" : found.id;
+  const note = micNote(inUse);
   const rows = switchRows(raw);
   const groups = [...new Set(rows.map((r) => r.group))];
 
@@ -49,12 +61,13 @@ export function SwitchesSheet() {
           <h4>Microphone and speaker</h4>
           <label className="small vp-field">
             Microphone (input){" "}
-            <select className="input" value={raw[MIC_KEY] ?? ""} onChange={(e) => void save({ [MIC_KEY]: e.target.value })} aria-label="Microphone">
+            <select className="input" value={micValue} onChange={(e) => void save({ [MIC_KEY]: e.target.value, [MIC_LABEL_KEY]: dev.mics.find((m) => m.id === e.target.value)?.label ?? "" })} aria-label="Microphone">
               <option value="">System default</option>
               {dev.mics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select>
           </label>
           {micGone && <p className="small tone-warn">The chosen microphone isn't plugged in, so the system default is used until it's back.</p>}
+          {note && <p className={`small ${note.warn ? "tone-warn" : "muted"}`} role="status">In use now: {note.text}</p>}
           <p className="small">
             Level now: <span className="mono">{"█".repeat(Math.round(level * 20)).padEnd(20, "·")}</span>
             <span className="muted"> · talk normally: the bar should reach the middle</span>

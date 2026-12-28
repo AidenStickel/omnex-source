@@ -2017,28 +2017,6 @@
   "device": true
  },
  {
-  "id": "setting:device.voice.localModel",
-  "key": "device.voice.localModel",
-  "field": "MODEL_SETTING",
-  "area": "Backend stored keys",
-  "type": "",
-  "default": "",
-  "doc": "",
-  "source": "src-tauri/src/senses.rs",
-  "device": true
- },
- {
-  "id": "setting:device.voice.meaningModel",
-  "key": "device.voice.meaningModel",
-  "field": "MODEL_SETTING",
-  "area": "Backend stored keys",
-  "type": "",
-  "default": "",
-  "doc": "One-press setup can move the ladder to Ollama's copy of nomic (the same v1.5 vectors): \"ollama::nomic-embed-text\".",
-  "source": "src-tauri/src/voice3/embed.rs",
-  "device": true
- },
- {
   "id": "setting:device.voice.naturalDir",
   "key": "device.voice.naturalDir",
   "field": "DIR_SETTING",
@@ -4751,6 +4729,28 @@
   "device": true
  },
  {
+  "id": "setting:device.voice.localModel",
+  "key": "device.voice.localModel",
+  "field": "HOME_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/voice/v3/health.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.voice.meaningModel",
+  "key": "device.voice.meaningModel",
+  "field": "MEANING_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/voice/v3/health.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.voice.micGain",
   "key": "device.voice.micGain",
   "field": "GAIN_KEY",
@@ -4769,6 +4769,17 @@
   "type": "",
   "default": "",
   "doc": "",
+  "source": "src/lib/voice/v3/switches.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.voice.micLabel",
+  "key": "device.voice.micLabel",
+  "field": "MIC_LABEL_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "The picked microphone's name too (owner, 2026-12-28: \"voice control is bypassing my muted mic\"): the window's device ids are scrambled per copy of Omnex and can change, so when the saved id isn't found the name finds it.",
   "source": "src/lib/voice/v3/switches.ts",
   "device": true
  },
@@ -9356,6 +9367,17 @@
   "type": "switch",
   "default": "true",
   "doc": "Hand model on the graphics card in hand games. Hand games and calibration run the hand model on the graphics card when it works here (voice still wins while you talk).",
+  "source": "src/lib/companion/tune.ts",
+  "device": false
+ },
+ {
+  "id": "setting:companion.tune.track.hands.frameW",
+  "key": "companion.tune.track.hands.frameW",
+  "field": "track.hands.frameW",
+  "area": "Tune: Camera tracking",
+  "type": "slider 0–1920 px",
+  "default": "640",
+  "doc": "Hands on screen: picture width for the hand model. While hands on screen runs, the hand model gets a copy of the camera picture this wide (smaller is faster; 0 = the full picture).",
   "source": "src/lib/companion/tune.ts",
   "device": false
  },

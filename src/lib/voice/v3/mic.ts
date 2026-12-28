@@ -6,6 +6,7 @@ import { errorText } from "../../api";
 import { routeOutput } from "./devices";
 import { playEarcon, type Earcon } from "./sounds";
 import { audioSetup, micConstraints, switchOn } from "./switches";
+import type { MicHow, MicInUse } from "./micPick";
 import { softClipCurve } from "./hearGuard";
 
 export function micError(e: unknown): string {
@@ -17,16 +18,59 @@ export function micError(e: unknown): string {
   return `The microphone didn't start: ${errorText(e)}`;
 }
 
-/** The chosen microphone, or the default one when it's unplugged or gone. */
+/** The microphone open now (null before the first one opens). */
+let inUse: MicInUse | null = null;
+export const MIC_IN_USE_EVENT = "omnex:mic-in-use";
+export const micInUse = () => inUse;
+function noteInUse(stream: MediaStream, how: MicHow, picked: { id: string; label: string }) {
+  const tr = stream.getAudioTracks()[0];
+  inUse = { label: tr?.label ?? "", how, picked };
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(MIC_IN_USE_EVENT));
+}
+
+const audioInputs = async () => ((await navigator.mediaDevices.enumerateDevices?.().catch(() => [] as MediaDeviceInfo[])) ?? []).filter((d) => d.kind === "audioinput");
+
+/** The chosen microphone (by its saved id, else by its saved name), or the default one when it's unplugged or
+ *  gone. Which one opened is kept for the Voice page and the voice panel (micInUse). */
 export async function openMicStream(): Promise<MediaStream> {
-  const want = audioSetup().micId;
+  const { micId, micLabel } = audioSetup();
+  const picked = { id: micId, label: micLabel };
+  let want = micId;
+  let how: MicHow = micId ? "id" : "default";
+  let blind = false;
+  const { pickMic } = await import("./micPick");
+  if (micId || micLabel) {
+    const mics = await audioInputs();
+    if (mics.length) {
+      const p = pickMic(mics, micId, micLabel);
+      want = p.id;
+      how = p.how;
+      // Before the first permission the names are hidden: look again once a mic is open.
+      blind = p.how === "default" && mics.every((m) => !m.label);
+    }
+  }
+  let stream: MediaStream;
   try {
-    return await navigator.mediaDevices.getUserMedia({ audio: micConstraints(want) });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(want) });
   } catch (e) {
     const name = (e as { name?: string })?.name ?? "";
     if (!want || (name !== "OverconstrainedError" && name !== "NotFoundError")) throw e;
-    return navigator.mediaDevices.getUserMedia({ audio: micConstraints("") });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: micConstraints("") });
+    how = "default";
   }
+  if (blind && micLabel) {
+    const p = pickMic(await audioInputs(), micId, micLabel);
+    if (p.how !== "default") {
+      const again = await navigator.mediaDevices.getUserMedia({ audio: micConstraints(p.id) }).catch(() => null);
+      if (again) {
+        stream.getTracks().forEach((t) => t.stop());
+        stream = again;
+        how = p.how;
+      }
+    }
+  }
+  noteInUse(stream, how, picked);
+  return stream;
 }
 
 const openMics = new Set<Mic>();

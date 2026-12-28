@@ -106,9 +106,12 @@ export const CALFRAMES_LABEL: Record<CalFrames, string> = { points: "Points only
 
 /** The hand-check rate for hand games and drawing. Auto follows how long a check takes here (up to 30 a second);
  *  while you talk and voice comes first, at most 10. */
-export function handRate(t: Pick<TrackSettings, "rate">, tickMs: number, talking: boolean): number {
-  const auto = tickMs > 0 ? Math.floor(1000 / (tickMs * 1.25)) : 30;
-  const r = t.rate > 0 ? t.rate : Math.max(8, Math.min(30, auto));
+export function handRate(t: Pick<TrackSettings, "rate">, tickMs: number, talking: boolean, cap = 30): number {
+  // `cap`: the most checks a second worth doing (the camera's real frame rate, at most 30: more checks than frames
+  // only look at the same picture twice).
+  const top = Math.max(1, Math.min(30, Math.round(cap) || 30));
+  const auto = tickMs > 0 ? Math.floor(1000 / (tickMs * 1.25)) : top;
+  const r = t.rate > 0 ? t.rate : Math.max(Math.min(8, top), Math.min(top, auto));
   return talking ? Math.min(r, 10) : r;
 }
 
