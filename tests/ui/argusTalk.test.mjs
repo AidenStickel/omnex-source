@@ -10,7 +10,7 @@ import { bargeLevel, convoFollowMs, isEndPhrase, utteranceStats, WhisperMeter, w
 import { cosine, enroll, ENROLL_MIN, verify } from "../../src/lib/argus/talk/voiceprint.ts";
 import { briefingSources, composeBriefing, doneToday, eveningDue, gatherBriefing, markDone, morningDue, registerBriefingSource } from "../../src/lib/argus/talk/briefing.ts";
 import { codeWords, parseWeather, weatherSay } from "../../src/lib/argus/talk/weather.ts";
-import { isPlainQuestion, modelFor, pickRoute, Sentences, stripThink, voiceOk } from "../../src/lib/argus/talk/route.ts";
+import { isPlainQuestion, modelFor, pickRoute, QUICK_LADDER, Sentences, stripThink, voiceOk } from "../../src/lib/argus/talk/route.ts";
 import { cleanPanel, HudStore, MAX_PANELS, panelSide, PANEL_W } from "../../src/lib/argus/talk/hud.ts";
 import { attentionScreen, Follower, DWELL_MS, sameSpot, screenOf, visitPlan, yawScreen } from "../../src/lib/argus/talk/monitors.ts";
 import { ARGUS_TALK, talkLive } from "../../src/lib/argus/talk/talkCommands.ts";
@@ -25,7 +25,7 @@ test("settings: defaults match the owner's answers, bad values fall back", () =>
   assert.equal(d.personality, "adaptive");
   assert.equal(d.monitors, "stay");
   assert.ok(d.briefMorning && d.briefEvening && d.briefStatus && d.convo && d.ownerOnly && d.whisper && d.panels);
-  assert.equal(d.quickModel, "qwen3:1.7b");
+  assert.equal(d.quickModel, "qwen3:4b", "quick brain bench 2026-12-27: 10/10 logic at 66.7 tok/s");
   assert.equal(d.hardModel, "qwen4:35b-a3b");
   const s = decodeTalk({ [talkKey("proactivity")]: "loud", [talkKey("personality")]: "butler", [talkKey("convoSecs")]: "99", [talkKey("ownerMatch")]: "x", [talkKey("briefMorning")]: "0", [talkKey("quickModel")]: " " });
   assert.equal(s.proactivity, "matters");
@@ -33,7 +33,7 @@ test("settings: defaults match the owner's answers, bad values fall back", () =>
   assert.equal(s.convoSecs, 30);
   assert.equal(s.ownerMatch, TALK_DEFAULTS.ownerMatch);
   assert.equal(s.briefMorning, false);
-  assert.equal(s.quickModel, "qwen3:1.7b");
+  assert.equal(s.quickModel, "qwen3:4b");
   assert.equal(encodeTalk(true), "1");
   assert.deepEqual(parsePlace('{"name":"Denver","lat":39.7,"lon":-104.9}'), { name: "Denver", lat: 39.7, lon: -104.9 });
   assert.equal(parsePlace('{"name":"X","lat":200,"lon":0}'), null);
@@ -200,6 +200,17 @@ test("routing: plain questions only; quick vs hard; never a thinking model; mode
   assert.equal(modelFor("hard", ["qwen3:1.7b"], "qwen3:1.7b", "qwen4:35b-a3b"), "qwen3:1.7b", "falls back to the other");
   assert.equal(modelFor("quick", ["llama3"], "llama3", "x"), "llama3");
   assert.equal(modelFor("quick", [], "qwen3:1.7b", "qwen4:35b-a3b"), null);
+});
+
+test("quick ladder: a quick model that isn't pulled yet falls back to the next quick one, never first to the slow hard one", () => {
+  assert.deepEqual(QUICK_LADDER, ["qwen3:4b", "qwen3.5:4b", "qwen3:1.7b"]);
+  const today = ["qwen3:1.7b", "qwen4:35b-a3b"];
+  assert.equal(modelFor("quick", today, "qwen3:4b", "qwen4:35b-a3b"), "qwen3:1.7b", "the new default before qwen3:4b is pulled");
+  assert.equal(modelFor("quick", [...today, "qwen3:4b"], "qwen3:4b", "qwen4:35b-a3b"), "qwen3:4b");
+  assert.equal(modelFor("quick", ["qwen3.5:4b", "qwen3:1.7b"], "qwen3:4b", "x"), "qwen3.5:4b", "best measured quick model first");
+  assert.equal(modelFor("quick", ["qwen4:35b-a3b"], "qwen3:4b", "qwen4:35b-a3b"), "qwen4:35b-a3b", "the hard model only when no quick one is there");
+  assert.equal(modelFor("hard", ["qwen3:4b:latest"], "qwen3:1.7b", "qwen4:35b-a3b"), "qwen3:4b", "hard falls back to the quick ladder");
+  assert.equal(modelFor("quick", ["qwen3:1.7b", "mine:7b"], "mine:7b", "x"), "mine:7b", "the owner's own pick wins when it's there");
 });
 
 test("streamed sentences: the first is spoken as soon as it's written; think blocks never are", () => {

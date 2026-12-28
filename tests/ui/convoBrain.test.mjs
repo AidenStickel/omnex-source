@@ -33,7 +33,7 @@ test("settings: the owner's defaults, choices checked, encode/decode round trip"
   assert.equal(s.smallTalk, false);
   assert.equal(encodeTalk(false), "0");
   // The older Talk defaults are untouched.
-  assert.equal(TALK_DEFAULTS.quickModel, "qwen3:1.7b");
+  assert.equal(TALK_DEFAULTS.quickModel, "qwen3:4b");
   assert.equal(TALK_DEFAULTS.hardModel, "qwen4:35b-a3b");
 });
 
