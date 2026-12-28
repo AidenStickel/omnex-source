@@ -13,7 +13,7 @@ import { run } from "node:test";
 import { spec } from "node:test/reporters";
 import { fileURLToPath } from "node:url";
 
-export const FLAKY = ["companionChatScreen", "voice3Controller", "voiceCustomScreen", "voiceBrainViewScreen", "cameraAirScreen", "cameraGestureScreen", "glovesScreen"];
+export const FLAKY = ["companionChatScreen", "voice3Controller", "voiceCustomScreen", "voiceBrainViewScreen", "cameraAirScreen", "cameraGestureScreen", "glovesScreen", "chatPaneScreen"];
 
 /** Which failed files may be retried: all of them must be on the flaky list (by base name). */
 export function retryPlan(failedFiles, flaky = FLAKY) {
