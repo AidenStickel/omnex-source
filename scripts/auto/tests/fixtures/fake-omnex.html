@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- A stand-in for the Omnex window, for the cdp-check.mjs self-check (cdp.tests.ps1). It fakes the few things the
+     live check and Lab scenarios use: #root/.app, window.__TAURI_INTERNALS__.invoke, the omnex:voice-run listener and
+     the omnex:navigate event. -->
+<html><head><meta charset="utf-8"><title>Omnex</title></head>
+<body>
+<div id="root"><div class="app">Omnex stand-in page for the scripts/auto CDP self-check.</div></div>
+<script>
+const load = (k, d) => JSON.parse(localStorage.getItem(k) || d);
+window.__TAURI_INTERNALS__ = {
+  invoke: async (cmd, args) => {
+    if (cmd === "settings_set") { const s = load("s", "{}"); s[args.key] = args.value; localStorage.setItem("s", JSON.stringify(s)); return null; }
+    if (cmd === "settings_get_all") return load("s", "{}");
+    if (cmd === "voice_history_recent") return load("h", "[]");
+    if (cmd === "voice_speak_server") throw new Error("no speech server");
+    if (cmd === "voice_tts_local") return "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+    throw new Error("unknown command " + cmd);
+  },
+};
+window.addEventListener("omnex:voice-run", (e) => {
+  const t = String(e.detail.text);
+  const h = load("h", "[]");
+  const notes = t.includes("notes");
+  h.push({ at: Date.now(), heard: t, ok: !t.includes("gibberish"), plan: notes ? ["open_page"] : t.includes("time") ? ["say_time"] : [] });
+  localStorage.setItem("h", JSON.stringify(h));
+  if (notes) window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "notes" }));
+});
+window.addEventListener("omnex:navigate", (e) => {
+  if (e.detail === "broken") { console.error("Page crashed: broken"); return; }
+  document.querySelector(".app").textContent = "Page " + e.detail + ", drawn with enough text to count.";
+});
+</script>
+</body></html>
