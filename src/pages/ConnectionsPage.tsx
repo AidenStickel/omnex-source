@@ -28,6 +28,7 @@ import "../connections.css";
 import { ConnectionAccounts } from "../components/ConnectionAccounts";
 import { HomeEngineCard } from "../components/HomeEngineCard";
 import { GpuModeCard } from "../components/GpuModeCard";
+import { HubActions } from "../components/pills/PillShell";
 // N205: loaded on demand (start-up size budget).
 const OmnexToolServer = lazy(() => import("../components/OmnexToolServer"));
 // N206: the home AI's queue and per-device limits (loaded on demand).
@@ -887,9 +888,11 @@ export function ConnectionsPage() {
     <div className="page connections-page">
       <div className="row">
         <h1 className="grow">Connections</h1>
-        <button className="btn" onClick={() => void reDetect()} disabled={busy}>
-          {busy ? "Detecting…" : "↻ Detect again"}
-        </button>
+        <HubActions>
+          <button className="btn" onClick={() => void reDetect()} disabled={busy}>
+            {busy ? "Detecting…" : "↻ Detect again"}
+          </button>
+        </HubActions>
       </div>
       <ConnectionAccounts />
       <button className="btn" onClick={() => navigate("accounts")}>◉ Accounts: sign in to Claude, ChatGPT, GitHub and more</button>

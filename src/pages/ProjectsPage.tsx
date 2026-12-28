@@ -7,6 +7,7 @@ import { ModelPicker } from "../components/ModelPicker";
 import {
   api,
   errorText,
+  NAVIGATE,
   notifyConversationsChanged,
   notifyProjectsChanged,
   onProjectsChanged,
@@ -20,6 +21,10 @@ import {
 import { useSettings } from "../lib/settings";
 import { MemoryPanel } from "../components/MemoryPanel";
 import { KnowledgePanel } from "../components/KnowledgePanel";
+import { isPillTheme } from "../lib/themes";
+import { HubActions } from "../components/pills/PillShell";
+import { LibraryHome } from "../components/libai/LibraryHome";
+import "../pills-libai.css";
 
 type Tab = "profile" | "memory" | "knowledge" | "kit" | "snapshots" | "import";
 // N198: the tool kit tab loads only when opened.
@@ -328,9 +333,27 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
     }
   }
 
+  const pills = isPillTheme(settings.theme);
+  const show = (id: string, t: Tab = "profile") => {
+    setSelected(id);
+    setTab(t);
+    window.setTimeout(() => document.getElementById("la-projects")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
   return (
     <div className="page projects-page">
       <h1>Projects</h1>
+      {/* Pill Tabs (P2-D): the Library hub opens with one search over everything, Continue cards and a table. */}
+      {pills && (
+        <>
+          <HubActions>
+            <button className="btn btn-primary" onClick={() => { sessionStorage.setItem("omnex.newNote", "1"); window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "notes" })); }}>＋ New note</button>
+            {settings.advancedMode && p && <button className="btn" onClick={() => show(p.id, "import")} title="Import ChatGPT or Claude conversations into a project">Import</button>}
+          </HubActions>
+          <LibraryHome projects={projects} onProject={(id) => show(id)} />
+          <h2 id="la-projects">Projects</h2>
+        </>
+      )}
       {msg && <div className="alert" onClick={() => setMsg(null)}>{msg}</div>}
       <div className="split">
         <aside className="project-list">

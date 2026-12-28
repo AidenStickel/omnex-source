@@ -11,6 +11,7 @@ import { learnLine, refreshLine, type Learning } from "../lib/learn";
 import { Switch } from "../components/server/common";
 import { askYes } from "../lib/ask";
 import { CameraShelf } from "../components/camera/CameraFiles";
+import "../pills-libai.css";
 
 type Book = { id: string; title: string; summary: string; languages: string[]; name: string; flavour: string; category: string; articles: number; media: number; publisher: string; issued: string; bytes: number; meta4: string; file: string; icon: string; searchable: boolean };
 type Catalog = { total: number; start: number; items: Book[] };

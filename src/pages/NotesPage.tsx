@@ -10,6 +10,8 @@ import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { NoteEditor } from "../components/NoteEditor";
 import { REFRESH_DONE } from "../components/RefreshButton";
 import { askYes } from "../lib/ask";
+import { HubActions } from "../components/pills/PillShell";
+import "../pills-libai.css";
 
 export interface CheckItem { id: string; text: string; done: boolean }
 export interface NoteFile { id: string; noteId: string; name: string; mime: string; size: number; present: boolean; createdAt: number }
@@ -137,6 +139,15 @@ export function NotesPage() {
     }
   };
 
+  // Pill Tabs (P2-D): the Library hub's "New note" button opens this page with a fresh note.
+  const created = useRef(false);
+  useEffect(() => {
+    if (created.current || !sessionStorage.getItem("omnex.newNote")) return;
+    created.current = true;
+    sessionStorage.removeItem("omnex.newNote");
+    void create();
+  });
+
   // 5.12 (UI-07): read the latest note and dirty flag; the drop listener keeps an older closure.
   const flush = async () => {
     window.clearTimeout(timer.current);
@@ -206,8 +217,10 @@ export function NotesPage() {
       <div className="row notes-head">
         <h1 className="grow">Notes</h1>
         <input className="input notes-search" placeholder="Search notes" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search notes" />
-        <button className="btn btn-sm" onClick={() => void create(true)} title="A new checklist">＋ Checklist</button>
-        <button className="btn btn-sm btn-primary" onClick={() => void create()} title="A new note (syncs to every device)">＋ Note</button>
+        <HubActions>
+          <button className="btn btn-sm" onClick={() => void create(true)} title="A new checklist">＋ Checklist</button>
+          <button className="btn btn-sm btn-primary" onClick={() => void create()} title="A new note (syncs to every device)">＋ Note</button>
+        </HubActions>
       </div>
       <p className="muted small">Notes sync to every device you're signed in on, including the phone. Drop files on an open note to attach them.</p>
       {msg && <p className="notice" role="alert" onClick={() => setMsg(null)}>{msg}</p>}
