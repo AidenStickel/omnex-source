@@ -23,6 +23,48 @@ export function parseCreate(text: string): { name: string; body: string } | null
   return name ? { name, body: m[2].trim() } : null;
 }
 
+/** Words a new step starts with, for a sentence said without "and" or commas ("dim the lights to purple open
+ *  spotify set volume to 60"). "go" isn't one: it's too common inside names and steps. */
+export const STEP_VERBS = ["dim", "open", "close", "turn", "set", "make", "change", "switch", "play", "pause", "start", "launch", "quit", "say", "wait", "mute", "put", "give", "brighten", "enable", "disable", "engage", "lower", "raise", "show", "stop", "resume", "activate"];
+const isVerb = (w: string) => STEP_VERBS.some((v) => w === v || w === `${v}s` || w === `${v}es`);
+
+/** "house party: dim the lights…", "movie night that dims…", "house party dim the lights…" → the name and the steps.
+ *  A colon or comma, then "that / which / so it / to", then the first step word after the name. */
+export function splitNameBody(text: string): { name: string; body: string } | null {
+  const t = text.replace(/[.!?]+$/, "").replace(/\s+/g, " ").trim();
+  const ok = (n: string, b: string) => {
+    const name = cleanName(n);
+    return name && b.trim() && name.split(" ").length <= 6 ? { name, body: b.trim() } : null;
+  };
+  let m = t.match(/^([^:]+?)\s*:\s*(.+)$/);
+  if (m) return ok(m[1], m[2]);
+  m = t.match(/^(.+?),? (?:that|which|where it|so it|so that it|it should|it will|and it will|to make it) (.+)$/i);
+  if (m && !/,/.test(m[1])) return ok(m[1], m[2]);
+  m = t.match(/^([^,]+?),\s*(.+)$/);
+  if (m) return ok(m[1], m[2]);
+  const w = t.split(" ");
+  for (let i = 1; i < w.length; i++) {
+    const word = w[i].toLowerCase();
+    if (word === "to" && w[i + 1] && isVerb(w[i + 1].toLowerCase())) return ok(w.slice(0, i).join(" "), w.slice(i + 1).join(" "));
+    if (isVerb(word)) return ok(w.slice(0, i).join(" "), w.slice(i).join(" "));
+  }
+  return null;
+}
+
+/** "dim the lights to purple open spotify" → ["dim the lights to purple", "open spotify"] at each step word. A "say"
+ *  keeps the rest of the clause (it's what to say). */
+export function splitAtVerbs(clause: string): string[] {
+  const w = clause.trim().split(/\s+/);
+  const out: string[][] = [];
+  for (const word of w) {
+    const cur = out[out.length - 1];
+    const speaking = cur && /^says?$/.test(cur[0]);
+    if (!cur || (!speaking && isVerb(word.toLowerCase()) && cur.length > 0)) out.push([word]);
+    else cur.push(word);
+  }
+  return out.map((x) => x.join(" "));
+}
+
 /** "dims the lights, opens netflix and then says hi" → ["dims the lights", "opens netflix", "says hi"]. */
 export function splitClauses(body: string): string[] {
   return body
@@ -119,10 +161,43 @@ export function parseAiSteps(answer: string): ProtoStep[] {
 
 export interface Parsed { name: string; steps: ProtoStep[]; unknown: string[]; usedAi: boolean }
 
-/** Rules first; the parts left over go to `ai` (may be null when no AI is running). */
-export async function parseProtocol(name: string, body: string, effects: string[], ai: ((system: string, text: string) => Promise<string | null>) | null): Promise<Parsed> {
-  const clauses = splitClauses(body);
-  const steps: (ProtoStep | null)[] = clauses.map((c) => parseClause(c, effects));
+/** One clause → its steps: "dim the lights to purple" is two (the color, then 30 % brightness); otherwise one. */
+export function clauseSteps(raw: string, effects: string[] = []): ProtoStep[] | null {
+  const c = base(raw.trim().toLowerCase().replace(/^(please |also |it |argus )/, ""));
+  const m = c.match(/^dim (?:the |my )?(?:lights|rgb|leds) (?:to |down to )?(?:a )?(.+?)(?: colou?r)?$/);
+  if (m && !/^\d/.test(m[1])) {
+    const hex = colorHex(m[1]);
+    const a = hex ? step("rgb_color", hex) : null;
+    const b = step("rgb_brightness", "30");
+    if (a && b) return [a, b];
+  }
+  const one = parseClause(raw, effects);
+  return one ? [one] : null;
+}
+
+/** A clause the built-in rules don't know, checked against Omnex's real voice commands (ops.ts passes the check). */
+export type Known = (clause: string) => ProtoStep | null;
+
+/** Rules first, then Omnex's own voice commands (`known`), then the parts left over go to `ai` (may be null when no
+ *  AI is running). A clause said without "and" or commas is split at its step words when that helps. */
+export async function parseProtocol(name: string, body: string, effects: string[], ai: ((system: string, text: string) => Promise<string | null>) | null, known: Known | null = null): Promise<Parsed> {
+  const knows = (x: string) => !!(clauseSteps(x, effects) || known?.(x));
+  const clauses = splitClauses(body).flatMap((c) => {
+    if (clauseSteps(c, effects)) return [c];
+    const parts = splitAtVerbs(c);
+    if (parts.length > 1 && parts.every(knows)) return parts;
+    if (known?.(c)) return [c];
+    return parts.length > 1 && parts.some(knows) ? parts : [c];
+  });
+  // "open the downloads page": the rules would take it for an app; Omnex's own commands know its pages, sites and
+  // folders, so they win for "open …" (knownStep leaves plain apps to the rules).
+  const found = clauses.map((c) => {
+    const r = clauseSteps(c, effects);
+    const k = !r || (r.length === 1 && r[0].kind === "open_app") ? known?.(c) ?? null : null;
+    return k ? [k] : r;
+  });
+  const steps: (ProtoStep | null)[] = found.map((f) => (f ? f[0] : null));
+  const extraAfter = new Map<number, ProtoStep[]>(found.map((f, i) => [i, f ? f.slice(1) : []]));
   const left = clauses.filter((_, i) => !steps[i]);
   let usedAi = false;
   const unknown: string[] = [];
@@ -135,5 +210,6 @@ export async function parseProtocol(name: string, body: string, effects: string[
     for (let i = 0; i < steps.length; i++) if (!steps[i] && k < extra.length) steps[i] = extra[k++];
     if (extra.length < left.length) unknown.push(...left.slice(extra.length));
   } else unknown.push(...left);
-  return { name, steps: steps.filter(Boolean) as ProtoStep[], unknown, usedAi };
+  const all = steps.flatMap((s, i) => (s ? [s, ...(extraAfter.get(i) ?? [])] : []));
+  return { name, steps: all, unknown, usedAi };
 }

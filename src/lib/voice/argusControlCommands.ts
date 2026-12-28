@@ -2,13 +2,18 @@
 // red", "lights off", "rainbow mode", "dim the lights"), Home Assistant devices ("turn on the desk lamp", "pause
 // the living room tv"), performance modes ("gaming performance", "give the graphics card to the AI") and
 // protocols ("engage gaming protocol", "create a protocol called movie night that dims the lights and opens
-// Netflix", "stand down"). Loaded after start-up by src/lib/argus/control/boot.ts; the work runs in
-// src/lib/argus/control/ops.ts. Tests: tests/ui/argusControlVoice.test.mjs.
+// Netflix", "create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60",
+// "change House Party to …", "rename the House Party protocol to Party Time", "stand down"). Loaded after start-up by
+// src/lib/argus/control/boot.ts; the work runs in src/lib/argus/control/ops.ts and protoOps.ts. The full HUD's phrases
+// ("HUD on") come in with these (argusHudCommands.ts). Tests: tests/ui/argusControlVoice.test.mjs,
+// tests/ui/jarvisProtocols.test.mjs.
 import { addActions, type ArgValue, type Step } from "./commands.ts";
 import { addCatalog, CATALOG, type CatalogEntry } from "./catalog.ts";
 import { colorHex } from "../argus/control/colors.ts";
 import { findEntity, haCache } from "../argus/control/homeAssistant.ts";
 import { cleanName, findProtocol } from "../argus/control/protocols.ts";
+import { splitNameBody } from "../argus/control/protocolParse.ts";
+import { installArgusHud } from "./argusHudCommands.ts";
 import { matchEffect } from "../argus/control/signalrgb.ts";
 import { controlLive, hasPending } from "../argus/control/state.ts";
 
@@ -24,6 +29,17 @@ export const CONTROL_CONFIRM: CatalogEntry[] = [
   E("save the new protocol", "yes save it", ["(yes|yeah|yep|sure|ok|okay) [please] [save it|do it|keep it]", "save it", "(save|keep) (it|that|the protocol)", "sounds good", "confirm"], () => (hasPending() ? st("proto_save") : null)),
   E("don't save the new protocol", "dont save it", ["(no|nope|cancel|never mind|nevermind|dont save it|do not save it|forget it|scrap it)"], () => (hasPending() ? st("proto_discard") : null)),
 ];
+
+/** "create a protocol called House Party: dim the lights…" with or without "that", a colon or commas: the name ends
+ *  where the first step starts (protocolParse.ts splitNameBody). Uses the words as said (`s`) so colons and commas
+ *  count. Runs before the phrase table (which can't tell where a name ends without "that"). */
+const CREATE = /^(?:(?:hey )?(?:argus|hologram|companion)[, ]+)?(?:please )?(?:create|make|add|set up|build|new)(?: me)? (?:a |an )?(?:new )?(?:protocol|routine)(?: called| named)?\b/i;
+export function createRule(n: string, s: string): Step | null {
+  if (!CREATE.test(n)) return null;
+  const tail = (raw: string) => raw.replace(/^[\s\S]*?\b(?:protocol|routine)\b(?:\s+(?:called|named))?[\s,:]*/i, "");
+  const sp = splitNameBody(tail(s)) ?? splitNameBody(tail(n));
+  return sp ? st("proto_create", { arg: sp.name, body: sp.body.replace(/[.!?]+$/, "") }) : null;
+}
 
 const colorOrEffect = (w: string | undefined): Step | null => {
   const hex = colorHex(w ?? "");
@@ -42,6 +58,15 @@ export const CONTROL_CATALOG: CatalogEntry[] = [
     [`${N}(engage|run|start|activate|initiate|begin|launch|do) [the|my] {name} protocol [now|please]`, `${N}protocol {name}`],
     (s) => (s.name ? st("proto_run", { arg: s.name }) : null)),
   E("run a protocol by its name", "gaming protocol", [`${N}{name} protocol [engage|engaged|now|please]`], (s) => (s.name && findProtocol(s.name, controlLive.protocols) ? st("proto_run", { arg: s.name }) : null)),
+  E("change a protocol's steps", "change movie night to dim the lights and open netflix",
+    [`${N}(change|update|edit|redo|rewrite) [the|my] {name} [protocol] (to|so it|so that it|so it will) {body}`],
+    (s) => (s.name && s.body && findProtocol(s.name, controlLive.protocols) ? st("proto_create", { arg: s.name, body: s.body, mode: "change" }) : null)),
+  E("add steps to a protocol", "add open steam to the movie night protocol",
+    [`${N}add {body} to [the|my] {name} protocol`],
+    (s) => (s.name && s.body && findProtocol(s.name, controlLive.protocols) ? st("proto_create", { arg: s.name, body: s.body, mode: "add" }) : null)),
+  E("rename a protocol", "rename the movie night protocol to film night",
+    [`${N}(rename|call) [the|my] {name} protocol [to] {to}`, `${N}change the name of [the|my] {name} protocol to {to}`],
+    (s) => (s.name && s.to && findProtocol(s.name, controlLive.protocols) ? st("proto_rename", { arg: s.name, to: s.to }) : null)),
   E("list your protocols", "list my protocols", ["(list|show|name|tell me) [me] [all] [of] my protocols", "what protocols (do i have|are there|have i got|can you run)", "what are my protocols"], () => st("proto_list")),
   E("what a protocol does", "what does the gaming protocol do", ["what does [the|my] {name} protocol do", "(read|describe|explain) [me] [the|my] {name} protocol"], (s) => st("proto_read", { arg: s.name ?? "" })),
   E("delete a protocol (asks first)", "delete the movie night protocol", [`${N}(delete|remove|forget) [the|my] {name} protocol`], (s) => ({ action: "argus_protocol_delete", args: { op: "proto_delete", arg: s.name ?? "" } })),
@@ -124,7 +149,7 @@ export function installArgusControl() {
       { id: "argus_control", describe: "Argus Control: SignalRGB lights (color, effect, brightness, on/off), Home Assistant devices, Gaming or AI performance, and protocols (run, list, make by voice).", params: [{ name: "op", type: "text", required: true, describe: "rgb_color|rgb_effect|rgb_bright|rgb_off|rgb_on|perf|proto_run|proto_create|ha_do|…" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["set the lights to red", "engage gaming protocol"], group: "Argus Control" },
       { id: "argus_protocol_delete", describe: "Delete one of your protocols (asks first).", params: [{ name: "arg", type: "text", required: true, describe: "protocol name" }], risk: "confirm", examples: ["delete the movie night protocol"], group: "Argus Control" },
     ],
-    [],
+    [createRule],
     (s) => (s.action === "argus_protocol_delete" ? `Delete the ${s.args.arg} protocol` : s.action === "argus_control" ? `Argus Control: ${s.args.op}` : null),
   );
   addCatalog([...CONTROL_CATALOG]);
@@ -132,9 +157,10 @@ export function installArgusControl() {
   for (const e of CONTROL_CONFIRM) CATALOG.unshift(e);
   CATALOG.push(...CONTROL_HOME.filter((e) => !CATALOG.includes(e)));
   addCatalog([]);
+  installArgusHud();
   if (typeof window !== "undefined")
     void import("./registry.ts").then(({ EXTRA }) => {
-      const run = async (a: Step["args"], ctx: { speak: (t: string) => Promise<void> }) => (await import("../argus/control/ops")).controlOp(a, ctx.speak);
+      const run = async (a: Step["args"], ctx: import("./registry.ts").RunCtx) => (await import("../argus/control/ops")).controlOp(a, ctx.speak, ctx);
       EXTRA.argus_control = run;
       EXTRA.argus_protocol_delete = run;
     }).catch(() => {});

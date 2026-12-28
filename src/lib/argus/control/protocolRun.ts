@@ -17,6 +17,8 @@ export interface RunDeps {
   /** A smart home step: "turn_on" + "desk lamp". */
   ha(service: string, target: string): Promise<unknown>;
   wait(ms: number): Promise<void>;
+  /** A voice command step ("open downloads"): matched again and run like a spoken command (safe ones only). */
+  voice?(text: string): Promise<unknown>;
 }
 
 export interface RunReport { done: string[]; failed: { step: string; why: string }[]; say: string[] }
@@ -46,6 +48,10 @@ export async function runStepOf(s: ProtoStep, d: RunDeps): Promise<void> {
     }
     case "wait": await d.wait(Math.min(30, Number(v) || 0) * 1000); return;
     case "say": return;
+    case "voice":
+      if (!d.voice) throw new Error("voice commands run only while voice control is on");
+      await d.voice(v);
+      return;
   }
 }
 

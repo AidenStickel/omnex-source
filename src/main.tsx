@@ -17,6 +17,8 @@ import { TrayPopover, Wallboard } from "./components/Windows59";
 /** Companion: the desktop companion window and its art check page, each its own lazy chunk. */
 const CompanionWindow = React.lazy(() => import("./companion/CompanionWindow").then((m) => ({ default: m.CompanionWindow })));
 const CompanionLab = React.lazy(() => import("./companion/CompanionLab").then((m) => ({ default: m.CompanionLab })));
+/** Argus's full HUD over every monitor (argus_talk/hud.rs), its own lazy chunk. */
+const HudWindow = React.lazy(() => import("./components/argus/hud/HudWindow").then((m) => ({ default: m.HudWindow })));
 
 // 5.9: the quick-entry box is its own small window (quick.rs).
 const WIN = new URLSearchParams(window.location.search).get("window");
@@ -25,7 +27,7 @@ const QUICK = WIN === "quick";
 const start = () => ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <SettingsProvider>
-      {QUICK ? <QuickEntry /> : WIN === "popover" ? <TrayPopover /> : WIN === "wallboard" ? <Wallboard /> : WIN === "companion" || WIN === "companion-lab" ? <React.Suspense fallback={null}>{WIN === "companion" ? <CompanionWindow /> : <CompanionLab />}</React.Suspense> : <App />}
+      {QUICK ? <QuickEntry /> : WIN === "popover" ? <TrayPopover /> : WIN === "wallboard" ? <Wallboard /> : WIN === "companion" || WIN === "companion-lab" || WIN === "hud" ? <React.Suspense fallback={null}>{WIN === "companion" ? <CompanionWindow /> : WIN === "hud" ? <HudWindow /> : <CompanionLab />}</React.Suspense> : <App />}
     </SettingsProvider>
   </React.StrictMode>,
 );

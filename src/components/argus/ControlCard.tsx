@@ -149,6 +149,8 @@ export function ControlFull() {
       <Lights c={c} all />
       <h4>Protocols</h4>
       <ProtocolsPanel c={c} />
+      <Row label="Dramatic protocols" sub="“Initiating House Party protocol, sir.”, a HUD card that ticks off each step, and a light accent"><Toggle on={c.s.dramatic} onChange={(v) => c.set("dramatic", v)} label="Dramatic protocols" /></Row>
+      {c.s.dramatic && <Check on={c.s.protoSound} label="Play a short sound when a protocol starts" onChange={(v) => c.set("protoSound", v)} />}
       <Row label="Understanding new protocols" sub="Built-in rules first; this AI only for the parts they don't know"><Sel label="AI for new protocols" value={c.s.parseModel} onChange={(v) => c.set("parseModel", v)} options={[["quality", "Best (qwen4)"], ["fast", "Fastest (qwen3 1.7b)"], ["auto", "Voice control's home AI"]]} /></Row>
       <h4>Performance</h4>
       <Performance c={c} all />

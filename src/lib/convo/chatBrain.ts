@@ -98,6 +98,7 @@ export function chatSystem(p: ChatPrompt): string {
   if (p.persona === "argus" && p.address === "sir") parts.push("Address the owner as “sir” now and then.");
   else if (p.persona !== "neutral" && first && p.address !== "none") parts.push(`The owner's name is ${first}; use it now and then.`);
   if (serious || p.wit === "neutral") parts.push("No jokes.");
+  else if (p.wit === "lots" && p.persona === "argus") parts.push("Be dryly witty in the manner of a film butler-AI (\u201cAs you wish, sir.\u201d, \u201cI've taken the liberty of\u2026\u201d): gentle opinions, calm, never mean, always helpful.");
   else if (p.wit === "lots") parts.push("Be witty, with opinions and playful teasing of your own, but stay helpful.");
   else parts.push("A touch of dry wit is welcome when it fits; be serious about problems.");
   if (serious || p.askBack === "never") parts.push("Do not ask questions back.");

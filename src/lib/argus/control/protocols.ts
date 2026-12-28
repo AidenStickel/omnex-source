@@ -7,7 +7,7 @@ import { colorHex, colorName } from "./colors.ts";
 
 export type StepKind =
   | "open_app" | "close_app" | "open_url" | "rgb_color" | "rgb_effect" | "rgb_brightness" | "rgb_off" | "rgb_on"
-  | "perf_mode" | "volume" | "media" | "dnd" | "quiet" | "companion_mode" | "wallpaper" | "ha" | "say" | "wait";
+  | "perf_mode" | "volume" | "media" | "dnd" | "quiet" | "companion_mode" | "wallpaper" | "ha" | "say" | "wait" | "voice";
 export interface ProtoStep { kind: StepKind; value?: string }
 export interface Protocol { id: string; name: string; steps: ProtoStep[]; builtIn?: boolean }
 export interface ProtoStore { v: 1; list: Protocol[]; hidden: string[] }
@@ -31,6 +31,7 @@ export const STEP_KINDS: { kind: StepKind; label: string; hint: string }[] = [
   { kind: "ha", label: "Smart home device", hint: "turn_on:desk lamp" },
   { kind: "say", label: "Argus says", hint: "A line to say" },
   { kind: "wait", label: "Wait", hint: "Seconds (up to 30)" },
+  { kind: "voice", label: "Voice command", hint: "Any safe Omnex voice command, like “open downloads”" },
 ];
 
 const KINDS = new Set(STEP_KINDS.map((k) => k.kind));
@@ -70,6 +71,8 @@ export function validateStep(s: unknown): ProtoStep | null {
       const n = Number(value);
       return Number.isFinite(n) && n > 0 ? { kind, value: String(Math.min(30, Math.round(n))) } : null;
     }
+    // A voice command, checked against the real command list when it's made and again when it runs (ops.ts).
+    case "voice": return /^[\w .,'&%:+-]{2,120}$/.test(value) ? { kind, value: value.toLowerCase() } : null;
   }
   return null;
 }
@@ -99,8 +102,12 @@ export function describeStep(s: ProtoStep): string {
     }
     case "say": return `say “${v}”`;
     case "wait": return `wait ${v} seconds`;
+    case "voice": return v;
   }
 }
+
+/** "house party" → "House Party" (for what Argus says and shows). */
+export const titleName = (name: string) => name.replace(/(^|[\s-])([a-z])/g, (_m, a: string, c: string) => a + c.toUpperCase());
 
 /** "The movie night protocol will: dim the lights, then open Netflix." */
 export function readBack(p: Pick<Protocol, "name" | "steps">): string {

@@ -84,7 +84,7 @@ export function ProtocolsPanel(props: { c: ControlState; compact?: boolean }) {
     );
   return (
     <div className="ac-protos">
-      <p className="muted small">Say “Argus, engage gaming protocol”, or make your own: “Argus, create a protocol called movie night that dims the lights and opens Netflix”. “Stand down” goes back to normal.</p>
+      <p className="muted small">Say “Argus, engage gaming protocol”, or make your own: “Argus, create a protocol called movie night that dims the lights and opens Netflix” (or “… called House Party: dim the lights to purple, open Spotify, set volume to 60”). “Change House Party to …”, “rename the House Party protocol to …” and “delete …” work too. “Stand down” goes back to normal.</p>
       {editing ? (
         <Editor start={editing} c={c} onDone={(m) => (setEditing(null), setMsg(m))} />
       ) : (

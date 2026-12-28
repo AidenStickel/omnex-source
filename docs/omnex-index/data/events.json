@@ -41,6 +41,34 @@
   "doc": ""
  },
  {
+  "id": "event:omnex://argus-hud-ask",
+  "name": "omnex://argus-hud-ask",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/hud/model.ts"
+  ],
+  "doc": "HUD window → main: it has loaded and wants a snapshot now (and its button presses: \"off\", \"open:<page>\")."
+ },
+ {
+  "id": "event:omnex://argus-hud-closed",
+  "name": "omnex://argus-hud-closed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/argus_talk/hud.rs",
+   "src/lib/argus/hud/model.ts"
+  ],
+  "doc": "Rust → every window: Esc (or HUD off) hid the HUD."
+ },
+ {
+  "id": "event:omnex://argus-hud-data",
+  "name": "omnex://argus-hud-data",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/hud/model.ts"
+  ],
+  "doc": "Main → HUD window: the snapshot."
+ },
+ {
   "id": "event:omnex://argus-move",
   "name": "omnex://argus-move",
   "kind": "Tauri event (between windows and the backend)",

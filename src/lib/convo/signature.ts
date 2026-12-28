@@ -4,7 +4,8 @@
 // Mood offers are rare, never nag, and follow the proactivity setting. Pure: tests in tests/ui/convoBrain.test.mjs.
 import type { Proactivity } from "../argus/talk/settings.ts";
 import { addressOf, timeOfDay, type Persona } from "./replies.ts";
-import type { Address } from "../argus/talk/settings.ts";
+import type { Address, Wit } from "../argus/talk/settings.ts";
+import { witReply } from "./wit.ts";
 
 /** No second time-of-day greeting within this long. */
 export const GREET_GAP_MS = 3 * 3_600_000;
@@ -27,8 +28,15 @@ export function timeGreeting(hour: number, a: { address: Address; name?: string 
 
 const PLAIN_DONE = /^(?:done|done!|it's done|all set|all set!)\.?$/i;
 
-/** Answer 18: Argus acknowledges in style instead of a bare "Done.". Other replies pass through. */
-export function styleAck(text: string, persona: Persona, a: { address: Address; name?: string }, pick = 0, serious = false): string {
+/** Answer 18: Argus acknowledges in style instead of a bare "Done.". Other replies pass through. With `wit` (JARVIS
+ *  wit, 2026-12-27, wit.ts) the film-style pools are used instead, and a failed step gets his words too. */
+export function styleAck(text: string, persona: Persona, a: { address: Address; name?: string }, pick = 0, serious = false, wit?: Wit): string {
+  if (persona === "argus" && wit) {
+    // `pick` seeds a short sequence: the first number decides wit or plain, the next picks the line.
+    let x = Math.max(0, Math.min(0.999, pick));
+    const rnd = () => ((x = (x * 7.31 + 0.137) % 1), x);
+    return witReply(text, { ...a, wit, serious, rnd: ((first = true) => () => (first ? ((first = false), Math.max(0, Math.min(0.999, pick))) : rnd()))() });
+  }
   if (persona !== "argus" || !PLAIN_DONE.test(text.trim())) return text;
   const ad = addressOf({ persona, ...a });
   const lines = serious ? ["Done.", `Done${ad}.`] : [`Consider it done${ad}.`, `Right away${ad}.`, `Done${ad}.`, `As you wish${ad}.`, `Very good${ad}. It's done.`];

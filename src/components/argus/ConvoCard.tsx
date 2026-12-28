@@ -27,7 +27,7 @@ function useConvo() {
 }
 
 const ASK: [TalkSettings["askBack"], string, string][] = [["sometimes", "Sometimes asks back", "Now and then, one short question"], ["often", "Keeps the conversation going", "Often ends with a question"], ["never", "Only answers", "No questions back"]];
-const WIT: [TalkSettings["wit"], string, string][] = [["light", "Light wit", "Dry humor when it fits; serious at work"], ["lots", "Lots of personality", "Opinions, jokes, playful teasing"], ["neutral", "Neutral", "No jokes"]];
+const WIT: [TalkSettings["wit"], string, string][] = [["lots", "Lots of wit (default)", "Dry, film-style butler lines: \u201cAs you wish, sir.\u201d Calm, never mean; serious at work"], ["light", "Light wit", "Dry humor now and then; serious at work"], ["neutral", "Neutral", "No jokes"]];
 const MULTI: [TalkSettings["multi"], string, string][] = [["all", "Do them all, one confirm", "“Lights blue, Spotify open, reminder set.”"], ["each", "Ask before each one", ""], ["first", "Only the first one", ""]];
 const KNOW: [TalkSettings["knowledge"], string, string][] = [["offline", "Local AI and offline Wikipedia", "No internet (default); say \u201clook it up online\u201d to search the web once"], ["web", "Look it up online", "A quick web search when needed"]];
 const ADDR: [TalkSettings["address"], string][] = [["sir", "Sir"], ["name", "My first name"], ["none", "Nothing"]];
