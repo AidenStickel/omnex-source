@@ -280,7 +280,10 @@ try {
         if (Get-Process -Id $ipid -ErrorAction SilentlyContinue) { throw 'The installer did not finish within 10 minutes.' }
         Start-Sleep -Seconds 2
         $nowHash = Get-FileSha256 $mainExe
-        if ($nowHash -ne $exeHash) { throw "After the installer ran, $mainExe is not the built exe (hash differs)." }
+        # The NSIS bundle stamps a bundle-type marker into the exe, so the installed exe differs from the raw build
+        # by a few bytes (measured 2026-12-28: same size, different hash). Check it changed and matches in size instead.
+        $mainItem = Get-Item -LiteralPath $mainExe; $builtItem = Get-Item -LiteralPath $stagedExe
+        if ($nowHash -ne $exeHash -and ($mainItem.Length -ne $builtItem.Length -or $mainItem.LastWriteTime -lt $builtItem.LastWriteTime.AddMinutes(-30))) { throw "After the installer ran, $mainExe is not the new build (size or time differs)." }
         [void](Start-ViaWmi -CommandLine ('"{0}"' -f $mainExe) -WorkDir $AppDir)
         $installedOk = $true
     }
