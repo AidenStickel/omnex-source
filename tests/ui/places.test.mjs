@@ -38,7 +38,7 @@ test("every page is in exactly one place (Developer tools and ChatGPT keep their
   // Developer tools: the menu's bottom row in developer mode, as before. ChatGPT: a Ctrl+K command, as before.
   const own = ["developer", "chatgpt"];
   for (const id of appPages()) if (!own.includes(id)) assert.ok(seen.has(id), `${id} is in no place`);
-  assert.equal(seen.size, 43, "43 pages become 7 places (41 + Camera + New PC setup, 2026-12-26)");
+  assert.equal(seen.size, 42, "42 pages become 7 places (41 + Camera + New PC setup, 2026-12-26; Roadmap removed 2026-12-28)");
 });
 
 test("every page of the classic menu is in the new menu", () => {
@@ -57,7 +57,8 @@ test("the blueprint's map: what moves where", () => {
   for (const id of ["projects", "notes", "documents", "pdf", "library"]) assert.equal(where(id), "Know", id);
   for (const id of ["browser", "slack"]) assert.equal(where(id), "Browse", id);
   for (const id of ["connections", "models", "aimodels", "skills", "improve", "selfbuild", "usage", "analytics", "aistatus", "accounts"]) assert.equal(where(id), "My AI", id);
-  for (const id of ["settings", "server", "storage", "installs", "profile", "whatsnew", "roadmap"]) assert.equal(where(id), "Settings", id);
+  for (const id of ["settings", "server", "storage", "installs", "profile", "whatsnew"]) assert.equal(where(id), "Settings", id);
+  assert.equal(placeOf("roadmap"), undefined, "the Roadmap page is gone (2026-12-28)");
   assert.equal(placeOf("developer"), undefined);
 });
 

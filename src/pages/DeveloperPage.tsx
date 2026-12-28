@@ -62,10 +62,6 @@ export function DeveloperPage({ updater, onReplayIntro }: { updater: UpdaterStat
 
         <div className="card">
           <h3>Test switches</h3>
-          <label className="row toggle">
-            <input type="checkbox" checked={settings.mockError} onChange={(e) => void set("mockError", e.target.checked)} />
-            Mock AI fails every reply (simulated HTTP 503)
-          </label>
           <div className="row">
             <button className="btn btn-sm" onClick={onReplayIntro}>
               Replay intro

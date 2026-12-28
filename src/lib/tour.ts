@@ -354,8 +354,8 @@ export const TOUR: TourStep[] = [
   },
   {
     id: "news",
-    title: "What's New and the roadmap",
-    body: "See what changed in each version and what's planned next.",
+    title: "What's New",
+    body: "See what changed in each version and how to try it.",
     target: nav("What's New"),
   },
   {

@@ -260,13 +260,6 @@
    "advanced": false
   },
   {
-   "id": "page:roadmap",
-   "page": "roadmap",
-   "label": "Roadmap",
-   "hub": "What's New",
-   "advanced": false
-  },
-  {
    "id": "page:whatsnew",
    "page": "whatsnew",
    "label": "What's New",
@@ -356,8 +349,7 @@
     "pcsetup",
     "downloads",
     "profile",
-    "whatsnew",
-    "roadmap"
+    "whatsnew"
    ]
   }
  ]

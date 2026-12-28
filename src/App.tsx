@@ -103,7 +103,6 @@ const SchedulesPage = onOpen(() => import("./pages/SchedulesPage"), "SchedulesPa
 const PdfReaderPage = onOpen(() => import("./pages/PdfReaderPage"), "PdfReaderPage");
 const SlackPage = onOpen(() => import("./pages/SlackPage"), "SlackPage");
 const InboxPage = onOpen(() => import("./pages/InboxPage"), "InboxPage");
-const RoadmapPage = onOpen(() => import("./pages/RoadmapPage"), "RoadmapPage");
 const ServerPage = onOpen(() => import("./pages/ServerPage"), "ServerPage");
 const WorkflowsPage = onOpen(() => import("./pages/WorkflowsPage"), "WorkflowsPage");
 const DocumentsPage = onOpen(() => import("./pages/DocumentsPage"), "DocumentsPage");
@@ -165,8 +164,9 @@ export default function App() {
     const t = window.setTimeout(() => (preloadPages(), SECONDARY || void import("./lib/camera/boot").then((m) => m.bootCamera())), 4000);
     return () => window.clearTimeout(t);
   }, []);
-  // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
-  useEffect(() => { if (page === "messages") setPage("inbox"); }, [page]);
+  // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox. 2026-12-28: the Roadmap page is gone, so an
+  // old link or saved spot that names it lands on Home.
+  useEffect(() => { if (page === "messages") setPage("inbox"); else if ((page as string) === "roadmap") setPage("overview"); }, [page]);
   // 5.15 (N190): Improve runs until you press Stop, so it picks up again when Omnex opens.
   useEffect(() => { if (!SECONDARY) void invoke("improve_resume").catch(() => {}); }, []);
   // N208: Build itself stays on until you turn it off, so it picks up again when Omnex opens.
@@ -671,7 +671,6 @@ export default function App() {
           {page === "companion" && <CompanionPage />}
           {page === "camera" && <CameraPage />}
           {page === "downloads" && <DownloadsPage />}
-          {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
           {page === "server" && <ServerPage version={version} />}
           {page === "workflows" && <WorkflowsPage />}

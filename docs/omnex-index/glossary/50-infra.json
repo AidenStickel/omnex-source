@@ -96,7 +96,6 @@
  {"id": "page-report", "term": "Weekly report (page)", "area": "Product and pages", "def": "This week's report: usage, spending and what got done.", "see": ["usage"], "covers": ["page:report"]},
  {"id": "page-storage", "term": "Storage (page)", "area": "Product and pages", "def": "Disk space and the sizes of Omnex's data folders.", "see": ["data-folder"], "covers": ["page:storage"]},
  {"id": "page-usage", "term": "Limits and resets (page)", "area": "Product and pages", "def": "Plan limits for Claude and ChatGPT and when they reset.", "see": ["usage"], "covers": ["page:usage"]},
- {"id": "page-roadmap", "term": "Roadmap (page)", "area": "Product and pages", "def": "What's coming next, generated from docs/roadmap.json.", "see": ["release-channel"], "covers": ["page:roadmap"]},
  {"id": "page-whatsnew", "term": "What's New (page)", "area": "Product and pages", "def": "What changed in each release, with the guided tour.", "see": ["whats-new-tour"], "covers": ["page:whatsnew"]},
  {"id": "images", "term": "Images", "area": "Product and pages", "def": "The Images page makes pictures locally or in the cloud. You pick per image.", "see": ["port-7860", "port-8188"]},
  {"id": "file-argus", "term": "argus (folder)", "area": "Data files", "def": "Argus's own files on this PC: daylog.db, the private day log (never synced), and aware_devices.json, the devices already seen on the home network.", "see": ["day-log", "awareness"], "covers": ["file:argus"]},

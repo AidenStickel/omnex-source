@@ -15,7 +15,7 @@ use crate::attachments::{self, Loaded};
 use crate::error::{AppError, AppResult};
 use crate::firewall::{self, Finding};
 use crate::pricing::{self, BudgetStatus};
-use crate::providers::{self, ChatMessage, ChatRequest, Finish, ImagePart, Kind, ModelInfo, Outcome, ProviderDef, ProviderError, Role, Usage};
+use crate::providers::{self, ChatMessage, ChatRequest, Finish, ImagePart, Kind, ModelInfo, ProviderDef, ProviderError, Role, Usage};
 use crate::security;
 use crate::storage::{Db, Message};
 
@@ -227,7 +227,7 @@ pub struct ProviderStatus {
     pub default_endpoint: String,
     pub needs_key: bool,
     pub has_key: bool,
-    /// Local: server answered. Cloud: key saved. Mock: always.
+    /// Local: server answered. Cloud: key saved.
     pub available: bool,
     pub detail: String,
     pub blocked_by_offline: bool,
@@ -249,7 +249,8 @@ pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatu
                 providers::cli::Auth::SignedOut => (false, "Installed, not signed in".to_string()),
                 providers::cli::Auth::NotInstalled => (false, "Not installed".to_string()),
             },
-            (None, Kind::Mock) => (true, "Built-in test adapter. Sends nothing over the network.".to_string()),
+            #[cfg(test)]
+            (None, Kind::Mock) => (true, "Test AI.".to_string()),
             (None, Kind::Cloud) if d.id == "omniroute" => {
                 if off { (false, "Unavailable in offline mode: gateway can route to cloud providers".into()) }
                 else { match tokio::time::timeout(Duration::from_millis(2500), models_for(&app, d, true)).await {
@@ -298,10 +299,7 @@ pub async fn provider_models(app: AppHandle, provider_id: String, refresh: bool)
 
 #[tauri::command]
 pub fn provider_set_endpoint(app: AppHandle, provider_id: String, endpoint: String) -> AppResult<()> {
-    let d = providers::def(&provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
-    if d.kind == Kind::Mock {
-        return Err(AppError::Invalid("The mock adapter has no endpoint.".into()));
-    }
+    let d = providers::def(&provider_id).ok_or_else(|| AppError::Invalid(providers::unknown_message(&provider_id)))?;
     let ep = endpoint.trim().trim_end_matches('/').to_string();
     if providers::is_subscription(d) {
         // For the subscription bridge the "endpoint" is the CLI's path.

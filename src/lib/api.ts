@@ -89,7 +89,7 @@ export interface Message {
   origin?: string | null;
 }
 
-export type ProviderKind = "mock" | "local" | "cloud";
+export type ProviderKind = "local" | "cloud";
 
 export interface ModelInfo {
   id: string;

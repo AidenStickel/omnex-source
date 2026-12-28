@@ -91,7 +91,7 @@ function MoveDialog(props: { row: Row; onClose: () => void }) {
   const options = useMemo(
     () =>
       statuses
-        .filter((s) => s.available && s.kind !== "mock")
+        .filter((s) => s.available)
         .flatMap((s) => (models.get(s.id) ?? []).slice(0, 12).map((m) => ({ key: `${s.id}::${m.id}`, label: `${s.label}: ${m.label || m.id}` }))),
     [statuses, models],
   );

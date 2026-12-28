@@ -22,17 +22,6 @@
   "device": false
  },
  {
-  "id": "setting:dev.mockError",
-  "key": "dev.mockError",
-  "field": "mockError",
-  "area": "App",
-  "type": "boolean",
-  "default": "false",
-  "doc": "",
-  "source": "src/lib/settings.tsx",
-  "device": false
- },
- {
   "id": "setting:dev.mode",
   "key": "dev.mode",
   "field": "devMode",

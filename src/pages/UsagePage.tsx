@@ -9,7 +9,7 @@ import { Countdown } from "../components/NotificationCenter";
 import { AlertsCard, DataHealthCard, downloadCsv, ExportCard, LocalAiCard, PlansWithPace, ResetCalendar, SideBySideAccounts, ValueCard, VoiceCreditsCard } from "../components/Insights";
 import { LiveUsageCard } from "../components/LiveUsage";
 
-const KIND_LABEL: Record<string, string> = { cloud: "Cloud AI", local: "Local AI", mock: "Test", subscription: "Subscription" };
+const KIND_LABEL: Record<string, string> = { cloud: "Cloud AI", local: "Local AI", subscription: "Subscription" };
 
 export function UsagePage() {
   const [rows, setRows] = useState<ProviderUsage[]>([]);

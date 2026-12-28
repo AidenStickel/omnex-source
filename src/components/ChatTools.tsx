@@ -3,14 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, type Message } from "../lib/api";
+import { toolModel } from "../lib/smartTool";
 
 const LANGS = ["English", "Spanish", "French", "German", "Italian", "Portuguese", "Dutch", "Polish", "Ukrainian", "Russian", "Arabic", "Hindi", "Chinese (Simplified)", "Japanese", "Korean", "Vietnamese", "Turkish"];
 const lastLang = () => { try { return localStorage.getItem("omnex.translateTo") || "English"; } catch { return "English"; } };
 const saveLang = (l: string) => { try { localStorage.setItem("omnex.translateTo", l); } catch { /* ignore */ } };
 
 // 5.12 (CHAT-04): the chat's id goes along, so an offline-only project keeps the rewrite on local models.
-export const textTool = (op: string, text: string, providerId: string, model: string, lang?: string, conversationId?: string | null) =>
-  invoke<string>("text_tool", { op, text, lang: lang ?? null, providerId, model, conversationId: conversationId ?? null });
+// 2026-12-28: Smart pick is resolved to a real local model first (lib/smartTool.ts).
+export const textTool = async (op: string, text: string, providerId: string, model: string, lang?: string, conversationId?: string | null) => {
+  const m = await toolModel(providerId, model, text);
+  return invoke<string>("text_tool", { op, text, lang: lang ?? null, providerId: m.providerId, model: m.model, conversationId: conversationId ?? null });
+};
 
 /** "Aa" next to the message box: rewrite your draft. */
 export function TextToolsMenu(props: { text: string; providerId: string; model: string; conversationId?: string | null; onResult: (t: string) => void; disabled?: boolean }) {

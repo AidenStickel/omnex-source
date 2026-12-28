@@ -119,14 +119,6 @@ const wave = (
   </g>
 );
 
-// Lab flask for the test provider.
-const flask = (
-  <g fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinejoin="round" strokeLinecap="round">
-    <path d="M13 7 H19 M14 7 V13 L8.5 23 C8 24 8.7 25 9.8 25 H22.2 C23.3 25 24 24 23.5 23 L18 13 V7" />
-    <path d="M11 19.5 H21" />
-  </g>
-);
-
 // Stacked server units.
 const server = (
   <g fill="none" stroke="currentColor" strokeWidth={1.9}>
@@ -166,7 +158,6 @@ const MARKS: Record<string, Mark> = {
   gpt4all: { bg: "#2f5d50", draw: mono("4A", 11) },
   "local-openai": { bg: "#3b3b40", draw: server },
   slack: { bg: "#4a154b", draw: mono("#", 16) },
-  mock: { bg: "var(--bg-elev-2)", fg: "var(--text-muted)", draw: flask },
   "sync-server": { bg: "var(--accent)", fg: "var(--accent-contrast)", draw: server },
   // 5.2 Installs page
   tailscale: { bg: "#242424", draw: dotGrid },

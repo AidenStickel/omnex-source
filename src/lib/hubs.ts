@@ -136,7 +136,6 @@ export const NEWS_HUB: Hub = {
   icon: "✸",
   tabs: [
     { id: "whatsnew", label: "What's New", icon: "✸" },
-    { id: "roadmap", label: "Roadmap", icon: "⛳" },
   ],
 };
 
@@ -190,7 +189,7 @@ export function hiddenSet(hiddenRaw: string): Set<string> {
   return new Set(list(hiddenRaw).filter((id) => !ALWAYS_SHOWN.includes(id as Page)));
 }
 
-/** 5.12: every page the command palette can open, in this mode: hub pages and tabs, the AI Chat modes, What's New and Roadmap, and Developer tools. */
+/** 5.12: every page the command palette can open, in this mode: hub pages and tabs, the AI Chat modes, What's New, and Developer tools. */
 export function palettePages(advanced: boolean, devMode: boolean, places = false): { id: Page; label: string }[] {
   const out: { id: Page; label: string }[] = [];
   // N199: with seven places, Ctrl+K finds every page in either mode (Simple mode only folds the menu), named "Place: Page".

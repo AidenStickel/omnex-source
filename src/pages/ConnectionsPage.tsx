@@ -419,9 +419,9 @@ function ProviderRow(props: {
   const [test, setTest] = useState<{ text: string; tone: Tone } | null>(null);
   const isSub = SUBSCRIPTION.includes(p.id);
   const notInstalled = isSub && p.detail.startsWith("Not installed");
-  const canTest = p.kind !== "mock" && !isSub;
+  const canTest = !isSub;
   const testDisabled = p.needsKey && !p.hasKey;
-  const endpointEditable = !p.needsKey && p.kind !== "mock";
+  const endpointEditable = !p.needsKey;
 
   async function runTest() {
     setTest({ text: "Testing…", tone: "muted" });
@@ -466,8 +466,6 @@ function ProviderRow(props: {
     if (notInstalled) [status, tone] = [`Not installed · needs the ${cli} CLI`, "muted"];
     else if (p.available) [status, tone] = [`Connected${modelSummary(models) || ` · your ${p.id === "claude-cli" ? "Claude" : "ChatGPT"} plan`}${used}`, "ok"];
     else [status, tone] = ["Installed · Sign in needed", "warn"];
-  } else if (p.kind === "mock") {
-    [status, tone] = ["Built-in offline test provider · always available", "muted"];
   } else if (p.needsKey && !p.hasKey) {
     [status, tone] = ["Needs API key", "warn"];
   } else if (p.kind === "local") {
@@ -580,7 +578,6 @@ function ProviderRow(props: {
       {p.id === "lmstudio" && !p.available && (
         <p className="muted small">In LM Studio, load a model and start the local server (Developer tab). Default: port 1234.</p>
       )}
-      {p.kind === "mock" && <p className="muted small">No setup needed. Use it to try Omnex without any account or network.</p>}
     </ConnRow>
   );
 }
@@ -863,7 +860,6 @@ export function ConnectionsPage() {
   const subs = statuses.filter((p) => SUBSCRIPTION.includes(p.id));
   const local = statuses.filter((p) => p.kind === "local");
   const cloud = statuses.filter((p) => p.kind === "cloud" && !SUBSCRIPTION.includes(p.id));
-  const testing = statuses.filter((p) => p.kind === "mock");
   const sessionActive = (folders.list ?? []).some((f) => f.enabled);
   const serverActive = syncServerActive(auth.s);
   const otherActive = Number(serverActive) + Number(sessionActive);
@@ -873,11 +869,11 @@ export function ConnectionsPage() {
   const total = subs.length + local.length + cloud.length + 2;
 
   const tabs: [Tab, string, number][] = [
-    ["all", "All", total + testing.length],
+    ["all", "All", total],
     ["subs", "Subscriptions", subs.length],
     ["local", "Local", local.length],
     ["cloud", "Cloud API", cloud.length],
-    ["other", "Other", 2 + testing.length],
+    ["other", "Other", 2],
   ];
   const show = (t: Tab) => tab === "all" || tab === t;
 
@@ -947,11 +943,6 @@ export function ConnectionsPage() {
         <GroupCard title="Sync" hint="your server and terminal sessions" active={otherActive} total={2}>
           <SyncServerRow auth={auth} open={rowOpen("sync-server")} setOpen={setRowOpen("sync-server")} />
           <SessionSyncRow folders={folders} open={rowOpen("session-sync")} setOpen={setRowOpen("session-sync")} />
-        </GroupCard>
-      )}
-      {show("other") && testing.length > 0 && (
-        <GroupCard title="Testing" hint="offline, no account" active={live(testing)} total={testing.length}>
-          {providerRows(testing)}
         </GroupCard>
       )}
     </div>

@@ -60,43 +60,6 @@ pub fn cli_open_session(app: AppHandle, conversation_id: String) -> AppResult<()
 
 // ---------- running ----------
 
-fn mock_reply(model: &str, prompt: &str, history_len: usize) -> String {
-    let persona = match model {
-        "mock-claude-style" => "Claude-style mock",
-        "mock-chatgpt-style" => "ChatGPT-style mock",
-        _ => "slow mock",
-    };
-    let preview: String = prompt.chars().take(160).collect();
-    format!(
-        "This is the **{persona}** answering from the Omnex test adapter. No data left your computer.\n\n\
-         You wrote: \"{preview}\"\n\nI received {history_len} message(s) of context. \
-         Connect Ollama, LM Studio, Claude or ChatGPT in Connections to talk to a real model. \
-         Type /error to simulate a provider failure."
-    )
-}
-
-pub(super) async fn mock_stream(req: &ChatRequest, force_error: bool, cancel: &AtomicBool, on_delta: &mut (dyn FnMut(&str) + Send)) -> Result<Outcome, ProviderError> {
-    let prompt = req.messages.last().map(|m| m.text.as_str()).unwrap_or("");
-    let reply = mock_reply(&req.model, prompt, req.messages.len());
-    let delay = if req.model == "mock-slow" { 140 } else { 30 };
-    let words: Vec<&str> = reply.split_inclusive(' ').collect();
-    let fail_at = (force_error || prompt.trim_start().starts_with("/error")).then_some(words.len() / 3);
-    for (i, w) in words.iter().enumerate() {
-        if cancel.load(Ordering::SeqCst) {
-            return Ok(Outcome { finish: Finish::Cancelled, usage: Usage::default() });
-        }
-        if fail_at == Some(i) {
-            return Err(ProviderError::Transient("Simulated provider error (HTTP 503 from mock adapter).".into()));
-        }
-        tokio::time::sleep(Duration::from_millis(delay)).await;
-        on_delta(w);
-    }
-    Ok(Outcome {
-        finish: Finish::Complete,
-        usage: Usage { input_tokens: Some(pricing::estimate_tokens(prompt)), output_tokens: Some(pricing::estimate_tokens(&reply)) },
-    })
-}
-
 /// 5.12 (CHAT-23): why a message that can't fit the model's window is blocked.
 pub(super) fn over_window_message(tokens: u64, window: u64) -> String {
     format!(
@@ -180,14 +143,9 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
                 }
             }
         };
-        if plan.def.kind == Kind::Mock {
-            let force = db.setting_get("dev.mockError").ok().flatten().as_deref() == Some("1");
-            mock_stream(&plan.request, force, &cancel, &mut on_delta).await
-        } else {
-            match key_for(&db,plan.def) {
-                Ok(key) => providers::stream_chat(plan.def, &plan.endpoint, key.as_deref(), &plan.request, &cancel, &mut on_delta).await,
-                Err(e) => Err(ProviderError::Auth(e.to_string())),
-            }
+        match key_for(&db,plan.def) {
+            Ok(key) => providers::stream_chat(plan.def, &plan.endpoint, key.as_deref(), &plan.request, &cancel, &mut on_delta).await,
+            Err(e) => Err(ProviderError::Auth(e.to_string())),
         }
     };
 
@@ -245,6 +203,7 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
             _ if providers::is_subscription(plan.def) => "plan",
             Kind::Cloud => "cloud",
             Kind::Local => "local",
+            #[cfg(test)]
             Kind::Mock => "mock",
         };
         let account = crate::accounts::selected_id(plan.def.id);

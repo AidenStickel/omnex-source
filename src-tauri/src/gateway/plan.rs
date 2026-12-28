@@ -87,12 +87,12 @@ pub fn build_plan_skipping(
     skip_message: Option<&str>,
 ) -> AppResult<Plan> {
     let db = app.state::<Db>();
-    let d = providers::def(provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
+    // 2026-12-28: Smart pick is resolved in the window per message; one that still arrives runs on the local smart model.
+    let (provider_id, model) = &providers::resolve_smart(provider_id, model, |k| db.setting_get(k).ok().flatten(), true);
+    let (provider_id, model) = (provider_id.as_str(), model.as_str());
+    let d = providers::def(provider_id).ok_or_else(|| AppError::Invalid(providers::unknown_message(provider_id)))?;
     if model.trim().is_empty() {
         return Err(AppError::Invalid("Choose a model first.".into()));
-    }
-    if d.kind == Kind::Mock && !providers::mock_models().iter().any(|m| m.id == model) {
-        return Err(AppError::Invalid("Unknown mock model.".into()));
     }
     let ep = endpoint(&db, d);
     let kind = providers::effective_kind(d, &ep, model);
