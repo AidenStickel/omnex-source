@@ -3,6 +3,7 @@
 // (Scan, Record, Call) and Settings (its own sub-tabs). Loaded only when opened. The camera turns on while this page
 // is open and off when you leave it (unless a feature may watch "whenever Omnex runs").
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CAMERA_TAB } from "../lib/camera/events";
 import { AskPanel } from "../components/camera/AskPanel";
 import { CallView } from "../components/camera/CallView";
@@ -16,6 +17,9 @@ import { ReactPanel } from "../components/camera/ReactPanel";
 import { useCameraPlus } from "../components/camera/usePlus";
 import { useCameraSettings, useCameraState } from "../components/camera/useCamera";
 import "../camera.css";
+import "../pills-arguscam.css";
+import { CamFacts } from "../components/camera/CamFacts";
+import { useAdvanced, useTitleSlot } from "../components/companion/TitleSlot";
 import { CAMERA_SETTINGS_EVENT } from "../lib/camera/settings";
 import { CalibrateButton } from "../components/calibrate/CalibrateButton";
 import { CAMERA_TABS, cameraTabFor, MEDIA_TABS, type CameraTab, type MediaTab } from "../lib/camera/pageTabs";
@@ -39,6 +43,9 @@ export function CameraPage() {
   const [saved, setSaved] = useState(0);
   /** What the hub shows ("practice:thumbsUp" from voice); the key opens it again on each request. */
   const [hubView, setHubView] = useState({ view: "", key: 0 });
+  // Pill Tabs: in Clean Slate the section tabs and buttons sit on the Camera hub's title row.
+  const { slot } = useTitleSlot();
+  const adv = useAdvanced();
 
   // The preview: the camera is on while the page is open and "Turn camera on" was pressed (on by default).
   useEffect(() => {
@@ -117,6 +124,28 @@ export function CameraPage() {
     void import("../lib/camera/stream").then((m) => m.forceOff());
   };
   const on = state.on && want;
+  /** The section tabs: on the title row (Settings is the hub's gear there, so its tab shows only while open). */
+  const tabRow = (title: boolean) => (
+    <nav className={title ? "px-tabs cam-ptabs" : "cam-tabs"} role="tablist" aria-label="Camera sections">
+      {CAMERA_TABS.filter(([id]) => !title || id !== "settings" || tab === "settings").map(([id, label]) => (
+        <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+  /** Calibrate, Teach a new gesture and Force camera off (full: every button with its words). */
+  const buttons = (full: boolean) => (
+    <>
+      {full && <CalibrateButton tool="camera" />}
+      <button className="btn" onClick={() => void import("../lib/calibrate/events").then((m) => m.openCalibration("gesture"))} title="Show a hand shape of your own a few times, name it and pick a command">
+        ✨ Teach a new gesture
+      </button>
+      <button className="btn btn-danger" onClick={forceOff} aria-label="Force camera off" title="Stops the camera and all tracking (presence, gestures, recording, calls) right now. It stays off, even after a restart, until you press “Turn camera on”.">
+        ⏻{full ? " Force camera off" : ""}
+      </button>
+    </>
+  );
   return (
     <div className="cam-page">
       <header className="cam-head">
@@ -124,33 +153,21 @@ export function CameraPage() {
           <h1>Camera</h1>
           <p className="cam-sub">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</p>
         </div>
-        <CalibrateButton tool="camera" />
-        <button className="btn" onClick={() => void import("../lib/calibrate/events").then((m) => m.openCalibration("gesture"))} title="Show a hand shape of your own a few times, name it and pick a command">
-          ✨ Teach a new gesture
-        </button>
-        <button className="btn btn-danger" onClick={forceOff} title="Stops the camera and all tracking (presence, gestures, recording, calls) right now. It stays off, even after a restart, until you press “Turn camera on”.">
-          ⏻ Force camera off
-        </button>
+        {!slot && buttons(true)}
       </header>
+      {slot && createPortal(<>{tabRow(true)}{buttons(adv)}</>, slot)}
       <div className="cam-grid">
-        <div>
+        <div className="cam-left">
           <CameraPreview videoRef={video} s={s} set={set} on={on} users={state.users} error={err} onToggle={toggle} caption={caption} />
+          <CamFacts s={s} />
+          {tab === "live" && <AskPanel videoRef={video} on={on} s={s} />}
         </div>
-        <div>
-          <nav className="cam-tabs" role="tablist">
-            {CAMERA_TABS.map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
-                {label}
-              </button>
-            ))}
-          </nav>
+        <div className="cam-right">
+          {!slot && tabRow(false)}
           {tab === "live" && (
-            <>
-              <Suspense fallback={<p className="cam-muted">Loading gestures…</p>}>
-                <GesturesHub key={hubView.key} view={hubView.view} on={on} onCameraOn={() => void toggle(true)} onManager={() => setTab("gestures")} />
-              </Suspense>
-              <AskPanel videoRef={video} on={on} s={s} />
-            </>
+            <Suspense fallback={<p className="cam-muted">Loading gestures…</p>}>
+              <GesturesHub key={hubView.key} view={hubView.view} on={on} onCameraOn={() => void toggle(true)} onManager={() => setTab("gestures")} />
+            </Suspense>
           )}
           {tab === "gestures" && <GesturesPanel s={s} set={set} on={on} onCameraOn={() => void toggle(true)} />}
           {tab === "face" && <ReactPanel s={s} p={p} set={setPlus} setCam={set} />}

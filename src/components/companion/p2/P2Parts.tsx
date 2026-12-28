@@ -8,12 +8,13 @@ import { useCameraState } from "../../camera/useCamera";
 import { Ico } from "../../code/Ico";
 import { moodRow, useMoodNow } from "./P2Moods";
 
-export function P2Card(props: { title: string; icon: string; onAll?: () => void; children: ReactNode }) {
+export function P2Card(props: { title: string; icon: ReactNode; onAll?: () => void; right?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className="p2-card" aria-label={props.title}>
+    <section className={"p2-card" + (props.className ? " " + props.className : "")} aria-label={props.title}>
       <div className="p2-ch">
         <span className="p2-ci" aria-hidden>{props.icon}</span>
         <b>{props.title}</b>
+        {props.right}
         {props.onAll && <button className="p2-all" onClick={props.onAll} aria-label={`All ${props.title} settings`}>All settings <Ico n="chevR" s={12} /></button>}
       </div>
       <div className="p2-cb">{props.children}</div>

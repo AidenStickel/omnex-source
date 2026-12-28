@@ -27,6 +27,8 @@ function fakeSettings(init = {}) {
 
 test("Companion page: Commands panel, mode status and the What's new button", async () => {
   const f = fakeSettings({ "companion.on": "1", "companion.mode": "party" });
+  // Pill Tabs: What's new and Test it are Advanced-mode buttons on the hub's title row.
+  document.documentElement.dataset.mode = "advanced";
   const { CompanionPage } = await load("src/pages/CompanionPage.tsx");
   const s = await render(h(CompanionPage), f.answers);
   await settle(20);
@@ -39,6 +41,7 @@ test("Companion page: Commands panel, mode status and the What's new button", as
   assert.match(t, /Party mode is on/);
   assert.match(t, /After an Omnex update/);
   assert.ok(s.button("What's new"));
+  delete document.documentElement.dataset.mode;
   await s.click("End party mode");
   assert.equal(f.store["companion.mode"], "");
   const sel = s.host.querySelector('select[aria-label="After an Omnex update"]');

@@ -2,6 +2,8 @@
 // from my app"). Speak, your voices, Voice Design, instant cloning, the Voice Library, voice changer, sound
 // effects, audio isolation, speech to text and history. The account card is shared with Accounts and
 // Connections. Backend: src-tauri/src/elevenlabs.rs.
+import { createPortal } from "react-dom";
+import { useTitleSlot } from "../components/companion/TitleSlot";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -505,14 +507,17 @@ function ElevenLabsStudio() {
 export function VoiceStudioPage() {
   const [which, setWhich] = useState<"local" | "elevenlabs">(() => (sessionStorage.getItem("omnex.voiceStudioTab") === "elevenlabs" ? "elevenlabs" : "local"));
   const pick = (w: "local" | "elevenlabs") => { setWhich(w); sessionStorage.setItem("omnex.voiceStudioTab", w); };
+  // Pill Tabs: on the Argus hub the engine switch sits on the title row and the page title is the hub's.
+  const { slot, checked } = useTitleSlot();
+  const engines = (
+    <div className="seg" role="tablist" aria-label="Voice engines">
+      <button role="tab" aria-selected={which === "local"} className={which === "local" ? "on" : ""} onClick={() => pick("local")}>Studio (free, on this PC)</button>
+      <button role="tab" aria-selected={which === "elevenlabs"} className={which === "elevenlabs" ? "on" : ""} onClick={() => pick("elevenlabs")}>ElevenLabs (costs money)</button>
+    </div>
+  );
   return (
     <div className="page voice-studio">
-      <div className="row"><h1 className="grow">Voice Studio</h1>
-        <div className="seg" role="tablist" aria-label="Voice engines">
-          <button role="tab" aria-selected={which === "local"} className={which === "local" ? "on" : ""} onClick={() => pick("local")}>Studio (free, on this PC)</button>
-          <button role="tab" aria-selected={which === "elevenlabs"} className={which === "elevenlabs" ? "on" : ""} onClick={() => pick("elevenlabs")}>ElevenLabs (costs money)</button>
-        </div>
-      </div>
+      {slot ? createPortal(engines, slot) : checked && <div className="row"><h1 className="grow">Voice Studio</h1>{engines}</div>}
       {which === "local" ? <Suspense fallback={<p className="muted small">Opening Voice Studio…</p>}><LocalVoiceStudio /></Suspense> : <ElevenLabsStudio />}
     </div>
   );

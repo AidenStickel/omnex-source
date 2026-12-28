@@ -56,6 +56,26 @@ export function TalkShort() {
   );
 }
 
+/** Pill Tabs Argus hub: "How Argus acts" (personality and how often it speaks up, as pill choices). */
+const SHORT: Record<string, string> = { butler: "British butler", professional: "Professional", very: "Often" };
+export function TalkActs() {
+  const { s, set } = useTalk();
+  return (
+    <div className="agx-acts">
+      <small className="muted">Personality</small>
+      <Seg label="Personality" value={s.personality} onChange={(v) => set("personality", v)} options={STYLE.map(([v, t]) => [v, SHORT[v] ?? t])} />
+      <small className="muted">Speaks up</small>
+      <Seg label="Speaks up" value={s.proactivity} onChange={(v) => set("proactivity", v)} options={PRO.map(([v, t]) => [v, SHORT[v] ?? t])} />
+    </div>
+  );
+}
+
+/** Pill Tabs Argus hub (Simple mode): the HUD panels switch. */
+export function TalkHud() {
+  const { s, set } = useTalk();
+  return <Row label="Show HUD panels" sub="Briefings, timers, PC stats and lesson steps beside Argus"><Toggle on={s.panels} onChange={(v) => set("panels", v)} label="Show HUD panels" /></Row>;
+}
+
 function City(props: { s: TalkSettings; set: ReturnType<typeof useTalk>["set"] }) {
   const place = parsePlace(props.s.location);
   const [q, setQ] = useState("");

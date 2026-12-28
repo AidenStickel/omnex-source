@@ -21,7 +21,7 @@ test("Camera home: the Gesture doctor tab shows examples, misses, near misses an
   const store = {};
   const { CameraPage } = await load("src/pages/CameraPage.tsx");
   const s = await render(h(CameraPage), answers(store));
-  await settleUntil(() => /Gestures: what you can do/.test(s.text()), 8000);
+  await settleUntil(() => /What can I do\?/.test(s.text()), 8000);
   await s.click("Gesture doctor");
   await settleUntil(() => /Your examples/.test(s.text()), 8000);
   const t = s.text();

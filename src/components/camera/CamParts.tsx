@@ -1,11 +1,11 @@
 // Camera page: small panels and controls (own classes, so the page doesn't depend on the Companion page's).
 import type { ReactNode } from "react";
 
-export function Panel(props: { title: string; right?: ReactNode; children: ReactNode }) {
+export function Panel(props: { title: string; right?: ReactNode; icon?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className="cam-panel" aria-label={props.title}>
+    <section className={"cam-panel" + (props.className ? " " + props.className : "")} aria-label={props.title}>
       <div className="cam-ph">
-        <span>{props.title}</span>
+        <span>{props.icon}{props.title}</span>
         {props.right && <span className="r">{props.right}</span>}
       </div>
       <div className="cam-pb">{props.children}</div>

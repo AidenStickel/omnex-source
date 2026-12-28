@@ -430,3 +430,13 @@ native folder picker; everything, exactly.
 Full Spotify support for Argus is in its own spec: `docs/superpowers/specs/2026-12-27-spotify.md` (official PKCE
 sign-in, playback on this PC only, library with ask-first removes, HUD panel, popup card, Spotify card, beat-reactive
 rings, ducking, camera / hands / glove controls, DJ lines, the listening log and exact-track lyrics).
+
+## P2-B Pill Tabs: Argus and Camera hubs (as built, 2026-12-28)
+
+The Argus and Camera hubs now match Clean Slate A (`docs/overhaul-looks/preview/r2-cs-a.js`, `finalist.html?v=CS-A&h=argus|camera`) with the real components; the pill shell and its title row are in `2026-12-27-pill-tabs-app.md`.
+
+- **Argus → Stage** (`CompanionPage`, `p2/StageTop.tsx`): the Live stage panel (hologram or CRT Bot, state chips, size, ask line; "Use CRT Bot" / "Use Argus" switches the character) with the protocols as big pills under it (`argus/ProtoPills.tsx`: a press runs it; "New by voice" opens Control's editor). Side column: "Calling it" (wake word, push-to-talk, always listen), "How Argus acts" (`TalkActs`: personality and how often it speaks up; CRT Bot: its personality and how much it talks), then "HUD panels" (Argus) or "Speech bubble" (CRT Bot) in Simple and "Tune everything" in Advanced. Every other card follows under "More settings", with Right now first; nothing shown on top repeats there.
+- **Title row** (`companion/TitleSlot.tsx`, like `HubActions` but it tells the page where its buttons went): Argus shows Companion on, Reset and "Talk to …" (listens for one command); Advanced adds What's new and Test it. Voice: Calibrate. Voice Studio: the engine switch. The pages' own titles show only outside Clean Slate.
+- **Camera** (`CameraPage`): its section tabs are pill tabs on the title row (Settings is the hub's gear; its tab shows while open), then Teach a new gesture and Force camera off (an icon in Simple; Advanced adds Calibrate and the words). Left: the camera view (source, size and frame rate fold into one line), three facts (`camera/CamFacts.tsx`: profile and context, hands-free mouse, whether anything may leave this PC; each opens its setting) and Show and ask on Live. Right on Live: "What can I do?" (profile pills, group chips, one-line gesture rows with reliability, Edit and a switch; the context lock, save/reset/delete profile and the quick menu in Advanced) and "Practice" (practice, or the gesture doctor).
+- **Styles**: `src/pills-arguscam.css`, loaded with these lazy pages (0 KB at start-up).
+- **Tests**: `tests/ui/pillsArgusCamScreen.test.mjs`; the gesture hub, gesture doctor and companion ops screen tests follow the new layout.

@@ -27,14 +27,17 @@ test("Camera home: the Gestures hub guide, multi-action ticks, on/off, profiles,
   window.confirm = async () => true;
   const { CameraPage } = await load("src/pages/CameraPage.tsx");
   const s = await render(h(CameraPage), answers(store));
-  await settleUntil(() => /Gestures: what you can do/.test(s.text()), 8000);
+  await settleUntil(() => /What can I do\?/.test(s.text()), 8000);
   const t = s.text();
-  assert.match(t, /Gestures: what you can do/);
-  for (const g of ["Music", "Windows & PC", "Companion & Argus", "Lessons & quizzes", "Games", "Mouse"]) assert.ok(s.host.querySelector(`.hub-group[aria-label="${g}"]`), g);
-  // Music is open: the open palm is there with how to do it and what it does.
+  assert.match(t, /What can I do\?/);
+  // Pill Tabs: the groups are chips; Music is open.
+  for (const g of ["Music", "Windows & PC", "Companion & Argus", "Lessons & quizzes", "Games", "Mouse"]) assert.ok(s.host.querySelector(`button.hub-grp[aria-label="${g}"]`), g);
+  assert.ok(s.host.querySelector('.hub-group[aria-label="Music"]'), "Music's gestures show");
+  assert.equal(s.host.querySelectorAll(".hub-group").length, 1, "one group at a time");
+  // Music is open: the open palm is there with what it does; how to do it is its hover text (and in Edit).
   const palm = rowOf(s, "Open palm");
   assert.ok(palm, "Open palm is in Music");
-  assert.match(palm.textContent, /Hold your open palm up/);
+  assert.match(palm.title, /Hold your open palm up/);
   assert.match(palm.textContent, /Pause or play music/);
   // Edit: tick a second action for thumbs up.
   const thumbs = rowOf(s, "Thumbs up");
@@ -47,10 +50,10 @@ test("Camera home: the Gestures hub guide, multi-action ticks, on/off, profiles,
   await React.act(async () => box(rowOf(s, "Open palm"), "Open palm: on").click());
   await settleUntil(() => saved(store).stop?.on === false);
   // Mouse group: finger and head mouse.
-  await s.click(s.host.querySelector('.hub-group[aria-label="Mouse"] .hub-gh'));
+  await s.click(s.host.querySelector('button.hub-grp[aria-label="Mouse"]'));
   assert.ok(rowOf(s, "Finger mouse") && rowOf(s, "Head mouse"));
   // Profiles: switch to Presenting; My gestures is kept.
-  await choose(s.host.querySelector('select[aria-label="Gesture profile"]'), "presenting");
+  await s.click([...s.host.querySelectorAll('[aria-label="Gesture profile"] button')].find((b) => b.textContent === "Presenting"));
   await settleUntil(() => saved(store).swipeRight?.action === "slideNext");
   const prof = JSON.parse(store["camera.gestureProfiles"]);
   assert.equal(prof.active, "presenting");
@@ -59,7 +62,7 @@ test("Camera home: the Gestures hub guide, multi-action ticks, on/off, profiles,
   await s.click("Practice");
   assert.match(s.text(), /Practice needs the camera/);
   // Into the full manager.
-  await s.click("Open the full gesture manager");
+  await s.click("Full manager");
   await settleUntil(() => /What your hands do/.test(s.text()));
   assert.match(s.text(), /Active \(/);
   await settle(300);
