@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Omnex Flex Glove Build Sheet</title>
+<style>
+@page { size: Letter; margin: 0.45in 0.5in 0.5in; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9pt; line-height: 1.35; margin: 0; }
+h1 { font-size: 17pt; margin: 0 0 2px; color: #0d1117; }
+h1 small { font-size: 9pt; color: #5b6472; font-weight: 400; margin-left: 6px; }
+h2 { font-size: 11pt; margin: 10px 0 4px; color: #0b5d6e; border-bottom: 1.5px solid #19c3dc; padding-bottom: 2px; }
+p { margin: 3px 0; }
+.lead { background: #f1f8fa; border-left: 3px solid #19c3dc; padding: 5px 8px; margin: 6px 0 4px; }
+table { border-collapse: collapse; width: 100%; margin: 3px 0 4px; }
+th, td { border: 1px solid #d6dbe3; padding: 2.5px 5px; text-align: left; vertical-align: top; }
+th { background: #eef2f6; font-size: 8.2pt; }
+td { font-size: 8.4pt; }
+td.ck { width: 14px; text-align: center; font-size: 11pt; color: #7a8494; }
+td.q { width: 34px; text-align: center; }
+td.p { width: 70px; white-space: nowrap; }
+a { color: #0b6f86; text-decoration: none; }
+.tag { display: inline-block; font-size: 6.8pt; background: #fff1d6; color: #7a4a00; border-radius: 3px; padding: 0 3px; margin-left: 2px; vertical-align: 1px; }
+.cols { display: flex; gap: 14px; }
+.cols > div { flex: 1; }
+ol, ul { margin: 2px 0 4px 16px; padding: 0; }
+li { margin: 1.5px 0; }
+code { font-family: Consolas, monospace; font-size: 8pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+.box { border: 1px solid #d6dbe3; border-radius: 5px; padding: 4px 8px; margin: 4px 0; break-inside: avoid; }
+.warn { border-color: #f0b45a; background: #fffaf0; }
+.pb { break-before: page; }
+.refs p { font-size: 7.8pt; margin: 1px 0; }
+svg text { font-family: "Segoe UI", Arial, sans-serif; }
+.small { font-size: 7.8pt; color: #5b6472; }
+</style></head><body>
+
+<h1>Omnex Flex Glove Build Sheet <small>2 gloves · no 3D printer · 2026-12-27</small></h1>
+<p><b>Purpose:</b> List everything needed to build two flex-sensor smart gloves for Omnex, and show the wiring on one page.</p>
+<p><b>EX:</b> Each glove is an ESP32 board, five flex sensors with one 47 kΩ resistor each, a buzz motor and a LiPo battery, all in a padded pouch on the back of the hand. The Omnex firmware already defaults to flex sensors (<code>SENSOR_FLEX 1</code>). A pair costs about $85–160 with good sensors. <span class="tag">ASSUME</span></p>
+<div class="lead">Tags: <span class="tag">ASSUME</span> a price or choice I have not checked today. <span class="tag">INF</span> an inference from how the parts behave. Store links open a search, so you can compare sellers.</div>
+
+<h2>1. Shopping list (for a pair)</h2>
+<table>
+<tr><th></th><th>Part</th><th>Qty</th><th>Price (pair)</th><th>Notes and where to look</th></tr>
+<tr><td class="ck">☐</td><td><b>ESP32 dev board with LiPo charger</b> (e.g. LOLIN32 Lite or a "ESP32 battery board")</td><td class="q">2</td><td class="p">$16–30 <span class="tag">ASSUME</span></td><td>Classic ESP32-WROOM-32, the firmware's target [1]. A built-in charger removes the TP4056. <a href="https://www.amazon.com/s?k=LOLIN32+Lite+ESP32">Amazon search</a></td></tr>
+<tr><td class="ck">☐</td><td><b>Flex sensors, 2.2 in</b> (4.5 in for long fingers)</td><td class="q">10</td><td class="p">$40–110 <span class="tag">ASSUME</span></td><td>Buy known-brand strips. Cheap ones drift more. <span class="tag">INF</span> <a href="https://www.sparkfun.com/search/results?term=flex+sensor">SparkFun</a> · <a href="https://www.adafruit.com/search?q=flex+sensor">Adafruit</a></td></tr>
+<tr><td class="ck">☐</td><td>47 kΩ resistors, 1/4 W</td><td class="q">10+</td><td class="p">$1–5</td><td>One per finger, plus spares. A resistor kit works too.</td></tr>
+<tr><td class="ck">☐</td><td>Coin vibration motors (3 V)</td><td class="q">2</td><td class="p">$3–8</td><td>For the buzz. <a href="https://www.amazon.com/s?k=coin+vibration+motor+3V">Amazon search</a></td></tr>
+<tr><td class="ck">☐</td><td>2N2222 transistors · 1 kΩ resistors · 1N4148 diodes</td><td class="q">2 each</td><td class="p">$1–5</td><td>Drives the motor safely. The diode stops voltage spikes.</td></tr>
+<tr><td class="ck">☐</td><td>3.7 V LiPo, 500–1000 mAh, with JST plug</td><td class="q">2</td><td class="p">$12–20 <span class="tag">ASSUME</span></td><td>Check the plug's polarity against your board before connecting.</td></tr>
+<tr><td class="ck">☐</td><td>Small slide switches</td><td class="q">2</td><td class="p">$1–3</td><td>Power on/off.</td></tr>
+<tr><td class="ck">☐</td><td>100 kΩ resistors</td><td class="q">4</td><td class="p">$1</td><td>Battery-level divider (2 per glove).</td></tr>
+<tr><td class="ck">☐</td><td>MPU-6050 motion boards <i>(optional)</i></td><td class="q">2</td><td class="p">$5–10</td><td>Adds hand tilt and turn. Found automatically by the firmware.</td></tr>
+<tr><td class="ck">☐</td><td>Copper or conductive tape <i>(optional)</i></td><td class="q">1 roll</td><td class="p">$5–8</td><td>Fingertip pads make pinches certain, even when flex readings drift.</td></tr>
+<tr><td class="ck">☐</td><td>Thin stretchy gloves (a size snug on you)</td><td class="q">1 pair</td><td class="p">$5–12</td><td>Thin running or liner gloves bend easily.</td></tr>
+<tr><td class="ck">☐</td><td>Sleeves for the sensors: fabric tape, ribbon or drinking straws</td><td class="q">—</td><td class="p">$2–5</td><td>Lets the sensor slide as the finger bends.</td></tr>
+<tr><td class="ck">☐</td><td>Thin silicone wire (26–28 AWG), heat-shrink, padded pouches or wrist wallets</td><td class="q">—</td><td class="p">$10–15</td><td>The pouch replaces a 3D-printed case.</td></tr>
+<tr><td class="ck">☐</td><td>USB cable (data, not charge-only)</td><td class="q">1</td><td class="p">have?</td><td>To flash the boards.</td></tr>
+</table>
+<p class="small">Tools: soldering iron and solder, wire stripper, hot glue or fabric glue, needle and strong thread, multimeter (very helpful). Total about $85–160 a pair. <span class="tag">ASSUME</span></p>
+
+<h2>2. Before you buy</h2>
+<ul>
+<li><b>Try the simulator first:</b> Omnex → Settings → Gloves → "Simulate a glove". It shows exactly what a real glove does.</li>
+<li><b>Flashing needs the Arduino IDE plus the "esp32 by Espressif Systems" add-on</b> [1]. That is a download; Claude asks before downloading anything.</li>
+<li><b>The firmware has never been compiled.</b> Expect a small fix or two on first flash.</li>
+</ul>
+
+<div class="pb"></div>
+<h2>3. Wiring (each glove is the same)</h2>
+<svg viewBox="0 0 720 300" width="100%" height="300">
+  <rect x="270" y="20" width="180" height="250" rx="10" fill="#10161f" stroke="#19c3dc" stroke-width="2"/>
+  <text x="360" y="44" fill="#e9f6f9" font-size="14" text-anchor="middle" font-weight="700">ESP32</text>
+  <g font-size="10.5" fill="#cfe9ef">
+    <text x="280" y="72">GPIO 36 · thumb</text><text x="280" y="98">GPIO 39 · index</text><text x="280" y="124">GPIO 34 · middle</text>
+    <text x="280" y="150">GPIO 35 · ring</text><text x="280" y="176">GPIO 32 · pinky</text><text x="280" y="202">GPIO 33 · battery</text>
+    <text x="280" y="236">3V3</text><text x="280" y="258">GND</text>
+    <text x="440" y="72" text-anchor="end">GPIO 23 · motor</text><text x="440" y="98" text-anchor="end">GPIO 21 · SDA</text>
+    <text x="440" y="124" text-anchor="end">GPIO 22 · SCL</text><text x="440" y="150" text-anchor="end">GPIO 2 · LED</text>
+    <text x="440" y="176" text-anchor="end">pads (box)</text>
+  </g>
+  <!-- flex dividers -->
+  <g stroke="#1b1d22" stroke-width="1.4" fill="none">
+    <line x1="30" y1="40" x2="30" y2="190"/><text x="14" y="34" font-size="10" fill="#1b1d22" stroke="none">3V3</text>
+    <line x1="245" y1="40" x2="245" y2="190"/><text x="232" y="34" font-size="10" fill="#1b1d22" stroke="none">GND</text>
+  </g>
+  <g font-size="9.5">
+    <g transform="translate(0,68)"><line x1="30" y1="0" x2="55" y2="0" stroke="#1b1d22"/><rect x="55" y="-6" width="60" height="12" rx="6" fill="#ffe9a8" stroke="#b78a00"/><text x="85" y="3" text-anchor="middle">flex</text><line x1="115" y1="0" x2="160" y2="0" stroke="#1b1d22"/><circle cx="160" cy="0" r="2.5" fill="#19c3dc"/><line x1="160" y1="0" x2="160" y2="0"/><rect x="175" y="-5" width="40" height="10" fill="#e8edf3" stroke="#5b6472"/><text x="195" y="3" text-anchor="middle">47k</text><line x1="160" y1="0" x2="175" y2="0" stroke="#1b1d22"/><line x1="215" y1="0" x2="245" y2="0" stroke="#1b1d22"/><line x1="160" y1="0" x2="160" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/><line x1="160" y1="-12" x2="270" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/></g>
+    <g transform="translate(0,94)"><line x1="30" y1="0" x2="55" y2="0" stroke="#1b1d22"/><rect x="55" y="-6" width="60" height="12" rx="6" fill="#ffe9a8" stroke="#b78a00"/><text x="85" y="3" text-anchor="middle">flex</text><line x1="115" y1="0" x2="175" y2="0" stroke="#1b1d22"/><circle cx="160" cy="0" r="2.5" fill="#19c3dc"/><rect x="175" y="-5" width="40" height="10" fill="#e8edf3" stroke="#5b6472"/><text x="195" y="3" text-anchor="middle">47k</text><line x1="215" y1="0" x2="245" y2="0" stroke="#1b1d22"/><line x1="160" y1="0" x2="160" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/><line x1="160" y1="-12" x2="270" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/></g>
+    <g transform="translate(0,120)"><line x1="30" y1="0" x2="55" y2="0" stroke="#1b1d22"/><rect x="55" y="-6" width="60" height="12" rx="6" fill="#ffe9a8" stroke="#b78a00"/><text x="85" y="3" text-anchor="middle">flex</text><line x1="115" y1="0" x2="175" y2="0" stroke="#1b1d22"/><circle cx="160" cy="0" r="2.5" fill="#19c3dc"/><rect x="175" y="-5" width="40" height="10" fill="#e8edf3" stroke="#5b6472"/><text x="195" y="3" text-anchor="middle">47k</text><line x1="215" y1="0" x2="245" y2="0" stroke="#1b1d22"/><line x1="160" y1="0" x2="160" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/><line x1="160" y1="-12" x2="270" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/></g>
+    <g transform="translate(0,146)"><line x1="30" y1="0" x2="55" y2="0" stroke="#1b1d22"/><rect x="55" y="-6" width="60" height="12" rx="6" fill="#ffe9a8" stroke="#b78a00"/><text x="85" y="3" text-anchor="middle">flex</text><line x1="115" y1="0" x2="175" y2="0" stroke="#1b1d22"/><circle cx="160" cy="0" r="2.5" fill="#19c3dc"/><rect x="175" y="-5" width="40" height="10" fill="#e8edf3" stroke="#5b6472"/><text x="195" y="3" text-anchor="middle">47k</text><line x1="215" y1="0" x2="245" y2="0" stroke="#1b1d22"/><line x1="160" y1="0" x2="160" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/><line x1="160" y1="-12" x2="270" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/></g>
+    <g transform="translate(0,172)"><line x1="30" y1="0" x2="55" y2="0" stroke="#1b1d22"/><rect x="55" y="-6" width="60" height="12" rx="6" fill="#ffe9a8" stroke="#b78a00"/><text x="85" y="3" text-anchor="middle">flex</text><line x1="115" y1="0" x2="175" y2="0" stroke="#1b1d22"/><circle cx="160" cy="0" r="2.5" fill="#19c3dc"/><rect x="175" y="-5" width="40" height="10" fill="#e8edf3" stroke="#5b6472"/><text x="195" y="3" text-anchor="middle">47k</text><line x1="215" y1="0" x2="245" y2="0" stroke="#1b1d22"/><line x1="160" y1="0" x2="160" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/><line x1="160" y1="-12" x2="270" y2="-12" stroke="#19c3dc" stroke-dasharray="2 2"/></g>
+  </g>
+  <text x="30" y="215" font-size="9.5" fill="#5b6472">Each finger: 3V3 ─ flex ─ ● pin ─ 47 kΩ ─ GND</text><text x="30" y="249" font-size="9.5" fill="#5b6472">● = the ESP32 pin (dashed line)</text>
+  <text x="30" y="232" font-size="9.5" fill="#5b6472">Battery: B+ ─ 100k ─ ● GPIO 33 ─ 100k ─ GND</text>
+  <!-- motor -->
+  <g font-size="9.5">
+    <line x1="450" y1="68" x2="480" y2="68" stroke="#1b1d22"/><rect x="480" y="62" width="34" height="12" fill="#e8edf3" stroke="#5b6472"/><text x="497" y="71" text-anchor="middle">1k</text>
+    <line x1="514" y1="68" x2="545" y2="68" stroke="#1b1d22"/>
+    <circle cx="560" cy="80" r="16" fill="#fff" stroke="#1b1d22"/><text x="560" y="84" text-anchor="middle">Q1</text>
+    <text x="497" y="96" font-size="8.5">2N2222</text>
+    <line x1="560" y1="96" x2="560" y2="118" stroke="#1b1d22"/><text x="566" y="114" font-size="8.5">emitter → GND</text>
+    <line x1="560" y1="64" x2="560" y2="40" stroke="#1b1d22"/>
+    <rect x="610" y="22" width="60" height="22" rx="11" fill="#d9f4f8" stroke="#0b6f86"/><text x="640" y="37" text-anchor="middle">motor</text>
+    <line x1="560" y1="33" x2="610" y2="33" stroke="#1b1d22"/><line x1="670" y1="33" x2="700" y2="33" stroke="#1b1d22"/><text x="684" y="28" font-size="8.5">3V3</text>
+    <text x="590" y="60" font-size="8.5">1N4148 across the motor</text><text x="590" y="71" font-size="8.5">(stripe to the 3V3 side)</text>
+  </g>
+  <!-- IMU + pads -->
+  <g font-size="9.5">
+    <rect x="490" y="140" width="150" height="48" rx="6" fill="#f1f8fa" stroke="#19c3dc"/>
+    <text x="565" y="158" text-anchor="middle" font-weight="600">MPU-6050 (optional)</text>
+    <text x="565" y="174" text-anchor="middle" font-size="8.5">VCC 3V3 · GND · SDA 21 · SCL 22</text>
+    <rect x="490" y="200" width="150" height="52" rx="6" fill="#fffaf0" stroke="#f0b45a"/>
+    <text x="565" y="218" text-anchor="middle" font-weight="600">Touch pads (optional)</text>
+    <text x="565" y="233" text-anchor="middle" font-size="8.5">index 26 · middle 27 · ring 14 · pinky 13</text>
+    <text x="565" y="245" text-anchor="middle" font-size="8.5">thumb pad → GND</text>
+  </g>
+</svg>
+<div class="box warn"><b>Safety:</b> never short a LiPo, never charge it unattended, and don't puncture or bend it. Use a protected charger (built into the board, or a protected TP4056). Unplug the battery while soldering.</div>
+
+<div class="cols">
+<div>
+<h2>4. Build steps</h2>
+<ol>
+<li>☐ <b>Test every flex sensor first.</b> Meter it: about 25 kΩ flat, rising when bent. <span class="tag">INF</span></li>
+<li>☐ Solder a 47 kΩ resistor and wires to each sensor's divider point. Heat-shrink every joint.</li>
+<li>☐ Sew or tape a <b>sleeve</b> along the top of each glove finger. Slide the sensor in, printed side out.</li>
+<li>☐ <b>Glue only the fingertip end.</b> The base must slide as the finger bends, or it cracks.</li>
+<li>☐ Run the wires along the back of each finger. Leave a <b>slack loop at every knuckle</b>.</li>
+<li>☐ Wire the motor circuit and the battery divider. Put the motor on the wrist strap, away from the motion board.</li>
+<li>☐ Put the board, battery and switch in the <b>padded pouch</b> on the back of the hand. Glue the wires down at the wrist.</li>
+<li>☐ Optional: copper-tape pads on the fingertips (wires to 26/27/14/13, thumb to GND).</li>
+<li>☐ Build the second glove the same way. Only the hand setting differs.</li>
+</ol>
+</div>
+<div>
+<h2>5. Flash and connect</h2>
+<ol>
+<li>☐ Arduino IDE → board "ESP32 Dev Module" → open <code>docs/gloves/firmware/omnex_glove/omnex_glove.ino</code> → Upload. Keep <code>SENSOR_FLEX 1</code>.</li>
+<li>☐ Join the Wi-Fi "Omnex-Glove-XXXX" (password <code>omnexglove</code>), open 192.168.4.1, enter your Wi-Fi, hand and name.</li>
+<li>☐ Omnex → Settings → Gloves → turn on <b>Gloves over Wi-Fi</b> → <b>Pair</b>.</li>
+<li>☐ <b>Calibrate</b> (open hand, fist, each finger). Then <b>Test buzz</b>.</li>
+<li>☐ Wear them 5 minutes, then calibrate again. Flex sensors settle as they warm up. <span class="tag">INF</span></li>
+</ol>
+<h2>6. If something's off</h2>
+<table>
+<tr><th>Symptom</th><th>Try</th></tr>
+<tr><td>A finger reads 0 or 1 always</td><td>Check its divider and pin; only pins 32–39 work with Wi-Fi on [1].</td></tr>
+<tr><td>Readings creep over time</td><td>Recalibrate; add touch pads for pinches.</td></tr>
+<tr><td>Bend goes the wrong way</td><td>Calibration fixes it; or swap sensor and resistor.</td></tr>
+<tr><td>No buzz</td><td>Check the transistor's legs and the diode's direction.</td></tr>
+<tr><td>Not found by Omnex</td><td>Same Wi-Fi as the PC; allow Omnex through the firewall once.</td></tr>
+</table>
+</div>
+</div>
+
+<h2>References</h2>
+<div class="refs">
+<p>[1] Espressif Systems, "ESP32 Series Datasheet," Sec. Analog-to-Digital Converter, 2023; Arduino-ESP32 core documentation.</p>
+<p>[2] Omnex, "Building an Omnex smart glove," <code>docs/gloves/BUILD.md</code>, and "Omnex Smart Glove Guide," 2026.</p>
+<p>[3] LucidVR, "LucidGloves," GitHub, build documentation (flex and spool sensing). [Online]. Available: github.com/LucidVR/lucidgloves</p>
+</div>
+</body></html>
