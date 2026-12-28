@@ -1,0 +1,66 @@
+<!-- title: src/lib/companion/voiceWake.ts | Voice activity keeps the companion awake (voiceWakeUntil) -->
+<!-- title: src/companion/runtime.ts | Companion runtime (brain tick, quiet hours) -->
+<!-- title: src/lib/companion/tune/window.ts | Tune everything: companion window settings -->
+<!-- title: src/lib/voice/v3/quiet.ts | Quiet hours setting -->
+<!-- title: src/lib/companion/brain.ts | Companion brain (quiet hours mean sleep) -->
+<!-- title: tests/ui/companionVoiceWake.test.mjs | Voice-wake tests -->
+<h3>What it is and why</h3>
+<p>Argus no longer flickers or stutters while he talks at night. You reported on December 28 that Argus flickered and stuttered while he talked {R:git:018286c}.</p>
+<p>The cause was quiet hours. During quiet hours the companion's brain says "sleep" on every tick {R:src/lib/companion/brain.ts}. A reply woke Argus only briefly. Each pause between sentences put him back to sleep, and the next sentence replayed his boot-up.</p>
+<p>Now listening, thinking and talking keep him awake. He stays awake until 30 seconds after the conversation ends {R:src/lib/companion/voiceWake.ts}. The fix is plain code. It uses no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Talk with Argus during quiet hours without him dozing off between sentences.</li>
+<li>Stop seeing the boot-up animation replay in the middle of one answer.</li>
+<li>Choose how long he stays awake after you stop talking.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Do nothing to turn it on. It works whenever Argus or CRT Bot is on screen {ON}.</li>
+<li>Talk to him in quiet hours, for example <span class="say">"Hey Argus, what time is it?"</span></li>
+<li>He stays awake for the whole reply and 30 seconds after it.</li>
+<li>After that, quiet hours put him to sleep again, as before.</li>
+<li>To change the 30 seconds: switch to <b>Advanced</b>, open the <b>Argus</b> hub, <b>Stage</b> tab, then <b>Tune everything</b>. Find <b>Awake after talking</b> in the <b>Brain</b> group {R:src/lib/companion/tune/window.ts}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Voice keeps him awake</b></td><td>On each brain tick, listening, thinking or talking pushes his awake time to now plus the grace period. Idle or voice off changes nothing {R:src/companion/runtime.ts}.</td><td>Automatic {ON}.</td></tr>
+<tr><td><b>Never shortened</b></td><td>A longer wake from the mouse, a grab or <span class="say">"wake up"</span> is kept.</td><td>Automatic.</td></tr>
+<tr><td><b>Awake after talking</b></td><td>A new tuning value: how long he stays awake after the conversation ends, even in quiet hours.</td><td><b>Tune everything</b>, <b>Brain</b> group.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Awake after talking<br><code>companion.tune.win.voiceWakeMs</code></td><td><b>Argus</b> hub, <b>Stage</b>, <b>Tune everything</b> (Advanced), <b>Brain</b></td><td>30 s (range 0 to 10 min, 1 s steps)</td><td>Time he stays awake after listening, thinking or talking ends {R:src/lib/companion/tune/window.ts}.</td></tr>
+<tr><td>Quiet hours<br><code>device.voice.quietHours</code></td><td>Unchanged by this update</td><td>Off, 22:00 to 07:00</td><td>The hours when he sleeps unless something wakes him {R:src/lib/voice/v3/quiet.ts}.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Turn quiet hours on so that the current time is inside them. Argus should fall asleep.</li>
+<li>Say <span class="say">"Hey Argus"</span> and ask a question with a long answer.</li>
+<li>Watch him through the whole answer. He should not flicker or replay his boot-up between sentences.</li>
+<li>Wait about 30 seconds after the answer. He should fall asleep again.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/companionVoiceWake.test.mjs</code> checks the grace period, that idle never extends it, that a longer wake is kept, and that a 4-second gap between sentences stays awake {R:tests/ui/companionVoiceWake.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Not yet watched live during quiet hours on the real monitors.</li>
+<li>A gap between sentences longer than the grace period can still put him to sleep {INF}.</li>
+<li>Setting the value to 0 brings back the old flicker {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Argus stays awake while talking", "Automatic in quiet hours: awake until 30 s after a conversation"],
+["Awake after talking", "Advanced: <b>Argus</b> hub, <b>Stage</b>, <b>Tune everything</b>, <b>Brain</b>"]
+]</script>

@@ -1,0 +1,58 @@
+<!-- title: src/lib/voice/v3/muteWatch.ts | Muted-mic warning (SilenceWatch, muteHint, installMuteWatch) -->
+<!-- title: tests/ui/micMuteWatch.test.mjs | Muted-mic warning tests -->
+<!-- title: src/components/VoiceControl.tsx | Voice control start-up (loads the voice add-ons) -->
+<h3>What it is and why</h3>
+<p>Omnex now tells you when your microphone is muted at the mic itself. You said on December 28 that the Yeti's front button mutes it without Windows or Omnex knowing {R:git:56a03c9}. Before this fix, Omnex simply heard nothing and you could not tell why.</p>
+<p>A real microphone always picks up a little room noise. Four seconds of exact digital silence therefore means the mic is muted {R:src/lib/voice/v3/muteWatch.ts}. The check is plain code. It uses no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Find out at once why "Hey Argus" gets no answer when the mic's own mute button is on.</li>
+<li>Get the exact fix for a Yeti mic: Argus names its front button.</li>
+<li>See a "Mic muted" alert card on screen, even when Argus stays quiet.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Do nothing to turn it on. The watch starts with voice control in the main Omnex window {R:src/components/VoiceControl.tsx}.</li>
+<li>If the mic is muted for 4 seconds, an alert card titled <b>Mic muted</b> appears.</li>
+<li>Argus also says <span class="reply">"Your mic seems to be muted, sir. Press the Yeti's front button."</span> With another mic he says <span class="reply">"Your mic seems to be muted, sir."</span></li>
+<li>Press the mic's mute button. On a Yeti, the light should stay solid red.</li>
+<li>Speak again. The watch notices sound within 0.2 seconds and resets.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Silence watch</b></td><td>Counts seconds where every sample is below 0.00001. At 4 seconds it reports "muted". After 0.2 seconds of sound it reports "back" {R:src/lib/voice/v3/muteWatch.ts}.</td><td>Automatic while voice control runs.</td></tr>
+<tr><td><b>Mic muted card</b></td><td>Shows a warning card with the fix. It appears every time the mic goes silent.</td><td>Automatic.</td></tr>
+<tr><td><b>Spoken warning</b></td><td>Argus says the mic is muted. He says it at most once every 10 minutes.</td><td>Automatic. Silent while voice is off.</td></tr>
+<tr><td><b>Yeti hint</b></td><td>When the mic's name contains "Yeti", the card and voice name the front button.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>This update adds no setting. The watch is always on while voice control runs, and it stays quiet while voice is off {R:src/lib/voice/v3/muteWatch.ts}. It follows the microphone chosen on the Voice page (setting <code>device.voice.micId</code>), else the Windows default mic.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open Omnex with voice on. Say "Hey Argus, what time is it?" to confirm the mic works.</li>
+<li>Press the Yeti's front mute button. Wait 5 seconds.</li>
+<li>Check that the <b>Mic muted</b> card appears and that Argus speaks the warning.</li>
+<li>Unmute and ask the time again. Argus should answer normally.</li>
+<li>Mute again within 10 minutes. The card shows again; Argus stays quiet this time.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/micMuteWatch.test.mjs</code> checks the 4-second rule, the 0.2-second reset and both hints {R:tests/ui/micMuteWatch.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The warning has not been tried with the real Yeti button yet.</li>
+<li>Some mics send faint noise even when muted. Those mics will not trigger the warning {INF}.</li>
+<li>There is no switch to turn the warning off.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Muted-mic warning", "Automatic: mute the mic for 4 seconds and the <b>Mic muted</b> card appears"]
+]</script>

@@ -1,0 +1,26 @@
+<section class="first">
+<div class="hero"><h1>Omnex Updates Guide</h1><div class="meta">Every Omnex update, newest first: what it is, what you can do with it, how to use it step by step, what each feature does, its settings, how to test it and what is not verified yet &middot; read from the code on branch <i>overhaul</i> &middot; a living guide, rebuilt after every update</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one place to learn every update: what it adds, how to use it and what each feature does.<br>
+<b>EX:</b> This edition covers December 24&ndash;28, 2026: {COUNT} updates, from the first voice control to the Pill Tabs redesign. Each chapter gives the steps, the exact voice phrases, the buttons, the settings with defaults, a test session and the known limits, with references to the specs, code and commits. None of these updates is in a published release yet. They are all on branch <i>overhaul</i>. Most have not been tried on the real PC, mic, camera or monitors. Every future update, including each change from the 24/7 autonomous worker, adds a chapter here (see HOW_TO_ADD.md).</div>
+
+<div class="kpis">
+<div class="kpi"><b>{COUNT}</b><span>Updates in this edition, December 24&ndash;28, 2026</span></div>
+<div class="kpi"><b>9</b><span>Hubs in the new Pill Tabs app (December 28) {R:src/lib/pillHubs.ts}</span></div>
+<div class="kpi"><b>80.5%</b><span>Of 256 real phrasings understood, up from 68.8% {R:docs/understanding-score.json}</span></div>
+<div class="kpi"><b>5.12.0</b><span>Newest published version (December 5). Everything here is newer {R:STATUS.md}</span></div>
+</div>
+
+<h3>Tags used in this guide</h3>
+<table class="sm">
+<tr><td class="nw">{NT}</td><td>The feature is in the code and its automated tests pass. Nobody has tried it on the real PC, mic, camera or monitors yet.</td></tr>
+<tr><td class="nw">{AUTO}</td><td>Automated tests cover the feature's logic, and they pass.</td></tr>
+<tr><td class="nw">{INF}</td><td>The guide writer concluded this from the code. No line of code or test states it directly.</td></tr>
+<tr><td class="nw">{ASSUME}</td><td>The guide writer assumed this to explain something. Check it before you rely on it.</td></tr>
+<tr><td class="nw">{MEAS}</td><td>The number was measured on your PC and recorded in a commit, log or data file.</td></tr>
+<tr><td class="nw">{ASK}</td><td>Omnex or Argus waits for your yes before it acts.</td></tr>
+<tr><td class="nw">{NET}</td><td>The feature reaches the internet. Offline mode blocks it.</td></tr>
+<tr><td class="nw">{ARGUS}</td><td>The phrase only works while Argus is the companion.</td></tr>
+<tr><td class="nw">{ON}</td><td>The phrase only counts while the companion is on screen.</td></tr>
+</table>
+</section>

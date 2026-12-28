@@ -1,0 +1,255 @@
+<!-- title: src/lib/camera/pageTabs.ts | Camera page tabs and old tab names -->
+<!-- title: src/pages/CameraPage.tsx | Camera page -->
+<!-- title: src/components/camera/SettingsPanel.tsx | Camera Settings sub-tabs -->
+<!-- title: src/components/camera/GesturesPanel.tsx | Gesture manager (Gestures tab) -->
+<!-- title: src/lib/camera/gestureCfg.ts | Gesture settings (actions, sensitivity, delete and restore) -->
+<!-- title: src/lib/camera/track/airStroke.ts | Air-drawn shapes outside games -->
+<!-- title: src/lib/camera/mouse/mouseCfg.ts | Hands-free mouse settings -->
+<!-- title: src/components/camera/MouseSettings.tsx | Hands-free mouse settings panel -->
+<!-- title: src-tauri/src/camera/mouse.rs | Hands-free mouse (Windows cursor control) -->
+<!-- title: src/lib/camera/people/peopleCfg.ts | More than one person: settings -->
+<!-- title: src/lib/camera/people/mainUser.ts | Main user lock and guest timing -->
+<!-- title: src/components/camera/FaceSetup.tsx | Face recognition setup dialog -->
+<!-- title: src/components/companion/p2/P2Desktop.tsx | Desktop and screen card -->
+<!-- title: src/lib/voice/companionCommandsScreen.ts | Desktop life and screen awareness phrases -->
+<!-- title: src/lib/voice/companionCommands1d.ts | Companion phrases (part 1d: climb a window) -->
+<!-- title: src/lib/companion/appKinds.ts | App kinds for screen reactions -->
+<!-- title: src/lib/companion/memory/routine.ts | Memory of you: routine learner -->
+<!-- title: src/components/companion/p2/P2Memory.tsx | Memory of you card and tab -->
+<!-- title: src/lib/voice/companionCommandsMem.ts | Memory and lesson phrases -->
+<!-- title: src/lib/voice/companionCommands1b.ts | Companion phrases (part 1b: remember that) -->
+<!-- title: src/lib/companion/lessons/guided.json | Guided lessons (7) -->
+<!-- title: src/lib/companion/lessons/quiz.ts | Lesson quizzes and review schedule -->
+<!-- title: src/components/companion/p2/P2Phone.tsx | Companion page Phone card -->
+<!-- title: src-tauri/src/companion/phone.rs | Phone check-in server (/v1/companion) -->
+<!-- title: mobile/lib/companion/companion_screen.dart | Phone app: CRT Bot screen -->
+<!-- title: mobile/lib/companion/games_screen.dart | Phone app: camera games -->
+<!-- title: src/lib/camera/phoneCam.ts | Phone as the PC's camera -->
+<!-- title: src/components/camera/PhoneSource.tsx | Camera source picker -->
+<!-- title: src/lib/voice/companionCommandsPhone.ts | Phone phrases -->
+<!-- title: src/lib/voice/cameraCommands.ts | Camera voice phrases -->
+<!-- title: src/lib/companion/settings.ts | Companion settings and defaults -->
+<!-- title: src/lib/companion/holo/id.ts | Argus identity (skipped sprite play) -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<h3>What it is and why</h3>
+<p>This update answers your 10 midday questions about what the camera and the companion were missing {R:docs/superpowers/specs/2026-12-26-camera-companion-next.md}. You asked for a tidier Camera page with tabs, and for gestures you can find, change, turn off and delete {R:docs/superpowers/specs/2026-12-26-camera.md}. You also said yes to hands-free mouse control ("both, switchable"), options for more than one person in view, a companion that lives on your windows and screens, memory of your routine, two kinds of lessons, and four phone ideas.</p>
+<p>The same afternoon fixed 13 of the 15 known camera-calibration limits and partly fixed the other 2 {R:git:4cbd5a6}. Air-drawn shapes (check, X, circle, arrow) now work everywhere, not only in the drawing game {R:git:9f6957d}. You said no to a puppet mode, no to new characters, and skipped focus and wellbeing for now {R:docs/superpowers/specs/2026-12-26-camera-companion-next.md}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Find any camera feature under six clear tabs, and every setting under its own sub-tab.</li>
+<li>See every gesture in an Active and a Disabled list. Turn each on or off, change its action, set its sensitivity, delete or restore it.</li>
+<li>Test a gesture with <b>Try it</b>: it shows what it saw and what it would run, and runs nothing.</li>
+<li>Draw a check, X, circle or arrow in the air anywhere to say yes, no, repeat or next.</li>
+<li>Move the real mouse with your finger or your head, on Windows.</li>
+<li>Keep gestures to yourself when others are in view, or pause them for guests.</li>
+<li>Have CRT Bot climb and ride your windows, follow you between monitors, and read your screen when you ask.</li>
+<li>Let CRT Bot learn your routine and remember moments. View or delete all of it.</li>
+<li>Get guided help that points at buttons, and wiki lessons with spoken quizzes.</li>
+<li>See CRT Bot on your phone, play camera games on it, and use the phone as the PC's webcam.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>The Camera page and the gesture manager</h4>
+<ol class="steps">
+<li>Open the <b>Camera</b> hub pill. The tabs are <b>Live</b>, <b>Gestures</b>, <b>Face &amp; body</b>, <b>Games</b> and <b>Scan &amp; record</b> {R:src/lib/camera/pageTabs.ts}. The <b>Settings</b> tab opens from the hub's gear at the top right {R:src/pages/CameraPage.tsx}.</li>
+<li>Settings shows one category at a time: <b>General</b>, <b>Tracking</b>, <b>Hands-free mouse</b>, <b>Privacy &amp; cloud</b>, <b>Storage &amp; models</b>, <b>Companion reactions</b> and <b>Coming later</b>. It remembers the last one {R:src/components/camera/SettingsPanel.tsx}.</li>
+<li>Open <b>Gestures</b>. Read <b>What your hands do</b> at the top, or say <span class="say">"what do my gestures do"</span> {R:src/lib/voice/cameraCommands.ts}.</li>
+<li>Press <b>Try it</b> and give a thumbs up. The line reads, for example, "Saw: Thumbs up. Would run: &hellip; Nothing ran." {R:src/components/camera/GesturesPanel.tsx}</li>
+<li>Press <b>Disable</b> or <b>Enable</b> to move a gesture between the <b>Active</b> and <b>Disabled</b> lists. You can also drag it.</li>
+<li>Press <b>Edit</b>. Pick its action: Default, a built-in action, or <b>Voice command&hellip;</b> to type any command. Pick a sensitivity: Default, Careful, Normal or Easy {R:src/lib/camera/gestureCfg.ts}.</li>
+<li>Delete hides a built-in. <b>Restore defaults</b> brings every built-in back. A taught gesture goes for good after you confirm.</li>
+<li>Type in search to filter both lists by name, kind or job ("pause", "swipe", "thumbs").</li>
+</ol>
+<h4>Air drawings everywhere</h4>
+<ol class="steps">
+<li>Turn on <b>Gestures</b> (Camera Settings, <b>General</b>).</li>
+<li>Hold the pen sign (index finger up) still for a moment. Draw a check, X, circle or arrow. Lift the pen {R:src/lib/camera/track/airStroke.ts}.</li>
+<li>While Omnex asks a question, check means yes and X means no. During a tour, the arrow moves to the next step.</li>
+</ol>
+<h4>Hands-free mouse (Windows)</h4>
+<ol class="steps">
+<li>Turn it on: hold an open palm up for 2 seconds, say <span class="say">"mouse mode on"</span>, <span class="say">"finger mouse"</span> or <span class="say">"head mouse"</span>, or press <b>Finger mouse on</b> or <b>Head mouse on</b> on the <b>Gestures</b> tab {R:src/lib/voice/cameraCommands.ts}.</li>
+<li>Finger mouse: point your index finger to move. Pinch thumb and index and let go to click. Pinch and hold to drag. Pinch thumb and middle finger to right-click. Raise index and middle fingers and move up or down to scroll {R:git:46864b2}.</li>
+<li>Head mouse: move your head; your nose leads. Click with a long blink (default), a blink, opening your mouth, or holding still. Hold a little longer to right-click.</li>
+<li>A ring follows the cursor while it is on. All other gestures pause.</li>
+<li>Turn it off: say <span class="say">"mouse mode off"</span>, repeat the turn-on gesture, press <b>Force camera off</b>, or step out of view for 10 seconds {R:src/lib/camera/mouse/mouseCfg.ts}.</li>
+<li>If the cursor cannot reach the edges, open Camera Settings, <b>Hands-free mouse</b>, and run <b>Calibrate</b> for that mode. Look or point at the 4 outer corners of all your screens.</li>
+</ol>
+<h4>More than one person</h4>
+<ol class="steps">
+<li>Open Camera Settings, <b>Privacy &amp; cloud</b>, <b>More than one person</b> {R:src/lib/camera/people/peopleCfg.ts}.</li>
+<li>Pick <b>Only me (main user lock)</b> (default), <b>People I set up (face recognition)</b>, <b>Guest mode</b> or <b>Anyone</b>.</li>
+<li>By voice: <span class="say">"we have company"</span> or <span class="say">"guest mode on"</span>; <span class="say">"only me"</span>; <span class="say">"anyone can use gestures"</span>; <span class="say">"only people I know"</span> {R:src/lib/voice/cameraCommands.ts}.</li>
+<li>For face recognition, press <b>Set up face recognition</b>. Give a name, then hold still for 15 quick pictures at five angles {R:src/components/camera/FaceSetup.tsx}. The dialog shows an honest result.</li>
+</ol>
+<h4>Desktop life and screen awareness</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub, <b>Stage</b>, and find the <b>Desktop and screen</b> card {R:src/components/companion/p2/P2Desktop.tsx}.</li>
+<li>Set <b>Climb on windows</b>, <b>Screens</b> and <b>Screen awareness</b>.</li>
+<li>Say <span class="say">"climb that window"</span>, then drag the window. CRT Bot rides it {R:src/lib/voice/companionCommands1d.ts}.</li>
+<li>Open an error message and say <span class="say">"explain this error"</span>, <span class="say">"help me here"</span>, <span class="say">"what am I looking at"</span> or <span class="say">"what's this"</span> {R:src/lib/voice/companionCommandsScreen.ts}. A blue "Reading screen" eye shows while the local vision model reads.</li>
+<li>Screen phrases: <span class="say">"follow me between screens"</span>, <span class="say">"roam all my screens"</span>, <span class="say">"stay on this screen"</span>, <span class="say">"climb on any window"</span>, <span class="say">"only climb on my window"</span>, <span class="say">"stop climbing on windows"</span>, <span class="say">"stop watching my screen"</span>, <span class="say">"only react to my apps"</span>, <span class="say">"you can watch my screen"</span>.</li>
+</ol>
+<h4>Memory of you</h4>
+<ol class="steps">
+<li>Say <span class="say">"remember that I like green tea"</span>, then <span class="say">"what do you remember about me"</span> {R:src/lib/voice/companionCommands1b.ts}.</li>
+<li>After a few days, ask <span class="say">"what's my usual start time"</span> {R:src/lib/voice/companionCommandsMem.ts}.</li>
+<li>Say <span class="say">"forget that"</span> within 2 minutes after he brings something up. Say <span class="say">"forget everything about me"</span> to wipe it all; he asks first.</li>
+<li>Say <span class="say">"stop learning my routine"</span> or <span class="say">"start learning my routine again"</span>.</li>
+<li>See it all on the <b>Memory of you</b> card (Stage, <b>Home</b> tab) and on the <b>Memory</b> tab {R:src/components/companion/p2/P2Memory.tsx}.</li>
+</ol>
+<h4>Lessons</h4>
+<ol class="steps">
+<li>Say <span class="say">"show me how to teach a new gesture"</span>. He opens the page, puts a pulsing ring on the button and says each step {R:src/lib/voice/companionCommandsMem.ts}.</li>
+<li>Say <span class="say">"teach me about volcanoes"</span>. He finds the article in your offline wikis and teaches 3 to 5 steps, then asks 3 to 5 questions.</li>
+<li>Answer by voice ("true", "the second one", "B"), with a thumbs up or down, or with a finger count.</li>
+<li>While a lesson runs, say <span class="say">"next"</span>, <span class="say">"back"</span>, <span class="say">"repeat"</span> or <span class="say">"stop the lesson"</span>. Say <span class="say">"what lessons are there"</span> for the list and <span class="say">"quiz me again"</span> for a review.</li>
+</ol>
+<h4>Phone</h4>
+<ol class="steps">
+<li>In the Omnex phone app, open the <b>CRT Bot</b> screen. He copies what he does at home {R:mobile/lib/companion/companion_screen.dart}.</li>
+<li>Tap <b>Poke</b>, <b>Wave</b>, <b>Say hi</b>, <b>Bring him here</b> or <b>Send him home</b>. Read <b>His alerts</b>.</li>
+<li>Under <b>Camera games</b>, tap <b>Rock paper scissors</b>, <b>Simon says</b> or <b>Show me fingers</b> {R:mobile/lib/companion/games_screen.dart}.</li>
+<li>To use the phone as the PC's webcam: on the phone tap <b>Use this phone as your PC's camera</b>. On the PC, open <b>Camera</b> and set <b>Camera source</b> to <b>Phone camera</b> {R:src/components/camera/PhoneSource.tsx}. Or say <span class="say">"use my phone camera"</span>; <span class="say">"use the PC camera"</span> switches back.</li>
+<li>Say <span class="say">"go to my phone"</span> or <span class="say">"come back from my phone"</span> {R:src/lib/voice/companionCommandsPhone.ts}.</li>
+</ol>
+<h4>Calibration fixes</h4>
+<ol class="steps">
+<li>Say <span class="say">"calibrate my swipes"</span> (also "calibrate my waves" or "learn my swipes"). It runs Chapter 4 alone {R:src/lib/voice/cameraCommands.ts}.</li>
+<li>Swipe and wave the way you normally do. Then check <b>Your swipes and waves</b> on the <b>Gestures</b> tab.</li>
+<li>Say <span class="say">"calibrate my camera"</span> to open the full camera calibration.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Camera page and gestures</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Regrouped tabs</b></td><td>Live (show and ask), Gestures, Face &amp; body, Games, Scan &amp; record (Scan, Record, Call) and Settings. Old names from voice or links ("ask", "scan", "moves", "mouse", "people") open the new place {R:src/lib/camera/pageTabs.ts}.</td><td><b>Camera</b> hub.</td></tr>
+<tr><td><b>Settings sub-tabs</b></td><td>One category at a time; the last one is remembered on this PC.</td><td>Camera hub gear.</td></tr>
+<tr><td><b>Gesture manager</b></td><td>Lists every gesture the camera acts on outside games: 8 hand gestures, signs and moves, air drawings, finger counts 1 to 5 and taught gestures {R:git:37626fc}.</td><td><b>Gestures</b> tab.</td></tr>
+<tr><td><b>Active and Disabled lists</b></td><td>Disable and Enable move a gesture between lists. Drag works too.</td><td><b>Gestures</b> tab.</td></tr>
+<tr><td><b>Action per gesture</b></td><td>Default, a built-in action (next or previous song, pause or play music, stop Omnex talking, wake Omnex, yes, no, like, dislike, mouse mode, nothing), or any voice command.</td><td><b>Edit</b>.</td></tr>
+<tr><td><b>Sensitivity per gesture</b></td><td>Default, Careful, Normal or Easy. It scales swipe distance, wave turns and hold time.</td><td><b>Edit</b>.</td></tr>
+<tr><td><b>Delete and Restore defaults</b></td><td>Delete hides a built-in until Restore defaults. Taught gestures are removed for good after a confirm.</td><td><b>Gestures</b> tab.</td></tr>
+<tr><td><b>Search and Try it</b></td><td>Search filters both lists. Try it highlights what the camera saw and what it would run; nothing runs {R:src/components/camera/GesturesPanel.tsx}.</td><td><b>Try it</b>.</td></tr>
+<tr><td><b>Air drawings everywhere</b></td><td>Check, X, circle and arrow work outside games while Gestures are on. A drawing must be deliberate; short, straight or messy strokes are dropped {R:src/lib/camera/track/airStroke.ts}.</td><td>Hold the pen sign, draw, lift.</td></tr>
+</tbody></table>
+<h4>Hands-free mouse and people</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Finger mouse</b></td><td>Point to move, pinch to click, pinch-hold to drag, middle pinch to right-click, two fingers to scroll. Uses Windows cursor input at most 60 moves a second {R:src-tauri/src/camera/mouse.rs}.</td><td><span class="say">"finger mouse"</span>, or open palm held 2 s.</td></tr>
+<tr><td><b>Head mouse</b></td><td>Your nose moves the cursor. Long blink, blink, mouth or dwell clicks.</td><td><span class="say">"head mouse"</span>.</td></tr>
+<tr><td><b>Safe on and off</b></td><td>Starts only on purpose. Never starts while the camera is forced off, Gestures are Off, or a game runs. Turns off after the auto-off time without you.</td><td><span class="say">"mouse mode off"</span>.</td></tr>
+<tr><td><b>Corner calibration</b></td><td>Point or look at the 4 outer corners of all screens. One per mode, kept on this PC.</td><td>Settings, <b>Hands-free mouse</b>, <b>Calibrate</b>.</td></tr>
+<tr><td><b>Only me (main user lock)</b></td><td>Only the person closest and most centered can use gestures and mouse mode. No face recognition {R:src/lib/camera/people/peopleCfg.ts}.</td><td><span class="say">"only me"</span>.</td></tr>
+<tr><td><b>Face recognition (opt-in)</b></td><td>Gestures, mouse mode and greetings work only for people you set up. He can greet them by name. Only numbers from each picture are kept, on this PC. It uses a general picture model, not a face-ID model.</td><td><b>Set up face recognition</b>, or <span class="say">"only people I know"</span>.</td></tr>
+<tr><td><b>Guest mode</b></td><td>A second person for 2 seconds pauses gestures. CRT Bot goes Polite (short lines, bubble only) or Quiet. It ends 8 seconds after they leave {R:src/lib/camera/people/mainUser.ts}.</td><td><span class="say">"we have company"</span>.</td></tr>
+<tr><td><b>Anyone</b></td><td>Anyone in view can use gestures, like before.</td><td><span class="say">"anyone can use gestures"</span>.</td></tr>
+</tbody></table>
+<h4>Desktop life, memory and lessons</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Climbs and rides windows</b></td><td>He climbs a window's side, stands on its title bar and rides it when you drag it. When it closes, he falls onto the next window or the taskbar. Never during a full-screen app {R:git:2a2cc6a}.</td><td><span class="say">"climb that window"</span>, or <b>Climb on windows</b>.</td></tr>
+<tr><td><b>Roams your screens</b></td><td>Follow me goes to the screen with your mouse. All screens wanders everywhere. This screen only stays put. He walks, hops or pops between screens.</td><td><b>Screens</b>, or <span class="say">"follow me between screens"</span>.</td></tr>
+<tr><td><b>App reactions</b></td><td>Knows the kind of app in front (game, code editor, video, browser, music, chat) and reacts once in character. Quiet in focus, game mode and quiet hours {R:src/lib/companion/appKinds.ts}.</td><td><b>Screen awareness</b>.</td></tr>
+<tr><td><b>Help on ask</b></td><td>Takes one picture of the window in front (or the whole screen) for the local vision model. Never saved, never uploaded, no cloud fallback.</td><td><span class="say">"explain this error"</span>.</td></tr>
+<tr><td><b>Your routine</b></td><td>Keeps 8 weeks of day logs. From the last 28 days it learns your usual start, breaks, music by time of day, game days and focus hours {R:src/lib/companion/memory/routine.ts}. No AI, no tokens.</td><td>Automatic; <span class="say">"what's my usual start time"</span>.</td></tr>
+<tr><td><b>Routine greetings and nudges</b></td><td>"You're early today!", "Want your usual lo-fi?", a stretch offer at a usual break after 45+ minutes, quiet at focus times.</td><td>Automatic.</td></tr>
+<tr><td><b>Moments</b></td><td>Firsts, wins, records, streaks, trophies, liked songs, finished lessons and what you tell him. Brought up rarely (about once a day), sometimes or never.</td><td><span class="say">"remember that &hellip;"</span>.</td></tr>
+<tr><td><b>Memory tab</b></td><td>Your routine in words, each moment with a delete button, Pause or Resume learning, <b>Sync my memory</b> (off), Export and Delete all.</td><td>Stage, <b>Memory</b> tab.</td></tr>
+<tr><td><b>Guided help</b></td><td>Seven lessons: Tour the Companion page; Set up the camera and calibrate; Use hand gestures for music; Teach a new gesture; Play a camera game; Change how much he talks; Take a stretch break {R:src/lib/companion/lessons/guided.json}. Camera steps are checked by the camera.</td><td><span class="say">"show me how to &hellip;"</span>.</td></tr>
+<tr><td><b>Wiki lessons and quizzes</b></td><td>The home AI writes steps and questions from your offline wiki article, or a rule builder does it when the home AI is off. Reviews come back after 1, 3, 7, 14, 30 and 60 days {R:src/lib/companion/lessons/quiz.ts}.</td><td><span class="say">"teach me about &hellip;"</span>.</td></tr>
+</tbody></table>
+<h4>Phone and calibration</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>CRT Bot on the phone</b></td><td>The PC's own pixel frames, his mood, what he is doing and the last time you were at the desk {R:git:0029cbf}.</td><td>Phone app, <b>CRT Bot</b>.</td></tr>
+<tr><td><b>Home-screen widget</b></td><td>His picture for his mood, a line and the desk time. Tap it to open his screen.</td><td>Add the widget on the phone.</td></tr>
+<tr><td><b>Hand-off</b></td><td>Open his phone screen after 2+ minutes away. He walks off the PC screen and into the phone. He comes back when you use the PC.</td><td>Automatic, or <span class="say">"go to my phone"</span>.</td></tr>
+<tr><td><b>Remote check-in</b></td><td>Poke, Wave, Say hi, Bring him here, Send him home, His alerts. At most 6 pokes in 30 seconds {R:src-tauri/src/companion/phone.rs}. New alerts arrive as phone notifications.</td><td>Phone app, <b>CRT Bot</b>.</td></tr>
+<tr><td><b>Phone camera games</b></td><td>Rock paper scissors, Simon says and Show me fingers on the phone's front camera. Hands are read on the phone. <b>Also on my PC</b> mirrors his moves there.</td><td><b>Camera games</b> buttons.</td></tr>
+<tr><td><b>Phone as the PC's camera</b></td><td>Up to 12 pictures a second over your private link, only while the phone screen is open. Nothing is kept on disk. Every camera feature reads it {R:src/lib/camera/phoneCam.ts}.</td><td><b>Camera source</b>, <b>Phone camera</b>.</td></tr>
+<tr><td><b>Calibration limit fixes</b></td><td>Protected example pools, learned swipes and waves, 5 gesture checks a second while voice is busy, unclear pictures held back, a separate head-move sensitivity, drift checks for every chapter, a backlight check, newer games that learn, Full and Heavy body models, scored punch, dodge and freeze, a truly blind test, an outline that fits wide cameras {R:docs/superpowers/specs/2026-12-26-calibration.md}.</td><td><span class="say">"calibrate my camera"</span>, <span class="say">"calibrate my swipes"</span>.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Gesture set<br><code>camera.gestures</code></td><td><b>Gestures</b> tab</td><td>Built-ins on, default actions</td><td>On or off, action and sensitivity per gesture {R:src/lib/camera/gestureCfg.ts}.</td></tr>
+<tr><td>Mouse mode<br><code>camera.mouse.mode</code></td><td>Settings, <b>Hands-free mouse</b></td><td>Finger mouse</td><td>Finger or head {R:src/lib/camera/mouse/mouseCfg.ts}.</td></tr>
+<tr><td>Turn-on gesture<br><code>camera.mouse.activate</code></td><td>Same</td><td>Open palm held 2 s</td><td>Or fist held 2 s, or none (voice and buttons only).</td></tr>
+<tr><td>Auto-off<br><code>camera.mouse.autoOffSecs</code></td><td>Same</td><td>10 s</td><td>3 to 120 seconds without your hand or face {R:src/components/camera/MouseSettings.tsx}.</td></tr>
+<tr><td>Speed and smoothing<br><code>camera.mouse.speed</code>, <code>.smoothing</code></td><td>Same</td><td>1.2&times;; 50%</td><td>Also acceleration (1), dead zone and scroll speed (1).</td></tr>
+<tr><td>Head-mouse click<br><code>camera.mouse.click</code></td><td>Same</td><td>Long blink</td><td>Long blink, blink, open your mouth, or hold still (dwell).</td></tr>
+<tr><td>Corner calibrations<br><code>device.camera.mouse.calFinger</code>, <code>.calHead</code></td><td>Same, <b>Calibrate</b></td><td>Built-in box</td><td>This PC only, never synced.</td></tr>
+<tr><td>More than one person<br><code>camera.people.mode</code></td><td>Settings, <b>Privacy &amp; cloud</b></td><td>Only me</td><td>Only me, People I set up, Guest mode, Anyone {R:src/lib/camera/people/peopleCfg.ts}.</td></tr>
+<tr><td>Guest behavior<br><code>camera.people.guestBot</code></td><td>Same</td><td>Polite</td><td>Polite or Quiet.</td></tr>
+<tr><td>Greet by name; How strict<br><code>camera.people.greetName</code>, <code>.strict</code></td><td>Same</td><td>On; Normal</td><td>Face recognition only. Easy, Normal or Strict.</td></tr>
+<tr><td>Camera source<br><code>device.camera.source</code></td><td>Camera page, under the preview</td><td>This PC's camera</td><td>Or Phone camera. This PC only.</td></tr>
+<tr><td>Climb on windows<br><code>companion.climbOn</code></td><td>Stage, <b>Desktop and screen</b></td><td>The window I'm using</td><td>Off, the window I'm using, any window {R:src/lib/companion/settings.ts}.</td></tr>
+<tr><td>Screens<br><code>companion.screens</code></td><td>Same</td><td>Follow me</td><td>Follow me, all screens, this screen only.</td></tr>
+<tr><td>Screen awareness<br><code>companion.screenAware</code></td><td>Same</td><td>Reactions + help on ask</td><td>Off, app reactions only, reactions + help on ask.</td></tr>
+<tr><td>What "what's this" reads<br><code>companion.screenScope</code></td><td>Same</td><td>The window in front</td><td>Or the whole screen.</td></tr>
+<tr><td>Your apps; Never react to<br><code>companion.appMap</code>, <code>.appNever</code></td><td>Same</td><td>Empty</td><td>"program = kind" lines; programs to ignore.</td></tr>
+<tr><td>Learn my routine<br><code>companion.memLearn</code></td><td><b>Memory of you</b> card</td><td>On</td><td>Off pauses learning.</td></tr>
+<tr><td>Moments; Brings up memories<br><code>companion.memMoments</code>, <code>.memMention</code></td><td>Same</td><td>On; Rarely (1)</td><td>0 never, 1 rarely, 2 sometimes.</td></tr>
+<tr><td>Greetings, music offers, focus quiet<br><code>companion.memGreet</code>, <code>.memSuggest</code>, <code>.memFocusQuiet</code></td><td>Same</td><td>On</td><td>Routine-aware lines and quiet times.</td></tr>
+<tr><td>Sync my memory<br><code>companion.memSync</code></td><td><b>Memory</b> tab</td><td>Off</td><td>Copies the memory to your other computers.</td></tr>
+<tr><td>Lesson camera checks; home AI<br><code>companion.lessonCam</code>, <code>.lessonAi</code></td><td><b>Lessons</b> tab</td><td>On; On</td><td>Camera checks guided steps; the home AI writes wiki lessons.</td></tr>
+<tr><td>Quiz answers; review offers<br><code>companion.lessonAnswers</code>, <code>.lessonReview</code></td><td>Same</td><td>Voice, thumbs and fingers; On</td><td>Or voice only; offers a review when due.</td></tr>
+<tr><td>Phone switches<br><code>companion.phoneHandoff</code>, <code>.phonePokes</code>, <code>.phoneAlerts</code></td><td>Stage, <b>Phone</b> card</td><td>All on</td><td>Goes to my phone, Pokes from the phone, Alerts on the phone {R:src/components/companion/p2/P2Phone.tsx}.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open <b>Camera</b>, <b>Gestures</b>. Press <b>Try it</b>, give a thumbs up, and read the line. Disable and re-enable Open palm.</li>
+<li>Say <span class="say">"finger mouse"</span>. Point at a folder, pinch and let go. Say <span class="say">"mouse mode off"</span>.</li>
+<li>Ask someone to sit next to you. Say <span class="say">"we have company"</span> and check that gestures pause. Say <span class="say">"only me"</span>.</li>
+<li>Say <span class="say">"climb that window"</span> and drag the window. Then open an error dialog and say <span class="say">"explain this error"</span>.</li>
+<li>Say <span class="say">"remember that I like green tea"</span>, then <span class="say">"what do you remember about me"</span>.</li>
+<li>Say <span class="say">"show me how to teach a new gesture"</span> and follow the ring.</li>
+<li>Build a phone APK from this branch. Open <b>CRT Bot</b> on the phone and tap <b>Poke</b>.</li>
+<li>Say <span class="say">"calibrate my swipes"</span>, swipe, and check <b>Your swipes and waves</b>.</li>
+</ol>
+<p>{AUTO} Gestures: <code>tests/ui/cameraGestureManager.test.mjs</code>, <code>cameraGestureScreen.test.mjs</code> {R:tests/ui/cameraGestureManager.test.mjs}; air drawings: <code>cameraAirStroke.test.mjs</code>, <code>cameraAirScreen.test.mjs</code> {R:tests/ui/cameraAirStroke.test.mjs}; mouse and people: <code>cameraMouse.test.mjs</code>, <code>cameraMouseScreen.test.mjs</code>, <code>cameraPeople.test.mjs</code> {R:tests/ui/cameraMouse.test.mjs}; desktop life: <code>companionDesktop.test.mjs</code>, <code>companionDesktopScreen.test.mjs</code> {R:tests/ui/companionDesktop.test.mjs}; memory and lessons: <code>companionMemory.test.mjs</code>, <code>companionMemVoice.test.mjs</code>, <code>companionMemScreen.test.mjs</code>, <code>companionLessons.test.mjs</code> {R:tests/ui/companionLessons.test.mjs}; phone: <code>phoneCompanion.test.mjs</code>, <code>phoneCompanionScreen.test.mjs</code>, <code>phoneVoice.test.mjs</code> {R:tests/ui/phoneCompanion.test.mjs}; calibration fixes: <code>calibLimits.test.mjs</code>, <code>calibLimits2.test.mjs</code> {R:tests/ui/calibLimits.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Hands-free mouse: the real cursor and ring, pinch and blink thresholds, and reach across screens with mixed scaling.</li>
+<li>The hands-free mouse works on Windows only. Other systems say "It isn't supported on this OS yet." {R:git:46864b2}</li>
+<li>{NT} Face recognition accuracy on real faces. It uses a general picture model, so it is a convenience, not a lock.</li>
+<li>{NT} Riding a dragged window, hops between monitors, mixed scaling and the quality of screen-help answers.</li>
+<li>Window climbing is for CRT Bot. Argus ignores the climb order {R:src/lib/companion/holo/id.ts} {ARGUS}.</li>
+<li>{NT} Lesson pointing on a real multi-monitor setup, real camera checks, real home-AI lesson quality and real wiki archives.</li>
+<li>{NT} The phone camera, hand model, frame rate over Tailscale, the widget and the hand-off on a real phone. The phone app now needs Android 9 or newer.</li>
+<li>{NT} Learned swipes, the backlight check and the bigger body models with a real webcam.</li>
+<li>Two calibration limits are only partly fixed: dim and bright takes stay in the setup in use when taken, and no image classifier was built for kept pictures {R:docs/superpowers/specs/2026-12-26-calibration.md}.</li>
+<li>Pointing at buttons outside Omnex during guided help was not built.</li>
+<li>Focus and wellbeing features were skipped. Ask again before building them.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Camera tabs and gesture manager", "<b>Camera</b> hub, <b>Gestures</b> tab"],
+["What my gestures do", "<span class=\"say\">\"what do my gestures do\"</span>"],
+["Air-drawn check, X, circle, arrow", "Hold the pen sign, draw, lift (Gestures on)"],
+["Finger mouse / head mouse", "<span class=\"say\">\"finger mouse\"</span> / <span class=\"say\">\"head mouse\"</span>, or open palm held 2 s"],
+["Mouse mode off", "<span class=\"say\">\"mouse mode off\"</span>"],
+["Guest mode / only me", "<span class=\"say\">\"we have company\"</span> / <span class=\"say\">\"only me\"</span>"],
+["Face recognition", "Camera Settings, <b>Privacy &amp; cloud</b>, <b>Set up face recognition</b>"],
+["Window climbing", "<span class=\"say\">\"climb that window\"</span>"],
+["Screen help", "<span class=\"say\">\"explain this error\"</span> / <span class=\"say\">\"what am I looking at\"</span>"],
+["Memory of you", "<span class=\"say\">\"remember that &hellip;\"</span>, <span class=\"say\">\"what do you remember about me\"</span>"],
+["Guided help", "<span class=\"say\">\"show me how to &hellip;\"</span>"],
+["Wiki lessons and quizzes", "<span class=\"say\">\"teach me about &hellip;\"</span>"],
+["CRT Bot on the phone", "Phone app, <b>CRT Bot</b>"],
+["Phone as the PC's camera", "<b>Camera source</b>, <b>Phone camera</b>, or <span class=\"say\">\"use my phone camera\"</span>"],
+["Calibrate swipes", "<span class=\"say\">\"calibrate my swipes\"</span>"]
+]</script>

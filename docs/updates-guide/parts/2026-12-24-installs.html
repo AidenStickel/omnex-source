@@ -1,0 +1,133 @@
+<!-- title: src/pages/InstallsPage.tsx | Installs page (Launcher look) -->
+<!-- title: src/lib/installsLauncher.ts | Installs Launcher logic (tiles, filters, queue, toasts) -->
+<!-- title: src/lib/installCatalog.ts | Installs catalog, categories and bundles -->
+<!-- title: src/components/InstallPlaceDialog.tsx | "Where should it go?" install dialog -->
+<!-- title: src-tauri/src/installs/place.rs | Install locations and winget installs -->
+<!-- title: src-tauri/src/installs/maker.rs | Detection of game and app tools -->
+<!-- title: src-tauri/src/installs/downloads.rs | Verified downloads, move and uninstall -->
+<!-- title: src-tauri/src/installs/voicelab.rs | Voice lab servers on this PC -->
+<!-- title: src-tauri/src/installs/jobs.rs | Download queue jobs, Show folder and service memory -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<!-- title: src/lib/voice/catalog.ts | Built-in voice command catalog -->
+<h3>What it is and why</h3>
+<p>The Installs page got a new look and a lot more to install. On December 24 you answered 15 questions about the page and picked Concept 2, "Launcher", from five designs {R:docs/Omnex_Installs_5_Concepts.pdf} {R:docs/blueprint/QUESTIONS.md}. The page is now a centered, search-first column with six square tiles. Each tile slides its category up as a sheet {R:git:115617a}.</p>
+<p>Two more pieces landed the same day. The first adds the 15 tools you build games and apps with, and lets you choose the drive or folder for each install {R:git:aa7f2e8}. The second adds your local voice software: whisper.cpp, llama.cpp, Orpheus, SNAC, the voice lab servers and more. Every one of those downloads only from a fixed official address and is checked with SHA-256 before use {R:git:7073697}.</p>
+<p>The page now lives in the <b>System</b> hub pill, on the <b>Apps</b> tab. Its title inside the page still reads <b>Installs</b> in the classic looks {R:src/lib/pillHubs.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See everything Omnex can install for this computer in six tiles: <b>AI &amp; models</b>, <b>Voice</b>, <b>Coding &amp; Game dev</b>, <b>Media, Remote &amp; System</b>, <b>Running services</b> and <b>Updates</b>.</li>
+<li>Search every install from one box and filter by installed, free and open source, or size.</li>
+<li>Install any catalog app on the drive you choose, with free space shown, and have Omnex remember the folder.</li>
+<li>Install a whole set with one click: <b>Local voice setup</b>, <b>Local AI kit</b>, <b>New PC essentials</b> or <b>Game dev kit</b>.</li>
+<li>Watch one download queue with a text bar, percent, speed and time left, and pause, resume or cancel each item.</li>
+<li>Start and stop the voice lab servers and see their ports and memory.</li>
+<li>Move an Omnex-installed tool to another drive, or uninstall it, after a confirm.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Find and install one app</h4>
+<ol class="steps">
+<li>Click the <b>System</b> hub pill, then the <b>Apps</b> tab {R:src/lib/pillHubs.ts}. The line under the title counts items, installed items, updates and running services.</li>
+<li>Type in <b>Search all installs</b> (Ctrl F jumps there), or click a tile. A tile opens a sheet with its own search, an <b>Open source only</b> chip and a sort menu (<b>Recommended first</b>, <b>Name</b>, <b>Biggest first</b>). <b>Back</b> or Esc closes it {R:src/pages/InstallsPage.tsx}.</li>
+<li>Press <b>Install</b> on a card. The window <b>Where should &lt;app&gt; go?</b> shows each drive with its free space, a <b>Folder</b> box, <b>Browse…</b> and <b>Remember this folder for future installs on this computer</b> {R:src/components/InstallPlaceDialog.tsx}.</li>
+<li>Confirm. Catalog apps with a winget id install with <code>winget install --location</code>. Verified downloads go into the downloads queue. Apps without either open the maker's page with the folder path ready to copy {R:src-tauri/src/installs/place.rs}.</li>
+<li>When it finishes, a toast says <b>&lt;app&gt; installed</b> and, for verified downloads, <b>Verified SHA-256 matches</b>. Press <b>Show folder</b> to open it {R:src/lib/installsLauncher.ts}.</li>
+</ol>
+<h4>Install a bundle</h4>
+<ol class="steps">
+<li>Under <b>One-click bundles</b>, press a bundle row. A list opens with every item ticked.</li>
+<li>Untick what you do not want, pick one folder, and press install. One bar shows the whole bundle {R:src/lib/installCatalog.ts}.</li>
+<li>New PC setup's "Install the recommended set" opens <b>New PC essentials</b> with the items your PC's tier skips already unticked {R:src/pages/InstallsPage.tsx}.</li>
+</ol>
+<h4>Run the voice lab</h4>
+<ol class="steps">
+<li>Open the <b>Voice</b> tile. The bar on top counts running voice servers and has a stop-all button.</li>
+<li>On the <b>Voice lab on this PC</b> card, press <b>Servers</b>. Each server shows its port: 8090 Orpheus model, 8091 Orpheus speech API, 8092 Chatterbox, 8094 voice-copy model, 8095 voice-copy API with quality check {R:src-tauri/src/installs/voicelab.rs}.</li>
+<li>Press Start or Stop on a server. Omnex starts a server only through its own <code>.cmd</code> script and stops only servers it started.</li>
+</ol>
+<h4>By voice</h4>
+<ul class="tight">
+<li><span class="say">"check my installs"</span> or <span class="say">"what's installed"</span> runs the check again {R:src/lib/voice/catalog.ts}.</li>
+<li><span class="say">"search installs for godot"</span> or <span class="say">"find godot in installs"</span> types into the search box {NT}.</li>
+<li><span class="say">"get / install / download / set up the natural voice"</span> gets the free natural voice.</li>
+</ul>
+
+<h3>Every feature and what it does</h3>
+<h4>Launcher look (merge e8a6adc)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Six tiles</b></td><td>Each tile shows "N items, M installed". <b>Running services</b> shows how many run and their memory. <b>Updates</b> shows a count badge {R:src/lib/installsLauncher.ts}.</td><td>System hub, Apps tab.</td></tr>
+<tr><td><b>Category sheet</b></td><td>Slides up over the page with a running-servers bar, sheet search, open-source filter, sort and a downloads bar {R:git:115617a}.</td><td>Click a tile.</td></tr>
+<tr><td><b>Item cards</b></td><td>Icon, name, purpose, size, license and status, with badges <b>Recommended</b>, <b>Costs money</b> and <b>Needs account</b>. Buttons: <b>Open</b>, <b>Show folder</b>, <b>Update</b>, <b>Details</b>, <b>Official page</b>.</td><td>Any card.</td></tr>
+<tr><td><b>My setup</b></td><td>A dock of what is installed and running.</td><td>Under the tiles.</td></tr>
+<tr><td><b>Filters</b></td><td><b>All</b> / <b>Installed</b> / <b>Not installed</b>, <b>Free &amp; open source only</b>, size bands (under 100 MB, 100 MB to 1 GB, over 1 GB) and <b>Check again</b>.</td><td>Row under the search box.</td></tr>
+<tr><td><b>Downloads queue</b></td><td>One download at a time. Text bar, percent, speed, time left, pause, resume, cancel. A partial verified download is kept when stopped {R:src-tauri/src/installs/jobs.rs}.</td><td>The downloads pill at the bottom.</td></tr>
+<tr><td><b>Toasts</b></td><td>"Installed" with the SHA-256 result, or "didn't install" with the reason.</td><td>Automatic.</td></tr>
+<tr><td><b>Service memory</b></td><td>Reads which port each service uses and its memory.</td><td>Running services tile.</td></tr>
+</tbody></table>
+<h4>Game and app tools, and install locations (merge 81aa1c8)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>15 maker tools</b></td><td>Godot, Roblox Studio, Flutter, Android Studio, Xcode, Java JDK, VS Code, Visual Studio Community, Rust, Python, GitHub CLI, Copilot CLI, Vercel CLI, Audacity and FFmpeg {R:src/lib/installCatalog.ts}.</td><td>Coding &amp; Game dev and Media tiles.</td></tr>
+<tr><td><b>Detection</b></td><td>Reads the Windows uninstall list once, PATH, known folders, Mac apps and marker files, such as Godot's settings folder for portable copies {R:src-tauri/src/installs/maker.rs}.</td><td>Automatic on open; <b>Check again</b>.</td></tr>
+<tr><td><b>Install location window</b></td><td>Drive picker with free space, folder box, <b>Browse…</b>, remember switch. Refuses missing drives, control characters, system folders and drives without room. Checks where the app really went afterwards {R:src-tauri/src/installs/place.rs}.</td><td><b>Install</b> on a card.</td></tr>
+<tr><td><b>winget with a folder</b></td><td>Runs winget with an argument list, only for ids in Omnex's own catalog, only after your click {R:docs/blueprint/QUESTIONS.md}.</td><td>Same window.</td></tr>
+<tr><td><b>Docker and Tailscale</b></td><td>Use the Server page installer with the same folder.</td><td>Same window.</td></tr>
+</tbody></table>
+<h4>Local voice software (merge ff998d6)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Verified downloads</b></td><td>whisper.cpp b5907 with the base.en model, llama.cpp b13707 Vulkan, Orpheus 3B voices (Q4_K_M), SNAC 24 kHz decoder and encoder, RustDesk 1.5.5. Each comes from one fixed GitHub or Hugging Face address, is checked for size and SHA-256, resumes, and is unpacked with checked names and a size cap {R:src-tauri/src/installs/downloads.rs}.</td><td>Voice tile, <b>Install</b>.</td></tr>
+<tr><td><b>How-to pages</b></td><td>Orpheus 3B pretrained (voice copying) and Chatterbox 0.1.7 have no one-click download. Their cards open steps instead {R:git:7073697}.</td><td><b>How to get it</b>.</td></tr>
+<tr><td><b>New winget items</b></td><td>uv and Python 3.11.</td><td>Coding &amp; Game dev tile.</td></tr>
+<tr><td><b>Voice lab status</b></td><td>Shows ports 8090, 8091, 8092, 8094 and 8095, which ones answer, and what each waits for. The running list also adds whisper.cpp (8081) and LM Studio {R:src-tauri/src/installs/voicelab.rs}.</td><td><b>Servers</b> on the voice lab card.</td></tr>
+<tr><td><b>Purpose categories</b></td><td>Every item has a category (ai, voice, dev, media), a recommended rank, free and open-source flags, size, license and platforms. Model files show under their tool too.</td><td>Automatic.</td></tr>
+<tr><td><b>Bundles</b></td><td>Local voice setup (9 items), Local AI kit (LM Studio, llama.cpp), New PC essentials (11 items), Game dev kit (Godot, Git, GitHub CLI, VS Code, Audacity) {R:src/lib/installCatalog.ts}.</td><td><b>One-click bundles</b>.</td></tr>
+<tr><td><b>Move to another drive</b></td><td>Copies, checks SHA-256, then removes the old copy. Only for downloads Omnex placed. winget apps must be uninstalled and installed again.</td><td>Card, <b>Move to another drive</b>.</td></tr>
+<tr><td><b>Uninstall</b></td><td>Removes only the files Omnex placed, or runs winget uninstall. Waits for your yes in <b>Uninstall &lt;app&gt;?</b> {ASK}</td><td>Card, <b>Uninstall</b>.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Remembered install folder<br><code>device.installs.base</code></td><td>Install window, <b>Remember this folder…</b></td><td>Empty: this computer's usual app folder</td><td>The folder each new install suggests. Stays on this PC {R:src-tauri/src/installs/place.rs}.</td></tr>
+</tbody></table>
+<p>Filters, sort and the open sheet are page state only. They are not saved settings {INF}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open <b>System</b>, then <b>Apps</b>. Check that the six tiles show counts that match what you have.</li>
+<li>Type "whisper" in the search box. whisper.cpp and the Whisper base.en model should both appear.</li>
+<li>Install Audacity to a folder on G:. Tick <b>Remember this folder</b>. Check that Omnex reports where it went.</li>
+<li>Open the Voice tile, press <b>Servers</b> on the voice lab card, and start the 8095 voice-copy API. Its row should show it waiting for 8094 if that is not running.</li>
+<li>Start a large verified download, pause it, resume it, and check the toast and the <b>Verified</b> line.</li>
+<li>Press <b>Uninstall</b> on that item, then <b>Cancel</b>. Nothing should be removed.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/installsLauncher.test.mjs</code> {R:tests/ui/installsLauncher.test.mjs}, <code>tests/ui/installCatalog.test.mjs</code>, <code>tests/ui/installPlace.test.mjs</code> and <code>tests/ui/voiceInstalls.test.mjs</code> {R:tests/ui/voiceInstalls.test.mjs} cover the tiles, filters, queue, catalog ids, folder rules and voice items. Rust tests cover uninstall-list parsing, a fake winget runner with spaces in paths, refused folders, low space and the voice lab plan.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The Launcher look, bundles and the move feature have not been clicked through on the real PC in this guide's sources.</li>
+<li>Omnex moves or uninstalls only what it installed. Other apps say so on a disabled button.</li>
+<li>Apps installed with winget cannot be moved.</li>
+<li>Apps that update themselves (Docker Desktop, LM Studio) never show in Updates.</li>
+<li>Orpheus pretrained and Chatterbox have no trusted ready-made download, so they stay how-to pages.</li>
+<li>Installs also report to the Downloads page through the shared download tracker {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Installs page, Launcher look", "<b>System</b> hub, <b>Apps</b> tab"],
+["Search all installs", "Ctrl F on the page, or <span class=\"say\">\"search installs for godot\"</span>"],
+["Choose the drive for an install", "<b>Install</b> on a card, then pick a drive or folder"],
+["One-click bundles", "<b>One-click bundles</b> on the Apps tab"],
+["Voice lab servers", "<b>Voice</b> tile, <b>Servers</b> on the voice lab card"],
+["Move or uninstall a tool", "<b>Move to another drive</b> or <b>Uninstall</b> on its card"],
+["Check what is installed", "<span class=\"say\">\"check my installs\"</span> or <b>Check again</b>"]
+]</script>

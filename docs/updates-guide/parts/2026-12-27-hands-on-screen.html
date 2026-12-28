@@ -1,0 +1,120 @@
+<!-- title: src/components/camera/HandScreenPanel.tsx | Camera, Gestures, Hands on screen panel -->
+<!-- title: src/lib/camera/handscreen/activate.ts | Hands on screen on/off rules and settings -->
+<!-- title: src/lib/camera/handscreen/engine.ts | Hands on screen engine (tap, grab, resize, flick, fist) -->
+<!-- title: src/lib/camera/handscreen/geo.ts | Hands on screen mapping to the monitors -->
+<!-- title: src/lib/camera/handscreen/ask.ts | Close-with-unsaved-work question -->
+<!-- title: src/lib/camera/handscreen/run.ts | Hands on screen runtime -->
+<!-- title: src/lib/voice/cameraCommands.ts | Camera phrases (hands on, hide my hands) -->
+<!-- title: src-tauri/src/camera/handscreen.rs | Hands on screen window control (Windows) -->
+<!-- title: public/hand-screen-overlay.js | Hand skeleton overlay drawing -->
+<!-- title: tests/ui/handScreen.test.mjs | Hands on screen tests -->
+<h3>What it is and why</h3>
+<p>Your 15th JARVIS answer on December 27 picked what to build first: "Hands on screen + grab windows." {R:docs/superpowers/specs/2026-12-27-jarvis-next.md} You chose the look and the moves too:</p>
+<ul class="tight">
+<li><b>Look:</b> "A glowing cyan hand skeleton (joints + fingers), see-through, following the real hands across the monitors."</li>
+<li><b>Hands:</b> both.</li>
+<li><b>Actions:</b> "pinch + drag to move a window or tab across all 4 monitors; two-hand resize; flick to minimize and fist-crush to close (asks if unsaved); a quick pinch to click."</li>
+<li><b>When:</b> "hands on" or both open hands held up; "hands off" or dropping the hands for a few seconds turns it off.</li>
+</ul>
+<p>The webcam tracks your hands. Plain code turns their shapes into window moves {R:src/lib/camera/handscreen/engine.ts}. It uses no AI and no tokens. It runs on Windows {R:src-tauri/src/camera/handscreen.rs}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See both hands as glowing cyan skeletons on all four monitors.</li>
+<li>Pinch a window and carry it to any monitor.</li>
+<li>Pinch a browser tab and tear it off, like with the mouse.</li>
+<li>Pinch one window with both hands and pull apart or push together to resize it.</li>
+<li>Throw a window down to minimize it.</li>
+<li>Crush a window with a fist to close it. Argus asks first if work is unsaved.</li>
+<li>Click anything with a quick pinch.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Make sure the camera can see both hands. For good aim across four monitors, run the finger mouse's corner calibration first (<b>Settings</b>, <b>Hands-free mouse</b>). Hands on screen uses the same calibration {R:src/components/camera/HandScreenPanel.tsx}.</li>
+<li>Turn it on: say <span class="say">"hands on"</span>, <span class="say">"show my hands"</span>, <span class="say">"put my hands on the screen"</span> or <span class="say">"turn on hands on screen"</span> {R:src/lib/voice/cameraCommands.ts}. Or hold both open hands up, roughly still, for about a second. Or press <b>Hands on</b> in the panel.</li>
+<li>A note says <span class="reply">"Hands on. Pinch to grab, a quick pinch clicks, a fist closes. Say "hands off" to stop."</span> {R:src/lib/camera/handscreen/run.ts} Camera gestures and the finger mouse pause while it runs.</li>
+<li>Use the moves:
+<ul class="tight">
+<li><b>Click:</b> pinch thumb and index and let go quickly (within 280 ms, moving less than 28 px).</li>
+<li><b>Move:</b> pinch over a window and hold (280 ms) or start moving. The window follows your hand. Open the pinch to drop it. A maximized window is restored under your hand first.</li>
+<li><b>Tear off a tab:</b> pinch near the top of a browser window (within 44 px). The real mouse drags, so the tab comes off.</li>
+<li><b>Resize:</b> pinch the same window with both hands. The edges follow your hands. Let one hand go to return to moving.</li>
+<li><b>Minimize:</b> while holding a window, throw it down fast (150 px within 160 ms).</li>
+<li><b>Close:</b> make a fist over a window and hold it still for 0.4 seconds.</li>
+</ul></li>
+<li>If the window has unsaved work, Argus asks first {R:src/lib/camera/handscreen/ask.ts}: a <b>thumbs up</b> saves and closes; a <b>second fist</b> closes like the X button (the app shows its own "Save?"); an <b>open hand</b>, or 8 seconds, cancels. {ASK}</li>
+<li>Turn it off: say <span class="say">"hands off"</span>, <span class="say">"hide my hands"</span> or <span class="say">"turn off hands on screen"</span>, press <b>Hands off</b>, or drop your hands out of view for 4 seconds. A plain "hands off" means this only while it is on.</li>
+<li>To change what is allowed, open the <b>Camera</b> hub pill, then <b>Gestures</b>, and scroll to the <b>Hands on screen</b> panel {R:src/components/camera/HandScreenPanel.tsx}. Changes apply the next time you turn it on.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Hand skeleton overlay</b></td><td>One transparent, click-through, always-on-top window the size of all monitors. Draws glowing bones, joints, a see-through palm, the pinch point, a fist progress ring, a dashed outline on the window under your hand and a solid glow on a held one. Joints glide between camera frames. Closed when off {R:public/hand-screen-overlay.js}.</td><td><span class="say">"hands on"</span></td></tr>
+<tr><td><b>Mapping to four monitors</b></td><td>The action point is the middle of the thumb and index tips. It uses the finger mouse's corner calibration, smoothing, dead zone and speed. The skeleton keeps your hand's shape at a fixed palm size {R:src/lib/camera/handscreen/geo.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Steady pinch</b></td><td>A pinch closes under 0.24 hand sizes and opens over 0.40. It must stay open 90 ms before a grab drops. A hand lost for under 400 ms keeps its grab {R:src/lib/camera/handscreen/engine.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Tap to click</b></td><td>A real mouse click at the pinch point. Only over a window it may touch. No tap while the other hand holds a window.</td><td>Quick pinch.</td></tr>
+<tr><td><b>Pinch and move</b></td><td>The window under the pinch follows your hand across all monitors.</td><td>Pinch and hold, or pinch and move.</td></tr>
+<tr><td><b>Tab tear-off</b></td><td>Near a browser window's top, the real mouse drags so tabs tear off as usual.</td><td>Pinch on the tab strip.</td></tr>
+<tr><td><b>Two-hand resize</b></td><td>Edges follow the hands; the middle follows the hands' middle. Size stays between 320 x 200 and the desk. The window stays on the desk.</td><td>Both hands pinch one window.</td></tr>
+<tr><td><b>Flick to minimize</b></td><td>A held window thrown down 150 px within 160 ms (faster than 2,600 px/s) is minimized. It restores where it was before the grab.</td><td>Throw it down.</td></tr>
+<tr><td><b>Fist-crush to close</b></td><td>A still fist for 400 ms asks to close the window. A fist that forms through a pinch never clicks. A 1.5 s pause follows. Closing uses voice control's own close {R:src/lib/camera/handscreen/ask.ts}.</td><td>Fist over a window.</td></tr>
+<tr><td><b>Unsaved-work question</b></td><td>Thumbs up saves and closes; a fist closes like X; an open hand or 8 s cancels. {ASK}</td><td>Automatic.</td></tr>
+<tr><td><b>Both-hands start</b></td><td>Two open palms held about 1 s, roughly still, turn it on once per hold. "Hands on" also clears a camera force-off {R:src/lib/camera/handscreen/activate.ts}.</td><td>Hold both open hands up.</td></tr>
+<tr><td><b>Auto-off</b></td><td>No hands for 4 s turns it off. A watchdog turns it off when camera frames stop. A camera force-off or a camera game stops it too.</td><td>Drop your hands.</td></tr>
+<tr><td><b>Pause other gestures</b></td><td>Swipes, signs, Argus-moving points and pinches, air drawing, the gesture doctor and the finger mouse pause. They come back after.</td><td>Automatic.</td></tr>
+<tr><td><b>Safeguards</b></td><td>Never touches Omnex's own windows, the desktop, taskbars, Start, Task View, menus or borderless full-screen windows such as games, nor names on your never-touch list. Every action checks the window again. Windows that run as administrator report that. The real mouse moves only while armed; turning off releases a held button {R:src-tauri/src/camera/handscreen.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Hands on screen panel</b></td><td>On and off buttons, a status line (On, with the number of hands), a how-to list and the switches below.</td><td><b>Camera</b> hub, <b>Gestures</b>.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All in the <b>Hands on screen</b> panel on the <b>Camera</b> hub's <b>Gestures</b> tab. The keys are <code>camera.handScreen.*</code> {R:src/lib/camera/handscreen/activate.ts}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Both open hands turn it on<br><code>camera.handScreen.gesture</code></td><td>Hands on screen panel</td><td>on</td><td>The both-palms start.</td></tr>
+<tr><td>Quick pinch clicks<br><code>camera.handScreen.tap</code></td><td>Actions</td><td>on</td><td>Tap to click.</td></tr>
+<tr><td>Two-hand resize<br><code>camera.handScreen.resize</code></td><td>Actions</td><td>on</td><td>Resize with both hands.</td></tr>
+<tr><td>Flick to minimize<br><code>camera.handScreen.flick</code></td><td>Actions</td><td>on</td><td>Throw down to minimize.</td></tr>
+<tr><td>Fist to close<br><code>camera.handScreen.crush</code></td><td>Actions</td><td>on</td><td>Fist-crush to close.</td></tr>
+<tr><td>Hand size on screen<br><code>camera.handScreen.size</code></td><td>Hands on screen panel</td><td>Medium</td><td>Small, Medium or Large skeleton (palm 70, 95 or 125 px).</td></tr>
+<tr><td>Turn off with no hands for<br><code>camera.handScreen.autoOffSecs</code></td><td>Hands on screen panel</td><td>4 s</td><td>3, 4, 6 or 10 seconds.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open Notepad on monitor 1. Say <span class="say">"hands on"</span>. Check both skeletons appear and follow your hands on every monitor.</li>
+<li>Pinch Notepad and carry it to monitor 4. Open the pinch to drop it.</li>
+<li>Pinch it with both hands and pull apart. It should grow.</li>
+<li>Type a few letters in Notepad. Make a fist over it and hold still. Argus should ask; give a thumbs up to save, or an open hand to cancel.</li>
+<li>In Chrome or Edge, pinch a tab and pull it away. A new window should tear off.</li>
+<li>Grab a window and throw it down fast. It should minimize.</li>
+<li>Drop your hands for 4 seconds. Hands on screen should turn off and gestures come back.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/handScreen.test.mjs</code> covers the engine (pinch, tap, grab, resize, flick, fist), the mapping, the on/off rules and the unsaved-work question {R:tests/ui/handScreen.test.mjs}. Rust tests in <code>handscreen.rs</code> cover which windows may be touched and the desk limits.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The corner calibration covering all four monitors is untested.</li>
+<li>{NT} The pinch thresholds on your hands, the flick speed and the fist hold are untested.</li>
+<li>{NT} Tab tear-off in Chrome or Edge and resizing apps with their own minimum sizes are untested.</li>
+<li>{NT} The overlay spanning all monitors at your scaling, and its GPU cost, are untested.</li>
+<li>The CPU cost is an estimate: under 1 ms of extra work per camera frame. It is not measured on your PC {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}.</li>
+<li>Hands on screen reads the camera only. It does not use smart gloves yet.</li>
+<li>Windows only. Other systems get "Hands on screen works on Windows for now."</li>
+<li>Not during a camera game.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Hands on screen", "<span class=\"say\">\"hands on\"</span> or hold both open hands up; <span class=\"say\">\"hands off\"</span> to stop"],
+["Move a window by hand", "Pinch over it and move"],
+["Resize by hand", "Pinch one window with both hands, pull apart"],
+["Minimize by hand", "Hold a window and throw it down"],
+["Close by hand", "Still fist over a window for 0.4 s (asks if unsaved)"],
+["Click by hand", "Quick pinch"],
+["Hands on screen settings", "<b>Camera</b> hub, <b>Gestures</b>, <b>Hands on screen</b>"]
+]</script>

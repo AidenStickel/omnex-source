@@ -1,0 +1,115 @@
+<!-- title: src/lib/argus/talk/cardModel.ts | Popup card model, kinds and fade times -->
+<!-- title: src/lib/argus/talk/cards.ts | Popup card builders -->
+<!-- title: src/lib/argus/talk/cardsRt.ts | Popup card runtime (when each card shows) -->
+<!-- title: src/lib/argus/talk/hud.ts | HUD panel store (at most 5) -->
+<!-- title: src/companion/HudPanels.tsx | Drawing the HUD panels beside Argus -->
+<!-- title: src/companion/HudCards.tsx | Drawing the rich card kinds -->
+<!-- title: src/lib/argus/talk/talkCommands.ts | Argus Talk voice phrases -->
+<!-- title: src/lib/argus/talk/settings.ts | Argus Talk settings and defaults -->
+<!-- title: src/components/argus/TalkCard.tsx | Argus: talk card (HUD panels section) -->
+<!-- title: src/lib/voice/catalog.ts | Voice command catalog (cancel timers) -->
+<!-- title: tests/ui/argusPopups.test.mjs | Popup card tests -->
+<!-- title: tests/ui/argusPopupsScreen.test.mjs | Popup card screen tests -->
+<h3>What it is and why</h3>
+<p>Argus now shows rich popup cards beside his rings. You asked: "I want Argus to have more popup boxes for different things, especially for the daddy's home bit" {R:docs/superpowers/specs/2026-12-27-argus-popups.md}.</p>
+<p>There are nine card kinds. Four belong to the "wake up, daddy's home" routine: welcome, now playing, while you were away and system status. Five show elsewhere: timers and reminders, answers, weather, alerts and "What I'm doing" {R:git:14beced}. Cards float next to Argus on whichever of your monitors he is on. Before this update, panels were plain text only.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See the time, date and weather when you come home, plus what happened while you were away.</li>
+<li>Watch the welcome song's progress and stop it with one click.</li>
+<li>Check CPU, GPU, graphics memory, RAM and drives at a glance, with "All systems nominal." or the first problem.</li>
+<li>Watch a live timer countdown, then get a done card with a chime.</li>
+<li>Read Argus's answer while he speaks it.</li>
+<li>Get alerts for finished or failed downloads, Guardian warnings, low disk and the camera turning on or off.</li>
+<li>Ask what Argus is doing and see what waits on you.</li>
+<li>Click a row or an <b>Open</b> button to jump to the right Omnex page.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Have Argus out as the companion. Cards show only for Argus {ARGUS} {ON}.</li>
+<li>Check the switches: <b>Argus</b> hub pill, <b>Stage</b> tab, open the <b>Argus: talk</b> card, section <b>HUD panels</b> {R:src/components/argus/TalkCard.tsx}. <b>Panels beside Argus</b> must be on.</li>
+<li>Press <b>Show sample cards</b> to see one of each look.</li>
+<li>Say <span class="say">"wake up, daddy's home"</span> for the four welcome cards.</li>
+<li>Set a timer, for example <span class="say">"set a timer for 5 minutes"</span>. A countdown card appears.</li>
+<li>Ask <span class="say">"what are you doing"</span> for the "What I'm doing" card.</li>
+<li>Hover a card to keep it. Click &times; to dismiss one. Say <span class="say">"clear the panels"</span> to remove all.</li>
+</ol>
+<h4>Voice phrases</h4>
+<table class="sm">
+<thead><tr><th>Say</th><th>What happens</th></tr></thead>
+<tr><td><span class="say">"what are you doing [right now]"</span>, <span class="say">"what are you working on"</span>, <span class="say">"what are you up to"</span>, <span class="say">"what's keeping you busy"</span>, <span class="say">"show me your tasks"</span></td><td>The "What I'm doing" card for 15 s, with a short spoken answer {ARGUS} {R:src/lib/argus/talk/talkCommands.ts}.</td></tr>
+<tr><td><span class="say">"clear/hide/close the panels"</span>, <span class="say">"... the popups"</span>, <span class="say">"... the cards"</span>, <span class="say">"... the HUD"</span></td><td>Takes every card away.</td></tr>
+<tr><td><span class="say">"cancel/stop/clear my timers"</span>, <span class="say">"cancel the reminders"</span></td><td>Cancels the timers and takes their countdown cards away {R:src/lib/voice/catalog.ts}.</td></tr>
+<tr><td><span class="say">"stop the song"</span></td><td>Stops the welcome song; its now-playing card goes.</td></tr>
+</table>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Welcome card</b> (title "Systems online")</td><td>"Welcome home, sir" in your form of address, the time, the date and the weather. Weather shows only when your city is set and Omnex is online {NET}. Stays 20 s {R:src/lib/argus/talk/cards.ts}.</td><td><span class="say">"wake up, daddy's home"</span></td></tr>
+<tr><td><b>Now playing</b></td><td>Song title, progress bar, live volume, "lowered while I talk" and a <b>Stop</b> button. Updates every second. Stays while the song plays.</td><td>Starts with the welcome song.</td></tr>
+<tr><td><b>While you were away</b></td><td>Finished downloads, timers and reminders that rang, Guardian notes and lines Argus held back. Each row is clickable. Stays 30 s.</td><td>Right after the welcome song starts.</td></tr>
+<tr><td><b>System status</b></td><td>CPU, GPU, graphics memory, RAM and the fullest drives as bars. Then "All systems nominal." or the first problem. <b>Details</b> opens the Companion page. Stays 20 s.</td><td>Right after the welcome song starts.</td></tr>
+<tr><td><b>Timer / Reminder</b></td><td>A live countdown, then a "Timer done" card ("Time's up.") or a reminder card ("It's time.") with a chime. The done card stays 15 s.</td><td>Any timer or reminder.</td></tr>
+<tr><td><b>Answer</b></td><td>The answer to a question. Comes from conversation replies and Argus Mind's quick answers, facts, headlines and scores. Stays 20 s.</td><td>Ask Argus a question.</td></tr>
+<tr><td><b>Weather</b></td><td>The forecast from Argus Mind or the companion's weather answer. Stays 15 s.</td><td><span class="say">"what's the weather"</span></td></tr>
+<tr><td><b>Alert</b></td><td>A download finished or failed, Guardian warnings, urgent lines, the camera turned on or off by voice. Low disk opens Storage. Stays 12 s, urgent 30 s {R:src/lib/argus/talk/cardModel.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>What I'm doing</b></td><td>Doing: plan steps, a task on screen, the song, timers, downloads, AI tasks. Waiting on you: a question, an OK, a detail, a paused task. With nothing: "Nothing right now. All quiet."</td><td><span class="say">"what are you doing"</span>; also by itself during multi-step work, then 8 s after.</td></tr>
+<tr><td><b>Five at most</b></td><td>At most 5 cards show. With too many, the oldest card that fades goes first {R:src/lib/argus/talk/hud.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Hover hold</b></td><td>A card under the mouse does not fade. It stays 4 s more after the mouse leaves.</td><td>Hover the card.</td></tr>
+<tr><td><b>Buttons and rows</b></td><td>&times; dismisses. Rows and <b>Open</b> bring Omnex forward on the right page. <b>Stop</b> stops the welcome song {R:src/companion/HudPanels.tsx}.</td><td>Click.</td></tr>
+<tr><td><b>Look</b></td><td>Near-black panels with thin cyan lines. Warnings are amber and urgent cards red {R:src/companion/HudCards.tsx}.</td><td>Automatic.</td></tr>
+<tr><td><b>Placement</b></td><td>The column sits on the side of the rings with room. The companion window grows taller when a small ring needs room.</td><td>Automatic.</td></tr>
+<tr><td><b>Welcome hold</b></td><td>During the welcome routine the four cards stay while it runs. Then each fades in its own time.</td><td>Automatic.</td></tr>
+<tr><td><b>Sample cards</b></td><td>Shows one card of each look.</td><td><b>Show sample cards</b> in <b>Argus: talk</b></td></tr>
+</tbody></table>
+<p class="small">The full HUD over every monitor shows the latest cards too. Another chapter covers it.</p>
+
+<h3>Settings and defaults</h3>
+<p>All live in the <b>Argus: talk</b> card under <b>HUD panels</b> (<b>Argus</b> hub, <b>Stage</b>). Every group needs <b>Panels beside Argus</b> on {R:src/lib/argus/talk/settings.ts}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Panels beside Argus<br><code>argus.panels</code></td><td>HUD panels</td><td>On</td><td>Master switch for all panels and cards.</td></tr>
+<tr><td>Welcome home cards<br><code>argus.cardsWelcome</code></td><td>HUD panels</td><td>On</td><td>The four "daddy's home" cards.</td></tr>
+<tr><td>Timers and reminders<br><code>argus.cardsTimers</code></td><td>HUD panels</td><td>On</td><td>Countdown and done cards.</td></tr>
+<tr><td>Answers and weather<br><code>argus.cardsAnswers</code></td><td>HUD panels</td><td>On</td><td>Answer and weather cards.</td></tr>
+<tr><td>Alerts<br><code>argus.cardsAlerts</code></td><td>HUD panels</td><td>On</td><td>Downloads, Guardian, low disk, camera.</td></tr>
+<tr><td>What I'm doing<br><code>argus.cardsActivity</code></td><td>HUD panels</td><td>On</td><td>The activity card.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open <b>Argus: talk</b> and press <b>Show sample cards</b>. Check every look on your monitors.</li>
+<li>Move Argus near the top of a screen and press it again. Check that the window grows the right way.</li>
+<li>Say "set a timer for 1 minute". Watch the countdown, then listen for the chime.</li>
+<li>Say "what are you doing". The card should appear for 15 s.</li>
+<li>Hover a card past its fade time. It should stay until 4 s after you move away.</li>
+<li>Say "clear the panels". Every card should go.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/argusPopups.test.mjs</code> covers the model, fade rules, hover hold, cards that stay, builders, voice steps and the welcome card order {R:tests/ui/argusPopups.test.mjs}. <code>tests/ui/argusPopupsScreen.test.mjs</code> covers drawing every kind with working buttons, and the group switches {R:tests/ui/argusPopupsScreen.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The cards' look on your monitors {R:docs/superpowers/specs/2026-12-27-argus-popups.md}.</li>
+<li>{NT} The window growing upward near the top of a screen.</li>
+<li>{NT} The mouse hold through the click-through companion window.</li>
+<li>{NT} The chime volume.</li>
+<li>{NT} Whether "what are you doing?" reaches the Argus phrase before small talk.</li>
+<li>Cards do not show with CRT Bot as the companion {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Welcome home cards", "<span class=\"say\">\"wake up, daddy's home\"</span>: welcome, now playing, while you were away, system status"],
+["Timer cards", "Set any timer or reminder: live countdown, then a done card with a chime"],
+["Answer and weather cards", "Ask Argus a question or the weather"],
+["Alert cards", "Automatic: downloads, Guardian, low disk, camera on or off"],
+["What I'm doing card", "<span class=\"say\">\"what are you doing\"</span>"],
+["Clear the cards", "<span class=\"say\">\"clear the panels\"</span>"],
+["Sample cards", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, <b>Show sample cards</b>"]
+]</script>

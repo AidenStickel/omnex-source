@@ -1,0 +1,155 @@
+<!-- title: src/lib/voice/argusAwareCommands.ts | Awareness and day log voice phrases -->
+<!-- title: src/lib/argus/aware/settings.ts | Awareness settings and the day log switch -->
+<!-- title: src/lib/argus/aware/rules.ts | Awareness rules (calendar, mail, PC, weather, news) -->
+<!-- title: src/lib/argus/aware/screen.ts | Gentle screen watching rules -->
+<!-- title: src/lib/argus/aware/showAct.ts | Show and act -->
+<!-- title: src/lib/argus/aware/run.ts | Awareness runtime -->
+<!-- title: src/lib/argus/aware/dayLog.ts | Day log answers -->
+<!-- title: src/components/argus/AwareCard.tsx | Argus: awareness card -->
+<!-- title: src-tauri/src/argus/aware.rs | Awareness watcher thread -->
+<!-- title: src-tauri/src/argus/aware_sense.rs | Awareness signal parsers -->
+<!-- title: src-tauri/src/argus/daylog.rs | Private day log database -->
+<!-- title: src-tauri/src/versions.rs | Omnex data folder (data_dir) -->
+<!-- title: src/lib/voice/cameraCommands.ts | Camera phrases ("what is this?") -->
+<!-- title: tests/ui/argusAware.test.mjs | Awareness rules tests -->
+<!-- title: tests/ui/argusAwareScreen.test.mjs | Awareness card tests -->
+<!-- title: tests/ui/argusAwareVoice.test.mjs | Awareness voice tests -->
+<h3>What it is and why</h3>
+<p>This update builds four of your 15 JARVIS answers from December 27 {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}:</p>
+<ul class="tight">
+<li><b>Answer 5, Awareness:</b> calendar and deadlines, email and message triage (never sends without OK), PC and network status, news and weather alerts.</li>
+<li><b>Answer 8, Screen watch:</b> "Gently: notices errors, crashes and finished tasks, and speaks only when it matters."</li>
+<li><b>Answer 13, Show and act:</b> identify a held-up object and suggest an action.</li>
+<li><b>Answer 14, Day log:</b> "A private local log, asked about anytime and deletable."</li>
+</ul>
+<p>One background watcher on this PC checks cheap local signals every 5 seconds. It takes no screenshots and uses no AI {R:git:63209f6}. Plain rules in the main window decide what becomes a card or a spoken line. Argus only reports. You said "only tell me", so he never fixes anything from here {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Hear "Sir, your dentist appointment is in 25 minutes." without opening the calendar.</li>
+<li>Hear which unread emails and messages look important. Nothing is ever sent.</li>
+<li>Learn at once when the internet drops, when it is back, when a new device joins your network, or when a drive may fail.</li>
+<li>Get storm alerts for your city and headlines on topics you follow.</li>
+<li>Hear "That build just failed, sir. Want me to look?" and answer "take a look".</li>
+<li>Hold up a game case, a book or a part, ask "what is this?", and have Argus start the game, add the book to a reading list or search for the part.</li>
+<li>Ask "what did I work on Tuesday?", "when did I last play Stalker?" or "how long did I game this week?".</li>
+<li>Pause, view and delete your private day log at any time.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Turn it on and choose what Argus watches</h4>
+<ol class="steps">
+<li>Bring Argus out as the companion. Awareness starts and stops with Argus Talk {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}. {ARGUS}</li>
+<li>Click the <b>Argus</b> hub pill, then <b>Stage</b>. Find the <b>Argus: awareness</b> card {R:src/components/argus/AwareCard.tsx}.</li>
+<li>The short card shows <b>Live awareness</b> (how many items are on), <b>Screen watching</b>, <b>Show and act</b> and <b>Day log</b> switches. Click <b>All settings</b> for each item.</li>
+<li>Under <b>Live awareness</b>, keep or turn off: <b>Calendar and deadlines</b>, <b>Important email and messages</b>, <b>Internet and drive health</b>, <b>New devices on my network</b>, <b>Storms and severe weather</b>, <b>News on topics I follow</b>.</li>
+<li>Type your topics in <b>Topics I follow</b>, separated by commas. Empty means no news alerts.</li>
+<li>How often Argus speaks follows the <b>Speaking up</b> setting and quiet hours on the <b>Argus: talk</b> card. When only his voice is held back, a card shows instead.</li>
+</ol>
+
+<h4>Screen watching</h4>
+<ol class="steps">
+<li>Work as usual with Argus out. He notices "(Not Responding)" titles, error dialogs, "... complete" titles, new terminal lines, build tools ending and Windows crash records {R:src/lib/argus/aware/screen.ts}.</li>
+<li>When something matters, he says a line such as <span class="reply">"That build just failed, sir. Want me to look?"</span>, <span class="reply">"The tests just failed, sir. Want me to look?"</span>, <span class="reply">"Notepad isn't responding, sir. Want me to look?"</span> or <span class="reply">"Stalker2 just crashed, sir. Want me to look into it?"</span></li>
+<li>Within 10 minutes, say <span class="say">"take a look"</span>, <span class="say">"what's wrong?"</span>, <span class="say">"what happened?"</span> or <span class="say">"look into it"</span>, or press the card's <b>Look</b> button {R:src/lib/voice/argusAwareCommands.ts}.</li>
+<li>The local vision model then reads the screen. For a crash, Argus uses Mind's PC diagnosis. No picture is taken before you ask.</li>
+</ol>
+
+<h4>Show and act</h4>
+<ol class="steps">
+<li>With the camera on and Argus out, hold something up and say <span class="say">"what is this?"</span> or <span class="say">"what am I holding?"</span> {R:src/lib/voice/cameraCommands.ts}.</li>
+<li>Argus names it and offers one action {R:src/lib/argus/aware/showAct.ts}:
+<ul class="tight">
+<li>A game you own: <span class="reply">"That's ELDEN RING, sir. Want me to start it?"</span> Say <span class="say">"start it"</span> or <span class="say">"play it"</span>, or press <b>Play</b>.</li>
+<li>A game you do not have: he offers a search.</li>
+<li>A book: <span class="reply">"Shall I add it to your reading list?"</span> Say <span class="say">"add it [to my reading list]"</span>. It goes on a Notes note called <b>Reading list</b>, each book once.</li>
+<li>A part or product: <span class="reply">"Want me to search for it?"</span> Say <span class="say">"search for it"</span> or <span class="say">"look it up"</span>. DuckDuckGo opens in your browser. {NET}</li>
+</ul></li>
+<li>Nothing runs without your words or the button.</li>
+</ol>
+
+<h4>The private day log</h4>
+<ol class="steps">
+<li>Do nothing to start it. It logs from the moment Omnex runs, unless paused {R:src-tauri/src/argus/daylog.rs}.</li>
+<li>Ask about your time {R:src/lib/voice/argusAwareCommands.ts}:
+<ul class="tight">
+<li><span class="say">"what did I work on [Tuesday/yesterday/this week/last week/3 days ago]?"</span>, <span class="say">"what have I been doing this week?"</span></li>
+<li><span class="say">"when did I last play Stalker?"</span>, <span class="say">"when did I last work on Omnex?"</span>, <span class="say">"when did I last use Photoshop?"</span></li>
+<li><span class="say">"how long did I game this week?"</span>, <span class="say">"how long did I play Valorant?"</span>, <span class="say">"how long did I work today?"</span>, <span class="say">"how long was I on the PC yesterday?"</span></li>
+</ul></li>
+<li>Argus answers with plain code, for example <span class="reply">"On Tuesday you were on the PC for 5 hours 10 minutes. You worked on Omnex (2 hours 30 minutes)... We talked 6 times."</span> Weeks start on Monday {R:docs/superpowers/specs/2026-12-27-jarvis-next.md}.</li>
+<li>Pause or resume: <span class="say">"pause my day log"</span> / <span class="say">"resume my day log"</span>, or the <b>Day log</b> switch.</li>
+<li>Delete: <span class="say">"delete today from my day log"</span>, or <span class="say">"delete my whole day log"</span> (asks first). {ASK}</li>
+</ol>
+<div class="how"><b>Where it is stored and how to view it:</b> The day log is its own SQLite file, <code>argus\daylog.db</code>, inside Omnex's data folder {R:src-tauri/src/argus/daylog.rs}. On this PC that folder is <code>%APPDATA%\com.omnex.app</code> {R:src-tauri/src/versions.rs} {INF}. It never syncs. To view it, open the <b>Argus: awareness</b> card, <b>All settings</b>, <b>Day log</b>. The card shows the file size, what is logging now and the last 21 days. <b>Show</b> lists a day's projects, programs and games; <b>Delete</b> removes that day; <b>Delete everything</b> asks first {R:src/components/argus/AwareCard.tsx}.</div>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Background watcher</b></td><td>One Rust thread, a 5-second tick. A crash in one tick resets it and the loop keeps going {R:src-tauri/src/argus/aware.rs}.</td><td>Starts with Omnex.</td></tr>
+<tr><td><b>Calendar and deadlines</b></td><td>Reminders at 30 minutes and at the Mind card's reminder time (10 by default). Deadlines ("due", "deadline", "submit", "expires") a day, two hours and half an hour before. Each event and lead once {R:src/lib/argus/aware/rules.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Email and messages</b></td><td>Every 10 minutes. Unread mail is scored by plain rules: urgent words +5, important words +2, a reply +1, no-reply and newsletter senders -4, sales -3, "unsubscribe" -2. Two or more is important, five or more urgent. New Discord and Phone Link messages too. Never sends.</td><td>Automatic.</td></tr>
+<tr><td><b>Internet watch</b></td><td>A TCP connect test every 30 s; nothing is sent. Two failures in a row means down. Says when it drops and when it is back. Skipped in offline mode.</td><td>Automatic.</td></tr>
+<tr><td><b>Drive health</b></td><td>Checks drive health 2 minutes after start, then every 30 minutes.</td><td>Automatic.</td></tr>
+<tr><td><b>New devices</b></td><td>Reads this PC's own neighbor list every 5 minutes. Nothing is scanned. The first look only learns. <b>Forget the devices I know</b> starts over {R:src/components/argus/AwareCard.tsx}.</td><td>Automatic.</td></tr>
+<tr><td><b>Severe weather</b></td><td>Every 30 minutes: thunderstorms, heavy or freezing rain, heavy snow, violent showers, gusts of 45 mph. Once a day per kind. {NET}</td><td>Automatic with a city set.</td></tr>
+<tr><td><b>News on your topics</b></td><td>Every 30 minutes: headlines that name a followed topic as a whole word. At most 3 an hour. {NET}</td><td>Fill <b>Topics I follow</b>.</td></tr>
+<tr><td><b>Polite delivery</b></td><td>Follows Speaking up and quiet hours. Nothing over a full-screen game unless high priority. Held for "welcome back" while you are away. Never repeated (seen items kept 30 days).</td><td>Automatic.</td></tr>
+<tr><td><b>Screen watching</b></td><td>Window titles (never browser titles), a terminal's new lines every 15 s, build tools' exit codes (cargo, npm, dotnet, make, gradle, vitest and more), Windows crash records each minute. Code editors' text is never read. Lines 2 minutes apart; the same signal never twice in 30 minutes {R:src/lib/argus/aware/screen.ts}. {ARGUS}</td><td>Automatic while Argus is out.</td></tr>
+<tr><td><b>Take a look</b></td><td>The local vision model reads the screen, only after you ask, within 10 minutes of a line.</td><td><span class="say">"take a look"</span>, <b>Look</b></td></tr>
+<tr><td><b>Show and act</b></td><td>The Eyes-slot vision model names the kind and name. Plain code picks the action: start a game, add a book to Reading list, search for a part {R:src/lib/argus/aware/showAct.ts}. {ASK}</td><td><span class="say">"what is this?"</span> with the camera</td></tr>
+<tr><td><b>Day log</b></td><td>Spans of program, project (from a code editor's title) and game (from your store libraries). No window titles, keys or pictures. Idle over 5 minutes is left out, except in a game. Spans never cross midnight {R:src-tauri/src/argus/daylog.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Day log questions</b></td><td>Per-day and range totals, programs, projects, games, last played or used (fuzzy names). Also counts your talks with Argus from Mind's memory {R:src/lib/argus/aware/dayLog.ts}.</td><td>Phrases above.</td></tr>
+<tr><td><b>Day log controls</b></td><td>Pause, resume, delete today, delete one day, delete everything.</td><td>Voice or the card.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All on the <b>Argus: awareness</b> card, <b>All settings</b> {R:src/lib/argus/aware/settings.ts}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Calendar and deadlines<br><code>argus.aware.calendar</code></td><td>Live awareness</td><td>on</td><td>Appointment and deadline reminders.</td></tr>
+<tr><td>Important email and messages<br><code>argus.aware.mail</code></td><td>Live awareness</td><td>on</td><td>Mail and message triage.</td></tr>
+<tr><td>Internet and drive health<br><code>argus.aware.pc</code></td><td>Live awareness</td><td>on</td><td>Internet drops and failing drives.</td></tr>
+<tr><td>New devices on my network<br><code>argus.aware.devices</code></td><td>Live awareness</td><td>on</td><td>New-device alerts.</td></tr>
+<tr><td>Storms and severe weather<br><code>argus.aware.weather</code></td><td>Live awareness</td><td>on</td><td>Weather alerts (online only).</td></tr>
+<tr><td>News on topics I follow<br><code>argus.aware.news</code></td><td>Live awareness</td><td>on</td><td>Headline alerts (online only).</td></tr>
+<tr><td>Topics I follow<br><code>argus.aware.topics</code></td><td>Live awareness</td><td>empty</td><td>Comma list. Empty means no news alerts.</td></tr>
+<tr><td>Notice problems on screen<br><code>argus.aware.screen</code></td><td>Screen watching</td><td>on</td><td>Gentle screen watching.</td></tr>
+<tr><td>Suggest what to do<br><code>argus.aware.showAct</code></td><td>Show and act</td><td>on</td><td>"What is this?" offers an action.</td></tr>
+<tr><td>Day log<br><code>device.argus.daylog</code></td><td>Day log</td><td>logging</td><td>"0" pauses it. This PC only. Read once a minute.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Bring Argus out. Add a calendar event 31 minutes from now. Wait for the 30-minute reminder.</li>
+<li>Run a build that fails in a terminal, for example <code>npm run build</code> with a typo in a file. Wait for the line. Say <span class="say">"take a look"</span>.</li>
+<li>Unplug the network cable for a minute, then plug it back. Listen for both lines.</li>
+<li>Hold up a game case to the camera. Say <span class="say">"what is this?"</span>, then <span class="say">"start it"</span>.</li>
+<li>After a few hours of use, say <span class="say">"what did I work on today?"</span> and <span class="say">"how long did I game this week?"</span>.</li>
+<li>Open the card's <b>Day log</b>, press <b>Show</b> on today, then <b>Delete</b>.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/argusAware.test.mjs</code> covers the rules, scoring, screen patterns, show and act and day log answers {R:tests/ui/argusAware.test.mjs}. <code>tests/ui/argusAwareScreen.test.mjs</code> covers the card {R:tests/ui/argusAwareScreen.test.mjs}. <code>tests/ui/argusAwareVoice.test.mjs</code> covers the phrases {R:tests/ui/argusAwareVoice.test.mjs}. Rust tests cover the watcher's parsers and the day log {R:src-tauri/src/argus/aware_sense.rs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Terminal text from Windows Terminal and the VS Code terminal is untested.</li>
+<li>{NT} Exit codes of real builds, the crash query on this Windows build and drive health output are untested.</li>
+<li>{NT} The neighbor list with Docker and Hyper-V network adapters is untested.</li>
+<li>{NT} The vision model's KIND and NAME answer format is untested.</li>
+<li>Screen watching and show and act need Argus out. The day log runs with either companion.</li>
+<li>Temperatures and low disk space stay the Guardian card's job.</li>
+<li>Argus never fixes, sends or changes anything from these alerts.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Live awareness", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus: awareness</b> card"],
+["Screen watching", "Automatic with Argus out; <span class=\"say\">\"take a look\"</span> after a problem"],
+["Show and act", "Hold it up: <span class=\"say\">\"what is this?\"</span>, then <span class=\"say\">\"start it\"</span> / <span class=\"say\">\"add it\"</span> / <span class=\"say\">\"search for it\"</span>"],
+["Day log questions", "<span class=\"say\">\"what did I work on Tuesday?\"</span>, <span class=\"say\">\"when did I last play Stalker?\"</span>"],
+["Pause the day log", "<span class=\"say\">\"pause my day log\"</span> / <span class=\"say\">\"resume my day log\"</span>"],
+["View or delete the day log", "<b>Argus: awareness</b>, <b>All settings</b>, <b>Day log</b>; <span class=\"say\">\"delete my whole day log\"</span>"]
+]</script>

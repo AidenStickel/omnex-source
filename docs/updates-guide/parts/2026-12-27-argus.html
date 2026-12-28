@@ -1,0 +1,159 @@
+<!-- title: src/lib/companion/holo/id.ts | Argus identity: name, wake word, voice, size limits, skipped sprite play -->
+<!-- title: src/lib/companion/holo/model.ts | Argus animation state, looks per voice state, tones -->
+<!-- title: src/lib/companion/holo/draw.ts | Argus frame painter (rings, wave ring, dark edge) -->
+<!-- title: src/lib/companion/holo/voiceSwap.ts | Argus voice switch and restore -->
+<!-- title: src/companion/holoDrive.ts | Argus window glue: drag, tilt, trail, ripple, click, glide -->
+<!-- title: src/components/companion/HoloCanvas.tsx | Argus canvas and the Live Stage preview -->
+<!-- title: src/components/companion/p2/HomeP2.tsx | Companion page Home cards (Character card, Size, Its voice, How much it talks) -->
+<!-- title: src/lib/companion/voicePlan.ts | Companion voice orders: switch character, bigger, smaller -->
+<!-- title: src/lib/voice/companionCommands.ts | Companion voice phrases (part 1) -->
+<!-- title: src/lib/voice/companionCommands1b.ts | Companion voice phrases (part 1b: quiet mode, talk again) -->
+<!-- title: src/lib/companion/ops1b.ts | Companion part 1b actions (quiet mode, talk again) -->
+<!-- title: src/lib/argus/talk/personality.ts | Argus personality lines (quiet mode on and off) -->
+<!-- title: src/lib/companion/settings.ts | Companion settings and defaults -->
+<!-- title: src/lib/companion/interact.ts | Companion right-click menus (CRT Bot and Argus) -->
+<!-- title: src/lib/voice/v3/bands.ts | Voice frequency bands (FFT, 12 bands) -->
+<!-- title: src/lib/voice/v3/prerender.ts | Speech made ahead for lessons -->
+<!-- title: src/lib/companion/lessons/prepare.ts | Lesson start wait, article excerpt and home-AI time limit -->
+<!-- title: src/lib/companion/lessons/wiki.ts | Wiki lessons and quizzes -->
+<!-- title: src/lib/voice/companionCommands1d.ts | Companion voice phrases (part 1d: block tower) -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<!-- title: tests/ui/companionHolo.test.mjs | Argus tests -->
+<!-- title: tests/ui/lessonPrerender.test.mjs | Lesson speech made ahead tests -->
+<!-- title: tests/ui/companionCommands1b.test.mjs | Companion part 1b phrase tests (quiet mode) -->
+<!-- title: tests/ui/companionPlay.test.mjs | Companion play tests (block tower) -->
+<h3>What it is and why</h3>
+<p>Argus is a second desktop companion beside CRT Bot. He is a calm, serious hologram made of glowing cyan rings. The design is original and uses no film names, logos or likeness {R:docs/superpowers/specs/2026-12-27-hologram-companion.md}. You named him Argus, picked his idle look ("Pulse Core" rings), his speaking look (a glowing "wave ring"), his motion and his size {R:git:78b6c4c}. Only one companion is on screen at a time: CRT Bot or Argus {R:src/lib/companion/voicePlan.ts}.</p>
+<p>His name is also a wake word. "Hey Argus" works the same way "Hey CRT Bot" does {R:src/lib/companion/holo/id.ts}. While Argus is out, all of Omnex speaks in his voice. His default voice is the deep British male clone that CRT Bot uses (<code>clone:omnex-justin</code>). The first voice, Atlas, sounded female to you, so it was replaced the same day {R:git:a227470}.</p>
+<p>The same day added two more fixes. <b>Quiet mode</b> silences the companion when it talks too much, until you say "you can talk again" {R:git:ccc7a00}. <b>Lessons without lag</b> makes every lesson line's voice ahead of time, so lessons speak whole sentences at a normal pace {R:git:c38e450}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Swap CRT Bot for Argus with one click or one sentence, and swap back the same way.</li>
+<li>See at a glance what Omnex is doing: idle, listening, thinking, speaking or an error. Each state has its own look and color.</li>
+<li>Watch his wave ring follow the real sound of his voice, with a bright flash on stressed syllables.</li>
+<li>Make him any size from 120 to 400 px by voice or with a slider.</li>
+<li>Drag him anywhere. Call him over with "come here", or send him to a corner.</li>
+<li>Silence the companion (CRT Bot or Argus) with "you talk too much". Answers still show in his bubble.</li>
+<li>Start a wiki lesson by voice and get an instant answer. The lesson then speaks in whole sentences without stutter.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Switch to Argus</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub pill, then the <b>Stage</b> tab (the Companion page) {R:src/lib/pillHubs.ts}. Turn on <b>Companion on</b> if it is off.</li>
+<li>On the <b>Home</b> tab, find the <b>Character</b> card. Click the animated <b>Argus</b> tile {R:src/components/companion/p2/HomeP2.tsx}. This saves <code>companion.character = "hologram"</code>.</li>
+<li>Or say <span class="say">"switch [the] companion to Argus"</span>, <span class="say">"become Argus"</span> or <span class="say">"turn into the hologram"</span>. He replies <span class="reply">"Switching to Argus."</span> {R:src/lib/voice/companionCommands.ts}</li>
+<li>To go back, say <span class="say">"become CRT Bot"</span> or click the CRT Bot tile. Your old voice comes back {R:src/lib/companion/holo/voiceSwap.ts}.</li>
+</ol>
+<h4>Size, place and menu</h4>
+<ol class="steps">
+<li>Say <span class="say">"[Argus] get bigger"</span> or <span class="say">"[Argus] get smaller"</span>. Each step moves through 120, 160, 200, 250, 300, 350 and 400 px {R:src/lib/companion/voicePlan.ts}. At the end he says <span class="reply">"That's as big as I get."</span></li>
+<li>Or drag the <b>Size</b> slider in the Character card (steps of 10 px).</li>
+<li>Drag him with the mouse. He tilts toward the drag and leaves a faint light trail. When you let go, a ripple rings out {R:src/companion/holoDrive.ts}. He does not get thrown.</li>
+<li>Say <span class="say">"Argus, come here"</span> or <span class="say">"go to the top left corner"</span>. He glides there {R:src/lib/voice/companionCommands.ts}.</li>
+<li>Click him once. A sleeping Argus wakes; an awake Argus starts listening {R:docs/superpowers/specs/2026-12-27-hologram-companion.md}.</li>
+<li>Right-click him for his menu: <b>Talk</b>, <b>Gestures</b>, <b>Hide</b>, <b>Sleep</b> and <b>Settings</b> {R:src/lib/companion/interact.ts}.</li>
+</ol>
+<h4>Preview his looks</h4>
+<ol class="steps">
+<li>With Argus picked, the <b>Live Stage</b> on the Home tab shows him {R:src/components/companion/HoloCanvas.tsx}.</li>
+<li>Press the state buttons: <b>Idle</b>, <b>Listening</b>, <b>Thinking</b>, <b>Speaking</b>, <b>Error</b> and <b>Sleep</b>.</li>
+<li>Pick a <b>Tone</b>: Calm, Neutral, Excited or Apologetic. Tones change speed and intensity only.</li>
+<li>Tick <b>Light wallpaper</b> to check that he stays readable on a bright desktop.</li>
+</ol>
+<h4>Quiet mode</h4>
+<ol class="steps">
+<li>Say <span class="say">"you talk too much"</span>, <span class="say">"stay quiet"</span>, <span class="say">"keep quiet"</span>, <span class="say">"go quiet"</span>, <span class="say">"be quiet until I say so"</span>, <span class="say">"quiet mode"</span>, <span class="say">"stop talking so much"</span> or <span class="say">"silence yourself"</span> {R:src/lib/voice/companionCommands1b.ts}.</li>
+<li>He stops speaking at once. <b>How much it talks</b> goes to <b>Silent</b>. CRT Bot's bubble reads <span class="reply">"Okay, I'll keep quiet. Say "you can talk again" whenever you want me back."</span> {R:src/lib/companion/ops1b.ts}</li>
+<li>Argus uses his own line for the personality style you picked. The butler style says <span class="reply">"I shall hold my tongue."</span> {R:src/lib/argus/talk/personality.ts} {ARGUS}</li>
+<li>To end it, say <span class="say">"you can talk again"</span>, <span class="say">"talk normally"</span>, <span class="say">"unmute yourself"</span>, <span class="say">"quiet mode off"</span> or <span class="say">"end quiet mode"</span>. The level from before comes back (Normal if none was saved). Any timed mute ends too.</li>
+</ol>
+<div class="how"><b>Tip:</b> plain <span class="say">"be quiet"</span> still only stops the current sentence. <span class="say">"be quiet for an hour"</span> or <span class="say">"be quiet for 20 minutes"</span> still mutes for a set time {R:src/lib/voice/companionCommands1b.ts}. Quiet mode has no timer.</div>
+<h4>Lessons without lag</h4>
+<ol class="steps">
+<li>Say <span class="say">"teach me about volcanoes"</span>. Voice control answers at once. The setup runs in the background {R:git:2e37fdb}.</li>
+<li>The lesson card shows <b>Getting my voice ready&hellip;</b> while every line is made ahead in the main companion voice {R:src/lib/companion/lessons/wiki.ts}.</li>
+<li>The lesson starts once the intro and the first step are ready, after at most 45 seconds {R:src/lib/companion/lessons/prepare.ts}. Later lines keep being made in the background.</li>
+<li>Each line then plays whole at a normal pace. Short lines that were not made ahead use the quick voice {R:git:ba0b7d1}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Argus character</b></td><td>A holographic companion in a transparent desktop window. It replaces CRT Bot while picked {R:src/lib/companion/holo/id.ts}.</td><td>Character card, <b>Argus</b> tile, or <span class="say">"become Argus"</span>.</td></tr>
+<tr><td><b>Pulse Core idle look ("Busy HUD")</b></td><td>An outer tick ring, a thin circle, 4 segmented arcs, 72 radial bars, a dashed ring and a glowing core. The rings turn, data blips orbit and an arc sweeps the inner circle. Cyan {R:docs/superpowers/specs/2026-12-27-hologram-companion.md}.</td><td>Automatic while idle.</td></tr>
+<tr><td><b>Listening look</b></td><td>The rings tighten to about 92% and turn teal. Inward ripples follow your mic loudness; the radial bars follow the mic level.</td><td>Automatic while Omnex listens.</td></tr>
+<tr><td><b>Thinking look ("Radar sweep")</b></td><td>A bright arc sweeps the arc ring with a fading tail and a faint radius line.</td><td>Automatic while Omnex thinks.</td></tr>
+<tr><td><b>Speaking look (wave ring)</b></td><td>The rings unfold into a glowing multi-strand wave ring. Its peaks follow 12 real frequency bands of his voice (90 Hz to 5.2 kHz, every 30 ms) {R:src/lib/voice/v3/bands.ts}. It folds back after.</td><td>Automatic while he speaks.</td></tr>
+<tr><td><b>Stress flash</b></td><td>A bright core flash and a small scale pop on stressed syllables. A syllable counts when it is 1.45 times louder than the running average, at most every 190 ms {R:src/lib/companion/holo/model.ts}.</td><td>Automatic while he speaks.</td></tr>
+<tr><td><b>State colors</b></td><td>Idle cyan, speaking cyan-white, listening teal, thinking blue-cyan, errors amber. Colors ease from one state to the next.</td><td>Automatic.</td></tr>
+<tr><td><b>Voice tones</b></td><td>Calm, neutral, excited and apologetic change speed and intensity. An apology in a reply reads as apologetic.</td><td>Automatic; preview with <b>Tone</b>.</td></tr>
+<tr><td><b>Boot-up and sleep</b></td><td>On wake, the layers draw in one by one, the core ignites and a pulse follows. Sleep plays it in reverse. Asleep, only a small dot shows.</td><td><span class="say">"wake up"</span>, <span class="say">"take a nap"</span>, or <b>Sleep</b> in his menu.</td></tr>
+<tr><td><b>Drag tilt, trail and ripple</b></td><td>He tilts toward the drag, leaves a light trail and sends out a ripple on drop {R:src/companion/holoDrive.ts}.</td><td>Drag him with the mouse.</td></tr>
+<tr><td><b>Readable on any wallpaper</b></td><td>A thin dark-navy edge under every cyan line {R:src/lib/companion/holo/draw.ts}.</td><td>Automatic. Check with <b>Light wallpaper</b>.</td></tr>
+<tr><td><b>Size 120 to 400 px</b></td><td>The ring's diameter. Default 400 px.</td><td><span class="say">"get bigger"</span> / <span class="say">"get smaller"</span>, or the <b>Size</b> slider.</td></tr>
+<tr><td><b>His own voice</b></td><td>While Argus is out, Omnex speaks in his voice on the local voice server. Switching back, or turning the companion off, restores the voice from before. A voice you pick on the Voice page meanwhile is kept {R:src/lib/companion/holo/voiceSwap.ts}.</td><td>Automatic. Change it in <b>Its voice</b>.</td></tr>
+<tr><td><b>Name and wake word</b></td><td>"Argus" wakes Omnex and can lead any companion command.</td><td><span class="say">"Hey Argus"</span>, <span class="say">"Argus, come here"</span>.</td></tr>
+<tr><td><b>Right-click menu</b></td><td>Talk, Gestures, Hide, Sleep and Settings. No sprite play {R:src/lib/companion/interact.ts}.</td><td>Right-click Argus.</td></tr>
+<tr><td><b>No sprite play</b></td><td>Argus ignores walking, toys, ball games, tricks, window climbing and desk play. Cards, signs, lyrics, file drops and screen reactions still work {R:src/lib/companion/holo/id.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>No block tower</b></td><td>Argus never shows CRT Bot's saved block tower {R:git:3272b37}. <span class="say">"knock down your tower"</span> clears it for CRT Bot too {R:src/lib/voice/companionCommands1d.ts}.</td><td>Automatic, or say the phrase.</td></tr>
+<tr><td><b>Live Stage preview</b></td><td>State buttons, a tone picker, a size slider and a light-wallpaper check {R:src/components/companion/HoloCanvas.tsx}.</td><td><b>Argus</b> hub, <b>Stage</b>, <b>Home</b> tab.</td></tr>
+<tr><td><b>Quiet mode</b></td><td>Sets <b>How much it talks</b> to Silent, stops the current sentence and keeps answers in the bubble. Remembers the old level {R:src/lib/companion/ops1b.ts}.</td><td><span class="say">"you talk too much"</span>.</td></tr>
+<tr><td><b>Talk again</b></td><td>Restores the old talk level (Normal if none) and ends any timed mute.</td><td><span class="say">"you can talk again"</span>.</td></tr>
+<tr><td><b>Lesson speech made ahead</b></td><td>Wiki lessons, quizzes and guided lessons make every line's audio ahead, one line at a time in speaking order {R:src/lib/voice/v3/prerender.ts}. Stopping a lesson forgets them.</td><td>Start any lesson.</td></tr>
+<tr><td><b>Instant voice answer for lessons</b></td><td>The lesson setup runs on its own, so voice control's 15-second watchdog no longer says "That took too long" {R:git:2e37fdb}.</td><td><span class="say">"teach me about volcanoes"</span>.</td></tr>
+<tr><td><b>Cleaner input for the home AI</b></td><td>The home AI gets the start of the article without photo captions, up to 2,500 characters, with a 90-second limit. Short quiz choices go to the voice server joined together {R:git:0d62e2b}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Character<br><code>companion.character</code></td><td><b>Argus</b> hub, <b>Stage</b>, Character card</td><td>CRT Bot (<code>crt</code>)</td><td>Picks CRT Bot or Argus (<code>hologram</code>) {R:src/lib/companion/settings.ts}.</td></tr>
+<tr><td>Size<br><code>companion.holoSize</code></td><td>Character card, <b>Size</b>; Live Stage slider</td><td>400 px</td><td>Argus's ring diameter, 120 to 400 px {ARGUS}.</td></tr>
+<tr><td>Its voice<br><code>companion.holoVoice</code></td><td>Character card, <b>Its voice</b></td><td><code>clone:omnex-justin</code></td><td>Omnex's voice while Argus is out. Empty keeps your Voice page voice {ARGUS}.</td></tr>
+<tr><td>Voice from before<br><code>device.companion.voiceBefore</code></td><td>Not shown</td><td>Empty</td><td>Holds your old voice while Argus is out. It is a <code>device.</code> key, so sync never copies it {R:src/lib/companion/holo/voiceSwap.ts}.</td></tr>
+<tr><td>How much it talks<br><code>companion.talk</code></td><td><b>Argus</b> hub, <b>Stage</b>, <b>Voice and brain</b> card, <b>How much it talks</b></td><td>2 (Normal)</td><td>0 Silent (bubble only), 1 Some, 2 Normal, 3 More. Quiet mode sets 0.</td></tr>
+<tr><td>Talk level before quiet mode<br><code>omnex.companion.talkBefore</code></td><td>Not shown (this window's local storage)</td><td>None</td><td>Restored by "you can talk again" {R:src/lib/companion/ops1b.ts}.</td></tr>
+</tbody></table>
+<p>The lesson changes add no setting. The 45-second start wait, the 2,500-character excerpt and the 90-second home-AI limit are fixed in code {R:src/lib/companion/lessons/prepare.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Turn the companion on. Say <span class="say">"become Argus"</span>. Check that the rings boot up and that the next reply comes in the British male voice.</li>
+<li>Say <span class="say">"Hey Argus, what time is it?"</span>. Watch the look change: teal while listening, the radar while thinking, the wave ring while speaking.</li>
+<li>Say <span class="say">"get smaller"</span> twice, then <span class="say">"get bigger"</span> once. The size should read 350 px on the Character card.</li>
+<li>Drag him across a light and a dark window. Check the tilt, the trail, the drop ripple and that the lines stay readable.</li>
+<li>Say <span class="say">"you talk too much"</span>, then ask a question. The answer should appear in his bubble with no voice. Say <span class="say">"you can talk again"</span>.</li>
+<li>Say <span class="say">"teach me about volcanoes"</span>. Check for an instant reply, the "Getting my voice ready&hellip;" card, and whole sentences after.</li>
+<li>Say <span class="say">"become CRT Bot"</span>. Check that your old voice is back.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/companionHolo.test.mjs</code> checks the identity, the state and tone mapping, the bands, the hit test, the voice swap and restore, and the size steps {R:tests/ui/companionHolo.test.mjs}. <code>tests/ui/companionCommands1b.test.mjs</code> checks the quiet-mode phrases {R:tests/ui/companionCommands1b.test.mjs}. <code>tests/ui/lessonPrerender.test.mjs</code> checks speech made ahead, the start wait and the joined short lines {R:tests/ui/lessonPrerender.test.mjs}. <code>tests/ui/companionPlay.test.mjs</code> checks the tower fix {R:tests/ui/companionPlay.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The look on the real transparent desktop window has not been checked.</li>
+<li>{NT} The speed on the 8 GB graphics card has not been measured. The design target is about 60 frames a second while awake and about 8 while asleep {R:docs/superpowers/specs/2026-12-27-hologram-companion.md}.</li>
+<li>{NT} Whether the wave ring looks right with the real voice has not been checked.</li>
+<li>{NT} Quiet mode has not been tried in the running app.</li>
+<li>Argus does not walk, climb windows, play with toys or chase the ball. Those stay with CRT Bot.</li>
+<li>The Windows system voice sends no bands. Argus then builds bands from the word pulses. A voice with no loudness data (an MP3 cloud voice) gets syllable-shaped bands {R:docs/superpowers/specs/2026-12-27-hologram-companion.md}.</li>
+<li>Whether <span class="say">"follow me"</span> moves Argus has not been confirmed. The spec lists only "come here", corners and reset as glide targets {INF}.</li>
+<li>A lesson can take up to 45 seconds to start while its voice is made.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Argus, the hologram companion", "<b>Argus</b> hub, <b>Stage</b>, Character card, <b>Argus</b>; or <span class=\"say\">\"become Argus\"</span>"],
+["Back to CRT Bot", "<span class=\"say\">\"become CRT Bot\"</span>"],
+["Argus size (120 to 400 px)", "<span class=\"say\">\"get bigger\"</span> / <span class=\"say\">\"get smaller\"</span>, or the <b>Size</b> slider"],
+["Argus looks preview", "<b>Argus</b> hub, <b>Stage</b>, Live Stage state buttons and <b>Tone</b>"],
+["Argus's voice", "Automatic while he is out; change it in <b>Its voice</b>"],
+["Argus right-click menu", "Right-click Argus: Talk, Gestures, Hide, Sleep, Settings"],
+["Quiet mode", "<span class=\"say\">\"you talk too much\"</span> / <span class=\"say\">\"stay quiet\"</span>"],
+["End quiet mode", "<span class=\"say\">\"you can talk again\"</span>"],
+["Lessons without lag", "<span class=\"say\">\"teach me about volcanoes\"</span>"]
+]</script>
