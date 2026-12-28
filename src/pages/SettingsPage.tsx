@@ -9,7 +9,7 @@ import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { ThemePicker } from "../components/ThemePicker";
-import { isLookTheme } from "../lib/themes";
+import { isLookTheme, isPillTheme } from "../lib/themes";
 import type { AuditEvent, Check } from "../lib/api";
 import { listen } from "@tauri-apps/api/event";
 import { AccountTools } from "../components/AccountTools";
@@ -25,6 +25,9 @@ import { LiveSyncSettings } from "../components/LiveSync";
 import { ServerLookSettings } from "../components/server/ServerLookSettings";
 import { openServer, type ServerTab } from "../lib/server";
 import { askYes } from "../lib/ask";
+import { groupMatches, SETTINGS_GROUPS, type GroupId, type SettingsGroupDef } from "../components/sysset/settingsGroups";
+import { SettingsList } from "../components/sysset/SettingsList";
+import "../pills-sysset.css";
 // N207: loaded on demand (speed budget, N202).
 const HomeSensesCard = lazy(() => import("../components/HomeSensesCard"));
 // Settings → Backup (2026-12-27): everything onto a drive for a new PC, loaded on demand.
@@ -517,25 +520,6 @@ function BackupsCard() {
 
 const BACKUP_KIND: Record<string, string> = { daily: "daily", reset: "before Start fresh", downgrade: "before installing an older version", restore: "before a restore" };
 
-type GroupId = "general" | "appearance" | "startup" | "gloves" | "account" | "sync" | "privacy" | "devices" | "updates" | "backup" | "data" | "advanced" | "developer";
-interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }
-/** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
-const SETTINGS_GROUPS: SettingsGroupDef[] = [
-  { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, voice control, push-to-talk, desktop and folder access", keywords: "voice control jarvis wake word wake phrase hey omnex hotkey speak listen commands text to speech elevenlabs about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
-  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Look, variant, menu, display and intro", keywords: "clean slate pill tabs hub pills hover menu dark light classic looks linear pro notion workspace graphite snow ink soft dark paper sepia variant menu sectioned sidebar top bar mega-menu m2 m3 resize width pinned recent chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
-  { id: "startup", icon: "⏻", color: "#22d3ee", title: "Startup", summary: "What starts when Omnex opens and what shuts down when it closes", keywords: "startup start up open boot ready on open close quit exit shut down shutdown voice speech orpheus ollama models preload warm brains argus camera tracking docker tailscale signalrgb lights low vram checklist systems ready lm studio unload test copy downloads pause busy keep running" },
-  { id: "gloves", icon: "🧤", color: "#f59e0b", title: "Gloves", summary: "DIY smart gloves: pair, calibrate, buzz test, Wi-Fi and a simulated glove", keywords: "gloves smart glove diy esp32 flex sensor finger fingers pinch fist haptic buzz vibration calibrate calibration pair unpair simulate simulator wifi udp 9876 battery hands on screen" },
-  { id: "account", icon: "👤", color: "#5eead4", title: "Account & sync", summary: "Omnex account, cloud sync, API keys and this computer's backups (the server moved to the Server page)", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker tailscale private server backups restore export import moved server page" },
-  { id: "sync", icon: "⇅", color: "#a5b4fc", title: "Live sync", summary: "Claude and ChatGPT chats, Claude Code and Codex sessions, synced into Omnex as they happen", keywords: "live sync claude chatgpt claude.ai chatgpt.com conversations chats sessions claude code codex browser extension import carry over continue sync now last sync badge" },
-  { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
-  { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Moved to the Server page: Omnex Mobile, the live link and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions moved server page" },
-  { id: "updates", icon: "⟳", color: "#fbbf24", title: "Updates & about", summary: "Automatic updates, version, what's new, support and feedback", keywords: "updates update check automatically install github releases previous versions version about what's new tutorial tour support paypal ko-fi kofi sponsor donate pay what you want feedback bug report developer mode" },
-  { id: "backup", icon: "💾", color: "#38bdf8", title: "Backup", summary: "Back up everything (Omnex, Argus, voices, tools, wallpaper, models) to a drive for a new PC", keywords: "backup back up everything external drive usb ssd new pc move migrate migration restore copy argus memory voices voice lab models ollama lm studio wallpaper hologram source code sync server dump manifest" },
-  { id: "data", icon: "🗂", color: "#fb923c", title: "Data", summary: "Delete all conversations and open the data folder", keywords: "data delete all conversations chats history data folder files storage database" },
-  { id: "developer", icon: "⌘", color: "#f472b6", title: "Developer", summary: "Version switcher: run any Omnex version, download or downgrade from GitHub", keywords: "developer version switcher versions history downgrade older version rollback github release test copy build portable relaunch" },
-  { id: "advanced", icon: "🧪", color: "#94a3b8", title: "Advanced", summary: "Multi-AI defaults and diagnostics", keywords: "advanced multi-ai compare defaults diagnostics health checks audit log debug" },
-];
-
 function SettingsGroup(props: { group: SettingsGroupDef; open: boolean; onToggle: () => void; children: ReactNode }) {
   const g = props.group;
   return (
@@ -686,7 +670,8 @@ export function SettingsPage(props: {
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
   const groups = SETTINGS_GROUPS.filter((g) => (g.id === "advanced" ? settings.advancedMode : g.id === "developer" ? settings.advancedMode || settings.devUnlocked : true));
-  const matches = (g: SettingsGroupDef) => q.split(/\s+/).every((w) => `${g.title} ${g.summary} ${g.keywords}`.toLowerCase().includes(w));
+  const matches = (g: SettingsGroupDef) => groupMatches(g, q);
+  const pill = isPillTheme(settings.theme);
   const allOpen = groups.every((g) => open.includes(g.id));
   const searchBox = useRef<HTMLInputElement>(null);
   const groupsBox = useRef<HTMLDivElement>(null);
@@ -700,7 +685,7 @@ export function SettingsPage(props: {
   useEffect(() => {
     const box = groupsBox.current;
     if (!box) return;
-    box.querySelectorAll<HTMLElement>(".set-body").forEach((body) => {
+    box.querySelectorAll<HTMLElement>(".set-body, .ss-gb").forEach((body) => {
       const cards = [...body.querySelectorAll<HTMLElement>(":scope > .card")];
       const hit = (el: HTMLElement) => q.split(/\s+/).every((w) => (el.textContent || "").toLowerCase().includes(w));
       const any = !!q && cards.some(hit);
@@ -742,26 +727,15 @@ export function SettingsPage(props: {
     setConfirmAll(false);
   }
 
-  return (
-    <div className="page settings-page">
-      <div className="set-top">
-        <label className="set-search">
-          <span aria-hidden>⌕</span>
-          <input ref={searchBox} type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search settings" aria-label="Search settings" />
-          {query && <button className="icon-btn" onClick={() => setQuery("")} aria-label="Clear search">✕</button>}
-        </label>
-        <button className="btn btn-sm btn-ghost" onClick={() => setOpen(allOpen ? [] : groups.map((g) => g.id))}>{allOpen ? "Collapse all" : "Expand all"}</button>
-      </div>
-      {toast && (
-        <div className="alert" role="status" onClick={() => setToast(null)}>
-          {toast}
-        </div>
-      )}
-      {q && !groups.some((g) => matches(g)) && <p className="muted set-none">No settings match “{query}”.</p>}
-      <div className="set-groups" ref={groupsBox}>
-        {groups.filter((g) => !q || matches(g)).map((g) => (
-          <SettingsGroup key={g.id} group={g} open={!!q || open.includes(g.id)} onToggle={() => toggle(g.id)}>
-            {g.id === "general" && (
+  const toastEl = toast && (
+    <div className="alert" role="status" onClick={() => setToast(null)}>
+      {toast}
+    </div>
+  );
+  /** One category's cards (the same in the classic folding list and the Clean Slate list). */
+  const body = (gid: GroupId) => (
+    <>
+            {gid === "general" && (
               <>
       <AboutYouCard />
       <div className="card">
@@ -790,7 +764,7 @@ export function SettingsPage(props: {
       <OfficeSettings />
               </>
             )}
-            {g.id === "appearance" && (
+            {gid === "appearance" && (
               <>
       {/* Redesign 2026-12: look, variant and menu (M2 / M3). */}
       <ThemePicker />
@@ -850,7 +824,7 @@ export function SettingsPage(props: {
       </div>
               </>
             )}
-            {g.id === "account" && (
+            {gid === "account" && (
               <>
       <AccountCard />
       <AccountTools />
@@ -858,14 +832,14 @@ export function SettingsPage(props: {
       <BackupsCard />
               </>
             )}
-            {g.id === "sync" && <LiveSyncSettings />}
-            {g.id === "privacy" && <PrivacySpending />}
-            {g.id === "devices" && (
+            {gid === "sync" && <LiveSyncSettings />}
+            {gid === "privacy" && <PrivacySpending />}
+            {gid === "devices" && (
               <>
       <MovedCard title="Omnex Mobile and your devices" body="Moved to the Server page → Phone and PCs: running phone prompts on this computer, the live link, your devices with Update all, and Code on the server PC." tab="devices" button="Open Phone and PCs" />
               </>
             )}
-            {g.id === "updates" && (
+            {gid === "updates" && (
               <>
       <div className="card">
         <h3>Updates</h3>
@@ -947,22 +921,22 @@ export function SettingsPage(props: {
       </div>
               </>
             )}
-            {g.id === "startup" && (
+            {gid === "startup" && (
               <Suspense fallback={<div className="card"><p className="muted small">Loading startup…</p></div>}>
                 <StartupCard />
               </Suspense>
             )}
-            {g.id === "gloves" && (
+            {gid === "gloves" && (
               <Suspense fallback={<div className="card"><p className="muted small">Loading gloves…</p></div>}>
                 <GlovesCard />
               </Suspense>
             )}
-            {g.id === "backup" && (
+            {gid === "backup" && (
               <Suspense fallback={<div className="card"><p className="muted small">Loading backup…</p></div>}>
                 <BackupCard />
               </Suspense>
             )}
-            {g.id === "data" && (
+            {gid === "data" && (
       <div className="card">
         <h3>Data</h3>
         <div className="row">
@@ -975,16 +949,34 @@ export function SettingsPage(props: {
         </div>
       </div>
             )}
-            {g.id === "developer" && <VersionSwitcherCard />}
-            {g.id === "advanced" && (
+            {gid === "developer" && <VersionSwitcherCard />}
+            {gid === "advanced" && (
               <>
       <MultiAISettingsCard />
       <DiagnosticsCard />
               </>
             )}
-          </SettingsGroup>
-        ))}
+    </>
+  );
+
+  return (
+    <div className={"page settings-page" + (pill ? " ss-page" : "")}>
+      {pill ? <SettingsList groups={groups} query={query} setQuery={setQuery} searchRef={searchBox} boxRef={groupsBox} body={body} top={toastEl} /> : <>
+      <div className="set-top">
+        <label className="set-search">
+          <span aria-hidden>⌕</span>
+          <input ref={searchBox} type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search settings" aria-label="Search settings" />
+          {query && <button className="icon-btn" onClick={() => setQuery("")} aria-label="Clear search">✕</button>}
+        </label>
+        <button className="btn btn-sm btn-ghost" onClick={() => setOpen(allOpen ? [] : groups.map((g) => g.id))}>{allOpen ? "Collapse all" : "Expand all"}</button>
       </div>
+      {toastEl}
+      {q && !groups.some((g) => matches(g)) && <p className="muted set-none">No settings match “{query}”.</p>}
+      <div className="set-groups" ref={groupsBox}>
+        {groups.filter((g) => !q || matches(g)).map((g) => (
+          <SettingsGroup key={g.id} group={g} open={!!q || open.includes(g.id)} onToggle={() => toggle(g.id)}>{body(g.id)}</SettingsGroup>
+        ))}
+      </div></>}
 
       {confirmAll && (
         <ConfirmDialog

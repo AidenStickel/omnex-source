@@ -117,7 +117,7 @@ export function PcSetupPage() {
 
   return (
     <div className="page pcs-page">
-      <h1>New PC setup</h1>
+      <h1 className="ss-dup">New PC setup</h1>
       <p className="muted">Everything Omnex needs or can use on this computer, in the order to set it up. One scan checks it all; nothing installs until you press a button.</p>
 
       <section className="st-hero pcs-hero">

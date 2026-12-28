@@ -19,8 +19,8 @@ export function DownloadsBar() {
   const pct = v.pct == null ? null : Math.round(v.pct);
   return (
     <footer className="dl-bar" aria-label="Downloads">
-      <button className="dl-bar-side" onClick={() => go("installs")} title="Open Installs">
-        <span aria-hidden>⤓</span> Get more in Installs
+      <button className="dl-bar-side" onClick={() => go("installs")} title="Get more in Installs" aria-label="Get more in Installs">
+        <span aria-hidden>⤓</span> <span className="dl-bar-t">Get more in Installs</span>
       </button>
       <button className={"dl-bar-mid" + (v.busy ? " busy" : "")} onClick={() => go(DOWNLOADS_PAGE)} title="Open Downloads">
         <span className="dl-bar-top">

@@ -13,6 +13,8 @@ import {
   type KnownFolder,
 } from "../lib/stats";
 import "../stats.css";
+import "../pills-sysset.css";
+import { HubActions } from "../components/pills/PillShell";
 
 export interface Segment {
   label: string;
@@ -332,11 +334,13 @@ export function StoragePage() {
 
   return (
     <div className="page">
-      <div className="row">
+      <div className="row ss-dup">
         <h1 className="grow">Storage</h1>
-        <button className="btn" onClick={load}>
-          ↻ Refresh
-        </button>
+        <HubActions>
+          <button className="btn" onClick={load}>
+            ↻ Refresh
+          </button>
+        </HubActions>
       </div>
       <p className="muted">
         {drives.length} drive{drives.length === 1 ? "" : "s"} · {formatBytes(used)} used of {formatBytes(total)} (

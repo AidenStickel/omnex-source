@@ -63,7 +63,7 @@ export function AccountsPage(props: { initialTab?: AccountsTab }) {
   }, []);
   return (
     <div className="page acc-page">
-      <h1>Accounts</h1>
+      <h1 className="ss-dup">Accounts</h1>
       <p className="muted">Sign in to the accounts Omnex uses. Keep as many signed in as you like and pick the one in use with one click.</p>
       <div className="acc-tabs" role="tablist" aria-label="Account type">
         {TABS.map((t) => (
