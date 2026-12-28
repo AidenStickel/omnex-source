@@ -140,6 +140,7 @@ export function VoiceControl(props: { page: string }) {
         void import("../lib/argus/control/boot").then((m) => m.startControl(raw)).catch(() => {}); // Argus Control: lights, protocols, performance
         void import("../lib/convo/runtime").then((m) => m.installConvo(ctl, raw)).catch(() => {}); // Conversation: small talk, chat with the local brain
         void import("../lib/voice/v3/clapWake").then((m) => m.installClapWake(ctl, raw)).catch(() => {}); // Clap twice to wake
+        void import("../lib/voice/v3/muteWatch").then((m) => m.installMuteWatch(ctl, raw)).catch(() => {}); // Warns when the mic sends pure silence (muted)
         // Companion: forward voice state to the desktop companion while it is on (loaded only then).
         if (raw["companion.on"] === "1") void import("../lib/companion/mainBridge").then((m) => m.startBridge(ctl)).catch(() => {});
       }).catch(() => {});
