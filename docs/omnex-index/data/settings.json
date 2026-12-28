@@ -1742,6 +1742,28 @@
   "device": true
  },
  {
+  "id": "setting:device.shutdown.pausedDownloads",
+  "key": "device.shutdown.pausedDownloads",
+  "field": "PAUSED_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/ready/close.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.shutdown.tailscaleDowned",
+  "key": "device.shutdown.tailscaleDowned",
+  "field": "TS_DOWN_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/ready/close.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.voice.asrDir",
   "key": "device.voice.asrDir",
   "field": "MODELS_SETTING",
