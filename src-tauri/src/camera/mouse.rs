@@ -120,7 +120,7 @@ fn screens(app: &AppHandle) -> Vec<Rect> {
         .unwrap_or_default()
 }
 
-fn desk(app: &AppHandle) -> Option<Rect> {
+pub(crate) fn desk(app: &AppHandle) -> Option<Rect> {
     platform::virtual_desk().or_else(|| union(&screens(app)))
 }
 

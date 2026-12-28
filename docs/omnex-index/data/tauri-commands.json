@@ -1116,6 +1116,78 @@
   "async": true
  },
  {
+  "id": "tauri:camera::handscreen::handscreen_arm",
+  "name": "handscreen_arm",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "Armed while hands on screen is on; disarming lets go of a held mouse button.",
+  "async": false
+ },
+ {
+  "id": "tauri:camera::handscreen::handscreen_at",
+  "name": "handscreen_at",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "The window under (x, y), physical px on the virtual desktop; None over Omnex, the desktop, the taskbar or a full-screen game.",
+  "async": true
+ },
+ {
+  "id": "tauri:camera::handscreen::handscreen_frame",
+  "name": "handscreen_frame",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "One frame for the overlay (the hands, outlines and message).",
+  "async": false
+ },
+ {
+  "id": "tauri:camera::handscreen::handscreen_grab",
+  "name": "handscreen_grab",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "A grab starts: a maximized window is restored first, under the hand. Returns the window's rect (None: it may not be touched).",
+  "async": true
+ },
+ {
+  "id": "tauri:camera::handscreen::handscreen_input",
+  "name": "handscreen_input",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "The real mouse at (x, y): \"click\", \"down\", \"move\" or \"up\" (only while armed).",
+  "async": false
+ },
+ {
+  "id": "tauri:camera::handscreen::handscreen_minimize",
+  "name": "handscreen_minimize",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "Minimizes a window (put back at `back` first, so it comes back where it was before the grab).",
+  "async": true
+ },
+ {
+  "id": "tauri:camera::handscreen::handscreen_overlay",
+  "name": "handscreen_overlay",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "Shows the overlay over every monitor (made on first use) or closes it (it frees its memory while off).",
+  "async": true
+ },
+ {
+  "id": "tauri:camera::handscreen::handscreen_place",
+  "name": "handscreen_place",
+  "module": "camera::handscreen",
+  "file": "src-tauri/src/camera/handscreen.rs",
+  "registered": true,
+  "doc": "Moves (and with `size`, resizes) a window. Kept on the desk; at least 320 x 200 when resized.",
+  "async": true
+ },
+ {
   "id": "tauri:camera::models::camera_model",
   "name": "camera_model",
   "module": "camera::models",

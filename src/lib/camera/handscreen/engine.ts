@@ -1,0 +1,454 @@
+// Hands on screen: what each hand does to windows, frame by frame (pure; tests/ui/handScreen.test.mjs).
+// - Tap: a quick pinch (let go within `tapMs`, barely moved) clicks where the pinch was.
+// - Pinch + drag: a pinch held or moved grabs the window under it and moves it anywhere across the monitors. A pinch
+//   on a browser's tab strip drags with the real mouse instead, so a tab tears off (or the window moves) as usual.
+// - Two-hand resize: both hands pinching the same window resize it as they pull apart or push together, its edges
+//   following the hands (kept on the desk, never smaller than `minW` x `minH`).
+// - Flick: a grabbed window thrown down fast is minimized (it comes back where it was before the grab).
+// - Fist-crush: a clear closed fist held `fistMs` over a window, the hand still, asks to close it (the runner checks
+//   unsaved work first).
+// Pinch hysteresis: closes under `closeAt`, opens over `openAt` hand sizes, and must stay open `releaseMs` before a
+// grab drops; a hand lost for under `lostMs` keeps its grab. A fist always wins over a pinch that just started.
+import type { HandPose } from "../gestures.ts";
+import type { Pt } from "../mouse/pointer.ts";
+import type { Rect } from "./geo.ts";
+
+/** A window under a hand (from Rust: never Omnex's own, the desktop or the taskbar). */
+export interface Win extends Rect {
+  id: number;
+  title: string;
+  unsaved: boolean;
+  browser: boolean;
+  max: boolean;
+}
+
+export interface HandIn {
+  id: number;
+  /** Smoothed place on the desk (pixels). */
+  at: Pt;
+  /** Unsmoothed place (pixels): the flick's speed. */
+  raw: Pt;
+  /** Thumb tip to index tip, in hand sizes. */
+  pinch: number;
+  pose: HandPose;
+  /** Palm middle on the picture (0..1): the fist must hold still. */
+  palm: Pt;
+  /** The window under the hand now (null: none, or one it may not touch). */
+  hover: Win | null;
+}
+
+export type Op =
+  | { op: "place"; id: number; rect: Rect; size: boolean }
+  | { op: "grab"; id: number; at: Pt }
+  | { op: "minimize"; id: number; back: Rect }
+  | { op: "crush"; win: Win }
+  | { op: "click"; at: Pt }
+  | { op: "down" | "drag" | "up"; at: Pt };
+
+export type HState = "idle" | "pinch" | "grab" | "tab" | "resize" | "fist" | "none";
+
+export interface HandView {
+  id: number;
+  state: HState;
+  /** The fist's progress (0..1). */
+  prog: number;
+  /** The window outlined: hovered, or grabbed (its rect now). */
+  win: Rect | null;
+  /** Just grabbed: the brief glow. */
+  flash: boolean;
+}
+
+export interface EngineCfg {
+  closeAt: number;
+  openAt: number;
+  releaseMs: number;
+  tapMs: number;
+  tapMovePx: number;
+  lostMs: number;
+  flickSpeed: number;
+  flickDist: number;
+  flickMs: number;
+  fistMs: number;
+  fistStill: number;
+  cooldownMs: number;
+  minW: number;
+  minH: number;
+  /** A browser's tab strip: this many pixels from the window's top. */
+  stripPx: number;
+  flashMs: number;
+  tap: boolean;
+  flick: boolean;
+  crush: boolean;
+  resize: boolean;
+}
+
+export const DEFAULT_ENGINE: EngineCfg = {
+  closeAt: 0.24,
+  openAt: 0.4,
+  releaseMs: 90,
+  tapMs: 280,
+  tapMovePx: 28,
+  lostMs: 400,
+  flickSpeed: 2600,
+  flickDist: 150,
+  flickMs: 160,
+  fistMs: 400,
+  fistStill: 0.06,
+  cooldownMs: 1500,
+  minW: 320,
+  minH: 200,
+  stripPx: 44,
+  flashMs: 300,
+  tap: true,
+  flick: true,
+  crush: true,
+  resize: true,
+};
+
+interface Rec {
+  state: HState;
+  at: Pt;
+  seen: number;
+  t0: number;
+  p0: Pt;
+  openSince: number;
+  win: Win | null;
+  /** The grabbed window's rect when the grab (or its last rebase) began, and the hand's place then. */
+  rect0: Rect | null;
+  grabAt: Pt;
+  /** The rect before the grab (where a flicked window comes back). */
+  first: Rect | null;
+  cur: Rect | null;
+  grabbedAt: number;
+  hist: { t: number; y: number }[];
+  fistSince: number;
+  fistPalm: Pt;
+  fistWin: Win | null;
+  fired: boolean;
+  cool: number;
+  lastDrag: Pt;
+}
+
+interface Resize {
+  a: number;
+  b: number;
+  win: Win;
+  rect0: Rect;
+  a0: Pt;
+  b0: Pt;
+}
+
+const dist = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, p.y - q.y);
+const inside = (p: Pt, r: Rect) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
+const rectOf = (r: Rect): Rect => ({ x: r.x, y: r.y, w: r.w, h: r.h });
+
+/** A pinch on a browser's tab strip (the real mouse drags it: a tab tears off, the window moves). */
+export const onTabStrip = (w: Win, p: Pt, stripPx: number) => w.browser && !w.max && inside(p, w) && p.y - w.y <= stripPx;
+
+/** Moving: the grab's rect shifted by how far the hand went. */
+export const moved = (r: Rect, from: Pt, to: Pt): Rect => ({ x: Math.round(r.x + to.x - from.x), y: Math.round(r.y + to.y - from.y), w: r.w, h: r.h });
+
+/** Two-hand resize: the edges follow the hands (the window grows by as much as the hands moved apart along each
+ *  side, and shrinks as they come together), the middle follows the hands' middle, the size stays between the minimum
+ *  and the desk, and the window stays on the desk. */
+export function resized(r: Rect, a0: Pt, b0: Pt, a: Pt, b: Pt, desk: Rect, minW: number, minH: number): Rect {
+  const w = Math.round(Math.min(desk.w, Math.max(minW, r.w + Math.abs(b.x - a.x) - Math.abs(b0.x - a0.x))));
+  const h = Math.round(Math.min(desk.h, Math.max(minH, r.h + Math.abs(b.y - a.y) - Math.abs(b0.y - a0.y))));
+  const cx = r.x + r.w / 2 + (a.x + b.x) / 2 - (a0.x + b0.x) / 2;
+  const cy = r.y + r.h / 2 + (a.y + b.y) / 2 - (a0.y + b0.y) / 2;
+  return onDesk({ x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h }, desk);
+}
+
+/** Shifted (never shrunk further) so the whole rect is on the desk. */
+export function onDesk(r: Rect, desk: Rect): Rect {
+  const x = Math.min(Math.max(r.x, desk.x), desk.x + desk.w - r.w);
+  const y = Math.min(Math.max(r.y, desk.y), desk.y + desk.h - r.h);
+  return { x: Math.round(Math.max(desk.x, x)), y: Math.round(Math.max(desk.y, y)), w: r.w, h: r.h };
+}
+
+/** A real downward throw: at least `distPx` down within the last `ms`, faster than `speed` px/s. */
+export function isFlick(hist: { t: number; y: number }[], now: number, c: Pick<EngineCfg, "flickSpeed" | "flickDist" | "flickMs">): boolean {
+  const win = hist.filter((s) => now - s.t <= c.flickMs);
+  if (win.length < 2) return false;
+  const a = win[0];
+  const b = win[win.length - 1];
+  const dt = Math.max(1, b.t - a.t);
+  const dy = b.y - a.y;
+  return dy >= c.flickDist && (dy / dt) * 1000 >= c.flickSpeed;
+}
+
+export class HandScreenEngine {
+  cfg: EngineCfg;
+  desk: Rect;
+  private recs = new Map<number, Rec>();
+  private rs: Resize | null = null;
+
+  constructor(desk: Rect, cfg: EngineCfg = DEFAULT_ENGINE) {
+    this.desk = desk;
+    this.cfg = cfg;
+  }
+
+  private rec(id: number, at: Pt, now: number): Rec {
+    let r = this.recs.get(id);
+    if (!r) {
+      r = { state: "idle", at, seen: now, t0: 0, p0: at, openSince: -1, win: null, rect0: null, grabAt: at, first: null, cur: null, grabbedAt: -Infinity, hist: [], fistSince: -1, fistPalm: { x: 0, y: 0 }, fistWin: null, fired: false, cool: -Infinity, lastDrag: at };
+      this.recs.set(id, r);
+    }
+    return r;
+  }
+
+  /** Something is grabbed or being dragged (the runner keeps hover lookups off meanwhile). */
+  holding(id: number): boolean {
+    const s = this.recs.get(id)?.state;
+    return s === "grab" || s === "tab" || s === "resize";
+  }
+
+  /** Rust answered a grab (a maximized window was restored first): carry on from its real rect. */
+  rebase(winId: number, rect: Rect) {
+    for (const r of this.recs.values())
+      if ((r.state === "grab" || r.state === "resize") && r.win?.id === winId) {
+        r.rect0 = rectOf(rect);
+        r.cur = rectOf(rect);
+        r.grabAt = r.at;
+        if (r.win.max) r.first = rectOf(rect);
+      }
+    const rs = this.rs;
+    if (rs?.win.id === winId) {
+      rs.rect0 = rectOf(rect);
+      rs.a0 = this.recs.get(rs.a)?.at ?? rs.a0;
+      rs.b0 = this.recs.get(rs.b)?.at ?? rs.b0;
+    }
+  }
+
+  /** Everything let go (hands off): a real-mouse drag gets its button up. */
+  end(): Op[] {
+    const ops: Op[] = [];
+    for (const r of this.recs.values()) if (r.state === "tab") ops.push({ op: "up", at: r.at });
+    this.recs.clear();
+    this.rs = null;
+    return ops;
+  }
+
+  /** One camera frame. */
+  step(hands: HandIn[], now: number): { ops: Op[]; views: HandView[] } {
+    const c = this.cfg;
+    const ops: Op[] = [];
+    const seenIds = new Set<number>();
+    for (const h of hands) {
+      seenIds.add(h.id);
+      const r = this.rec(h.id, h.at, now);
+      r.at = h.at;
+      r.seen = now;
+      this.hand(r, h, now, ops, hands);
+    }
+    // Hands out of view: a short gap keeps a grab, a longer one lets go (a real-mouse drag gets its button up).
+    for (const [id, r] of this.recs) {
+      if (seenIds.has(id) || now - r.seen < c.lostMs) continue;
+      if (r.state === "tab") ops.push({ op: "up", at: r.at });
+      this.recs.delete(id);
+    }
+    this.pairs(now, ops);
+    const views: HandView[] = hands.map((h) => {
+      const r = this.recs.get(h.id)!;
+      const holding = r.state === "grab" || r.state === "resize";
+      const prog = r.state === "fist" && r.fistSince >= 0 && !r.fired ? Math.min(1, (now - r.fistSince) / c.fistMs) : 0;
+      const win = holding ? r.cur : r.state === "fist" ? r.fistWin : r.state === "tab" ? null : h.hover;
+      return { id: h.id, state: r.state, prog, win: win ? rectOf(win) : null, flash: holding && now - r.grabbedAt < c.flashMs };
+    });
+    return { ops, views };
+  }
+
+  /** Pinch open for long enough to count (the hysteresis and the grace). */
+  private released(r: Rec, h: HandIn, now: number): boolean {
+    if (h.pinch < this.cfg.openAt) {
+      r.openSince = -1;
+      return false;
+    }
+    if (r.openSince < 0) r.openSince = now;
+    return now - r.openSince >= this.cfg.releaseMs;
+  }
+
+  private other(id: number, hands: HandIn[]): Rec | null {
+    for (const h of hands) if (h.id !== id) return this.recs.get(h.id) ?? null;
+    return null;
+  }
+
+  private beginGrab(r: Rec, win: Win, now: number, ops: Op[]) {
+    r.state = "grab";
+    r.win = win;
+    r.rect0 = rectOf(win);
+    r.first = rectOf(win);
+    r.cur = rectOf(win);
+    r.grabAt = r.p0;
+    r.grabbedAt = now;
+    r.hist = [];
+    // The second hand on a window already held (a resize starting) doesn't grab it again.
+    const held = [...this.recs.values()].some((o) => o !== r && (o.state === "grab" || o.state === "resize") && o.win?.id === win.id);
+    if (!held) ops.push({ op: "grab", id: win.id, at: r.p0 });
+  }
+
+  private hand(r: Rec, h: HandIn, now: number, ops: Op[], hands: HandIn[]): void {
+    const c = this.cfg;
+    const fist = h.pose === "fist";
+    switch (r.state) {
+      case "idle": {
+        r.openSince = -1;
+        if (fist && c.crush && h.hover && now >= r.cool) {
+          r.state = "fist";
+          r.fistSince = now;
+          r.fistPalm = h.palm;
+          r.fistWin = h.hover;
+          r.fired = false;
+        } else if (!fist && h.pinch < c.closeAt) {
+          r.state = "pinch";
+          r.t0 = now;
+          r.p0 = h.at;
+          r.win = h.hover;
+        }
+        return;
+      }
+      case "fist": {
+        if (!fist) {
+          r.state = "idle";
+          r.fistSince = -1;
+          return;
+        }
+        if (r.fired) return;
+        if (Math.hypot(h.palm.x - r.fistPalm.x, h.palm.y - r.fistPalm.y) > c.fistStill) {
+          // Moved: the hold starts again where the hand is now (over whatever window is there).
+          r.fistSince = now;
+          r.fistPalm = h.palm;
+          r.fistWin = h.hover ?? r.fistWin;
+          return;
+        }
+        if (now - r.fistSince >= c.fistMs && r.fistWin) {
+          r.fired = true;
+          r.cool = now + c.cooldownMs;
+          ops.push({ op: "crush", win: r.fistWin });
+        }
+        return;
+      }
+      case "pinch": {
+        if (fist && now - r.t0 < 250) {
+          // A fist closing passes through a pinch: no click, the fist takes over.
+          r.state = "idle";
+          return this.hand(r, h, now, ops, hands);
+        }
+        if (this.released(r, h, now)) {
+          const o = this.other(h.id, hands);
+          const busy = !!o && (o.state === "grab" || o.state === "resize");
+          if (c.tap && !busy && r.win && now - r.t0 <= c.tapMs + c.releaseMs && dist(h.at, r.p0) <= c.tapMovePx) ops.push({ op: "click", at: r.p0 });
+          r.state = "idle";
+          return;
+        }
+        // Opening (inside the grace) or still short and still: not a grab yet.
+        if (r.openSince >= 0 || (now - r.t0 < c.tapMs && dist(h.at, r.p0) <= c.tapMovePx)) return;
+        const w = r.win;
+        if (!w) {
+          r.state = "none";
+          return;
+        }
+        if (onTabStrip(w, r.p0, c.stripPx)) {
+          r.state = "tab";
+          r.lastDrag = h.at;
+          ops.push({ op: "down", at: r.p0 }, { op: "drag", at: h.at });
+          return;
+        }
+        this.beginGrab(r, w, now, ops);
+        return this.moveGrab(r, h, now, ops);
+      }
+      case "grab":
+        if (this.released(r, h, now)) {
+          r.state = "idle";
+          return;
+        }
+        return this.moveGrab(r, h, now, ops);
+      case "tab":
+        if (this.released(r, h, now)) {
+          ops.push({ op: "up", at: h.at });
+          r.state = "idle";
+          return;
+        }
+        if (dist(h.at, r.lastDrag) >= 2) {
+          r.lastDrag = h.at;
+          ops.push({ op: "drag", at: h.at });
+        }
+        return;
+      case "resize":
+        // Both hands are handled together (pairs); one letting go goes back to moving with the other.
+        if (this.released(r, h, now)) {
+          r.state = "idle";
+          this.endResize(h.id);
+        }
+        return;
+      case "none":
+        if (this.released(r, h, now)) r.state = "idle";
+        return;
+    }
+  }
+
+  private moveGrab(r: Rec, h: HandIn, now: number, ops: Op[]): void {
+    if (!r.win || !r.rect0) return;
+    r.hist.push({ t: now, y: h.raw.y });
+    r.hist = r.hist.filter((s) => now - s.t <= this.cfg.flickMs * 2);
+    if (this.cfg.flick && isFlick(r.hist, now, this.cfg)) {
+      ops.push({ op: "minimize", id: r.win.id, back: rectOf(r.first ?? r.rect0) });
+      r.state = "none";
+      return;
+    }
+    const next = moved(r.rect0, r.grabAt, h.at);
+    if (!r.cur || next.x !== r.cur.x || next.y !== r.cur.y) ops.push({ op: "place", id: r.win.id, rect: next, size: false });
+    r.cur = next;
+  }
+
+  private endResize(gone: number) {
+    const rs = this.rs;
+    if (!rs) return;
+    this.rs = null;
+    const keep = this.recs.get(rs.a === gone ? rs.b : rs.a);
+    if (keep && keep.state === "resize" && keep.cur) {
+      keep.state = "grab";
+      keep.rect0 = rectOf(keep.cur);
+      keep.grabAt = keep.at;
+      keep.hist = [];
+    }
+  }
+
+  /** Two hands on the same window: start or continue the resize. */
+  private pairs(now: number, ops: Op[]) {
+    if (!this.cfg.resize) return;
+    const rs = this.rs;
+    if (rs) {
+      const a = this.recs.get(rs.a);
+      const b = this.recs.get(rs.b);
+      if (!a || !b || a.state !== "resize" || b.state !== "resize") {
+        if (a?.state === "resize") this.endResize(rs.b);
+        else if (b?.state === "resize") this.endResize(rs.a);
+        else this.rs = null;
+        return;
+      }
+      const next = resized(rs.rect0, rs.a0, rs.b0, a.at, b.at, this.desk, this.cfg.minW, this.cfg.minH);
+      const cur = a.cur;
+      if (!cur || next.x !== cur.x || next.y !== cur.y || next.w !== cur.w || next.h !== cur.h) ops.push({ op: "place", id: rs.win.id, rect: next, size: true });
+      a.cur = next;
+      b.cur = next;
+      return;
+    }
+    const grabs = [...this.recs.entries()].filter(([, r]) => r.state === "grab" && r.win);
+    for (let i = 0; i < grabs.length; i++)
+      for (let j = i + 1; j < grabs.length; j++) {
+        const [ia, a] = grabs[i];
+        const [ib, b] = grabs[j];
+        if (a.win!.id !== b.win!.id) continue;
+        // The first hand's rect now is where the resize starts.
+        const start = rectOf(a.cur ?? a.rect0 ?? a.win!);
+        a.state = "resize";
+        b.state = "resize";
+        a.cur = start;
+        b.cur = start;
+        b.grabbedAt = now;
+        this.rs = { a: ia, b: ib, win: a.win!, rect0: start, a0: a.at, b0: b.at };
+        return;
+      }
+  }
+}
