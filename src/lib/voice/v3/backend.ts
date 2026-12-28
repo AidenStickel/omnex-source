@@ -21,7 +21,7 @@ export const hearText = (wavBase64: string, purpose: "command" | "wake") => invo
 export const hearingStatus = () => invoke<HearingStatus>("hearing_control", { op: "status" });
 export const hearingStart = () => invoke<HearingStatus>("hearing_control", { op: "start" });
 /** The words to listen for (command words, app and project names, learned phrases, facts). */
-export const hearingVocab = (words: string[]) => invoke<number>("hearing_vocab_set", { words });
+export const hearingVocab = (words: string[], wakes: string[] = []) => invoke<number>("hearing_vocab_set", { words, wakes });
 
 export const storeGet = (kind: string) => invoke<string>("voice3_store", { kind }).catch(() => "");
 export const storeSet = (kind: string, json: string) => invoke<string>("voice3_store", { kind, json });

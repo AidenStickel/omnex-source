@@ -1,12 +1,14 @@
 <#
 .SYNOPSIS
-  Pause all autonomous work at the weekly usage limit (owner: 95%) so the other Claude account can take over.
+  Pause all autonomous work at the weekly usage limit (owner: 70%) so the other Claude account can take over.
 
 .DESCRIPTION
   No Claude call. Reads the weekly usage percent from -WeeklyPct, or from usageWeeklyPct in status.json. At or above
-  -Threshold (default 95) it writes the STOP file with reason "handoff", sets the status to "handoff" and reports one
+  -Threshold (default 70) it writes the STOP file with reason "handoff", sets the status to "handoff" and reports one
   "handoff" event (once: a STOP that already says handoff is left alone). The worker then finishes its current step and
   writes the real handoff (HANDOFF_NOW.md, the PDF in Omnex Stuff, the Inbox note).
+  For handing over to the other account only: the worker's own weekly pause writes no STOP, so it resumes by itself
+  after the reset.
   Exit codes: 0 = below the limit or no number, 3 = handoff triggered (or already on).
 
 .EXAMPLE
@@ -14,7 +16,7 @@
 #>
 param(
     [Nullable[double]]$WeeklyPct = $null,
-    [double]$Threshold = 95
+    [double]$Threshold = 70
 )
 . (Join-Path $PSScriptRoot 'lib\auto-common.ps1')
 $ErrorActionPreference = 'Stop'

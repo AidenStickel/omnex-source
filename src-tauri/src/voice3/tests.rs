@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use super::hearing::*;
@@ -125,6 +125,27 @@ fn know_my_words_hotwords_and_prompt() {
 /// is confidently wrong on its misses).
 fn needs_second_opinion(text: &str, conf: Option<f64>) -> bool {
     !text.trim().is_empty() && conf.is_some_and(|c| c < 0.6)
+}
+
+#[test]
+fn the_wake_phrase_leads_the_hint_file() {
+    let w = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let f = hint_file(&w(&["Hey Pal", "Hey Argus"]), &w(&["open steam", "hey pal"]));
+    let l: Vec<&str> = f.lines().collect();
+    assert_eq!(&l[..2], ["Hey Pal :2.0", "Hey Argus :2.0"]);
+    assert!(l.contains(&"Omnex") && l.contains(&"open steam"));
+    assert!(!l.contains(&"hey pal"), "listed once");
+    assert!(!hint_file(&[], &w(&["open steam"])).contains(':'));
+}
+
+#[test]
+fn only_our_own_leftover_server_is_replaced() {
+    let hints = Path::new(r"C:\data\voice3\hotwords.txt");
+    let cmd = |port: &str, h: &str| vec!["sherpa.exe".to_string(), format!("--port={port}"), format!("--hotwords-file={h}")];
+    assert!(is_leftover(&cmd("8083", r"C:\data\voice3\hotwords.txt"), 8083, hints));
+    assert!(!is_leftover(&cmd("8183", r"C:\data\voice3\hotwords.txt"), 8083, hints));
+    assert!(!is_leftover(&cmd("8083", r"D:\test copy\hotwords.txt"), 8083, hints));
+    assert!(!is_leftover(&["sherpa.exe".into(), "--port=8083".into()], 8083, hints));
 }
 
 #[test]

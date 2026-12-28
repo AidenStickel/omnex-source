@@ -108,8 +108,9 @@ export function usagePct(n: unknown): number | null {
   return typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : null;
 }
 
-/** The owner's limit (answer 12): the worker pauses at 95% of the weekly limit. */
-export const USAGE_CAP = 95;
+/** The owner's limit (2026-12-28, replaces 95%): the worker pauses near 70% of the weekly limit and goes on by itself
+ *  after the reset. */
+export const USAGE_CAP = 70;
 
 const KIND_LABEL: Record<ReportKind, string> = { change: "Change", approval: "Needs your OK", problem: "Problem", install: "Installed", backup: "Backup", handoff: "Handoff", info: "Note" };
 export const kindLabel = (k: string) => KIND_LABEL[k as ReportKind] ?? "Note";

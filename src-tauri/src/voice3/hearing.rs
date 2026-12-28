@@ -37,6 +37,10 @@ pub const LIVE_PORT: u16 = 8084;
 pub const MODELS_SETTING: &str = "device.voice.asrDir";
 pub const ENGINE_SETTING: &str = "device.voice.hearingEngine";
 pub const HOTWORD_SCORE: &str = "1.5";
+/// The wake phrases get a stronger push than other words. Measured 2026-12-28 with 96 made-up-voice clips and noise
+/// (8 dB): stale hints woke 35 of 48, the right ones 43, weight 2.0 46 (no false wake in 48), 2.5 and up 47 but
+/// "Hey Paul" woke it too.
+pub const WAKE_SCORE: &str = "2.0";
 const MAX_HOTWORDS: usize = 300;
 const PARAKEET_MARK: &str = "parakeet-tdt-0.6b";
 const LIVE_MARK: &str = "nemotron-speech-streaming";
@@ -70,6 +74,10 @@ struct Servers {
     parakeet: Option<Child>,
     live: Option<Child>,
     hotwords: String,
+    /// The wake phrases, for the hint file.
+    wakes: Vec<String>,
+    /// The hint file the running Parakeet was started with.
+    loaded: String,
     problem: Option<String>,
     starting: bool,
 }
@@ -151,6 +159,36 @@ pub fn hotword_lines(words: &[String]) -> Vec<String> {
         }
     }
     out
+}
+
+/// Parakeet's hint file: the wake phrases first with their own weight, then the owner's words.
+pub fn hint_file(wakes: &[String], words: &[String]) -> String {
+    let low = |s: &String| s.to_lowercase();
+    let wakes: Vec<String> = hotword_lines(wakes).into_iter().skip_while(|l| CORE_WORDS.contains(&l.as_str())).collect();
+    let rest = hotword_lines(words).into_iter().filter(|l| !wakes.iter().any(|w| low(w) == low(l)));
+    wakes.iter().map(|w| format!("{w} :{WAKE_SCORE}")).chain(rest).collect::<Vec<_>>().join("\n")
+}
+
+/// The Parakeet server an earlier Omnex left running (it closed without stopping it): same port and this computer's own
+/// hint file on its command line. Nobody else's server matches.
+pub fn is_leftover(cmd: &[String], port: u16, hints: &Path) -> bool {
+    cmd.iter().any(|a| *a == format!("--port={port}")) && cmd.iter().any(|a| *a == format!("--hotwords-file={}", hints.display()))
+}
+
+/// Stops a leftover Parakeet, so one with today's hints can start. True when there was one.
+fn stop_leftover(port: u16, hints: &Path) -> bool {
+    use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+    let Ok(mut sys) = System::new() else { return false };
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_cmd(UpdateKind::OnlyIfNotSet));
+    let mut n = false;
+    for p in sys.processes().values() {
+        let cmd: Vec<String> = p.cmd().iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        if is_leftover(&cmd, port, hints) && p.kill() {
+            p.wait();
+            n = true;
+        }
+    }
+    n
 }
 
 /// whisper.cpp's prompt: the names it should expect, kept short (a long prompt slows it and can leak into text).
@@ -356,8 +394,10 @@ pub async fn ensure(app: &AppHandle) -> HearingStatus {
     let dir = crate::voice3::data_dir(app).ok();
     let hot = dir.as_ref().map(|d| d.join("hotwords.txt"));
     if let Some(h) = &hot {
-        let lines = hotword_lines(&words.lines().map(String::from).collect::<Vec<_>>());
-        let _ = std::fs::write(h, lines.join("\n"));
+        // Before the window has sent this start's words, the last good file stays.
+        if !words.is_empty() || !h.is_file() {
+            let _ = std::fs::write(h, with(|s| hint_file(&s.wakes, &words.lines().map(String::from).collect::<Vec<_>>())));
+        }
     }
     with(|s| s.starting = true);
     let mut problem = None;
@@ -367,8 +407,15 @@ pub async fn ensure(app: &AppHandle) -> HearingStatus {
             continue;
         }
         let running = with(|s| alive(if online { &mut s.live } else { &mut s.parakeet }));
-        if running || crate::installs::port_open(port).await {
+        if running {
             continue;
+        }
+        if crate::installs::port_open(port).await {
+            // A server from an Omnex that closed badly kept its old words forever: take over from it.
+            let Some(h) = hot.clone().filter(|_| !online) else { continue };
+            if !tokio::task::spawn_blocking(move || stop_leftover(port, &h)).await.unwrap_or(false) {
+                continue;
+            }
         }
         let Some(model) = find_model(&roots, mark) else {
             if !online {
@@ -380,7 +427,8 @@ pub async fn ensure(app: &AppHandle) -> HearingStatus {
         let log = dir.clone().unwrap_or_else(std::env::temp_dir).join(format!("hearing-{port}.log"));
         match spawn(&bin.join(server_exe(online)), &args, &log) {
             Ok(child) => {
-                with(|s| if online { s.live = Some(child) } else { s.parakeet = Some(child) });
+                let loaded = hot.as_ref().and_then(|h| std::fs::read_to_string(h).ok()).unwrap_or_default();
+                with(|s| if online { s.live = Some(child) } else { (s.parakeet, s.loaded) = (Some(child), loaded) });
                 if !wait_port(port, 15).await && !online {
                     problem = Some("Parakeet didn't start in time; whisper.cpp hears for now.".into());
                 }
@@ -550,16 +598,21 @@ pub async fn hearing_control(app: AppHandle, op: String) -> AppResult<HearingSta
 }
 
 /// "Know my words": the owner's names. Parakeet reads hotwords only at start, so it restarts (about 3 s, whisper
-/// hears meanwhile) when the list changed and Omnex started it.
+/// hears meanwhile) when the list differs from what it was started with and Omnex started it. `wakes`: the wake phrases.
 #[tauri::command]
-pub async fn hearing_vocab_set(app: AppHandle, words: Vec<String>) -> AppResult<usize> {
+pub async fn hearing_vocab_set(app: AppHandle, words: Vec<String>, wakes: Option<Vec<String>>) -> AppResult<usize> {
     let lines = hotword_lines(&words);
     let joined = lines.join("\n");
+    let hints = hint_file(wakes.as_deref().unwrap_or(&[]), &lines);
     let changed = with(|s| {
-        let c = s.hotwords != joined;
         s.hotwords = joined;
-        c
+        s.wakes = wakes.unwrap_or_default();
+        s.loaded != hints
     });
+    // Saved at once, so the next start has today's words even when nothing restarts now.
+    if let Ok(d) = crate::voice3::data_dir(&app) {
+        let _ = std::fs::write(d.join("hotwords.txt"), &hints);
+    }
     if changed && with(|s| alive(&mut s.parakeet)) {
         with(|s| {
             if let Some(mut c) = s.parakeet.take() {
@@ -569,6 +622,13 @@ pub async fn hearing_vocab_set(app: AppHandle, words: Vec<String>) -> AppResult<
         });
         let a = app.clone();
         tokio::spawn(async move {
+            // Another start may still be waiting for its port; ensure() leaves at once then, and nothing would restart.
+            for _ in 0..80 {
+                if !with(|s| s.starting) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(250)).await;
+            }
             let _ = ensure(&a).await;
         });
     }

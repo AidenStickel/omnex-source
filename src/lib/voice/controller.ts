@@ -11,7 +11,7 @@ import { api, errorText } from "../api";
 import { notifications } from "../notify";
 import { encodeWav, toBase64 } from "../speech";
 import { concat, downsample, rms, trimSilence, Vad } from "./audio";
-import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, isForbidden, needsCountdown, type Step } from "./commands";
+import { actionDef, describeStep, isForbidden, needsCountdown, type Step } from "./commands";
 import { chooseEngines, DEFAULT_PREFS, LOCAL_HEARING_HELP, type EngineEnv, type Engines, type VoicePrefs } from "./engines";
 import { fallbackNotice, mainVoiceLabel, replyEngine } from "./library";
 import { chatStatus, previewPress, runStep, type RunCtx, type RunResult } from "./registry";
@@ -24,7 +24,6 @@ import { logFail, logOk, noteClip, speakStart } from "./v3/turnLog";
 import { quietNow } from "./v3/quiet";
 import { meterTone, speechLevel } from "./v3/speechMeter";
 import { bargeLevel } from "../argus/talk/barge";
-import { homeModel } from "./homeAi";
 import { speakableText } from "./speakable";
 import { appNames, hearText, hearingVocab } from "./v3/backend";
 import { BrainStore } from "./v3/brainStore";
@@ -39,16 +38,20 @@ import { bindTeach, type TeachHost } from "./v3/teach";
 import "./v3/calibrateRun";
 import "./v3/onePressRun";
 import { speechPause } from "./v3/ladderPrefs";
-import { BLOCKED, hooks3 } from "./v3/handlers3";
+import { BLOCKED } from "./v3/handlers3";
+import { bindFactHooks } from "./v3/factHooks";
+import { warmHomeAi } from "./v3/warmAi";
 import { switchOn } from "./v3/switches";
-import { addCorrection, addFact, forgetFact, learnLink, markOffered, markWrong, noticedRoutine, recordEvent } from "./v3/learning";
+import { addCorrection, learnLink, markOffered, markWrong, noticedRoutine, recordEvent } from "./v3/learning";
 import { LiveWords } from "./v3/live";
 import { Mic, micError } from "./v3/mic";
 import { resolve, type Decision } from "./v3/resolve";
 import { SpeakerCore } from "./v3/speaker";
 import { UserTimers } from "./v3/timers";
 import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
-import { anyWake, DEFAULT_SENSITIVITY, setWakeListener, wakeAllowed, wakePhrases, wakeText } from "./v3/wake";
+import { Held } from "./v3/held";
+import { decidedPause } from "./v3/turn";
+import { anyWake, DEFAULT_SENSITIVITY, noteWakeTry, setWakeListener, wakeAllowed, wakePhrases, wakeText } from "./v3/wake";
 import { splitCues, takeCues } from "./v3/cues";
 import { asksFirst, type AskRules } from "./v3/askFirst";
 import { pickHeard } from "./v3/pickHeard";
@@ -112,7 +115,6 @@ interface Ask {
 // Speed: short pauses end a phrase; a phrase that is already a built-in command ends after an even shorter one.
 const WAKE_TIMING = { endSilenceMs: 450, minSpeechMs: 250, maxSpeechMs: 5000 };
 const COMMAND_TIMING = { get endSilenceMs() { return speechPause(); }, minSpeechMs: 200, maxSpeechMs: 8000 };
-const FAST_END_MS = 250;
 const REPLY_TIMING = { endSilenceMs: 450, minSpeechMs: 150, maxSpeechMs: 4000 };
 const PREROLL_MS = 300;
 const NO_SPEECH_MS = 7000;
@@ -158,6 +160,7 @@ export class VoiceController {
   private preroll: Float32Array[] = [];
   private seg: Float32Array[] | null = null;
   private wakeBusy = false;
+  private held = new Held();
   private pending: { steps: Step[]; say: string; countdown: boolean } | null = null;
   private slot: { step: Step; rest: Step[]; say: string; asked: number } | null = null;
   private askState: Ask | null = null;
@@ -186,13 +189,12 @@ export class VoiceController {
   });
   private learnedStore: LearnedStore = emptyStore();
   private apps: string[] = [];
+  private appsRead = false;
   private live: LiveWords | null = null;
-  private fastEnd = false;
   private againCount = 0;
   private reasked = false;
   private aiWarm = false;
   private wakeMissAt = 0;
-  /** The last heard text and the last run (for "no, I said …" and "this was wrong"). */
   private prevHeard = "";
   private lastHeard = "";
   private lastRun: { id: number; at: number } | null = null;
@@ -202,19 +204,7 @@ export class VoiceController {
 
   constructor() {
     bindTeach(this as unknown as TeachHost);
-    hooks3.remember = (key, value) => {
-      this.store.update((b) => addFact(b, key, value));
-      return `Okay, I'll remember ${key} is ${value}.`;
-    };
-    hooks3.forget = (key) => {
-      let gone = "";
-      this.store.update((b) => {
-        const r = forgetFact(b, key);
-        gone = r.removed?.key ?? "";
-        return r.brain;
-      });
-      return gone ? `Forgot ${gone}.` : `I didn't know anything about ${key}.`;
-    };
+    bindFactHooks(this.store);
   }
 
   subscribe(l: (u: VoiceUi) => void): () => void {
@@ -237,12 +227,10 @@ export class VoiceController {
     this.mic?.sound(kind);
   }
 
-  /** Custom commands from settings (device.voice.macros). */
   loadMacros(raw: string | undefined) {
     this.set({ macros: parseMacros(raw) });
   }
 
-  /** Commands Omnex made for this computer and the owner approved. */
   loadLearned(raw: string | undefined) {
     this.learnedStore = parseLearned(raw);
     this.set({ learned: learnedPhrases(this.learnedStore) });
@@ -262,10 +250,11 @@ export class VoiceController {
 
   /** "Know my words": command words, app names, learned phrases and facts bias the recognizer. */
   private vocab() {
+    // A half-read list would replace the last good one and restart the recognizer twice.
+    if (!this.store.loaded || !this.appsRead) return;
     const facts = this.store.brain.facts.map((f) => f.value);
-    // Wake phrases first ("Hey Argus" was heard as "Eddie, Argus" without the hint).
-    const words = [...wakePhrases(this.prefs.wakePhrase), ...this.promptWords, ...learnedPhrases(this.learnedStore), ...this.ui.macros.map((m) => m.phrase), ...facts, ...this.apps];
-    if (words.length) void hearingVocab(words.slice(0, 3000)).catch(() => {});
+    const words = [...this.promptWords, ...learnedPhrases(this.learnedStore), ...this.ui.macros.map((m) => m.phrase), ...facts, ...this.apps];
+    void hearingVocab(words.slice(0, 3000), wakePhrases(this.prefs.wakePhrase)).catch(() => {});
   }
 
   /** New settings or a change on this computer (offline mode, speech server started or stopped). */
@@ -276,13 +265,14 @@ export class VoiceController {
     this.env = env;
     this.engines = chooseEngines(prefs, env);
     this.set({ notes: this.engines.notes });
+    if (phrase !== prefs.wakePhrase) this.vocab();
     if (!prefs.enabled) return this.shutdown();
     if (!this.store.loaded) void this.store.load().then(() => (this.userTimers.restore(), this.vocab()));
-    if (!this.apps.length) void appNames().then((a) => ((this.apps = a), this.vocab()));
+    if (!this.apps.length) void appNames().then((a) => ((this.apps = a), (this.appsRead = true), this.vocab()));
     // Pre-warm the home AI once, so its prompt is cached before the first hard request.
     if (!this.aiWarm && this.engines.understanding?.engine === "local") {
       this.aiWarm = true;
-      window.setTimeout(() => void homeModel().then((m) => m && invoke("voice_understand", { modelKey: m, engine: "local", system: buildUnderstandSystem(), text: buildUnderstandUser("hello", { page: "", labels: [] }) })).catch(() => {}), 8000);
+      warmHomeAi();
     }
     const fb = fallbackNotice(this.fallback, { wantServer: prefs.speaking === "server", serverUp: this.engines.speaking === "server", serverName: mainVoiceLabel(prefs), naturalReady: !!env.naturalVoice, fallbackName: quickName(this) });
     this.fallback = fb.state;
@@ -406,7 +396,7 @@ export class VoiceController {
   }
 
   /** Hotkey, mic button or the wake phrase: hear one command now. */
-  async listen(beep = true) {
+  async listen(beep = true, carry = false) {
     if (!this.prefs.enabled) return;
     if (!this.engines.hearing) {
       this.set({ error: LOCAL_HEARING_HELP, panel: true });
@@ -419,10 +409,14 @@ export class VoiceController {
     // Spoke, the wake phrase wasn't heard, then the hotkey or a second try: a wake miss (self-tuning, v3/train.ts).
     if (Date.now() - this.wakeMissAt < 10000) this.store.update((b) => recordEvent(b, "wakeMiss")), (this.wakeMissAt = 0);
     if (!(await this.openMic())) return;
-    this.vad?.retime(COMMAND_TIMING);
-    this.seg = null;
-    if (beep) this.sound("listen");
-    this.guardUntil = performance.now() + 150;
+    // Talking on: keep it.
+    if (carry && this.seg) this.vad?.setTiming(COMMAND_TIMING);
+    else {
+      this.vad?.retime(COMMAND_TIMING);
+      this.seg = null;
+      if (beep) this.sound("listen");
+      this.guardUntil = performance.now() + 150;
+    }
     this.set({ phase: "command", status: "Listening… speak now", heard: "", partial: "", plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], countdown: null, times: "" });
     this.timer("command", NO_SPEECH_MS, () => {
       if (this.ui.phase === "command" && !this.seg) {
@@ -504,16 +498,13 @@ export class VoiceController {
   private startLive(phase: Phase) {
     this.live?.cancel();
     this.live = null;
-    this.fastEnd = false;
     this.vad?.setTiming(phase === "wake" ? WAKE_TIMING : phase === "command" || phase === "working" ? COMMAND_TIMING : REPLY_TIMING);
     if (!this.v3.liveWords || phase === "wake" || this.engines.hearing !== "local" || !this.mic) return;
     const live = new LiveWords((text) => {
       if (this.live !== live) return;
       this.set({ partial: text });
-      if (!this.fastEnd && phase !== "ask" && phase !== "confirm" && phase !== "slot" && this.decide(text).kind === "run") {
-        this.fastEnd = true;
-        this.vad?.setTiming({ endSilenceMs: FAST_END_MS });
-      }
+      if (phase === "ask" || phase === "confirm" || phase === "slot") return;
+      this.vad?.setTiming({ endSilenceMs: decidedPause(text, this.decide(text), COMMAND_TIMING.endSilenceMs) });
     });
     this.live = live;
     for (const p of this.seg ?? []) live.push(downsample(p, this.mic.rate, 16000));
@@ -547,7 +538,7 @@ export class VoiceController {
     this.live = null;
     if (phase === "wake") {
       live?.cancel();
-      if (this.wakeBusy) return;
+      if (this.wakeBusy) return this.held.add(samples);
       this.wakeBusy = true;
       const token = this.token;
       try {
@@ -557,13 +548,18 @@ export class VoiceController {
         this.timings.mark("heard");
         if (token !== this.token || this.ui.phase !== "wake") return;
         const m = anyWake(text, this.prefs.wakePhrase, this.v3.sensitivity, this.lastSpoken.text);
-        if (!m.matched) return void (this.wakeMissAt = Date.now());
+        if (!m.matched) return void (this.wakeMissAt = noteWakeTry(text, this.prefs.wakePhrase));
         if (this.onUtterance && !(await this.onUtterance(samples, this.mic?.rate ?? 48000, wav))) return;
-        if (normalize(m.rest).length > 1) {
+        const said = await this.held.words(m.rest, async (s) => {
+          const w = this.wav(s, 8);
+          return this.onUtterance && !(await this.onUtterance(s, this.mic?.rate ?? 48000, w)) ? "" : this.transcribe(w, "command");
+        }, this.prefs.wakePhrase, this.v3.sensitivity);
+        if (token !== this.token) return;
+        if (normalize(said).length > 1) {
           this.sound("listen");
-          this.set({ heard: m.rest, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
-          await this.handle(m.rest, "command");
-        } else await this.listen();
+          this.set({ heard: said, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
+          await this.handle(said, "command");
+        } else await this.listen(true, true);
       } catch (e) {
         if (Date.now() - this.lastWakeError > 30000) {
           this.lastWakeError = Date.now();
@@ -572,6 +568,9 @@ export class VoiceController {
         }
       } finally {
         this.wakeBusy = false;
+        // Someone spoke again meanwhile: that may be the wake phrase.
+        const next = this.held.take();
+        if (next && this.ui.phase === "wake") void this.onSegment(next, "wake");
       }
       return;
     }

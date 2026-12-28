@@ -3,7 +3,7 @@
 // sentence, sound close enough for the chosen sensitivity, and not sit inside a long stream of speech).
 // Tests: tests/ui/voice3Flow.test.mjs.
 import { isEcho } from "../smart.ts";
-import { cleanTranscript, matchWake, normalize, type WakeMatch } from "../text.ts";
+import { cleanTranscript, matchWake, normalize, similarity, type WakeMatch } from "../text.ts";
 
 /** 1 = only a clear "Hey Omnex", 10 = very easy to wake. Default: strict. */
 export const DEFAULT_SENSITIVITY = 4;
@@ -63,6 +63,35 @@ export function anyWake(transcript: string, phrase: string, sensitivity = DEFAUL
   let m: WakeMatch = { matched: false, rest: "", score: 0 };
   for (const p of wakePhrases(phrase)) if ((m = strictWake(transcript, p, sensitivity, lastSpoken)).matched) return m;
   return m;
+}
+
+/** Speech that didn't wake it, sorted: "unheard" (no words), "wording" (it sounds like someone calling it) or "talk".
+ *  Only the first two can be a missed wake: ordinary talk before a wake used to count too, and that count raised the
+ *  sensitivity to its maximum by itself. */
+export function wakeTry(text: string, phrase: string): "unheard" | "wording" | "talk" {
+  const w = normalize(cleanTranscript(text)).split(" ").filter(Boolean);
+  if (!w.length) return "unheard";
+  if (w.length > 12) return "talk";
+  return wakePhrases(phrase).some((p) => {
+    const want = normalize(p);
+    const parts = want.split(" ");
+    const k = parts.length;
+    // The name itself near the start ("Eddie, Argus …") is a call too.
+    if (parts[k - 1].length >= 4 && w.slice(0, 3).some((x) => similarity(x, parts[k - 1]) >= 0.8)) return true;
+    return [k, k + 1].some((n) => similarity(w.slice(0, n).join(" "), want) >= 0.6);
+  }) ? "wording" : "talk";
+}
+
+/** The last speech that may have been a missed wake, on this computer only (for finding out why). */
+export const WAKE_TRIES_KEY = "omnex.wakeTries";
+export function noteWakeTry(text: string, phrase: string, now = Date.now()): number {
+  const kind = wakeTry(text, phrase);
+  if (kind === "talk") return 0;
+  try {
+    const old = JSON.parse(localStorage.getItem(WAKE_TRIES_KEY) || "[]") as unknown[];
+    localStorage.setItem(WAKE_TRIES_KEY, JSON.stringify([...old, { at: now, kind, heard: text.slice(0, 80) }].slice(-60)));
+  } catch { /* no storage: only the count */ }
+  return now;
 }
 
 /** The wake phrase check with the sensitivity's rules. `lastSpoken`: what Omnex said last (its echo never wakes it). */

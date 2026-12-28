@@ -56,7 +56,7 @@ test("Autonomy page: state, usage, stop and resume", async () => {
   const s = await render(h(AutonomyPage), f.answers);
   await settleUntil(() => s.text().includes("Fix the mic dropout"));
   const t = s.text();
-  for (const want of ["Building", "Fix the mic dropout", "61%", "Pauses at 95%", "Mic reconnects after sleep", "Publish 5.12.2 for Mac and phone", "v5.12.1", "Before an update", "2.5 GB", "Not running"]) assert.ok(t.includes(want), `shows ${want}`);
+  for (const want of ["Building", "Fix the mic dropout", "61%", "Pauses at 70%", "Mic reconnects after sleep", "Publish 5.12.2 for Mac and phone", "v5.12.1", "Before an update", "2.5 GB", "Not running"]) assert.ok(t.includes(want), `shows ${want}`);
   await s.click("Stop all work");
   assert.equal(s.sent("auto_stop").length, 1);
   assert.equal(f.state.by, "button");

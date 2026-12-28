@@ -9,13 +9,13 @@ Assert-Equal $res.Code 0 'no number: nothing to do'
 Assert-True (-not (Test-Path -LiteralPath $stop)) 'no STOP without a number'
 
 Write-AutoStatus -State 'building' -Task 'cargo x'
-$res = Invoke-AutoScript 'handoff-check.ps1' @('-WeeklyPct', '94.9')
+$res = Invoke-AutoScript 'handoff-check.ps1' @('-WeeklyPct', '69.9')
 Assert-Equal $res.Code 0 'below 95: exit 0'
 Assert-True (-not (Test-Path -LiteralPath $stop)) 'below 95: no STOP'
-Assert-Equal (Get-Status).usageWeeklyPct 94.9 'usage saved in status.json'
+Assert-Equal (Get-Status).usageWeeklyPct 69.9 'usage saved in status.json'
 Assert-Equal (Get-Status).state 'building' 'state unchanged below the limit'
 
-$res = Invoke-AutoScript 'handoff-check.ps1' @('-WeeklyPct', '95')
+$res = Invoke-AutoScript 'handoff-check.ps1' @('-WeeklyPct', '70')
 Assert-Equal $res.Code 3 'at 95: exit 3'
 Assert-True (Test-Path -LiteralPath $stop) 'STOP written'
 Assert-Equal (Get-Content -LiteralPath $stop -Raw | ConvertFrom-Json).reason 'handoff' 'STOP reason is handoff'

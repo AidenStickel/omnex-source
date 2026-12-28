@@ -1,5 +1,5 @@
 // Autonomy (System hub, owner 2026-12-28): Omnex and Argus improve themselves 24/7. This page shows the worker's
-// state and task, weekly usage (it pauses at 95%), the big Stop all work / Resume button (G:\OmnexWork\auto\STOP),
+// state and task, weekly usage (it pauses at 70%), the big Stop all work / Resume button (G:\OmnexWork\auto\STOP),
 // approvals waiting, the latest changes (one report per change), the backups on G: with Rollback and Back up now,
 // Omnex Lab (runs only when you start it) and the Floating widget switch. Spec: docs/superpowers/specs/2026-12-28-autonomy.md.
 import { useCallback, useEffect, useState } from "react";
@@ -145,7 +145,7 @@ export function AutonomyPage() {
             <small>Weekly Claude usage</small>
             <span className={"px-meter" + (pct != null && pct >= USAGE_CAP - 10 ? " warn" : "")}><i style={{ width: `${pct ?? 0}%` }} /><em className="auto-cap" style={{ left: `${USAGE_CAP}%` }} title="Pauses here" /></span>
             <b>{pct == null ? "–" : `${pct}%`}</b>
-            <small className="muted">Pauses at {USAGE_CAP}% and writes a handoff</small>
+            <small className="muted">Pauses at {USAGE_CAP}% and goes on after the weekly reset</small>
           </div>
         </div>
         {stopBtn(true)}

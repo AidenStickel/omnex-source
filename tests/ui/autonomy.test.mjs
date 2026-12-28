@@ -32,7 +32,7 @@ test("the Home Stop chip shows only while working, building or installing, and n
 });
 
 test("usage, sizes, times, reasons, Lab", () => {
-  assert.equal(USAGE_CAP, 95, "owner's answer 12");
+  assert.equal(USAGE_CAP, 70, "owner, 2026-12-28 (was 95)");
   assert.equal(usagePct(41.6), 42);
   assert.equal(usagePct(130), 100);
   assert.equal(usagePct("50"), null);

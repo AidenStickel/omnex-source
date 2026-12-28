@@ -140,3 +140,50 @@ test("offline knowledge: no web search, the offline Wikipedia instead", async ()
   assert.equal(sent("search_everything").length, 1);
   assert.equal(sent("argus_ask").length, 1);
 });
+
+/** The wake check is slow; the clips in `later` end meanwhile. Resolves when everything settled. */
+async function wakeWith(later, opts = {}) {
+  const m = make();
+  const { c } = m;
+  const sounds = [];
+  c.sound = (k) => sounds.push(k);
+  c.prefs = { ...c.prefs, wakePhrase: "Hey Pal", followUp: opts.followUp ?? true };
+  const clip = Float32Array.from({ length: 48000 }, (_, i) => 0.2 * Math.sin(i / 7));
+  const texts = [opts.first ?? "Hey Pal.", ...later];
+  let free;
+  let n = 0;
+  const gate = new Promise((r) => (free = r));
+  c.transcribe = async () => { const t = texts[n++]; if (n === 1) await gate; return t ?? ""; };
+  // Clips held together are heard together.
+  if (later.length > 1) texts.splice(1, later.length, later.join(" "));
+  c.ui = { ...c.ui, phase: "wake" };
+  const first = c.onSegment(clip, "wake");
+  for (let k = 0; k < later.length; k++) await c.onSegment(clip, "wake");
+  if (opts.talking) c.seg = [clip];
+  free();
+  await first;
+  await settle(150);
+  return { ...m, sounds };
+}
+const opened = (m, name) => m.sent("pc_action").some((x) => x.args.kind === "open_app" && new RegExp(name, "i").test(x.args.args.name));
+
+test("words said while the wake phrase is still being checked are the command", async () => {
+  assert.ok(opened(await wakeWith(["open notepad"]), "notepad"));
+  assert.ok(opened(await wakeWith(["open notepad"], { talking: true }), "notepad"), "also when another sound has started");
+  assert.ok(opened(await wakeWith(["open notepad"], { first: "Hey Pal, um" }), "notepad"), "added to what came with the wake phrase");
+  const both = await wakeWith(["open notepad", "and open spotify"]);
+  assert.ok(opened(both, "notepad") && opened(both, "spotify"), "every piece counts");
+});
+
+test("a repeated wake phrase or noise during the check leaves the normal listening, with its beep", async () => {
+  assert.ok(opened(await wakeWith(["Hey Pal, open notepad"]), "notepad"));
+  for (const heard of ["Hey Pal.", ""]) {
+    const m = await wakeWith([heard], { followUp: false });
+    assert.equal(m.c.ui.phase, "command", JSON.stringify(heard));
+    assert.deepEqual(m.sounds, ["listen"]);
+  }
+});
+
+test("a second try right after ordinary noise still wakes it", async () => {
+  assert.equal((await wakeWith(["Hey Pal."], { first: "" })).c.ui.phase, "command");
+});
