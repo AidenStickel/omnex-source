@@ -2,11 +2,11 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-28: handoff finished; 61fcce8 waits to install, then the baseline, then the next build)
+## Resume here (updated 2026-12-28 05:20: main Omnex = 61fcce8; pipeline restarted for the newest auto)
 
-1. **No action unless it fails:** the pipeline installs 61fcce8 when the owner is away (or 3-6 AM), takes the golden baseline, and that releases the 24/7 worker. `G:\OmnexWork\auto\queue-next.ps1` then builds and installs `auto` (with the floating Automation button). See `status.json`, `changelog.md` and `reports\` in `G:\OmnexWork\auto`.
-2. **Owner:** set the worker's permission mode (Scheduled, omnex-autonomy-worker, Edit). After the installs, try: hand mode smoothness, double clap, the mic picker (Yeti), no LM Studio warning, Spotify Connect, and dragging the Automation button across all monitors.
-3. **Rules and gotchas** still apply: `docs/handoffs/HANDOFF_2026-12-28.md` (never push `auto`, never merge to main or publish, AppData only through WMI, one shared cargo lock).
+1. **No action unless it fails:** the pipeline checks and installs `auto` (adds the floating Automation button) when the owner is away or 3-6 AM, then takes the golden baseline, which releases the 24/7 worker. See `status.json`, `changelog.md` and `reports` in `G:/OmnexWork/auto`. If a pipeline run is killed, check for an empty leftover `G:/OmnexWork/cargo-lock` (nothing compiling) and rmdir it, or the next run waits up to 4 hours.
+2. **Owner:** how does 30 fps hand mode feel, and what does Tracking health show (checks a second)? Tune `track.hands.frameW`, drag smoothing or pinch thresholds from that. Also set the worker permission mode, and try dragging the Automation button across all monitors after it installs.
+3. **Rules and gotchas:** `docs/handoffs/HANDOFF_2026-12-28_0515.md` and `HANDOFF_2026-12-28.md`.
 
 ### Older (2026-12-27): Argus, the JARVIS-like companion, all five parts; Gestures hub; 64 GB RAM
 

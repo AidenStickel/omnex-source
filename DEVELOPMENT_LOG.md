@@ -1,3 +1,7 @@
+## 2026-12-28 05:20 — Pipeline unblocked (Claude, account 2)
+
+- glovesScreen passed 3 of 3 outside the full suite, so it joined the flaky re-run list (scripts/auto/run-ui-tests.mjs). Cleared the empty cargo-lock left by the stopped b3062fd run and restarted the pipeline. 05:15 handoff archived.
+
 ## 2026-12-28 — Handoff resumed: floating Automation button merged, baseline label fixed, glove reset step corrected (Claude, account 2)
 
 - **Floating Automation button** finished and merged (25cce76): own always-on-top window, drag anywhere, on/off switch, card. Checks: tsc, 248 UI test files, npm run build (start-up JS 1495/1500 KB), cargo test 1572 passed, clippy clean. Real page pictured with mocked calls. NOT tried: real drag across monitors and focus behavior (main Omnex only, so after install).

@@ -1,10 +1,10 @@
-# STATUS (generated 2026-12-28 04:49 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-12-28 05:13 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 5.12.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | overhaul / 25cce76 Merge floating Automation button: movable always-on-top pill with on/off switch and a card (task, usage, reports, backup), show/hide on the Autonomy page and by voice |
+| Branch / HEAD | overhaul / 53ae7b2 Handoff 2026-12-28 05:15: main Omnex on 61fcce8, pipeline stopped on glovesScreen flake |
 | Sync with origin | ## overhaul...origin/overhaul |
 | Source version (package.json) | 5.12.0 |
 | Published version (live feed) | 5.12.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
@@ -17,11 +17,15 @@ Version 5.12.0 is published.
 ## Uncommitted changes
 ```nM DEVELOPMENT_LOG.md
  M PROJECT_CONTEXT.md
-R  HANDOFF_NOW.md -> docs/handoffs/HANDOFF_2026-12-28.md
- M scripts/auto/baseline-omnex.ps1
+R  HANDOFF_NOW.md -> docs/handoffs/HANDOFF_2026-12-28_0515.md
+ M scripts/auto/run-ui-tests.mjs
 ```
 
 ## Last commits
+- 53ae7b2 2026-12-28 Handoff 2026-12-28 05:15: main Omnex on 61fcce8, pipeline stopped on glovesScreen flake
+- a87f8f0 2026-12-28 Pipeline: the installed exe carries the NSIS bundle-type stamp, so check size and time instead of an exact hash
+- b3062fd 2026-12-28 Pipeline: a maximized Claude, Omnex or desktop window no longer counts as a full-screen app (it blocked every install)
+- 3edff52 2026-12-28 Golden baseline records the installed commit; handoff 2026-12-28 finished and archived; dev log and Resume here
 - 25cce76 2026-12-28 Merge floating Automation button: movable always-on-top pill with on/off switch and a card (task, usage, reports, backup), show/hide on the Autonomy page and by voice
 - 309a6fc 2026-12-28 Updates guide: chapter for the floating Automation button
 - 9f44138 2026-12-28 Smart Glove Guide: correct the Wi-Fi reset step (press EN, then hold BOOT right after; holding it at power-up starts upload mode)
@@ -30,10 +34,6 @@ R  HANDOFF_NOW.md -> docs/handoffs/HANDOFF_2026-12-28.md
 - fff923e 2026-12-28 STATUS.md refresh (handoff)
 - fb9fbdb 2026-12-28 Handoff 2026-12-28: HANDOFF_NOW.md (autonomy live, pipeline waiting to install 61fcce8, widget WIP), old handoff archived, dev log + Resume here
 - 674be02 2026-12-28 WIP (handoff): floating automation widget, partial: Rust glance/widget window + UI pill/card + tests; not yet checked or built
-- 016b5f1 2026-12-28 Autonomy: every new build goes to Desktop\Omnex Stuff\Versions with its installer and a "What changed" PDF
-- 61fcce8 2026-12-28 Merge hand mode 30 fps (hand model alone on GPU, 640 px, drag-tuned), clap wake (relative to room), mic by name + in-use display, health follows real providers, autopilot 5 GB cap; plus pinned golden baseline (code bundle + local AI/voice setup) run by the pipeline after the next install
-- 8d06f0a 2026-12-28 Camera + voice fixes: hands on screen at up to 30 fps, double clap wakes, the mic in use is shown, health follows Ollama
-- 1dacb51 2026-12-28 Docs: rebuild Updates Guide with the Beginner Glove Guide entry
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.
