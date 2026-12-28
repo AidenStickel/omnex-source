@@ -1,0 +1,71 @@
+<section class="ck">
+<h2 id="check">One-page printable checklist</h2>
+<p class="small">Print this page and tick each box as you go. Chapter and step numbers refer to this guide.</p>
+
+<h3>Before you start</h3>
+<ul class="bigcheck">
+<li>Tried "Simulate a glove" in Settings &rarr; Gloves (Ch. 4)</li>
+<li>All parts arrived and checked (Ch. 5)</li>
+<li>Glue gun on a plate, cold water, pliers, open window (Ch. 1)</li>
+<li>Board pin labels photographed</li>
+</ul>
+
+<h3>Stage 1: finger modules</h3>
+<ul class="bigcheck">
+<li>Step 1: five dials turn ~270&deg; with firm stops</li>
+<li>Step 2: practice reel opened, pull arrow drawn</li>
+<li>Step 3: 6 mm hole; cord still pulls back</li>
+<li>Step 4: shaft set <b>against</b> the arrow, dial glued at its corners</li>
+<li>Step 5: each finger's pull measured</li>
+<li>Step 5: cap glued (G2 + G3), old cord cut and taped</li>
+<li>Step 5: string wound <b>with</b> the arrow; test passes</li>
+<li>Step 6: T, I, M, R, P built, labeled and tested</li>
+</ul>
+
+<h3>Stage 2: the glove</h3>
+<ul class="bigcheck">
+<li>Step 7: foam strip cut to the back of the hand</li>
+<li>Step 7: fan laid out, pins toward the wrist, dials glued</li>
+<li>Step 7: velcro sewn or glued (cardboard inside)</li>
+<li>Step 8: fingertip anchors and knuckle guides</li>
+<li>Step 9: strings tied at about 5 mm past rest (~20&deg;)</li>
+<li>Step 9: full fist: no cap reaches its stop</li>
+</ul>
+
+<h3>Stage 3: wiring and power (USB unplugged)</h3>
+<ul class="bigcheck">
+<li>Step 10: bridges e3&ndash;f3 (red) and e15&ndash;f15 (black)</li>
+<li>Step 10: board 3V3 &rarr; a3, GND &rarr; a15, D33 &rarr; d15</li>
+<li>Step 10: every pin 1 in column 3, every pin 3 in column 15</li>
+<li>Step 10: every middle pin to its board pin (VP, VN, D34, D35, D32)</li>
+<li>Step 10: middle-pin, zone and board checks done</li>
+<li>Step 10: first power: red LED on, nothing hot</li>
+<li>Step 11: sockets taped, bundle tidy, wrist slack</li>
+<li>Step 12: board + breadboard in the pouch, cable to the power bank</li>
+</ul>
+
+<h3>Flashing (Ch. 7)</h3>
+<ul class="bigcheck">
+<li>Arduino IDE 2 and "esp32 by Espressif Systems" installed (downloads OK'd)</li>
+<li>Board shows as a COM port (driver if needed)</li>
+<li>Optional dial test: each finger moves only its own line</li>
+<li><code>SENSOR_FLEX 0</code> saved in the Documents\Arduino copy</li>
+<li>Uploaded; Serial Monitor shows the glove id and setup network</li>
+<li>Phone: Omnex-Glove-XXXX, password <code>omnexglove</code>, 192.168.4.1</li>
+<li>Wi-Fi (2.4 GHz), Hand = Right, PC address empty, saved</li>
+<li>LED blips every 2 seconds</li>
+</ul>
+
+<h3>Omnex (Ch. 8)</h3>
+<ul class="bigcheck">
+<li>Gloves over Wi-Fi ticked; firewall: Private networks only</li>
+<li>Glove found, Pair pressed, LED solid, ~100 packets/s</li>
+<li>Raw check: each finger moves only its own bar</li>
+<li>Calibrated (7 steps) and saved</li>
+<li>Open / Fist / Pinch words correct for every finger</li>
+<li>Test buzz says "Buzz sent" (no motor: nothing felt)</li>
+<li>"hands on": grabbed and moved a window with a pinch</li>
+</ul>
+
+<div class="looks" style="margin-top:8px"><b>Glove id:</b> ____________________ &nbsp; <b>Setup network:</b> Omnex-Glove-________ &nbsp; <b>COM port:</b> COM____ &nbsp; <b>Date finished:</b> ____________</div>
+</section>

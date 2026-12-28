@@ -1,0 +1,179 @@
+<section>
+<h2 id="flash">7. Flashing the firmware</h2>
+<p>"Flashing" means copying a program onto the board. The program is the Omnex glove firmware. It reads the five dials, joins your Wi-Fi and talks to Omnex [7]. You need the free Arduino IDE once. After that, flashing takes about two minutes.</p>
+<div class="how"><b>Downloads in this chapter.</b> Part A, Part B and maybe Part C download software from the internet. Each one is marked {DL}. Check the file name, the source and the size before you start, and make sure you are happy to download it. Nothing in Omnex downloads anything for the glove.</div>
+
+<h3>Part A. Install the Arduino IDE (once)</h3>
+<ol class="big">
+<li>{DL} Go to the official Arduino website's software page and download <b>Arduino IDE 2</b> for Windows [6]. The installer is roughly 150&ndash;250 MB {ASSUME}.</li>
+<li>Run the installer. Keep the default choices.</li>
+<li>During setup, Windows may ask whether to install USB drivers from Arduino. Choosing <b>Install</b> is fine.</li>
+<li>Open the Arduino IDE. The first start can take a minute while it sets itself up.</li>
+</ol>
+
+<h3>Part B. Add the ESP32 boards (once)</h3>
+<ol class="big">
+<li>Open <b>File &rarr; Preferences</b>.</li>
+<li>In <b>Additional boards manager URLs</b>, paste Espressif's board list address [4]:<br><code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code><br>If that address stops working, copy the current one from Espressif's "Installing" page [4]. Click <b>OK</b>.</li>
+<li>Open <b>Tools &rarr; Board &rarr; Boards Manager</b> (or click the board icon on the left side).</li>
+<li>Type <b>esp32</b> in the search box.</li>
+<li>{DL} Find <b>esp32 by Espressif Systems</b> and click <b>Install</b>. Version 2.x or 3.x both work [7]. It is a large download, several hundred MB, and can take 5&ndash;20 minutes {ASSUME}.</li>
+</ol>
+<div class="wrong"><b>Pick the right one.</b> The list also shows "Arduino ESP32 Boards" by Arduino. That package is for Arduino's own boards. You want <b>esp32 by Espressif Systems</b>.</div>
+
+<div class="mock">
+<div class="h">BOARDS MANAGER</div>
+<div class="r"><span style="border:1px solid #5a6170;border-radius:3px;padding:0 6px;width:200px;display:inline-block">esp32</span></div>
+<div style="border-top:1px solid #3a404c;margin-top:4px;padding-top:4px"><b>esp32</b> <span class="m">by Espressif Systems</span><br><span class="m">Boards included in this package: ESP32 Dev Module, ...</span><br><span class="btn p">INSTALL</span></div>
+<div style="border-top:1px solid #3a404c;margin-top:4px;padding-top:4px;opacity:.55"><b>Arduino ESP32 Boards</b> <span class="m">by Arduino (not this one)</span></div>
+</div>
+<p class="small">A drawing of the Boards Manager panel, not a screenshot. Wording can change between IDE versions {ASSUME}.</p>
+
+<h3>Part C. Connect the board and find its port</h3>
+<ol class="big">
+<li>Plug the board into the PC with the micro-USB <b>data</b> cable. Windows usually plays its "device connected" sound.</li>
+<li>In the Arduino IDE, open <b>Tools &rarr; Port</b>. A port like <b>COM4</b> or <b>COM5</b> should be listed. Unplug the board and look again: the port that disappears is the board's.</li>
+<li><b>No new port?</b> Windows needs a driver for the board's USB chip. Look at the small square chip next to the USB port. Its label tells you which:
+<table class="sm"><thead><tr><th>Chip label</th><th>Driver to install {DL}</th></tr></thead><tbody>
+<tr><td>CP2102, CP2104 (Silicon Labs)</td><td>"CP210x USB to UART Bridge VCP Drivers" from Silicon Labs [17]</td></tr>
+<tr><td>CH340, CH340C, CH341 (WCH)</td><td>"CH341SER" Windows driver from WCH, the chip maker [20]</td></tr>
+</tbody></table>
+Windows 10 often finds the driver by itself through Windows Update {ASSUME}. Check <b>Device Manager &rarr; Ports (COM &amp; LPT)</b> first.</li>
+<li>Still nothing, and no connect sound? The cable is probably charge-only. Try another cable.</li>
+</ol>
+</section>
+
+<section class="flow">
+<h3>Part D. The dial test (optional, 5 minutes)</h3>
+<p>This tiny test program prints the five dial readings to the PC. It is a great way to check the wiring before you set up Wi-Fi. Skip it if you like.</p>
+<ol class="big">
+<li>Open <b>File &rarr; New Sketch</b>. Delete everything in the new window.</li>
+<li>Type in (or copy) the program below exactly.</li>
+<li>Choose <b>Tools &rarr; Board &rarr; esp32 &rarr; ESP32 Dev Module</b> and your <b>Port</b> (Part C).</li>
+<li>Click <b>Upload</b> (the round arrow button). Wait for "Done uploading" or "Hard resetting via RTS pin" at the bottom.</li>
+<li>Open <b>Tools &rarr; Serial Plotter</b>. Set the speed to <b>115200 baud</b>. Five lines appear.</li>
+<li>Move one finger at a time (glove on), or turn one cap by hand. Only that finger's line should move.</li>
+</ol>
+<pre><code>// Omnex dial test: prints the five dials, 20 times a second.
+const int PINS[5] = {36, 39, 34, 35, 32};   // thumb, index, middle, ring, pinky
+const char *NAMES[5] = {"thumb", "index", "middle", "ring", "pinky"};
+
+void setup() {
+  Serial.begin(115200);
+  analogReadResolution(12);           // numbers from 0 to 4095
+  analogSetAttenuation(ADC_11db);     // the full 0 to 3.3 V range
+}
+
+void loop() {
+  for (int i = 0; i &lt; 5; i++) {
+    Serial.print(NAMES[i]);
+    Serial.print(":");
+    Serial.print(analogRead(PINS[i]));
+    Serial.print(i &lt; 4 ? "," : "\n");
+  }
+  delay(50);
+}</code></pre>
+<p class="small">The pins and the two settings match the Omnex firmware [7]. This sketch is new for this guide and has not been run on a real board yet {HW}.</p>
+<div class="looks"><b>What it should look like.</b> Five lines. Open hand: each line near 300 (or near 3800 if that dial is wired the other way round, which is fine). Fist: each line moves far toward the other end. Moving one finger moves only its own line.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>A line sits at 0 all the time:</b> that dial's middle wire is off, or its pin 1 (3.3 V) wire is off.</li>
+<li><b>A line sits at 4095 all the time:</b> its pin 3 (GND) wire is off.</li>
+<li><b>A line jumps around wildly:</b> the middle wire is loose or not connected. A pin with nothing on it "floats".</li>
+<li><b>Two lines move together:</b> two finger wires are swapped or both on the same board pin.</li>
+<li><b>Gibberish instead of numbers:</b> the speed is not 115200.</li>
+</ul></div>
+
+<h3>Part E. Get the Omnex firmware ready</h3>
+<ol class="big">
+<li>In the Omnex folder, find <code>docs\gloves\firmware\omnex_glove</code>. It holds one file, <code>omnex_glove.ino</code> [7].</li>
+<li>Copy the <b>whole <code>omnex_glove</code> folder</b> into <b>Documents\Arduino</b>. Working on a copy keeps the Omnex folder unchanged. The Arduino IDE needs the file inside a folder of the same name, which it already is.</li>
+<li>In the Arduino IDE, open <b>File &rarr; Open</b> and choose <code>Documents\Arduino\omnex_glove\omnex_glove.ino</code>.</li>
+<li>Near the top, find the "Settings you may change" lines. Change <b>one</b> line:</li>
+</ol>
+<div class="two">
+<div><p class="small"><b>Before</b></p><pre><code>#define SENSOR_FLEX 1</code></pre></div>
+<div><p class="small"><b>After (dials)</b></p><pre><code>#define SENSOR_FLEX 0</code></pre></div>
+</div>
+<p>Leave everything else as it is: <code>TOUCH_PADS 0</code>, <code>USE_BNO085 0</code>, <code>SEND_HZ 100</code> and <code>SMOOTH 0.35</code> [7]. Press <b>Ctrl+S</b> to save.</p>
+<p class="small">What it does: with <code>SENSOR_FLEX 1</code> the firmware flips every reading for flex sensors. Dials do not need that [7]. Calibration in Omnex would cope either way, so this setting only keeps the raw numbers easy to read [11].</p>
+</section>
+
+<section class="flow">
+<h3>Part F. Upload it</h3>
+<ol class="big">
+<li>Check <b>Tools &rarr; Board</b> says <b>ESP32 Dev Module</b> and <b>Tools &rarr; Port</b> shows the board's port.</li>
+<li>Click <b>Upload</b>. The first build takes a few minutes. The bottom panel shows "Compiling sketch&hellip;", then "Connecting&hellip;".</li>
+<li><b>If it stays on "Connecting&hellip;.____.____":</b> press and hold the board's <b>BOOT</b> button. Release it when "Writing at 0x&hellip;" appears. Some boards always need this [7].</li>
+<li>It is done when the panel says "Hard resetting via RTS pin&hellip;".</li>
+<li>Open <b>Tools &rarr; Serial Monitor</b>. Set the speed to <b>115200 baud</b>. Press the board's <b>EN</b> button once to restart it. You should see [7]:</li>
+</ol>
+<pre><code>Omnex glove glove-a1b2c3 (R), IMU: no
+Setup: join Omnex-Glove-1A2B (password omnexglove), open http://192.168.4.1</code></pre>
+<p>Your glove id and network name will be different. Write both down. "IMU: no" is correct: this glove has no motion sensor.</p>
+<div class="wrong"><b>If the upload fails.</b>
+<ul>
+<li><b>"Failed to connect to ESP32: No serial data received" or a timeout:</b> hold BOOT as in step 3 and upload again. Also try <b>Tools &rarr; Upload Speed &rarr; 115200</b>.</li>
+<li><b>"Port busy" or "Access denied":</b> close the Serial Monitor and Serial Plotter, and any other program that uses the port, then upload again.</li>
+<li><b>Red error text while compiling:</b> the board package may be missing (Part B), or the file was changed by accident. Copy the folder again from the Omnex folder and redo Part E.</li>
+<li><b>Nothing in the Serial Monitor:</b> check the speed is 115200, then press EN again.</li>
+</ul></div>
+
+<h3>Part G. The first-boot Wi-Fi setup (with your phone)</h3>
+<p>On its first start the glove has no Wi-Fi details. It opens its own small Wi-Fi network so you can give them to it [7].</p>
+<ol class="big">
+<li>Power the glove (PC or power bank). The blue LED blinks fast: the setup network is open.</li>
+<li>On your phone, open the Wi-Fi list. Join <b>Omnex-Glove-XXXX</b> (your name from Part F). The password is <b>omnexglove</b>.</li>
+<li>The phone may warn that this network has no internet. Choose to stay connected.</li>
+<li>Open the phone's browser. Go to <b>http://192.168.4.1</b>. The "Omnex glove setup" page appears.</li>
+<li>Fill it in:
+<table class="sm"><thead><tr><th>Field</th><th>What to enter</th></tr></thead><tbody>
+<tr><td>Wi-Fi name</td><td>Your home Wi-Fi name, exactly. It must be a 2.4 GHz network: the ESP32 cannot use 5 GHz [3].</td></tr>
+<tr><td>Wi-Fi password</td><td>Your home Wi-Fi password.</td></tr>
+<tr><td>Hand</td><td><b>Right</b> (for this glove).</td></tr>
+<tr><td>Glove name</td><td>Anything, for example "Right glove". Up to 24 characters.</td></tr>
+<tr><td>Omnex PC address</td><td>Leave it <b>empty</b>. Omnex finds the glove by itself.</td></tr>
+</tbody></table></li>
+<li>Press <b>Save and restart</b>. The page says "Saved." The glove restarts and joins your Wi-Fi. Reconnect your phone to your normal Wi-Fi.</li>
+</ol>
+</section>
+
+<section class="flow">
+<h3>Part H. What the blue LED tells you</h3>
+<table class="sm"><thead><tr><th>Blue LED (GPIO 2)</th><th>Meaning [7]</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Fast blink, 5 times a second</td><td>Setup network open</td><td>Do Part G.</td></tr>
+<tr><td>Slow blink, once a second</td><td>Joining your Wi-Fi</td><td>Wait. If it never stops, the Wi-Fi name or password is wrong, or the network is 5 GHz only. See Part I.</td></tr>
+<tr><td>Short blip every 2 seconds</td><td>On Wi-Fi, waiting for Omnex to pair</td><td>Go to Chapter 8.</td></tr>
+<tr><td>Solid on</td><td>Paired: sending finger data to Omnex</td><td>All good.</td></tr>
+<tr><td>3 quick flashes every 10 s</td><td>Battery low</td><td>Should never show here: D33 is tied to GND, which means "no battery" {INF}.</td></tr>
+</tbody></table>
+<div class="wd"><svg viewBox="0 0 660 130" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<g font-weight="700"><text x="10" y="24">Fast blink</text><text x="10" y="54">Slow blink</text><text x="10" y="84">Blip every 2 s</text><text x="10" y="114">Solid</text></g>
+<g fill="#5b8def">
+<rect x="130" y="12" width="20" height="16"/><rect x="170" y="12" width="20" height="16"/><rect x="210" y="12" width="20" height="16"/><rect x="250" y="12" width="20" height="16"/><rect x="290" y="12" width="20" height="16"/><rect x="330" y="12" width="20" height="16"/><rect x="370" y="12" width="20" height="16"/><rect x="410" y="12" width="20" height="16"/><rect x="450" y="12" width="20" height="16"/><rect x="490" y="12" width="20" height="16"/><rect x="530" y="12" width="20" height="16"/><rect x="570" y="12" width="20" height="16"/><rect x="610" y="12" width="20" height="16"/>
+<rect x="130" y="42" width="100" height="16"/><rect x="330" y="42" width="100" height="16"/><rect x="530" y="42" width="100" height="16"/>
+<rect x="130" y="72" width="16" height="16"/><rect x="530" y="72" width="16" height="16"/>
+<rect x="130" y="102" width="500" height="16"/>
+</g>
+<g stroke="#c9cdd6"><line x1="130" y1="125" x2="630" y2="125"/></g><text x="630" y="124" text-anchor="end" font-size="9" fill="#5a6170">2.5 seconds &rarr;</text>
+</svg><div class="cap">Figure 7.1. The four LED patterns you will see, drawn over 2.5 seconds (blue = on).</div></div>
+
+<h3>Part I. Starting the Wi-Fi setup again</h3>
+<p>Typed the Wi-Fi password wrong, or moved house? Make the glove forget its settings, then do Part G again. The firmware checks the BOOT button for 3 seconds right after it starts [7].</p>
+<ol class="big">
+<li>Keep the board powered. Press and release <b>EN</b> to restart it.</li>
+<li><b>Right after</b> you let go of EN (within about half a second), press and hold <b>BOOT</b>. Keep holding for 4 seconds.</li>
+<li>Release BOOT. The blue LED blinks fast. The Serial Monitor, if open, shows "Settings cleared."</li>
+</ol>
+<div class="wrong"><b>Timing matters.</b> If BOOT is already held down while the board starts, the chip goes into its "waiting for upload" mode instead, and the LED stays dark {INF} [3]. Just press EN again and retry, a little later. If the timing will not work, use the sure way: <b>Tools &rarr; Erase All Flash Before Sketch Upload &rarr; Enabled</b>, upload the firmware again (Part F), then set it back to Disabled. That wipes the saved Wi-Fi too.</div>
+
+<h3>Flashing checklist</h3>
+<ul class="check">
+<li>Arduino IDE 2 installed; "esp32 by Espressif Systems" installed.</li>
+<li>Board shows up as a COM port.</li>
+<li>Optional dial test: each finger moves only its own line.</li>
+<li><code>SENSOR_FLEX 0</code> saved in the copy in Documents\Arduino.</li>
+<li>Upload finished; the Serial Monitor shows the glove id and the setup network.</li>
+<li>Wi-Fi set up from the phone; the LED blips every 2 seconds.</li>
+</ul>
+</section>

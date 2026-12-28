@@ -1,0 +1,1925 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex Beginner Glove Guide</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Argus guide ---- */
+.nt, .inf2, .arg, .skip { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nt { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf2 { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.arg { color: #0b5e6b; background: #e2f8fb; border: 1px solid #8fd8e3; }
+.skip { color: #5a6170; background: #eef0f4; border: 1px solid #c9cdd6; }
+.say { color: #0b4f5c; font-style: italic; }
+.reply { color: #3a404c; }
+.hero { border-left-color: #2fe6ff; }
+h3 { border-bottom-color: #2fb8d0; }
+.px { border-left-color: #2fb8d0; }
+table.ph3 { table-layout: fixed; }
+table.ph3 td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.ph3 th { font-size: 7.7pt; padding: 3px 4px; }
+table.ph3 col.a { width: 34%; } table.ph3 col.b { width: 36%; } table.ph3 col.c { width: 30%; }
+table.set { table-layout: fixed; }
+table.set td { font-size: 7.8pt; overflow-wrap: anywhere; }
+table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d { width: 14%; } table.set col.m { width: 38%; }
+.diagram { border: 1px solid #d9dce3; border-radius: 6px; padding: 8px; background: #0f141b; margin: 8px 0; break-inside: avoid; }
+.diagram svg { display: block; margin: 0 auto; }
+.flowx { display: flex; gap: 6px; align-items: stretch; margin: 8px 0; break-inside: avoid; }
+.flowx .st { flex: 1; border: 1px solid #8fd8e3; background: #f0fbfd; border-radius: 5px; padding: 5px 7px; font-size: 8pt; }
+.flowx .st b { display: block; color: #0b5e6b; font-size: 8.6pt; }
+.flowx .ar { align-self: center; color: #2fb8d0; font-weight: 700; }
+.parts5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 8px 0; }
+.parts5 .card h4 { color: #0b5e6b; }
+.bar { height: 9px; background: #2fb8d0; border-radius: 2px; display: inline-block; vertical-align: middle; }
+.bar.slow { background: #e0a325; }
+.cheat div .p { flex: 0 0 50%; }
+.cheat div { align-items: baseline; }
+
+/* ---- Smart glove guide ---- */
+.hero { border-left-color: #f59e0b; }
+h3 { border-bottom-color: #f59e0b; }
+.px { border-left-color: #f59e0b; }
+.wd { border: 1px solid #d9dce3; border-radius: 6px; padding: 8px 8px 4px; background: #fff; margin: 8px 0; break-inside: avoid; }
+.wd svg { display: block; margin: 0 auto; }
+.wd .cap { font-size: 8pt; color: #5a6170; margin-top: 3px; }
+.warnbox { border: 2px solid #d64545; background: #fff5f5; border-radius: 6px; padding: 6px 10px; margin: 6px 0 9px; break-inside: avoid; }
+.warnbox b:first-child { color: #a02020; }
+table.shop td:nth-child(5) { white-space: nowrap; }
+table.shop td.st { font-family: Consolas, monospace; font-size: 7.4pt; color: #24324d; }
+tr.tot td { font-weight: 700; background: #fff6e5; }
+.led { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2fd06b; vertical-align: 0; margin-right: 3px; }
+
+/* ---- Beginner glove guide (added on top of ../style.css) ---- */
+body { font-size: 9.8pt; line-height: 1.42; }
+a { color: #1b4fa0; text-decoration: none; }
+.dl { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.cb { display: inline-block; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; vertical-align: -1px; }
+td .cb { margin-top: 2px; }
+.stephead { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+.stephead .n { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #f59e0b; color: #16181d; font-weight: 800; font-size: 15pt; display: flex; align-items: center; justify-content: center; }
+.stephead h3 { flex: 1; margin: 0; font-size: 13pt; border-bottom: 2px solid #f59e0b; }
+.meta2 { display: flex; gap: 6px; flex-wrap: wrap; margin: 2px 0 6px; }
+.meta2 span { font-size: 7.8pt; background: #eef0f4; border-radius: 3px; padding: 1px 6px; color: #2a2e37; }
+.looks { border-left: 4px solid #1f7a3d; background: #eef9f1; padding: 5px 10px; margin: 6px 0 8px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 9pt; }
+.looks b:first-child { color: #135e2f; }
+.wrong { border-left: 4px solid #d64545; background: #fff5f5; padding: 5px 10px; margin: 6px 0 8px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 9pt; }
+.wrong b:first-child { color: #a02020; }
+.wrong ul, .looks ul { margin: 2px 0; padding-left: 16px; } .wrong li, .looks li { margin: 1.5px 0; }
+.tip { border-left: 4px solid #5b8def; background: #f3f7ff; padding: 5px 10px; margin: 6px 0 8px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 9pt; }
+.tip b:first-child { color: #1b4fa0; }
+ol.big { margin: 4px 0 8px; padding-left: 22px; } ol.big > li { margin: 4px 0; padding-left: 3px; }
+ol.big > li::marker { font-weight: 800; color: #b06a00; }
+.wd .cap b { color: #2a2e37; }
+.side { display: grid; grid-template-columns: 1.05fr 1fr; gap: 12px; align-items: start; }
+.side .wd { margin-top: 0; }
+table.shop2 td { font-size: 8.3pt; vertical-align: top; }
+table.shop2 td.c { width: 18px; }
+table.shop2 td.pr { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+table.shop2 a { font-family: Consolas, monospace; font-size: 7.6pt; }
+table.pins td:first-child { font-weight: 700; }
+.sw { display: inline-block; width: 22px; height: 8px; border-radius: 2px; vertical-align: 0; margin-right: 4px; border: 1px solid rgba(0,0,0,.25); }
+.bigcheck { list-style: none; padding-left: 0; margin: 2px 0 6px; columns: 2; column-gap: 18px; }
+.bigcheck li { padding-left: 18px; position: relative; margin: 2.5px 0; font-size: 8.7pt; break-inside: avoid; }
+.bigcheck li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.ck h3 { margin-top: 6px; font-size: 10pt; }
+.mock { border: 1px solid #c9cdd6; border-radius: 6px; background: #1a1d24; color: #d8dbe2; padding: 8px 10px; font-size: 8.4pt; break-inside: avoid; margin: 6px 0 8px; }
+.mock .h { color: #fff; font-weight: 700; font-size: 9.4pt; margin-bottom: 3px; }
+.mock .r { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.mock .box { width: 10px; height: 10px; border: 1.5px solid #9aa1ae; border-radius: 2px; display: inline-block; }
+.mock .box.on { background: #f59e0b; border-color: #f59e0b; }
+.mock .btn { display: inline-block; border: 1px solid #5a6170; border-radius: 4px; padding: 0 7px; font-size: 7.9pt; color: #e4e7ee; margin-right: 4px; }
+.mock .btn.p { background: #5b8def; border-color: #5b8def; color: #fff; }
+.mock .m { color: #9aa1ae; font-size: 7.8pt; }
+.hero .sub { font-size: 11pt; color: #f5c46b; margin-top: 3px; font-weight: 600; }
+.kpis.k3 { grid-template-columns: repeat(4, 1fr); }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Build Your First Omnex Glove</h1><div class="sub">A step-by-step guide for total beginners. No soldering.</div><div class="meta">One test glove: an ESP32 board, five dials on badge reels, push-on jumper wires and a mini breadboard &middot; matches firmware 1.0.0 and Settings &rarr; Gloves on branch <i>overhaul</i> &middot; December 28, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Walk a person with no electronics experience through buying, building, flashing and connecting one no-solder test glove for Omnex.<br>
+<b>EX:</b> The glove is a $5 ESP32 board, five 10 k&Omega; dials and five badge reels on a cheap compression glove [1], [7]. Each finger pulls a string, the string turns a dial, and the board sends the five readings to Omnex over Wi-Fi 100 times a second [7], [9]. Everything connects by pushing wires onto pins. Core parts cost about $30, or about $60&ndash;80 delivered with the glue gun, wires and breadboard <span class="inf2">Assumption</span>. Try "Simulate a glove" in Omnex before you buy anything (Chapter 4).</div>
+
+<div class="kpis k3">
+<div class="kpi"><b>0</b><span>Solder joints. Every wire pushes on.</span></div>
+<div class="kpi"><b>5</b><span>Dials, one per finger, thumb to pinky [7]</span></div>
+<div class="kpi"><b>~$30</b><span>Core parts, before shipping <span class="inf2">Assumption</span></span></div>
+<div class="kpi"><b>4&ndash;6 h</b><span>Build time for a first-timer <span class="inf2">Assumption</span></span></div>
+</div>
+
+<h3>How to read this guide</h3>
+<ul class="tight">
+<li>Do the chapters in order. Each build step has a drawing, a <b style="color:#135e2f">"What it should look like"</b> box and an <b style="color:#a02020">"If this goes wrong"</b> box.</li>
+<li>Numbers in brackets, like [7], point to the References at the end. Citations follow IEEE style [19].</li>
+<li><span class="inf2">Assumption</span> marks an assumption, such as a price or a part detail that can differ by seller. <span class="inf2">Inference</span> marks a conclusion drawn from the design, not from a test.</li>
+<li><span class="nt">Not tried on a real glove yet</span> marks a step nobody has tried on a real glove yet. The firmware and Omnex side were tested with simulated gloves only [14].</li>
+<li><span class="dl">Download: ask first</span> marks a download. Check the file, the source and the size before you start it.</li>
+<li>"Left" and "right" mean your own hands. This guide builds a <b>right</b> glove. A left glove is the mirror image.</li>
+</ul>
+
+<h3>Contents</h3>
+<div class="toc">
+<div><span class="t">1. Safety first</span><span class="dots"></span><span class="pg" data-pg="safety">2</span></div>
+<div><span class="t">2. What you are building and how it works</span><span class="dots"></span><span class="pg" data-pg="how">3</span></div>
+<div><span class="t">3. Shopping list, tools and what you already have</span><span class="dots"></span><span class="pg" data-pg="shop">5</span></div>
+<div><span class="t">4. Before you buy: try "Simulate a glove"</span><span class="dots"></span><span class="pg" data-pg="sim">7</span></div>
+<div><span class="t">5. Unboxing: know every part</span><span class="dots"></span><span class="pg" data-pg="unbox">8</span></div>
+<div><span class="t">6. Step-by-step build (12 steps)</span><span class="dots"></span><span class="pg" data-pg="build">11</span></div>
+<div class="sub"><span class="t">Steps 1&ndash;6: the five finger modules</span><span class="dots"></span><span class="pg" data-pg="s1">12</span></div>
+<div class="sub"><span class="t">Steps 7&ndash;9: the glove, the loops and the strings</span><span class="dots"></span><span class="pg" data-pg="s7">20</span></div>
+<div class="sub"><span class="t">Steps 10&ndash;12: wiring, tidying and power</span><span class="dots"></span><span class="pg" data-pg="s10">23</span></div>
+<div><span class="t">7. Flashing the firmware</span><span class="dots"></span><span class="pg" data-pg="flash">28</span></div>
+<div><span class="t">8. Connecting to Omnex</span><span class="dots"></span><span class="pg" data-pg="omnex">32</span></div>
+<div><span class="t">9. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">35</span></div>
+<div><span class="t">10. Upgrades for later</span><span class="dots"></span><span class="pg" data-pg="upgrades">37</span></div>
+<div><span class="t">IEEE references</span><span class="dots"></span><span class="pg" data-pg="refs">38</span></div>
+<div><span class="t">One-page printable checklist</span><span class="dots"></span><span class="pg" data-pg="check">39</span></div>
+</div>
+</section>
+
+<section>
+<h2 id="safety">1. Safety first</h2>
+<p>This build is low voltage and low risk. Three things can still hurt you or the board: hot glue, a hot nail and a short circuit. Read this page once before you start.</p>
+
+<div class="two">
+<div class="warnbox"><b>Hot glue burns.</b>
+<ul class="tight">
+<li>The tip of a glue gun reaches about 170&ndash;200 &deg;C (340&ndash;390 &deg;F) <span class="inf2">Assumption</span>. Fresh glue stays hot for about a minute.</li>
+<li>Never touch fresh glue with a bare finger. Press parts together with a pencil, a popsicle stick or the back of a spoon.</li>
+<li>Keep a cup of cold water nearby. If glue lands on skin, put the skin in cold water at once. Do not pull the glue off while it is hot.</li>
+<li>Rest the gun on its stand, on a plate or a piece of cardboard. Unplug it when you stop.</li>
+</ul></div>
+<div class="warnbox"><b>The heated nail.</b>
+<ul class="tight">
+<li>Hold the nail with pliers. Never hold it with your fingers. The whole nail gets hot.</li>
+<li>Heat it for a few seconds only. Melting plastic smokes and smells. Work by an open window and do not breathe the smoke.</li>
+<li>Put the hot nail down on a ceramic plate or a metal lid. Let it cool for 5 minutes before you touch it.</li>
+<li>A pin vise (a small hand drill) does the same job with no heat. It is the safer choice if you have one.</li>
+</ul></div>
+</div>
+
+<div class="warnbox"><b>Never connect 3.3V straight to GND.</b> 3V3 is the board's power pin. GND is its ground pin. A wire, or a dial pin, that joins them directly is a <i>short circuit</i>. The board's regulator then gets very hot, and the PC may switch off its USB port <span class="inf2">Inference</span>. Steps 10 and 11 show how to check for this before you plug in.
+<ul class="tight">
+<li>The <b>middle</b> pin of every dial goes to a finger pin on the board. It must <b>never</b> go to 3.3V or GND. If 3.3V reached the middle pin, turning the dial to its GND end would short them <span class="inf2">Inference</span>.</li>
+<li>The two red-zone and black-zone columns on the breadboard are far apart for this reason. Never move a wire from one zone to the other while the board is powered.</li>
+</ul></div>
+
+<div class="two">
+<div class="card"><h4>Unplug while wiring</h4><p>Always unplug the USB cable before you add, move or remove a wire. Plug it back in only after the check in Step 10. Nothing in this build carries a dangerous voltage. Unplugging protects the board, not you.</p></div>
+<div class="card"><h4>Static and handling</h4><p>Touch a metal tap or a radiator before you pick up the board. Hold it by its edges. Keep drinks away from the board and the PC.</p></div>
+</div>
+<div class="two">
+<div class="card"><h4>The glove on your hand</h4><p>The strings only pull a few centimeters. If a string ever feels tight or pulls a finger, take the glove off and loosen it (Step 9). Never tie a string around a finger. The loops sit on the glove, not on your skin.</p></div>
+<div class="card"><h4>The power bank</h4><p>Use a normal phone power bank. Do not use a damaged, swollen or very hot one. This build has no loose battery cells and no charging circuit, so no battery safety parts are needed [8].</p></div>
+</div>
+
+<div class="tip"><b>Your work area.</b> A table, a lamp, a plate or cardboard sheet for the glue gun, a cup of cold water, a small bowl for tiny parts and a phone to take photos of each step. Photos help a lot when something goes wrong later.</div>
+</section>
+
+<section>
+<h2 id="how">2. What you are building and how it works</h2>
+<p>Omnex already sees your hands through the webcam. The camera is good at <i>where</i> a hand is. It is weaker at <i>what the fingers do</i>, because fingers hide behind each other [14], [16]. This glove measures each finger directly. Omnex then uses the glove for the fingers and the camera for the position [11].</p>
+
+<h3>The idea in one picture</h3>
+<div class="wd"><svg viewBox="0 0 700 150" width="670" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11.5">
+<defs><marker id="h1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5a6170"/></marker></defs>
+<g text-anchor="middle">
+<rect x="5" y="30" width="100" height="70" rx="8" fill="#fff6e5" stroke="#f59e0b" stroke-width="1.5"/><text x="55" y="58" font-weight="700">1. Finger</text><text x="55" y="76" font-size="10">bends</text>
+<rect x="125" y="30" width="100" height="70" rx="8" fill="#fff6e5" stroke="#f59e0b" stroke-width="1.5"/><text x="175" y="58" font-weight="700">2. String</text><text x="175" y="76" font-size="10">is pulled</text>
+<rect x="245" y="30" width="100" height="70" rx="8" fill="#fff6e5" stroke="#f59e0b" stroke-width="1.5"/><text x="295" y="52" font-weight="700">3. Reel + cap</text><text x="295" y="70" font-size="10">turn; the spring</text><text x="295" y="84" font-size="10">pulls back later</text>
+<rect x="365" y="30" width="100" height="70" rx="8" fill="#eef6ff" stroke="#5b8def" stroke-width="1.5"/><text x="415" y="52" font-weight="700">4. Dial</text><text x="415" y="70" font-size="10">turns: its middle</text><text x="415" y="84" font-size="10">pin's voltage moves</text>
+<rect x="485" y="30" width="100" height="70" rx="8" fill="#eef6ff" stroke="#5b8def" stroke-width="1.5"/><text x="535" y="52" font-weight="700">5. ESP32</text><text x="535" y="70" font-size="10">reads 0&ndash;3.3 V as</text><text x="535" y="84" font-size="10">a number, 100&times;/s</text>
+<rect x="605" y="30" width="90" height="70" rx="8" fill="#e5f6ea" stroke="#1f7a3d" stroke-width="1.5"/><text x="650" y="52" font-weight="700">6. Omnex</text><text x="650" y="70" font-size="10">over Wi-Fi:</text><text x="650" y="84" font-size="10">bars, gestures</text>
+</g>
+<g stroke="#5a6170" stroke-width="1.6" marker-end="url(#h1)"><line x1="105" y1="65" x2="123" y2="65"/><line x1="225" y1="65" x2="243" y2="65"/><line x1="345" y1="65" x2="363" y2="65"/><line x1="465" y1="65" x2="483" y2="65"/><line x1="585" y1="65" x2="603" y2="65"/></g>
+<text x="350" y="128" text-anchor="middle" font-size="10.5" fill="#5a6170">Orange = moving parts you build. Blue = electronics. Green = software that already exists in Omnex.</text>
+</svg><div class="cap">Figure 2.1. From a bent finger to a number in Omnex. This is the LucidGloves "spool" method with cheaper parts [1], [2].</div></div>
+
+<h3>A dial is a volume knob</h3>
+<div class="side">
+<div>
+<p>Each dial (a <i>potentiometer</i>) has a strip of resistive material inside, with a pin at each end. A metal wiper slides along the strip when the shaft turns. The wiper is the middle pin [18].</p>
+<p>Put 3.3 V on one end and 0 V (GND) on the other. The middle pin then gives a voltage between 0 and 3.3 V. It depends only on where the shaft points [8].</p>
+<p>The ESP32 measures that voltage and turns it into a number from 0 to 4095 [3], [5]. The firmware divides by 4095, so Omnex sees 0.0 to 1.0 for each finger [7].</p>
+<p>The shaft turns about 270&deg;, three quarters of a circle, between two hard stops [18] <span class="inf2">Assumption</span>. Your finger must never push it past a stop. Step 5 makes sure of that.</p>
+</div>
+<div class="wd"><svg viewBox="0 0 320 220" width="310" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<path d="M 90 170 A 70 70 0 1 1 230 170" fill="none" stroke="#c9b08a" stroke-width="14" stroke-linecap="round"/>
+<circle cx="160" cy="120" r="26" fill="#e9ecf1" stroke="#5a6170" stroke-width="1.5"/>
+<line x1="160" y1="120" x2="208" y2="72" stroke="#2a2e37" stroke-width="4" stroke-linecap="round"/>
+<circle cx="211" cy="69" r="6" fill="#f59e0b" stroke="#8a4b00"/>
+<circle cx="90" cy="172" r="6" fill="#d64545"/><circle cx="230" cy="172" r="6" fill="#2a2e37"/>
+<line x1="90" y1="172" x2="90" y2="205" stroke="#d64545" stroke-width="2.5"/><line x1="230" y1="172" x2="230" y2="205" stroke="#2a2e37" stroke-width="2.5"/>
+<line x1="160" y1="146" x2="160" y2="205" stroke="#e0a325" stroke-width="2.5"/>
+<text x="90" y="217" text-anchor="middle" fill="#a02020" font-weight="700">3.3 V</text>
+<text x="160" y="217" text-anchor="middle" fill="#8a4b00" font-weight="700">to finger pin</text>
+<text x="230" y="217" text-anchor="middle" font-weight="700">GND</text>
+<text x="250" y="60" fill="#5a6170">wiper</text>
+<text x="160" y="26" text-anchor="middle" fill="#5a6170">resistive track (10 k&Omega;)</text>
+<text x="18" y="120" fill="#5a6170">hard stop</text><text x="248" y="120" fill="#5a6170">hard stop</text>
+<text x="160" y="125" text-anchor="middle" font-size="9.5">shaft</text>
+</svg><div class="cap">Figure 2.2. Inside a dial. Which end gets 3.3 V does not matter: calibration in Omnex handles either direction [11].</div></div>
+</div>
+
+<h3>Why the numbers work out</h3>
+<table class="sm"><thead><tr><th>Quantity</th><th>Value</th><th>Why it matters</th></tr></thead><tbody>
+<tr><td>Dial travel</td><td>about 270&deg; <span class="inf2">Assumption</span></td><td>The cap must turn less than this for a full fist.</td></tr>
+<tr><td>String per turn of a 30 mm cap</td><td>&pi; &times; 30 mm &asymp; 94 mm</td><td>270&deg; of travel = about 70 mm of string.</td></tr>
+<tr><td>String a finger pulls, open to fist</td><td>about 45&ndash;70 mm <span class="inf2">Assumption</span></td><td>Fits in 70 mm with a little room left. Step 5 shows how to measure yours.</td></tr>
+<tr><td>Current through one dial</td><td>3.3 V / 10 k&Omega; = 0.33 mA</td><td>Tiny. Five dials take under 2 mA [8].</td></tr>
+<tr><td>Readings sent</td><td>100 per second</td><td>Omnex shows at most 60 updates a second [7], [9].</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h3>The finished glove</h3>
+<div class="side">
+<div class="wd"><svg viewBox="0 0 300 420" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<g fill="#4a505c" stroke="#2a2e37" stroke-width="1.5">
+<rect x="78" y="40" width="34" height="140" rx="17"/><rect x="116" y="22" width="34" height="158" rx="17"/><rect x="154" y="34" width="34" height="146" rx="17"/><rect x="192" y="72" width="30" height="112" rx="15"/>
+<rect x="62" y="160" width="36" height="110" rx="18" transform="rotate(-40 80 270)"/>
+<rect x="74" y="150" width="152" height="150" rx="26"/><rect x="96" y="290" width="108" height="40"/>
+</g>
+<rect x="70" y="170" width="160" height="125" rx="8" fill="#d9dce3" stroke="#9aa1ae" opacity="0.9"/>
+<g stroke="#ffd28a" stroke-width="1.6" fill="none">
+<line x1="95" y1="52" x2="100" y2="205"/><line x1="133" y1="34" x2="150" y2="175"/><line x1="171" y1="46" x2="200" y2="205"/><path d="M207 84 L224 200 L212 262"/><path d="M20 195 L58 242 L88 265"/>
+</g>
+<g fill="#fff" stroke="#2a2e37" stroke-width="1"><circle cx="95" cy="52" r="4"/><circle cx="133" cy="34" r="4"/><circle cx="171" cy="46" r="4"/><circle cx="207" cy="84" r="4"/><circle cx="20" cy="195" r="4"/>
+<circle cx="96" cy="110" r="2.6"/><circle cx="97" cy="160" r="2.6"/><circle cx="138" cy="95" r="2.6"/><circle cx="144" cy="150" r="2.6"/><circle cx="182" cy="110" r="2.6"/><circle cx="192" cy="160" r="2.6"/><circle cx="214" cy="135" r="2.6"/><circle cx="222" cy="185" r="2.6"/><circle cx="38" cy="218" r="2.6"/><circle cx="56" cy="240" r="2.6"/></g>
+<g stroke="#5b8def" stroke-width="1.5"><circle cx="100" cy="205" r="22" fill="#e8edf5"/><circle cx="150" cy="175" r="22" fill="#e8edf5"/><circle cx="200" cy="205" r="22" fill="#e8edf5"/><circle cx="212" cy="262" r="22" fill="#e8edf5"/><circle cx="88" cy="265" r="22" fill="#e8edf5"/></g>
+<g fill="#f59e0b" stroke="#8a4b00"><circle cx="100" cy="205" r="13"/><circle cx="150" cy="175" r="13"/><circle cx="200" cy="205" r="13"/><circle cx="212" cy="262" r="13"/><circle cx="88" cy="265" r="13"/></g>
+<g font-size="9" font-weight="700" text-anchor="middle" fill="#16181d"><text x="100" y="208">I</text><text x="150" y="178">M</text><text x="200" y="208">R</text><text x="212" y="265">P</text><text x="88" y="268">T</text></g>
+<g stroke-width="2.2" fill="none"><path d="M100 227 C 110 300 130 320 135 345" stroke="#e0c020"/><path d="M150 197 C 150 300 145 320 145 345" stroke="#2fa04a"/><path d="M200 227 C 190 300 160 320 155 345" stroke="#3b6fd8"/><path d="M212 284 C 200 320 170 330 165 345" stroke="#8a4fc8"/><path d="M88 287 C 100 320 120 330 125 345" stroke="#e8e8e8"/></g>
+<rect x="100" y="340" width="100" height="60" rx="10" fill="#2a2e37" stroke="#16181d"/><text x="150" y="366" text-anchor="middle" fill="#fff" font-weight="700">wrist pouch</text><text x="150" y="380" text-anchor="middle" fill="#d8dbe2" font-size="9">ESP32 + breadboard</text>
+<path d="M150 400 C 150 410 200 415 260 412" stroke="#16181d" stroke-width="3" fill="none"/><text x="262" y="408" font-size="9">USB to</text><text x="262" y="419" font-size="9">pocket</text>
+</svg><div class="cap">Figure 2.3. A right glove seen from the back. Five reels with orange caps sit on a foam strip. Strings (yellow) run through knuckle loops to fingertip loops. Jumper wires run to the wrist pouch.</div></div>
+<div>
+<h4>What each part does</h4>
+<table class="sm"><thead><tr><th>Part</th><th>Job</th></tr></thead><tbody>
+<tr><td>Compression glove</td><td>The base. Snug, so the strings pull right away.</td></tr>
+<tr><td>Fingertip loops</td><td>Anchor each string at a fingertip.</td></tr>
+<tr><td>Knuckle guides</td><td>Small thread loops that keep each string on its finger.</td></tr>
+<tr><td>Badge reel</td><td>Its spring pulls the string back when you open your hand.</td></tr>
+<tr><td>Bottle cap</td><td>A bigger drum for the string, so a fist turns the dial less than 270&deg;.</td></tr>
+<tr><td>Dial (B10K)</td><td>Turns with the cap. Gives a voltage for the finger.</td></tr>
+<tr><td>Foam strip</td><td>Holds the five reels in a fan on the back of the hand.</td></tr>
+<tr><td>Jumper wires</td><td>Push-on wires from each dial to the board.</td></tr>
+<tr><td>Mini breadboard</td><td>Shares the board's single 3.3 V pin and its GND with all five dials, with no soldering.</td></tr>
+<tr><td>ESP32 DevKit</td><td>Reads the five dials and sends them to Omnex over Wi-Fi [7].</td></tr>
+<tr><td>Wrist pouch</td><td>Holds the board and the breadboard.</td></tr>
+<tr><td>USB cable + power bank</td><td>Powers the board from your pocket.</td></tr>
+</tbody></table>
+<div class="tip"><b>No battery inside.</b> The board runs from a normal USB power bank. That avoids LiPo cells and chargers, which need soldering [8]. Chapter 10 shows the battery upgrade for later.</div>
+</div>
+</div>
+
+<h3>One finger module, cut in half</h3>
+<div class="wd"><svg viewBox="0 0 700 250" width="660" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<rect x="80" y="214" width="360" height="10" fill="#4a505c"/><text x="450" y="223" fill="#5a6170">glove</text>
+<rect x="80" y="196" width="360" height="18" fill="#cfd5de" stroke="#9aa1ae"/><text x="450" y="208" fill="#5a6170">craft foam strip</text>
+<rect x="180" y="166" width="150" height="30" rx="2" fill="#b8bfca" stroke="#5a6170" stroke-width="1.5"/><text x="216" y="186" text-anchor="middle" font-weight="700">dial body</text>
+<g stroke="#a8862f" stroke-width="3"><line x1="330" y1="180" x2="365" y2="180"/></g><text x="340" y="194" fill="#8a4b00" font-size="10">3 pins (sideways)</text>
+<rect x="150" y="146" width="220" height="20" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/><text x="160" y="160" font-size="10">reel case, back wall</text>
+<rect x="245" y="106" width="30" height="60" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="160" y="106" width="85" height="40" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/><rect x="275" y="106" width="85" height="40" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/>
+<path d="M175 126 q 10 -12 20 0 t 20 0 t 20 0" stroke="#8a4b00" fill="none"/><path d="M285 126 q 10 -12 20 0 t 20 0 t 20 0" stroke="#8a4b00" fill="none"/>
+<rect x="185" y="102" width="150" height="4" fill="#ffe27a" stroke="#c9a000" stroke-width="0.8"/>
+<path d="M185 52 L185 100 L335 100 L335 52" fill="#fffaf0" stroke="#d08a1c" stroke-width="3"/>
+<rect x="253" y="62" width="14" height="134" fill="#9aa1ae" stroke="#5a6170"/>
+<ellipse cx="260" cy="90" rx="26" ry="9" fill="#ffe27a" stroke="#c9a000"/>
+<g stroke="#ffd28a" stroke-width="0"><rect x="180" y="62" width="6" height="30" fill="#e0a325"/><rect x="334" y="62" width="6" height="30" fill="#e0a325"/></g>
+<line x1="340" y1="70" x2="440" y2="70" stroke="#e0a325" stroke-width="2.5"/><text x="445" y="74" fill="#8a4b00" font-weight="700">string to the fingertip</text>
+<g font-size="10" fill="#16181d">
+<line x1="120" y1="40" x2="205" y2="56" stroke="#5a6170"/><text x="20" y="36">bottle cap, upside down</text>
+<line x1="120" y1="85" x2="236" y2="90" stroke="#5a6170"/><text x="20" y="88">glue in the cap cup (G3)</text>
+<line x1="120" y1="125" x2="160" y2="126" stroke="#5a6170"/><text x="20" y="129">spool + spring</text>
+<line x1="575" y1="102" x2="333" y2="104" stroke="#5a6170"/><text x="580" y="106">glue ring, cap to spool (G2)</text>
+<line x1="575" y1="150" x2="276" y2="152" stroke="#5a6170"/><text x="580" y="154">center post, hollow</text>
+<line x1="575" y1="135" x2="267" y2="135" stroke="#5a6170" stroke-dasharray="3 2"/><text x="580" y="139">dial shaft</text>
+<line x1="575" y1="170" x2="332" y2="167" stroke="#5a6170"/><text x="580" y="174">glue, dial body to case (G1)</text>
+</g>
+<rect x="20" y="150" width="120" height="50" rx="5" fill="#fff6e5" stroke="#f59e0b"/><text x="30" y="168" font-weight="700" fill="#8a4b00">Turns:</text><text x="30" y="183" font-size="10">cap, spool, shaft</text>
+<rect x="580" y="208" width="115" height="38" rx="5" fill="#eef6ff" stroke="#5b8def"/><text x="588" y="224" font-weight="700" fill="#1b4fa0">Stays still:</text><text x="588" y="239" font-size="10">case, dial body, foam</text>
+</svg><div class="cap">Figure 2.4. Cross-section of one finger module (not to scale). <b>The golden rule of the glue:</b> glue only joins moving to moving (G2, G3) or still to still (G1). Glue that touches a moving part and a still part at once locks the reel.</div></div>
+</section>
+
+<section>
+<h2 id="shop">3. Shopping list, tools and what you already have</h2>
+<p>Every link below is an Amazon search sorted by lowest price first. The link text is the search itself, so you can type it if you have a printed copy. Tick each box when the part arrives.</p>
+<div class="how"><b>About the prices.</b> The prices are ones seen while planning this build on December 28, 2026 <span class="inf2">Assumption</span>. They change by seller and by day. The cheapest listings often ship from overseas, take 1&ndash;3 weeks and add a shipping fee. The two big shipping fees seen were $5.70 for the board and $10.60 for the dials. A US-stocked listing that costs a little more but ships free can be the cheaper total.</div>
+
+<h3>A. Parts for the glove</h3>
+<table class="sm shop2"><thead><tr><th class="c"></th><th>Part (what to look for)</th><th class="num">Qty</th><th class="num">Price seen</th><th>Search link</th></tr></thead><tbody>
+<tr><td class="c"><span class="cb"></span></td><td><b>ESP32 DevKit, 30 pins, ESP-WROOM-32, micro-USB.</b> Pins already attached ("pre-soldered headers"). Board name often "ESP32 DevKit V1" or "NodeMCU-32S style".</td><td class="num">1</td><td class="pr">$5.40 + $5.70 ship</td><td><a href="https://www.amazon.com/s?k=ESP32+30+pin+devkit+WROOM-32+micro+USB&amp;s=price-asc-rank">ESP32 30 pin devkit WROOM-32 micro USB</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>RV097NS B10K dials, 9 mm, 5 pins</b> (3 pins in a row plus 2 side legs). "B" means linear: the voltage changes evenly as it turns.</td><td class="num">5-pack</td><td class="pr">$1.49 + $10.60 ship</td><td><a href="https://www.amazon.com/s?k=RV097NS+B10K+potentiometer&amp;s=price-asc-rank">RV097NS B10K potentiometer</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Retractable ID badge reels, 10-pack.</b> Plain round plastic ones, about 30 mm across. Five are spares and practice.</td><td class="num">10-pack</td><td class="pr">~$5&ndash;8</td><td><a href="https://www.amazon.com/s?k=retractable+badge+reel+10+pack&amp;s=price-asc-rank">retractable badge reel 10 pack</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Jumper wires, 20 cm, 120-piece set</b> with all three kinds: female-female, female-male and male-male (40 each). "Dupont" is the usual name.</td><td class="num">1 set</td><td class="pr">~$6&ndash;7</td><td><a href="https://www.amazon.com/s?k=dupont+jumper+wires+120+pcs+female+male+20cm&amp;s=price-asc-rank">dupont jumper wires 120 pcs female male 20cm</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Mini solderless breadboard, 170 holes</b>, usually sold 4&ndash;6 in a pack, with a sticky back. Shares 3.3 V and GND (Step 10).</td><td class="num">1 pack</td><td class="pr">~$5&ndash;7 <span class="inf2">Assumption</span></td><td><a href="https://www.amazon.com/s?k=mini+breadboard+170+tie+points&amp;s=price-asc-rank">mini breadboard 170 tie points</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Compression glove, full finger</b>, in your size. Thin and snug. Black or grey is fine.</td><td class="num">1 pair</td><td class="pr">$4.81</td><td><a href="https://www.amazon.com/s?k=compression+gloves+full+finger&amp;s=price-asc-rank">compression gloves full finger</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Stretch wrist pouch</b> with a zipper (a "wrist wallet" for runners).</td><td class="num">1</td><td class="pr">$2.21</td><td><a href="https://www.amazon.com/s?k=wrist+pouch+wallet+zipper+sweatband&amp;s=price-asc-rank">wrist pouch wallet zipper sweatband</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Craft foam sheet</b>, 2&ndash;3 mm thick (EVA foam). One sheet is plenty. A dollar store has it too.</td><td class="num">1 sheet</td><td class="pr">~$3&ndash;6</td><td><a href="https://www.amazon.com/s?k=craft+foam+sheets+2mm&amp;s=price-asc-rank">craft foam sheets 2mm</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Hook-and-loop (velcro) strips</b>, sticky-back or sew-on.</td><td class="num">1 pack</td><td class="pr">~$4&ndash;6</td><td><a href="https://www.amazon.com/s?k=hook+and+loop+strips+adhesive+small&amp;s=price-asc-rank">hook and loop strips adhesive small</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Micro-USB <i>data</i> cable, about 1 m (3 ft).</b> Must say "data" or "sync". A charge-only cable cannot flash the board.</td><td class="num">1</td><td class="pr">~$4&ndash;6</td><td><a href="https://www.amazon.com/s?k=micro+USB+data+sync+cable+3ft&amp;s=price-asc-rank">micro USB data sync cable 3ft</a></td></tr>
+</tbody></table>
+
+<h3>B. Tools to buy (if you do not have them)</h3>
+<table class="sm shop2"><thead><tr><th class="c"></th><th>Tool</th><th>Why</th><th class="num">Price seen</th><th>Search link</th></tr></thead><tbody>
+<tr><td class="c"><span class="cb"></span></td><td><b>Mini hot glue gun</b> with glue sticks. A "low temperature" model is kinder to foam and fingers.</td><td>Every mechanical joint</td><td class="pr">~$8</td><td><a href="https://www.amazon.com/s?k=mini+hot+glue+gun+with+glue+sticks&amp;s=price-asc-rank">mini hot glue gun with glue sticks</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Electrical tape</b></td><td>Holds loose jumpers and bundles wires</td><td class="pr">~$2&ndash;4</td><td><a href="https://www.amazon.com/s?k=electrical+tape&amp;s=price-asc-rank">electrical tape</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Needle-nose pliers</b> (skip if you own any pliers)</td><td>Hold the hot nail; open the reels</td><td class="pr">~$5&ndash;7</td><td><a href="https://www.amazon.com/s?k=needle+nose+pliers+small&amp;s=price-asc-rank">needle nose pliers small</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><i>Optional:</i> <b>pin vise hand drill</b> with small bits up to 6 mm</td><td>Widens the reel hole with no heat</td><td class="pr">~$8&ndash;12</td><td><a href="https://www.amazon.com/s?k=pin+vise+hand+drill+with+bits&amp;s=price-asc-rank">pin vise hand drill with bits</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><i>Optional:</i> <b>digital multimeter</b></td><td>Tests dials; checks for a short</td><td class="pr">~$10&ndash;15</td><td><a href="https://www.amazon.com/s?k=digital+multimeter&amp;s=price-asc-rank">digital multimeter</a></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><i>Optional:</i> <b>braided fishing line</b>, 20&ndash;30 lb</td><td>Stronger, smoother string than sewing thread</td><td class="pr">~$5&ndash;8</td><td><a href="https://www.amazon.com/s?k=braided+fishing+line+20lb&amp;s=price-asc-rank">braided fishing line 20lb</a></td></tr>
+</tbody></table>
+<p class="small">The pin vise needs a bit near 6 mm. Many small sets stop at 3.2 mm <span class="inf2">Assumption</span>. Check the bit sizes in the listing. With small bits only, start the hole with the drill and finish it with the heated nail.</p>
+</section>
+
+<section>
+<h3>C. What you already have at home</h3>
+<table class="sm"><thead><tr><th class="c"></th><th>Item</th><th>Used for</th></tr></thead><tbody>
+<tr><td class="c"><span class="cb"></span></td><td><b>Six plastic bottle caps</b> about 30 mm across (soda or water bottles). One is a spare. A milk-jug cap (about 38 mm) is useful too.</td><td>The range fix (Step 5)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Strong string</b>: fishing line, kite string or heavy sewing thread, about 2 m</td><td>Finger strings (Step 9)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>Needle and strong thread</b> (or dental floss)</td><td>Knuckle guides; sewing parts on</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>A USB power bank</b> (any phone power bank with a USB-A port)</td><td>Power in your pocket (Step 12)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td><b>A nail or a bolt about 6 mm (&frac14;") thick</b>, plus a lighter or a candle</td><td>Widening the reel hole (Step 3)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>Scissors, a ruler, a fine marker, a nail file or sandpaper, a binder clip or clothespin</td><td>Cutting foam, measuring, marking, holding</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>A ceramic plate or metal lid, a cup of cold water, a pencil or popsicle stick</td><td>Safety (Chapter 1)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>A phone with Wi-Fi and a browser</td><td>The glove's setup page (Chapter 7)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>The Windows PC with Omnex, and your home Wi-Fi name and password</td><td>Flashing and connecting</td></tr>
+</tbody></table>
+
+<h3>D. What it costs</h3>
+<table class="sm"><thead><tr><th>Level</th><th>What it includes</th><th class="num">Total <span class="inf2">Assumption</span></th></tr></thead><tbody>
+<tr><td>Core parts only</td><td>Board, dials, reels, glove, pouch, foam, velcro, USB cable, before shipping</td><td class="num">about $30</td></tr>
+<tr><td>Core parts, delivered</td><td>Plus the shipping fees on the cheapest listings</td><td class="num">about $45&ndash;55</td></tr>
+<tr class="pick"><td><b>Everything in lists A and B</b> (no optional tools)</td><td>Plus jumper wires, breadboard, glue gun, tape and pliers</td><td class="num"><b>about $60&ndash;80</b></td></tr>
+<tr><td>With the optional tools</td><td>Plus pin vise, multimeter and fishing line</td><td class="num">about $85&ndash;110</td></tr>
+</tbody></table>
+<p class="small">The breadboard adds about $5 to the earlier $55&ndash;75 estimate <span class="inf2">Assumption</span>. Every leftover part (five reels, extra dials, most jumpers, four breadboards) goes toward a second glove later.</p>
+
+<h3>E. Before you order: three quick checks</h3>
+<ol class="steps">
+<li><b>Board:</b> the photo shows 15 pins on each side and a label like "ESP-WROOM-32" on the metal can. The pins stick out underneath. It has a micro-USB port and two small buttons.</li>
+<li><b>Dials:</b> the listing says "RV097NS", "B10K" and "5 pin". A shaft of 15 mm or longer is best <span class="inf2">Assumption</span>. Avoid "A10K" (log taper) and "with switch" models.</li>
+<li><b>Jumper set:</b> it includes female-to-female, female-to-male and male-to-male wires. A set of only one kind is not enough.</li>
+</ol>
+<div class="tip"><b>Why a breadboard?</b> The board has one 3.3 V pin, but five dials need 3.3 V. Each pin takes one push-on wire. The breadboard turns one pin into many: everything plugged into the same column is connected inside it. No solder, no tools. Step 10 shows exactly where each wire goes.</div>
+</section>
+
+<section>
+<h2 id="sim">4. Before you buy: try "Simulate a glove"</h2>
+<p>Omnex has two pretend gloves built in. They let you see the whole flow, the finger bars, pairing state and calibration, before you spend a cent [10], [14]. It takes five minutes.</p>
+
+<div class="side">
+<div>
+<ol class="big">
+<li>Open Omnex. Go to <b>Settings</b>, then the <b>Gloves</b> group [10]. You can also say <span class="say">"glove settings"</span> [12].</li>
+<li>Make sure <b>Use smart gloves</b> is ticked. It is on by default.</li>
+<li>Tick <b>Simulate a glove</b>.</li>
+<li>Two cards appear under <b>Gloves</b>: "Simulated left glove" and "Simulated right glove". They need no pairing.</li>
+<li>Watch the five bars, labeled <b>T I M R P</b> (thumb, index, middle, ring, pinky). The pretend hands open, pinch, open, make a fist and open again every 6 seconds [14].</li>
+<li>The word next to the bars changes: <b>Open</b>, <b>Pinch (index)</b>, <b>Fist</b> or <b>Relaxed</b>.</li>
+<li>Press <b>Calibrate</b> on one of them. Follow the seven steps on screen. You will do the same steps with the real glove in Chapter 8.</li>
+<li>Press <b>Test buzz</b>. The card says what the simulated glove "felt".</li>
+<li>Untick <b>Simulate a glove</b> when you are done.</li>
+</ol>
+</div>
+<div class="mock">
+<div class="h">Smart gloves</div>
+<div class="r"><span class="box on"></span>Use smart gloves</div>
+<div class="r" style="margin-left:14px"><span class="box"></span>Gloves over Wi-Fi</div>
+<div class="r" style="margin-left:14px"><span class="box on"></span>Simulate a glove</div>
+<div class="r" style="margin-left:14px"><span class="box on"></span>Use glove fingers for gestures and the mouse</div>
+<div class="r" style="margin-left:14px"><span class="box on"></span>Buzz on grab, click and drop</div>
+<div class="r" style="margin-left:14px"><span class="box"></span>Swap left and right</div>
+<div class="m">Listening on this PC only (port 9876). Turn on Gloves over Wi-Fi for real gloves.</div>
+<div class="h" style="margin-top:6px">Gloves</div>
+<div style="border:1px solid #3a404c;border-radius:5px;padding:5px 7px">
+<div class="r" style="justify-content:space-between"><span><b>Simulated right glove</b> <span class="m">Right glove &middot; Simulated</span></span><span class="m">100 packets/s</span></div>
+<svg viewBox="0 0 230 56" width="230" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="9">
+<g fill="#2a2e37"><rect x="2" y="2" width="20" height="40" rx="3"/><rect x="28" y="2" width="20" height="40" rx="3"/><rect x="54" y="2" width="20" height="40" rx="3"/><rect x="80" y="2" width="20" height="40" rx="3"/><rect x="106" y="2" width="20" height="40" rx="3"/></g>
+<g fill="#5b8def"><rect x="2" y="22" width="20" height="20" rx="2"/><rect x="28" y="12" width="20" height="30" rx="2"/><rect x="54" y="34" width="20" height="8" rx="2"/><rect x="80" y="36" width="20" height="6" rx="2"/><rect x="106" y="37" width="20" height="5" rx="2"/></g>
+<g fill="#9aa1ae" text-anchor="middle"><text x="12" y="53">T</text><text x="38" y="53">I</text><text x="64" y="53">M</text><text x="90" y="53">R</text><text x="116" y="53">P</text></g>
+<text x="138" y="28" fill="#e4e7ee">Pinch (index)</text></svg>
+<div><span class="btn">Calibrate</span><span class="btn">Test buzz</span></div>
+</div>
+<div class="m" style="margin-top:5px">Only paired gloves can control this PC.</div>
+</div>
+</div>
+<p class="small">The box on the right is a drawing of the Settings &rarr; Gloves card, made from the Omnex source [10]. It is not a screenshot. Your theme colors may differ.</p>
+
+<h3>What you just learned</h3>
+<ul class="tight">
+<li>The bars show each finger from 0 (straight, empty bar) to 1 (curled, full bar).</li>
+<li>Before calibration, the bars show the glove's raw numbers. After calibration, an open hand reads near empty and a fist near full on every finger [11].</li>
+<li>Omnex reads the glove with plain code. It uses no AI tokens and no internet [14].</li>
+</ul>
+<div class="tip"><b>Like it? Then order the parts.</b> If the simulated glove does not appear, check that <b>Use smart gloves</b> is ticked and that your Omnex build includes Settings &rarr; Gloves (branch <i>overhaul</i>, December 2026 or later) [10].</div>
+
+<h3>For the curious: the simulator script</h3>
+<p>Omnex also ships a script that pretends to be a real glove on the network. It tests pairing too. Run it from the Omnex folder in a terminal: <code>node scripts/glove-sim.mjs</code>. A glove named "glove-sim-R" then appears as "Found, not paired" [15]. This step is optional.</p>
+</section>
+
+<section>
+<h2 id="unbox">5. Unboxing: know every part</h2>
+<p>Lay everything out on the table. Check each part against this chapter. Take a photo of the board's pin labels. You will look at them often.</p>
+
+<h3>The ESP32 DevKit board</h3>
+<div class="wd"><svg viewBox="0 0 660 430" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<rect x="250" y="20" width="150" height="372" rx="8" fill="#1f3b2d" stroke="#16181d" stroke-width="2"/>
+<rect x="280" y="28" width="90" height="120" rx="3" fill="#c9cdd6" stroke="#7a8090"/><text x="325" y="80" text-anchor="middle" font-size="10" font-weight="700">ESP-WROOM-32</text><text x="325" y="95" text-anchor="middle" font-size="9">metal can</text>
+<path d="M286 36 h20 v10 h-14 v10 h14 v10 h-14" stroke="#7a8090" fill="none"/><text x="325" y="140" text-anchor="middle" font-size="8.5" fill="#3a404c">antenna end</text>
+<rect x="305" y="372" width="40" height="26" rx="3" fill="#b8bfca" stroke="#5a6170"/><text x="325" y="414" text-anchor="middle" font-size="10">micro-USB</text>
+<rect x="268" y="345" width="22" height="16" rx="2" fill="#2a2e37" stroke="#9aa1ae"/><circle cx="279" cy="353" r="4" fill="#9aa1ae"/><text x="279" y="340" text-anchor="middle" fill="#fff" font-size="8.5">EN</text>
+<rect x="360" y="345" width="22" height="16" rx="2" fill="#2a2e37" stroke="#9aa1ae"/><circle cx="371" cy="353" r="4" fill="#9aa1ae"/><text x="371" y="340" text-anchor="middle" fill="#fff" font-size="8.5">BOOT</text>
+<circle cx="300" cy="318" r="4" fill="#d64545"/><text x="300" y="309" text-anchor="middle" fill="#fff" font-size="8">PWR</text>
+<circle cx="350" cy="318" r="4" fill="#5b8def"/><text x="350" y="309" text-anchor="middle" fill="#fff" font-size="8">LED</text>
+<rect x="305" y="240" width="40" height="40" rx="2" fill="#2a2e37"/><text x="325" y="264" text-anchor="middle" fill="#9aa1ae" font-size="8">USB chip</text>
+<g fill="#e0b84a" stroke="#8a6a10">
+<circle cx="262" cy="60" r="5"/><circle cx="262" cy="80" r="5"/><circle cx="262" cy="100" r="5"/><circle cx="262" cy="120" r="5"/><circle cx="262" cy="140" r="5"/><circle cx="262" cy="160" r="5"/><circle cx="262" cy="180" r="5"/><circle cx="262" cy="200" r="5"/><circle cx="262" cy="220" r="5"/><circle cx="262" cy="240" r="5"/><circle cx="262" cy="260" r="5"/><circle cx="262" cy="280" r="5"/><circle cx="262" cy="300" r="5"/><circle cx="262" cy="320" r="5"/><circle cx="262" cy="340" r="5"/>
+<circle cx="388" cy="60" r="5"/><circle cx="388" cy="80" r="5"/><circle cx="388" cy="100" r="5"/><circle cx="388" cy="120" r="5"/><circle cx="388" cy="140" r="5"/><circle cx="388" cy="160" r="5"/><circle cx="388" cy="180" r="5"/><circle cx="388" cy="200" r="5"/><circle cx="388" cy="220" r="5"/><circle cx="388" cy="240" r="5"/><circle cx="388" cy="260" r="5"/><circle cx="388" cy="280" r="5"/><circle cx="388" cy="300" r="5"/><circle cx="388" cy="320" r="5"/><circle cx="388" cy="340" r="5"/>
+</g>
+<g text-anchor="end" font-family="Consolas, monospace" font-size="10.5">
+<text x="248" y="64">EN</text><text x="248" y="84" font-weight="700">VP</text><text x="248" y="104" font-weight="700">VN</text><text x="248" y="124" font-weight="700">D34</text><text x="248" y="144" font-weight="700">D35</text><text x="248" y="164" font-weight="700">D32</text><text x="248" y="184" font-weight="700">D33</text><text x="248" y="204">D25</text><text x="248" y="224">D26</text><text x="248" y="244">D27</text><text x="248" y="264">D14</text><text x="248" y="284">D12</text><text x="248" y="304">D13</text><text x="248" y="324">GND</text><text x="248" y="344">VIN</text>
+</g>
+<g font-family="Consolas, monospace" font-size="10.5">
+<text x="402" y="64">D23</text><text x="402" y="84">D22</text><text x="402" y="104">TX0</text><text x="402" y="124">RX0</text><text x="402" y="144">D21</text><text x="402" y="164">D19</text><text x="402" y="184">D18</text><text x="402" y="204">D5</text><text x="402" y="224">TX2</text><text x="402" y="244">RX2</text><text x="402" y="264">D4</text><text x="402" y="284">D2</text><text x="402" y="304">D15</text><text x="402" y="324" font-weight="700">GND</text><text x="402" y="344" font-weight="700">3V3</text>
+</g>
+<g font-size="10.5">
+<rect x="20" y="75" width="190" height="14" fill="#f2f2f2"/><text x="24" y="86"><tspan font-weight="700">Thumb</tspan> (GPIO 36, white wire)</text>
+<rect x="20" y="95" width="190" height="14" fill="#fff8cc"/><text x="24" y="106"><tspan font-weight="700">Index</tspan> (GPIO 39, yellow wire)</text>
+<rect x="20" y="115" width="190" height="14" fill="#e3f5e6"/><text x="24" y="126"><tspan font-weight="700">Middle</tspan> (GPIO 34, green wire)</text>
+<rect x="20" y="135" width="190" height="14" fill="#e3ecfb"/><text x="24" y="146"><tspan font-weight="700">Ring</tspan> (GPIO 35, blue wire)</text>
+<rect x="20" y="155" width="190" height="14" fill="#efe5fa"/><text x="24" y="166"><tspan font-weight="700">Pinky</tspan> (GPIO 32, purple wire)</text>
+<rect x="20" y="175" width="190" height="14" fill="#e9eaee"/><text x="24" y="186"><tspan font-weight="700">No battery</tspan> (to GND, Step 10)</text>
+<rect x="20" y="315" width="190" height="14" fill="#e9eaee"/><text x="24" y="326">spare GND (not needed)</text>
+<rect x="440" y="315" width="200" height="14" fill="#e9eaee"/><text x="444" y="326"><tspan font-weight="700">GND</tspan> (black wire to breadboard)</text>
+<rect x="440" y="335" width="200" height="14" fill="#fde3e3"/><text x="444" y="346"><tspan font-weight="700">3.3 V</tspan> (red wire to breadboard)</text>
+<text x="440" y="286" fill="#5a6170">D2 = the blue LED (no wire)</text>
+<text x="440" y="366" fill="#5a6170">BOOT = the setup reset button</text>
+<text x="20" y="366" fill="#5a6170">EN = restart button</text>
+</g>
+</svg><div class="cap">Figure 5.1. A typical 30-pin ESP32 DevKit seen from the top (chip side), USB at the bottom. Bold labels are the pins this glove uses [7], [8]. <b>Your board may differ.</b> Some boards print SVP/SVN instead of VP/VN, RST instead of EN, or IO0 instead of BOOT. Some swap the order of pins. Always follow the labels printed on <i>your</i> board, not this drawing <span class="inf2">Assumption</span>.</div></div>
+
+<table class="sm pins"><thead><tr><th>Name on the board</th><th>Also called</th><th>Used for</th><th>Why this pin</th></tr></thead><tbody>
+<tr><td>VP</td><td>SVP, GPIO 36</td><td>Thumb dial</td><td rowspan="5">These pins belong to ADC1, the part of the chip that keeps measuring voltages while Wi-Fi runs. ADC2 pins stop working with Wi-Fi on [3], [7].</td></tr>
+<tr><td>VN</td><td>SVN, GPIO 39</td><td>Index dial</td></tr>
+<tr><td>D34</td><td>GPIO 34</td><td>Middle dial</td></tr>
+<tr><td>D35</td><td>GPIO 35</td><td>Ring dial</td></tr>
+<tr><td>D32</td><td>GPIO 32</td><td>Pinky dial</td></tr>
+<tr><td>D33</td><td>GPIO 33</td><td>Tied to GND</td><td>The firmware reads a battery here. A wire to GND tells it "no battery" (Step 10) <span class="inf2">Inference</span>.</td></tr>
+<tr><td>3V3</td><td>3.3V</td><td>Power for the dials</td><td>The board's own 3.3 V supply. Never use VIN (5 V) for the dials: the pins measure 0&ndash;3.3 V only [3].</td></tr>
+<tr><td>GND</td><td>G</td><td>Ground for the dials</td><td>Either GND pin works. They are connected inside the board.</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h3>The dial (RV097NS B10K)</h3>
+<div class="wd"><svg viewBox="0 0 660 230" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<text x="110" y="18" text-anchor="middle" font-weight="700">Front (shaft toward you)</text>
+<rect x="60" y="40" width="100" height="100" rx="4" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<circle cx="110" cy="90" r="30" fill="#e9ecf1" stroke="#5a6170"/><circle cx="110" cy="90" r="16" fill="#b8bfca" stroke="#5a6170"/>
+<g stroke="#7a8090"><line x1="110" y1="74" x2="110" y2="106"/><line x1="94" y1="90" x2="126" y2="90"/></g>
+<text x="110" y="128" text-anchor="middle" font-size="9">6 mm knurled shaft</text>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="84" y="140" width="5" height="32"/><rect x="108" y="140" width="5" height="32"/><rect x="132" y="140" width="5" height="32"/></g>
+<g fill="#b8bfca" stroke="#5a6170"><rect x="55" y="120" width="8" height="58"/><rect x="157" y="120" width="8" height="58"/></g>
+<g font-size="10" text-anchor="middle" font-weight="700"><text x="86" y="190" fill="#a02020">1</text><text x="110" y="190" fill="#8a4b00">2</text><text x="134" y="190" fill="#16181d">3</text></g>
+<text x="110" y="208" text-anchor="middle" font-size="9.5">3 signal pins in a row</text>
+<text x="20" y="200" font-size="9.5" fill="#5a6170">side leg</text><text x="170" y="200" font-size="9.5" fill="#5a6170">side leg</text>
+
+<text x="330" y="18" text-anchor="middle" font-weight="700">Side view</text>
+<rect x="290" y="50" width="50" height="90" rx="3" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<rect x="340" y="80" width="18" height="30" fill="#b8bfca" stroke="#5a6170"/><rect x="358" y="85" width="50" height="20" fill="#e9ecf1" stroke="#5a6170"/>
+<text x="383" y="125" text-anchor="middle" font-size="9.5">shaft, often 15 mm</text>
+<rect x="305" y="140" width="5" height="32" fill="#e0b84a" stroke="#8a6a10"/><text x="330" y="190" text-anchor="middle" font-size="9.5">pins point down,</text><text x="330" y="203" text-anchor="middle" font-size="9.5">at a right angle to the shaft</text>
+
+<g font-size="10.5">
+<rect x="440" y="40" width="210" height="40" rx="5" fill="#fde3e3" stroke="#d64545"/><text x="448" y="56" font-weight="700" fill="#a02020">Pin 1 (outer) &rarr; 3.3 V</text><text x="448" y="71" font-size="9.5">red zone of the breadboard</text>
+<rect x="440" y="86" width="210" height="40" rx="5" fill="#fff1dc" stroke="#e0a325"/><text x="448" y="102" font-weight="700" fill="#8a4b00">Pin 2 (middle) &rarr; finger pin</text><text x="448" y="117" font-size="9.5">VP, VN, D34, D35 or D32 on the board</text>
+<rect x="440" y="132" width="210" height="40" rx="5" fill="#e9eaee" stroke="#2a2e37"/><text x="448" y="148" font-weight="700">Pin 3 (outer) &rarr; GND</text><text x="448" y="163" font-size="9.5">black zone of the breadboard</text>
+<rect x="440" y="178" width="210" height="40" rx="5" fill="#f5f7fb" stroke="#9aa1ae" stroke-dasharray="4 2"/><text x="448" y="194" font-weight="700" fill="#5a6170">2 side legs &rarr; nothing</text><text x="448" y="209" font-size="9.5">holding tabs only; never wire them</text>
+</g>
+</svg><div class="cap">Figure 5.2. The RV097NS dial has 5 metal legs. Only the 3 in a row are electrical [18] <span class="inf2">Assumption</span>. The two outer pins can be swapped freely. The middle pin always goes to the board's finger pin.</div></div>
+<div class="tip"><b>If your dial's pins point straight back</b> (parallel to the shaft) instead of down, that is a different mounting style. It still works. Bend the 3 signal pins gently sideways once, with pliers, so the jumpers can push on from the side. Bend each pin only once: metal snaps when bent back and forth.</div>
+
+<h3>The badge reel</h3>
+<div class="wd"><svg viewBox="0 0 660 200" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<circle cx="80" cy="95" r="58" fill="#e8edf5" stroke="#5b8def" stroke-width="2"/><circle cx="80" cy="95" r="40" fill="#fff" stroke="#9aa1ae"/><text x="80" y="99" text-anchor="middle" font-size="9.5">sticker / logo</text>
+<text x="80" y="175" text-anchor="middle" font-weight="700">1. Front cover</text><text x="80" y="190" text-anchor="middle" font-size="9.5">comes off; not reused</text>
+<circle cx="245" cy="95" r="50" fill="#ffe3b8" stroke="#d08a1c" stroke-width="2"/>
+<path d="M245 95 m-6 0 a6 6 0 1 1 12 0 a12 12 0 1 1 -24 0 a18 18 0 1 1 36 0 a24 24 0 1 1 -48 0 a30 30 0 1 1 60 0" fill="none" stroke="#8a4b00" stroke-width="1.2"/>
+<circle cx="245" cy="95" r="5" fill="#fff" stroke="#8a4b00"/>
+<path d="M295 95 C 320 95 330 70 345 60" stroke="#2a2e37" stroke-width="2" fill="none"/><circle cx="347" cy="58" r="5" fill="none" stroke="#2a2e37" stroke-width="2"/>
+<text x="245" y="175" text-anchor="middle" font-weight="700">2. Spool with the spring</text><text x="245" y="190" text-anchor="middle" font-size="9.5">keep the spring in place</text>
+<text x="350" y="50" font-size="9.5">cord + ring</text>
+<circle cx="455" cy="95" r="58" fill="#dfe7f3" stroke="#5b8def" stroke-width="2"/><circle cx="455" cy="95" r="9" fill="#c4d2e8" stroke="#5b8def" stroke-width="1.5"/><circle cx="455" cy="95" r="3" fill="#fff"/>
+<rect x="507" y="88" width="16" height="14" fill="#dfe7f3" stroke="#5b8def"/><text x="455" y="130" text-anchor="middle" font-size="9.5">center post</text><text x="530" y="85" font-size="9.5">cord exit</text>
+<text x="455" y="175" text-anchor="middle" font-weight="700">3. Back case</text><text x="455" y="190" text-anchor="middle" font-size="9.5">the dial mounts here</text>
+<rect x="580" y="40" width="40" height="110" rx="6" fill="#c9cdd6" stroke="#7a8090"/><text x="600" y="175" text-anchor="middle" font-weight="700">4. Clip</text><text x="600" y="190" text-anchor="middle" font-size="9.5">remove; not reused</text>
+</svg><div class="cap">Figure 5.3. The parts of a typical badge reel, front to back. Reels differ by brand: the cover may snap, twist or be held by a rivet <span class="inf2">Assumption</span>. Use one reel as a practice reel first.</div></div>
+</section>
+
+<section>
+<h3>The mini breadboard</h3>
+<div class="side">
+<div class="wd"><svg viewBox="0 0 330 230" width="320" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="9">
+<rect x="10" y="20" width="310" height="190" rx="6" fill="#f7f7f2" stroke="#9aa1ae" stroke-width="1.5"/>
+<rect x="10" y="108" width="310" height="14" fill="#e7e7df"/>
+<rect x="54" y="30" width="16" height="74" rx="3" fill="#fde3e3" stroke="#d64545"/><rect x="54" y="126" width="16" height="74" rx="3" fill="#fde3e3" stroke="#d64545"/>
+<rect x="270" y="30" width="16" height="74" rx="3" fill="#e1e3e8" stroke="#2a2e37"/><rect x="270" y="126" width="16" height="74" rx="3" fill="#e1e3e8" stroke="#2a2e37"/>
+<g fill="#4a505c">
+<g id="col"><rect x="23" y="35" width="6" height="6"/><rect x="23" y="49" width="6" height="6"/><rect x="23" y="63" width="6" height="6"/><rect x="23" y="77" width="6" height="6"/><rect x="23" y="91" width="6" height="6"/><rect x="23" y="131" width="6" height="6"/><rect x="23" y="145" width="6" height="6"/><rect x="23" y="159" width="6" height="6"/><rect x="23" y="173" width="6" height="6"/><rect x="23" y="187" width="6" height="6"/></g>
+<use href="#col" x="18"/><use href="#col" x="36"/><use href="#col" x="54"/><use href="#col" x="72"/><use href="#col" x="90"/><use href="#col" x="108"/><use href="#col" x="126"/><use href="#col" x="144"/><use href="#col" x="162"/><use href="#col" x="180"/><use href="#col" x="198"/><use href="#col" x="216"/><use href="#col" x="234"/><use href="#col" x="252"/><use href="#col" x="270"/><use href="#col" x="288"/>
+</g>
+<g text-anchor="middle" fill="#5a6170"><text x="26" y="16">1</text><text x="62" y="16">3</text><text x="170" y="16">9</text><text x="278" y="16">15</text><text x="314" y="16">17</text></g>
+<g fill="#5a6170"><text x="0" y="41">a</text><text x="0" y="97">e</text><text x="0" y="137">f</text><text x="0" y="193">j</text></g>
+<text x="165" y="119" text-anchor="middle" fill="#5a6170">center gap: top and bottom are NOT connected</text>
+<text x="62" y="225" text-anchor="middle" fill="#a02020" font-weight="700">red zone</text><text x="278" y="225" text-anchor="middle" font-weight="700">black zone</text>
+</svg><div class="cap">Figure 5.4. A 170-hole mini breadboard. The 5 holes of one half-column (a&ndash;e, or f&ndash;j) are joined inside by a metal clip. This guide uses column 3 as the red zone (3.3 V) and column 15 as the black zone (GND).</div></div>
+<div>
+<p>A breadboard joins wires without solder. Inside, each half-column of 5 holes is one metal clip. Anything pushed into the same half-column is connected [8] <span class="inf2">Inference</span>.</p>
+<ul class="tight">
+<li>The board has <b>17 columns</b>. Each column has a top half (rows a&ndash;e) and a bottom half (rows f&ndash;j).</li>
+<li>The <b>center gap</b> separates the halves. A short jumper across the gap joins them into one zone of 10 holes.</li>
+<li>Some boards print the numbers and letters. If yours does not, count columns from the left edge.</li>
+<li>The back has a sticky pad under a paper sheet. Leave the paper on until Step 12.</li>
+</ul>
+<p>The red zone takes 6 wires and the black zone 7 in this build (Step 10). One half-column has only 5 holes. That is why each zone uses a whole column, top and bottom, joined by a "bridge" jumper.</p>
+</div>
+</div>
+
+<h3>The jumper wires</h3>
+<div class="wd"><svg viewBox="0 0 660 120" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<g><rect x="20" y="30" width="34" height="14" rx="2" fill="#2a2e37"/><rect x="54" y="35" width="130" height="4" fill="#e0c020"/><rect x="184" y="30" width="34" height="14" rx="2" fill="#2a2e37"/><circle cx="24" cy="37" r="2.5" fill="#9aa1ae"/><circle cx="214" cy="37" r="2.5" fill="#9aa1ae"/>
+<text x="119" y="64" text-anchor="middle" font-weight="700">Female&ndash;female (F-F)</text><text x="119" y="79" text-anchor="middle" font-size="9.5">socket at both ends</text><text x="119" y="93" text-anchor="middle" font-size="9.5">board pin &harr; dial middle pin</text></g>
+<g><rect x="250" y="30" width="34" height="14" rx="2" fill="#2a2e37"/><rect x="284" y="35" width="120" height="4" fill="#d64545"/><rect x="404" y="30" width="26" height="14" rx="2" fill="#2a2e37"/><rect x="430" y="35" width="14" height="4" fill="#c9cdd6" stroke="#7a8090" stroke-width="0.5"/><circle cx="254" cy="37" r="2.5" fill="#9aa1ae"/>
+<text x="347" y="64" text-anchor="middle" font-weight="700">Female&ndash;male (F-M)</text><text x="347" y="79" text-anchor="middle" font-size="9.5">socket + pin</text><text x="347" y="93" text-anchor="middle" font-size="9.5">dial or board &harr; breadboard</text></g>
+<g><rect x="480" y="35" width="14" height="4" fill="#c9cdd6" stroke="#7a8090" stroke-width="0.5"/><rect x="494" y="30" width="26" height="14" rx="2" fill="#2a2e37"/><rect x="520" y="35" width="90" height="4" fill="#2a2e37"/><rect x="610" y="30" width="26" height="14" rx="2" fill="#2a2e37"/><rect x="636" y="35" width="14" height="4" fill="#c9cdd6" stroke="#7a8090" stroke-width="0.5"/>
+<text x="565" y="64" text-anchor="middle" font-weight="700">Male&ndash;male (M-M)</text><text x="565" y="79" text-anchor="middle" font-size="9.5">pin at both ends</text><text x="565" y="93" text-anchor="middle" font-size="9.5">the two bridges only</text></g>
+</svg><div class="cap">Figure 5.5. The three kinds of jumper. Peel them off the ribbon one at a time. Step 10 uses 5 F-F, 13 F-M and 2 M-M. The set has 40 of each kind.</div></div>
+
+<h3>Unboxing checklist</h3>
+<ul class="check">
+<li>1 ESP32 DevKit: 30 pins, labels readable, no bent pins.</li>
+<li>5 dials: each turns smoothly and stops at both ends.</li>
+<li>10 badge reels: each pulls out and snaps back.</li>
+<li>Jumper set with F-F, F-M and M-M; mini breadboard; micro-USB data cable.</li>
+<li>Glove fits snugly with no loose fabric at the fingertips.</li>
+<li>Pouch, foam, velcro, glue gun and sticks, tape, pliers.</li>
+<li>From home: 6 bottle caps, string, needle and thread, power bank, nail, lighter, plate, water.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="build">6. Step-by-step build (12 steps)</h2>
+<p>The build has three stages. Stage 1 makes five finger modules on the table. Stage 2 puts them on the glove. Stage 3 wires them to the board. Do one step at a time. Read the whole step before you start it.</p>
+
+<table class="sm"><thead><tr><th>Step</th><th>What you do</th><th class="num">Time <span class="inf2">Assumption</span></th><th>Tools</th></tr></thead><tbody>
+<tr class="grp"><td colspan="4">Stage 1: the five finger modules</td></tr>
+<tr><td>1</td><td>Test a dial</td><td class="num">10 min</td><td>Hands (multimeter optional)</td></tr>
+<tr><td>2</td><td>Open a reel and keep the spring</td><td class="num">10 min</td><td>Pliers, marker</td></tr>
+<tr><td>3</td><td>Widen the center hole to 6 mm</td><td class="num">15 min</td><td>Nail + lighter + pliers, or pin vise</td></tr>
+<tr><td>4</td><td>Mount the dial on the reel</td><td class="num">10 min</td><td>Glue gun</td></tr>
+<tr><td>5</td><td>The range fix: bottle cap and string</td><td class="num">20 min</td><td>Glue gun, nail, ruler, tape</td></tr>
+<tr><td>6</td><td>Repeat for all five fingers</td><td class="num">1&ndash;1.5 h</td><td>All of the above</td></tr>
+<tr class="grp"><td colspan="4">Stage 2: the glove</td></tr>
+<tr><td>7</td><td>Foam base and fan layout</td><td class="num">30 min</td><td>Scissors, glue gun, velcro</td></tr>
+<tr><td>8</td><td>Fingertip loops and knuckle guides</td><td class="num">40 min</td><td>Needle and thread (or straws + glue)</td></tr>
+<tr><td>9</td><td>Strings and the start point</td><td class="num">30 min</td><td>Scissors, marker</td></tr>
+<tr class="grp"><td colspan="4">Stage 3: wiring and power</td></tr>
+<tr><td>10</td><td>Wiring with jumpers and the breadboard</td><td class="num">40 min</td><td>Hands (multimeter optional)</td></tr>
+<tr><td>11</td><td>Tidy and secure the wires</td><td class="num">20 min</td><td>Tape, glue gun</td></tr>
+<tr><td>12</td><td>Pouch and power</td><td class="num">10 min</td><td>None</td></tr>
+</tbody></table>
+
+<div class="tip"><b>Want to know the board works first?</b> You can do Chapter 7 (flashing) right now, before Step 1. The board only needs the USB cable. Chapter 7, Part D also shows a five-minute "dial test" that reads your dials live on the PC. Many first-timers like that order. It is fine either way.</div>
+
+<h3>Three habits that prevent most mistakes</h3>
+<div class="three">
+<div class="card"><h4>1. Practice reel</h4><p>Do Steps 2&ndash;5 on one reel first. Expect to ruin it. You have five spares. The second one goes much faster.</p></div>
+<div class="card"><h4>2. Dry fit, then glue</h4><p>Put parts together without glue first. Check that everything turns. Only then add glue. Hot glue is hard to undo.</p></div>
+<div class="card"><h4>3. Photo every step</h4><p>Take a photo when a step is done. If something breaks later, the photo shows how it looked when it worked.</p></div>
+</div>
+
+<h3>The golden rule of glue</h3>
+<p>Each finger module has parts that <b>turn</b> (the spool, the cap and the dial shaft) and parts that <b>stay still</b> (the reel case, the dial body and the foam). Glue may join turning to turning, or still to still. Glue must never touch a turning part and a still part at the same time. That locks the reel (Figure 2.4).</p>
+</section>
+
+<section>
+<div class="stephead"><div class="n">1</div><h3 id="s1">Test a dial</h3></div>
+<div class="meta2"><span>10 minutes</span><span>Parts: 5 dials</span><span>Tools: none (multimeter optional)</span></div>
+<p>A bad dial is rare but possible with very cheap parts <span class="inf2">Assumption</span>. Testing now saves you from taking a finished module apart later.</p>
+
+<div class="side">
+<div>
+<h4>A. The feel test (no tools)</h4>
+<ol class="big">
+<li>Hold a dial by its body. Turn the shaft slowly all the way one way, until it stops.</li>
+<li>Turn it all the way the other way. It should turn about three quarters of a circle (270&deg;) [18] <span class="inf2">Assumption</span>.</li>
+<li>It should feel smooth and even. It should stop firmly at both ends.</li>
+<li>Look at the 5 legs. The 3 in a row should be straight and not touching each other.</li>
+<li>Repeat for all five dials.</li>
+</ol>
+<h4>B. The meter test (optional)</h4>
+<ol class="big">
+<li>Set the multimeter to resistance (&Omega;), range 20 k.</li>
+<li>Touch the probes to the two <b>outer</b> pins (1 and 3). It should read about 10 k&Omega;. Anything from about 8 to 12 k&Omega; is fine <span class="inf2">Assumption</span>.</li>
+<li>Move one probe to the <b>middle</b> pin (2). Turn the shaft slowly. The number should glide smoothly from near 0 to near 10 k, with no jumps.</li>
+</ol>
+</div>
+<div class="wd"><svg viewBox="0 0 300 300" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="30" y="20" width="120" height="150" rx="10" fill="#f5c542" stroke="#8a6a10" stroke-width="2"/>
+<rect x="45" y="35" width="90" height="40" rx="3" fill="#2f3b2a"/><text x="90" y="62" text-anchor="middle" fill="#a8ff9a" font-family="Consolas, monospace" font-size="18">9.87k</text>
+<circle cx="90" cy="120" r="26" fill="#2a2e37"/><line x1="90" y1="120" x2="104" y2="100" stroke="#fff" stroke-width="3"/><text x="90" y="160" text-anchor="middle" font-size="9.5">&Omega; 20k</text>
+<path d="M60 170 C 60 220 150 230 175 250" stroke="#d64545" stroke-width="2.5" fill="none"/><path d="M120 170 C 120 200 230 215 239 250" stroke="#2a2e37" stroke-width="2.5" fill="none"/>
+<rect x="180" y="190" width="70" height="56" rx="3" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/><circle cx="215" cy="214" r="14" fill="#e9ecf1" stroke="#5a6170"/>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="194" y="246" width="4" height="26"/><rect x="213" y="246" width="4" height="26"/><rect x="232" y="246" width="4" height="26"/></g>
+<circle cx="196" cy="272" r="4" fill="#d64545"/><circle cx="234" cy="272" r="4" fill="#2a2e37"/>
+<g text-anchor="middle" font-size="9.5" font-weight="700"><text x="196" y="292">1</text><text x="215" y="292">2</text><text x="234" y="292">3</text></g>
+<text x="20" y="215" font-size="9.5" fill="#5a6170">probes on</text><text x="20" y="228" font-size="9.5" fill="#5a6170">the outer pins</text>
+</svg><div class="cap">Figure 6.1. Outer pins: about 10 k&Omega;. This drawing is not a real reading.</div></div>
+</div>
+
+<div class="looks"><b>What it should look like.</b> Every dial turns about 270&deg; with a firm stop at each end. With a meter: about 10 k&Omega; across the outer pins, and a smooth change on the middle pin.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The shaft spins all the way around with no stops:</b> it is a different part (an encoder). Do not use it.</li>
+<li><b>Scratchy feel, or the meter number jumps:</b> set that dial aside. You have 5 and need 5, so order a spare pack if one fails.</li>
+<li><b>Reads 0 or "OL" on the outer pins:</b> the dial is broken, or the probes are on a side leg. Side legs are not connected.</li>
+<li><b>No meter:</b> skip Part B. Chapter 7, Part D tests each dial live once the board is flashed.</li>
+</ul></div>
+<p>When a dial passes, put a small marker dot on its body. Keep the five good dials together in a bowl.</p>
+</section>
+
+<section>
+<div class="stephead"><div class="n">2</div><h3 id="s2">Open a reel and keep the spring</h3></div>
+<div class="meta2"><span>10 minutes</span><span>Parts: 1 badge reel (your practice reel)</span><span>Tools: pliers, fine marker</span></div>
+<p>You open the reel to reach its spool. The spring inside is the part you need. It pulls the string back when you open your hand. Treat it gently.</p>
+
+<ol class="big">
+<li><b>Take off the clip.</b> Most clips slide or pry off the back with pliers. Some sit on a rivet in the middle of the back. Pull that rivet out with pliers. The hole it leaves is the start of your hole in Step 3 <span class="inf2">Assumption</span>.</li>
+<li><b>Leave the cord pulled all the way in.</b> Do not pull on it while the reel is open. The cord's end stop is what holds the spring wound right now.</li>
+<li><b>Open the front.</b> Peel off the front sticker if there is one. Find the seam around the edge. Push a fingernail, or a flat screwdriver, into the seam and work around the edge. The front cover pops off. Some covers twist off instead <span class="inf2">Assumption</span>.</li>
+<li><b>Look inside.</b> You see the spool, with the cord wound around its edge. The spring is a flat coil of metal inside the spool. On some reels you can see it. On others it hides behind the spool. Leave it where it is.</li>
+<li><b>Find the pull direction.</b> Hold the spool lightly in place with one fingertip. Pull the cord out about 3 cm with the other hand. Watch which way the spool turns. Let the cord go back in slowly.</li>
+<li><b>Draw the pull arrow.</b> On the rim of the case, draw a curved arrow in the direction the spool turned. This "pull arrow" is used in Steps 4, 5 and 9.</li>
+</ol>
+
+<div class="side">
+<div class="wd"><svg viewBox="0 -10 300 230" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<defs><marker id="pa" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="9" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#d64545"/></marker></defs>
+<circle cx="130" cy="110" r="80" fill="#dfe7f3" stroke="#5b8def" stroke-width="2"/>
+<circle cx="130" cy="110" r="64" fill="#ffe3b8" stroke="#d08a1c" stroke-width="2"/>
+<circle cx="130" cy="110" r="58" fill="none" stroke="#2a2e37" stroke-width="5" stroke-dasharray="1 2"/>
+<path d="M130 110 m-6 0 a6 6 0 1 1 12 0 a12 12 0 1 1 -24 0 a18 18 0 1 1 36 0 a24 24 0 1 1 -48 0 a30 30 0 1 1 60 0" fill="none" stroke="#8a4b00" stroke-width="1.2"/>
+<circle cx="130" cy="110" r="6" fill="#c4d2e8" stroke="#5b8def"/>
+<path d="M188 110 L 245 110" stroke="#2a2e37" stroke-width="2.5"/><circle cx="252" cy="110" r="6" fill="none" stroke="#2a2e37" stroke-width="2"/>
+<path d="M 85 40 A 84 84 0 0 1 175 40" fill="none" stroke="#d64545" stroke-width="3.5" marker-end="url(#pa)"/>
+<text x="130" y="4" text-anchor="middle" fill="#a02020" font-weight="700">pull arrow (draw it on the rim)</text>
+<text x="252" y="135" text-anchor="middle" font-size="9.5">cord, fully in</text>
+<text x="130" y="210" text-anchor="middle" font-size="9.5">front cover removed; the spring sits inside the spool</text>
+</svg><div class="cap">Figure 6.2. An opened reel. Your arrow may point the other way. That is fine: it only has to show <i>your</i> reel's pull direction.</div></div>
+<div>
+<div class="looks"><b>What it should look like.</b> The front cover and clip are off. The cord is fully in. The spool sits in the case and still pulls the cord back when you test it. A red arrow on the rim shows the pull direction.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The spool jumped out and the spring uncoiled:</b> that reel is done. Bin it, take the next one and hold the spool down while you open the cover.</li>
+<li><b>The cover will not open:</b> some are glued. Squeeze the edge with pliers all the way around, or try another reel from the pack.</li>
+<li><b>The cord shot back in after you let go:</b> no harm. Next time let it in slowly.</li>
+</ul></div>
+</div>
+</div>
+<div class="tip"><b>Keep, do not cut.</b> Do not cut the cord yet. In Step 5 the dial takes over the job of the cord's end stop. Cutting it now lets the spring unwind.</div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">3</div><h3 id="s3">Widen the center hole to 6 mm</h3></div>
+<div class="meta2"><span>15 minutes</span><span>Parts: the opened reel</span><span>Tools: pin vise and bits, or a 6 mm nail or bolt + lighter + pliers; nail file</span></div>
+<p>The dial's shaft is about 6 mm thick. It must slide in from the <b>back</b> of the reel, through the center, and poke out of the front of the spool by 3&ndash;5 mm.</p>
+
+<div class="side">
+<div>
+<h4>Method A: pin vise (no heat, safest)</h4>
+<ol class="big">
+<li>Put the reel face down on the table, back up. Find the exact center.</li>
+<li>Drill slowly with the smallest bit. Then step up: 2, 3, 4, 5, then 6 mm. Let the bit do the work. Do not push hard.</li>
+<li>Stop drilling as soon as the bit goes through the center post.</li>
+</ol>
+<h4>Method B: heated nail</h4>
+<ol class="big">
+<li>Grip a thin nail with pliers. Heat its tip in a lighter flame for 5&ndash;10 seconds.</li>
+<li>Press the tip gently into the center of the back. The plastic melts. Pull out, reheat, press again.</li>
+<li>Move up to the 6 mm (&frac14;") nail or bolt the same way. Stop when it goes through the center post.</li>
+<li>Let it cool. Scrape off melted ridges with the nail file so the back is flat.</li>
+</ol>
+<div class="warnbox"><b>Hot nail:</b> always pliers, short heats, open window. Put it down on a plate. Never push in deeper than the center post: hot metal touching the spool or the spring can ruin them.</div>
+</div>
+<div class="wd"><svg viewBox="0 0 300 330" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<text x="150" y="16" text-anchor="middle" font-weight="700">Side cut, reel face down</text>
+<rect x="40" y="150" width="220" height="16" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="55" y="166" width="190" height="40" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/>
+<rect x="138" y="150" width="24" height="56" fill="#c4d2e8" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="145" y="150" width="10" height="56" fill="#fff" stroke="#9aa1ae" stroke-dasharray="3 2"/>
+<text x="268" y="162" font-size="9.5">back</text><text x="250" y="190" font-size="9.5" fill="#8a4b00">spool</text>
+<rect x="140" y="40" width="20" height="100" fill="#b8bfca" stroke="#5a6170"/><path d="M140 140 L150 150 L160 140" fill="#b8bfca" stroke="#5a6170"/>
+<rect x="132" y="22" width="36" height="22" rx="3" fill="#2a2e37"/><text x="185" y="38" font-size="9.5">pliers or pin vise</text>
+<path d="M150 150 L 150 206" stroke="#d64545" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="60" y="235" font-size="9.5">Hole goes through the back wall and</text><text x="60" y="249" font-size="9.5">the center post only. Spool stays in.</text>
+<text x="150" y="280" text-anchor="middle" font-weight="700">Finished hole</text>
+<circle cx="150" cy="306" r="18" fill="#c4d2e8" stroke="#5b8def" stroke-width="1.5"/><circle cx="150" cy="306" r="11" fill="#fff" stroke="#2a2e37"/><text x="185" y="310" font-size="9.5">6 mm</text>
+<text x="100" y="310" text-anchor="end" font-size="9.5">post wall left</text>
+</svg><div class="cap">Figure 6.3. Make the hole from the back, through the center post. Keep the spool in place.</div></div>
+</div>
+
+<h4>Check before you go on</h4>
+<ol class="big">
+<li>Push the dial's shaft into the hole from the back. It should slide in without forcing.</li>
+<li>Look at the front. The shaft tip should poke out past the spool face by about 3&ndash;5 mm.</li>
+<li><b>Pull the cord out 3 cm and let it go.</b> The spool must still pull it back. This proves the spring survived.</li>
+</ol>
+</section>
+
+<section class="flow">
+<div class="looks"><b>What it should look like.</b> A clean, round 6 mm hole in the middle of the back. The shaft slides in and pokes out of the front. The cord still snaps back. If the center post sticks up above the spool face, it has been filed flush with the nail file.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The cord no longer pulls back:</b> on your reel the spring's inner end hooks onto a center post that is thinner than 6 mm, and the hole took the hook away <span class="inf2">Inference</span>. Use the next reel and try Plan B below.</li>
+<li><b>The shaft does not reach the front:</b> file the back of the case thinner around the hole, or use Plan B.</li>
+<li><b>The hole is off center:</b> it still works if the shaft turns freely. A badly off-center hole makes the spool rub. Start again on a new reel.</li>
+<li><b>The spool feels rough now:</b> melted plastic may be touching it. Scrape the ridge off and blow out the crumbs.</li>
+</ul></div>
+
+<h3>Know your reel</h3>
+<div class="two">
+<div class="card best"><h4>Type 1: thick center post (most common) <span class="inf2">Assumption</span></h4><p>The post is wider than 6 mm. After drilling, a ring of post wall remains, and the spring's hook stays on it. The cord still pulls back. Go on to Step 4.</p></div>
+<div class="card warn"><h4>Type 2: thin center post or a rivet</h4><p>The post is thinner than the shaft. Drilling removes it, and the spring stops working. Use Plan B on a fresh reel: it needs no hole at all.</p></div>
+</div>
+
+<h3>Plan B: the front bridge (only if Type 2) <span class="inf2">Inference</span></h3>
+<div class="side">
+<div>
+<ol class="big">
+<li>Do not make a hole in the back. Open a fresh reel as in Step 2.</li>
+<li>Make the 6 mm hole in the cap (Step 5, part B). Glue the cap's flat top straight onto the spool face, cup facing <b>out</b>, centered. Do Step 4's shaft setting (against the arrow) first.</li>
+<li>Cut a strip of craft foam, 1 cm wide and long enough to span the reel. Make a 6 mm hole in its middle.</li>
+<li>Push the dial's shaft through the strip and into the cap's cup. Glue the dial body to the strip.</li>
+<li>Glue the strip's two ends onto the case rim, each on a small stack of foam, so the strip clears the cap. Fill the cup with glue around the shaft tip.</li>
+<li>Finish with Step 5 (cut the old cord, wind the new string). The string winds on the cap, under the strip.</li>
+</ol>
+</div>
+<div class="wd"><svg viewBox="0 0 300 190" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<rect x="40" y="130" width="220" height="14" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="40" y="94" width="12" height="36" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/><rect x="248" y="94" width="12" height="36" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="60" y="104" width="180" height="26" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/>
+<path d="M95 104 L95 64 L205 64 L205 104" fill="#fffaf0" stroke="#d08a1c" stroke-width="3" transform="translate(0,0)"/>
+<rect x="28" y="50" width="244" height="10" fill="#cfd5de" stroke="#9aa1ae"/><rect x="34" y="60" width="22" height="34" fill="#cfd5de" stroke="#9aa1ae"/><rect x="244" y="60" width="22" height="34" fill="#cfd5de" stroke="#9aa1ae"/>
+<rect x="125" y="20" width="50" height="30" rx="2" fill="#b8bfca" stroke="#5a6170" stroke-width="1.5"/>
+<rect x="144" y="50" width="12" height="40" fill="#9aa1ae" stroke="#5a6170"/><ellipse cx="150" cy="88" rx="18" ry="7" fill="#ffe27a" stroke="#c9a000"/>
+<text x="185" y="36" font-size="9.5">dial body (still)</text><text x="6" y="44" font-size="9.5">foam bridge (still)</text>
+<text x="122" y="78" font-size="9.5" fill="#8a4b00" text-anchor="end">cap (turns)</text><text x="150" y="122" text-anchor="middle" font-size="9.5" fill="#8a4b00">spool (turns)</text>
+<text x="150" y="166" text-anchor="middle" font-size="9.5">case (still)</text>
+</svg><div class="cap">Figure 6.4. Plan B. The cap sits on the spool; the dial hangs above it from a foam bridge.</div></div>
+</div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">4</div><h3 id="s4">Mount the dial on the reel</h3></div>
+<div class="meta2"><span>10 minutes</span><span>Parts: the drilled reel, 1 tested dial</span><span>Tools: glue gun, pencil or popsicle stick</span></div>
+<p>The dial body gets glued to the back of the reel case. Its shaft goes through the hole. The shaft is <b>not</b> glued yet: Step 5 joins it to the spool through the bottle cap.</p>
+
+<div class="side">
+<div>
+<ol class="big">
+<li><b>Set the shaft to its start stop.</b> Hold the dial with the shaft pointing at your nose. This is the same view as looking at the front of the reel. Turn the shaft <b>against</b> the pull arrow until it stops. Do not touch the shaft again until Step 5 is done.</li>
+<li><b>Dry fit.</b> Push the shaft into the hole from the back of the reel. Turn the dial body so its 3 pins point toward the cord exit side or any side you like. The pins will later face your wrist.</li>
+<li><b>Check the pins.</b> The pins lie flat against the back of the reel. Their tips should end at, or just past, the edge of the dial body.</li>
+<li><b>Glue (G1, still to still).</b> Pull the dial out. Put 3&ndash;4 small dots of hot glue on the dial's front face, near its corners. Keep every dot at least 2 mm away from the shaft.</li>
+<li>Push the dial back on, shaft through the hole, and press the body flat against the reel back with a pencil. Hold 30 seconds.</li>
+<li>Let it cool for 1 minute.</li>
+</ol>
+</div>
+<div class="wd"><svg viewBox="0 0 300 330" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<defs><marker id="pb" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="9" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#d64545"/></marker><marker id="pk" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="9" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#1b4fa0"/></marker></defs>
+<text x="150" y="16" text-anchor="middle" font-weight="700">1. Shaft pointing at you</text>
+<rect x="105" y="30" width="90" height="90" rx="4" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<circle cx="150" cy="75" r="26" fill="#e9ecf1" stroke="#5a6170"/><circle cx="150" cy="75" r="14" fill="#b8bfca" stroke="#5a6170"/><line x1="150" y1="75" x2="150" y2="61" stroke="#2a2e37" stroke-width="3"/>
+<path d="M 108 40 A 60 60 0 0 1 192 40" fill="none" stroke="#d64545" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#pb)"/>
+<path d="M 188 120 A 55 55 0 0 1 112 120" fill="none" stroke="#1b4fa0" stroke-width="3" marker-end="url(#pk)"/>
+<text x="150" y="150" text-anchor="middle" fill="#1b4fa0" font-weight="700">turn AGAINST the arrow to the stop</text>
+<text x="215" y="34" fill="#a02020" font-size="9.5">pull arrow</text>
+<text x="150" y="182" text-anchor="middle" font-weight="700">2. Glue dots on the dial face (G1)</text>
+<rect x="105" y="195" width="90" height="90" rx="4" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<circle cx="150" cy="240" r="14" fill="#b8bfca" stroke="#5a6170"/><circle cx="150" cy="240" r="22" fill="none" stroke="#d64545" stroke-dasharray="3 2"/>
+<g fill="#ffe27a" stroke="#c9a000"><circle cx="117" cy="207" r="6"/><circle cx="183" cy="207" r="6"/><circle cx="117" cy="273" r="6"/><circle cx="183" cy="273" r="6"/></g>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="127" y="285" width="4" height="22"/><rect x="148" y="285" width="4" height="22"/><rect x="169" y="285" width="4" height="22"/></g>
+<text x="150" y="324" text-anchor="middle" font-size="9.5">no glue inside the red ring</text>
+</svg><div class="cap">Figure 6.5. Set the shaft, then glue only the dial's corners.</div></div>
+</div>
+
+<h4>Check before you go on</h4>
+<ul class="tight">
+<li>Put a fingertip on the shaft tip at the front. Turn it gently <b>with</b> the arrow. It should turn freely, about three quarters of a turn, then stop. Turn it back <b>against</b> the arrow to its stop again before Step 5.</li>
+<li>The spool is still held by the cord, fully in. The cord still pulls back when you test it.</li>
+</ul>
+<div class="looks"><b>What it should look like.</b> The dial sits flat on the back of the reel, firmly glued at its corners. The shaft tip pokes out of the front, in the middle of the spool, and turns freely. The shaft is back at its stop on the "against the arrow" side.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The shaft will not turn:</b> glue ran into the hole. Pull the dial off while the glue is warm, peel the glue off and try again with smaller dots.</li>
+<li><b>The dial wobbles or comes off:</b> the glue cooled before you pressed. Peel it off and redo it with fresh glue, pressing at once.</li>
+<li><b>You forgot to set the shaft first:</b> no problem yet. Turn the shaft tip against the arrow until it stops. It is not glued to anything.</li>
+</ul></div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">5</div><h3 id="s5">The range fix: bottle cap and string</h3></div>
+<div class="meta2"><span>20 minutes</span><span>Parts: the reel with its dial, bottle caps, string</span><span>Tools: glue gun, nail or pin vise, ruler, tape, scissors</span></div>
+<p>The spool inside a badge reel is small. A finger pulling 60 mm of string would turn it more than a full turn, far past the dial's 270&deg; stop. A bigger drum turns less for the same string. A 30 mm bottle cap glued to the spool is that bigger drum [1] <span class="inf2">Inference</span>.</p>
+
+<h4>A. Measure how far each finger pulls</h4>
+<ol class="big">
+<li>Tape the end of a piece of string to the back of your index fingertip, over the nail.</li>
+<li>Lay the string along the back of the finger to the middle of the back of your hand. Hold it there loosely with your other hand.</li>
+<li>Make a mark on the string where it meets the middle of your hand, with your hand open flat.</li>
+<li>Make a full fist. The mark slides away from the spot. Measure how far it moved, in millimeters.</li>
+<li>Repeat for each finger. Write the numbers in the table in Step 6.</li>
+</ol>
+
+<div class="side">
+<div>
+<table class="sm"><thead><tr><th style="width:34%">Cap size</th><th class="num">270&deg; of string</th><th class="num">Usable</th><th style="width:28%">Fits a pull up to</th></tr></thead><tbody>
+<tr><td>Spool only, ~18 mm <span class="inf2">Assumption</span></td><td class="num">42 mm</td><td class="num">39 mm</td><td>Too small</td></tr>
+<tr class="pick"><td>Soda or water cap, 30 mm</td><td class="num">71 mm</td><td class="num">66 mm</td><td>About 55 mm</td></tr>
+<tr><td>Milk-jug cap, 38 mm</td><td class="num">90 mm</td><td class="num">83 mm</td><td>About 70 mm</td></tr>
+</tbody></table>
+<p class="small">270&deg; of string = 0.75 &times; &pi; &times; cap diameter. "Usable" subtracts the 20&deg; start point (Step 9). Leave at least 10 mm spare so a hard fist never hits the stop <span class="inf2">Inference</span>.</p>
+</div>
+<div class="wd"><svg viewBox="0 0 300 170" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<circle cx="70" cy="85" r="24" fill="#ffe3b8" stroke="#d08a1c" stroke-width="2"/><text x="70" y="89" text-anchor="middle" font-size="9">spool</text>
+<path d="M70 61 A 24 24 0 1 1 63 62" fill="none" stroke="#d64545" stroke-width="3"/>
+<text x="70" y="135" text-anchor="middle">60 mm of string</text><text x="70" y="150" text-anchor="middle" fill="#a02020" font-weight="700">= 1.06 turns: too far</text>
+<circle cx="210" cy="85" r="45" fill="#fff6e5" stroke="#d08a1c" stroke-width="2"/><text x="210" y="89" text-anchor="middle" font-size="9">30 mm cap</text>
+<path d="M210 40 A 45 45 0 1 1 176 114.5" fill="none" stroke="#1f7a3d" stroke-width="3"/>
+<text x="210" y="148" text-anchor="middle">60 mm of string</text><text x="210" y="163" text-anchor="middle" fill="#135e2f" font-weight="700">= 229&deg;: inside the 270&deg;</text>
+</svg><div class="cap">Figure 6.6. The same pull turns a bigger drum less.</div></div>
+</div>
+
+<h4>B. Make the hole in the cap</h4>
+<ol class="big">
+<li>Mark the center of the cap's flat top. Trace the cap on paper, cut out the circle, fold it in half twice: the corner of the fold is the center. Lay it on the cap and poke through.</li>
+<li>Make a 6 mm hole at that mark, the same way as Step 3. The hole should be snug on the shaft.</li>
+</ol>
+</section>
+
+<section class="flow">
+<h4>C. Dry fit the cap</h4>
+<ol class="big">
+<li>Slide the cap onto the shaft tip, <b>flat top down</b> on the spool and the open cup facing up. The shaft tip should poke into the cup by at least 2 mm.</li>
+<li>Check that the cap's edge does not touch the case wall. If the case wall sticks up higher than the spool face, nibble the wall down with scissors or nail clippers, or file it, until the cap clears it.</li>
+<li>Check the cap is centered. Turn the shaft gently with the arrow and back: the cap should not wobble much.</li>
+</ol>
+
+<h4>D. Glue the cap (G2 and G3, moving to moving)</h4>
+<ol class="big">
+<li>Make sure the shaft is still at its stop <b>against</b> the arrow and the cord is fully in.</li>
+<li>Lift the cap off. Put a ring of glue on the spool face, near its outer edge. Stay at least 3 mm away from the center post and from the case wall (G2).</li>
+<li>Push the cap straight down over the shaft at once, centered. Press for 30 seconds.</li>
+<li>Fill the bottom of the cap's cup with glue around the shaft tip, about 3 mm deep (G3). Do not overfill.</li>
+<li>Let it cool for 2 minutes. Do not turn anything while it cools.</li>
+</ol>
+
+<div class="side">
+<div class="wd"><svg viewBox="0 0 380 220" width="300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<rect x="20" y="150" width="260" height="14" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="20" y="104" width="10" height="46" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/><rect x="270" y="104" width="10" height="46" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="40" y="110" width="220" height="40" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/>
+<rect x="138" y="110" width="24" height="54" fill="#c4d2e8" stroke="#5b8def" stroke-width="1.2"/>
+<rect x="60" y="104" width="180" height="6" fill="#ffe27a" stroke="#c9a000" stroke-width="0.8"/>
+<path d="M60 40 L60 102 L240 102 L240 40" fill="#fffaf0" stroke="#d08a1c" stroke-width="3"/>
+<rect x="144" y="58" width="12" height="130" fill="#9aa1ae" stroke="#5a6170"/>
+<ellipse cx="150" cy="92" rx="34" ry="9" fill="#ffe27a" stroke="#c9a000"/>
+<rect x="110" y="164" width="80" height="26" fill="#b8bfca" stroke="#5a6170" stroke-width="1.5"/><text x="150" y="182" text-anchor="middle" font-size="9.5">dial body</text>
+<g stroke="#5a6170"><line x1="240" y1="50" x2="290" y2="40"/><line x1="184" y1="92" x2="290" y2="78"/><line x1="240" y1="106" x2="290" y2="108"/><line x1="162" y1="138" x2="290" y2="140"/></g><g font-size="10.5"><text x="294" y="44">cap, cup up</text><text x="294" y="82">G3: glue in cup</text><text x="294" y="112">G2: glue ring</text><text x="294" y="144" fill="#1b4fa0">post: NO glue</text></g>
+<text x="190" y="212" text-anchor="middle">no glue may reach the post or the case wall</text>
+</svg><div class="cap">Figure 6.7. The cap joins the spool (G2) and the shaft (G3). Both move together.</div></div>
+<div>
+<h4>E. Hand the spring over to the dial</h4>
+<ol class="big">
+<li>Cut the old cord where it leaves the case. The spring now tries to turn the spool against the arrow. The dial's stop holds it there <span class="inf2">Inference</span>.</li>
+<li>Tape the loose end of the cut cord flat to the edge of the spool with a tiny piece of tape, so it cannot tangle.</li>
+</ol>
+<h4>F. Add the new string</h4>
+<ol class="big">
+<li>Cut 30 cm of string. Tie a fat knot in one end.</li>
+<li>Glue the knot to the outside wall of the cap with a small dab. Let it cool.</li>
+<li>Wind the string around the cap <b>in the direction of the arrow</b>, about one full turn. Tape the free end to the table for now.</li>
+</ol>
+</div>
+</div>
+
+<h4>G. Test the module</h4>
+<ul class="tight">
+<li>Pull the string slowly. The cap turns <b>with</b> the arrow, smoothly, until it stops after about 70 mm (30 mm cap). That stop is the dial's end.</li>
+<li>Let the string go back <b>slowly</b>, holding it. The spring winds it back onto the cap. Never let it snap back and slam into the stop.</li>
+</ul>
+<div class="looks"><b>What it should look like.</b> A cap glued upside down on the spool, centered, with glue in its cup around the shaft. Pulling the string turns cap, spool and shaft together. Releasing it winds the string back up. The old cord is cut and taped.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The string will not pull out at all:</b> it is wound the wrong way, so pulling pushes the dial into its stop. Unwind it and wind it the other way round the cap.</li>
+<li><b>The cap turns but the dial does not:</b> the glue in the cup missed the shaft. Add more glue around the shaft tip.</li>
+<li><b>Nothing turns:</b> glue reached the post or the wall. Warm it with the glue gun's nozzle and pick it away, or start a new module.</li>
+<li><b>The string goes slack and does not wind back:</b> the spring lost its wind when the cord was cut before the cap was glued. Start a new module, and cut the cord only after the glue has cooled.</li>
+<li><b>Weak pull-back:</b> normal for some reels. Step 9's start point keeps the string tight.</li>
+</ul></div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">6</div><h3 id="s6">Repeat for all five fingers</h3></div>
+<div class="meta2"><span>1&ndash;1.5 hours</span><span>Parts: 4 more reels, 4 more dials, caps, string</span><span>Tools: all of Steps 2&ndash;5</span></div>
+<p>Now make the other four modules. Work like an assembly line: do Step 2 on all four reels, then Step 3 on all four, and so on. The glue gun stays hot, and each step gets faster.</p>
+
+<h4>Pick a cap for each finger</h4>
+<table class="sm"><thead><tr><th>Finger</th><th>Your pull (mm), from Step 5A</th><th>Typical pull <span class="inf2">Assumption</span></th><th>Cap to use</th><th class="c">Module built</th><th class="c">Test passed</th></tr></thead><tbody>
+<tr><td><b>T</b> Thumb</td><td></td><td>30&ndash;45 mm</td><td>30 mm cap</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr>
+<tr><td><b>I</b> Index</td><td></td><td>50&ndash;65 mm</td><td>30 mm; 38 mm if over 55</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr>
+<tr><td><b>M</b> Middle</td><td></td><td>55&ndash;70 mm</td><td>30 mm; 38 mm if over 55</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr>
+<tr><td><b>R</b> Ring</td><td></td><td>50&ndash;65 mm</td><td>30 mm; 38 mm if over 55</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr>
+<tr><td><b>P</b> Pinky</td><td></td><td>40&ndash;55 mm</td><td>30 mm cap</td><td class="c"><span class="cb"></span></td><td class="c"><span class="cb"></span></td></tr>
+</tbody></table>
+<p class="small">A 38 mm cap makes the module wider. It fits best on the middle finger, which sits at the front of the fan (Step 7).</p>
+
+<h4>Label everything</h4>
+<ul class="tight">
+<li>Write <b>T</b>, <b>I</b>, <b>M</b>, <b>R</b> or <b>P</b> on each cap with the marker.</li>
+<li>Write the same letter on the dial body next to its pins.</li>
+<li>Mark the dial's middle pin with a dot. You will push the colored finger wire onto it in Step 10.</li>
+</ul>
+
+<div class="wd"><svg viewBox="0 0 680 150" width="660" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<defs><g id="mod"><circle cx="0" cy="0" r="44" fill="#dfe7f3" stroke="#5b8def" stroke-width="2"/><circle cx="0" cy="0" r="30" fill="#f59e0b" stroke="#8a4b00" stroke-width="1.5"/><circle cx="0" cy="0" r="6" fill="#ffe27a" stroke="#c9a000"/><rect x="-14" y="44" width="28" height="12" fill="#b8bfca" stroke="#5a6170"/><g fill="#e0b84a"><rect x="-8" y="56" width="3" height="10"/><rect x="-1.5" y="56" width="3" height="10"/><rect x="5" y="56" width="3" height="10"/></g></g></defs>
+<use href="#mod" x="70" y="62"/><use href="#mod" x="205" y="62"/><use href="#mod" x="340" y="62"/><use href="#mod" x="475" y="62"/><use href="#mod" x="610" y="62"/>
+<g font-weight="800" font-size="16" text-anchor="middle" fill="#16181d"><text x="70" y="49">T</text><text x="205" y="49">I</text><text x="340" y="49">M</text><text x="475" y="49">R</text><text x="610" y="49">P</text></g>
+<text x="340" y="146" text-anchor="middle" fill="#5a6170">Five modules, seen from the cap side. The dial and its pins stick out below each reel.</text>
+</svg><div class="cap">Figure 6.8. The finished Stage 1: five labeled finger modules.</div></div>
+
+<div class="looks"><b>What it should look like.</b> Five modules, each labeled. Each one passes the test in Step 5G: the string pulls out smoothly, stops before the dial's end, and winds back on its own.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>You ran out of good reels:</b> badge reels are cheap. Order another pack, or use Plan B on the ones with a broken back.</li>
+<li><b>One module feels much stiffer:</b> glue may be rubbing. Look for a glue thread between the cap and the wall.</li>
+<li><b>The dials' shafts were set the wrong way on one module:</b> the string will not pull. Check Step 5's first "If this goes wrong" line.</li>
+</ul></div>
+<div class="tip"><b>Take a break here.</b> Stage 1 is the hardest part. Everything from here on is easier.</div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">7</div><h3 id="s7">Foam base and fan layout</h3></div>
+<div class="meta2"><span>30 minutes</span><span>Parts: 5 modules, craft foam, velcro, the glove</span><span>Tools: scissors, marker, paper, glue gun, a piece of cardboard</span></div>
+<p>The five modules sit on one foam strip. The strip goes on the back of the glove with velcro, so you can take it off to work on it.</p>
+
+<div class="side">
+<div>
+<h4>A. Make the template</h4>
+<ol class="big">
+<li>Put the glove on. Lay your hand flat on a sheet of paper, palm down. Trace around it with the marker.</li>
+<li>On the tracing, draw the area from just behind the knuckles to about 3 cm past the wrist crease. That is the foam strip. For most adult hands it is about 9 cm wide and 11 cm long <span class="inf2">Assumption</span>.</li>
+<li>Cut the paper shape out. Hold it on the back of the glove to check the fit. Trim it until it does not hang over the sides.</li>
+<li>Trace the paper shape onto the craft foam. Cut the foam.</li>
+</ol>
+<h4>B. Lay out the fan</h4>
+<ol class="big">
+<li>Put the modules on the foam, caps up, as in Figure 6.9: <b>M</b> at the front middle, <b>I</b> and <b>R</b> one row back on each side, <b>T</b> and <b>P</b> at the back corners.</li>
+<li>Turn each module so its dial pins point toward the wrist.</li>
+<li>Leave at least 3 mm between caps. Caps turn, so they must never touch each other.</li>
+<li>Check each string can run straight forward to its finger without crossing another cap. Move modules until they can.</li>
+<li>Draw around each module with the marker, then glue each <b>dial body</b> to the foam (still to still). The jumper sockets will slide in under the reel edge later, so keep the area around the pins free of glue.</li>
+</ol>
+</div>
+<div class="wd"><svg viewBox="0 0 300 400" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<g fill="none" stroke="#9aa1ae" stroke-width="1.5" stroke-dasharray="4 3">
+<rect x="78" y="40" width="34" height="140" rx="17"/><rect x="116" y="22" width="34" height="158" rx="17"/><rect x="154" y="34" width="34" height="146" rx="17"/><rect x="192" y="72" width="30" height="112" rx="15"/>
+<rect x="62" y="160" width="36" height="110" rx="18" transform="rotate(-40 80 270)"/>
+<rect x="74" y="150" width="152" height="150" rx="26"/><rect x="96" y="290" width="108" height="80"/>
+</g>
+<path d="M70 165 L230 165 L232 300 L206 330 L94 330 L68 300 Z" fill="#cfd5de" stroke="#5a6170" stroke-width="1.5"/>
+<g stroke="#5b8def" stroke-width="1.5" fill="#e8edf5"><circle cx="100" cy="215" r="22"/><circle cx="150" cy="188" r="22"/><circle cx="200" cy="215" r="22"/><circle cx="208" cy="276" r="22"/><circle cx="92" cy="276" r="22"/></g>
+<g fill="#f59e0b" stroke="#8a4b00"><circle cx="100" cy="215" r="13"/><circle cx="150" cy="188" r="13"/><circle cx="200" cy="215" r="13"/><circle cx="208" cy="276" r="13"/><circle cx="92" cy="276" r="13"/></g>
+<g font-size="9" font-weight="700" text-anchor="middle"><text x="100" y="218">I</text><text x="150" y="191">M</text><text x="200" y="218">R</text><text x="208" y="279">P</text><text x="92" y="279">T</text></g>
+<g fill="#b8bfca" stroke="#5a6170"><rect x="94" y="237" width="12" height="7"/><rect x="144" y="210" width="12" height="7"/><rect x="194" y="237" width="12" height="7"/><rect x="202" y="298" width="12" height="7"/><rect x="86" y="298" width="12" height="7"/></g>
+<g stroke="#ffd28a" stroke-width="1.5" stroke-dasharray="3 2"><line x1="100" y1="193" x2="95" y2="60"/><line x1="150" y1="166" x2="133" y2="40"/><line x1="200" y1="193" x2="171" y2="52"/><path d="M215 255 L 224 200 L207 90" fill="none"/><path d="M75 262 L 40 220 L 20 195" fill="none"/></g>
+<text x="150" y="350" text-anchor="middle" font-weight="700">foam strip (grey)</text><text x="150" y="364" text-anchor="middle">dial pins toward the wrist</text>
+<text x="150" y="388" text-anchor="middle" fill="#5a6170">dashed outline = your traced hand</text>
+</svg><div class="cap">Figure 6.9. The fan. Front row: M. Middle row: I and R. Back corners: T and P. The yellow dashes show where each string will run.</div></div>
+</div>
+</section>
+
+<section>
+<h4>C. Put the strip on the glove</h4>
+<ol class="big">
+<li>Take the glove off. Slide a piece of cardboard inside it, under the back of the hand. This stops glue or a needle from joining the back of the glove to the palm.</li>
+<li>Stick the <b>hook</b> (rough) velcro side to the bottom of the foam strip, at the four corners and the middle.</li>
+<li>Fix the <b>loop</b> (soft) side to the back of the glove in matching spots. Sticky velcro alone peels off stretchy fabric. Sew each piece on with 4&ndash;6 stitches at its corners, or glue it with hot glue while the cardboard is inside.</li>
+<li>Let the glue cool. Take the cardboard out. Press the strip onto the glove.</li>
+<li>Put the glove on. Make a fist and open your hand a few times. The strip should stay in place and not pinch.</li>
+</ol>
+
+<div class="looks"><b>What it should look like.</b> A grey foam strip on the back of the glove with five reels in a fan, caps facing up. Each dial's pins point toward the wrist. The strip comes off with velcro and goes back on in the same spot.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The strip slides around when you make a fist:</b> add more velcro, especially at the wrist end, or a velcro strap around the wrist over the strip.</li>
+<li><b>The caps rub on each other:</b> move a module. Peel the warm glue up, reposition and reglue.</li>
+<li><b>Glue went through the glove and stuck it together:</b> peel it apart while warm. Next time keep the cardboard inside.</li>
+<li><b>It feels too big for your hand:</b> move T and P further back onto the wrist. The strings can be longer.</li>
+</ul></div>
+
+<div class="tip"><b>Left glove later?</b> Mirror the layout: T goes on the other back corner. Everything else stays the same.</div>
+
+<div class="stephead" style="margin-top:14px"><div class="n">8</div><h3 id="s8">Fingertip loops and knuckle guides</h3></div>
+<div class="meta2"><span>40 minutes</span><span>Parts: the glove, velcro, strong thread (or drinking straws)</span><span>Tools: needle, scissors, marker, cardboard, glue gun</span></div>
+<p>Each string needs an anchor at the fingertip and two or three small guides along the finger. The guides keep the string on top of the finger when you bend it.</p>
+
+<h4>A. Mark the spots (glove on)</h4>
+<ol class="big">
+<li>Put the glove on. Bend your fingers halfway.</li>
+<li>Mark a dot on top of each knuckle: the middle knuckle and the base knuckle of each finger, and both thumb knuckles.</li>
+<li>Mark a dot on top of each fingertip, over the nail, about 1 cm from the tip.</li>
+</ol>
+</section>
+
+<section class="flow">
+<div class="side">
+<div>
+<h4>B. Make the fingertip anchors</h4>
+<p><b>Option 1, velcro tab (adjustable, recommended).</b> Sew or glue a small square of <b>loop</b> velcro over each fingertip dot. The string will get a tiny tab of <b>hook</b> velcro in Step 9, so you can move it to fine-tune.</p>
+<p><b>Option 2, sewn loop.</b> Sew a small loop of strong thread at the fingertip dot: 4&ndash;5 passes through the fabric, then knot. The string ties to it.</p>
+<h4>C. Make the knuckle guides</h4>
+<p><b>Option 1, sewn loops.</b> At each knuckle dot, sew a loop that stands up about 3 mm. Lay a pencil across the spot and sew over the pencil, 3&ndash;4 passes, then slide the pencil out. Every loop comes out the same size.</p>
+<p><b>Option 2, straw guides (easiest).</b> Cut a drinking straw into 6 mm pieces. Glue one piece along each knuckle dot, pointing up the finger, with cardboard inside the glove.</p>
+<p>Add one more guide on the foam strip in front of each reel, 1 cm from the cap, so the string leaves the cap toward its finger.</p>
+</div>
+<div class="wd"><svg viewBox="0 0 300 300" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<text x="150" y="16" text-anchor="middle" font-weight="700">Finger seen from the side</text>
+<path d="M20 90 L230 90 Q 270 90 270 110 Q 270 128 230 128 L20 128 Z" fill="#4a505c" stroke="#2a2e37"/>
+<rect x="232" y="80" width="18" height="10" rx="2" fill="#fff" stroke="#2a2e37"/><text x="241" y="72" text-anchor="middle" font-size="9">tip anchor</text>
+<g fill="none" stroke="#1b8fb0" stroke-width="2.5"><path d="M166 90 q 8 -14 16 0"/><path d="M86 90 q 8 -14 16 0"/></g>
+<text x="174" y="72" text-anchor="middle" font-size="9">middle knuckle</text><text x="94" y="72" text-anchor="middle" font-size="9">base knuckle</text>
+<path d="M20 84 L 241 84" stroke="#e0a325" stroke-width="2"/><text x="10" y="80" font-size="9">to reel</text><text x="150" y="58" text-anchor="middle" font-size="9" fill="#1b8fb0" font-weight="700">blue = guides</text>
+<text x="150" y="150" text-anchor="middle">straight: the string lies flat</text>
+<path d="M20 230 L120 230 Q 150 232 168 250 L 200 288" fill="none" stroke="#4a505c" stroke-width="38" stroke-linejoin="round"/>
+<g fill="none" stroke="#1b8fb0" stroke-width="2.5"><path d="M90 211 q 8 -14 16 0"/><path d="M158 222 q 10 -8 15 5"/></g>
+<rect x="206" y="272" width="10" height="18" rx="2" fill="#fff" stroke="#2a2e37" transform="rotate(-50 211 281)"/>
+<path d="M20 205 L 98 205 L 166 220 L 214 270" fill="none" stroke="#e0a325" stroke-width="2"/>
+<text x="150" y="196" text-anchor="middle">bent: the guides keep the string on top</text>
+</svg><div class="cap">Figure 6.10. One tip anchor and two knuckle guides per finger. The thumb gets the same.</div></div>
+</div>
+
+<div class="looks"><b>What it should look like.</b> Every finger has a tip anchor over the nail and a guide over each knuckle, all in one straight line along the top of the finger. The guides stand up slightly so a string slides through freely.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The guides sit to one side when you bend:</b> they were marked with the finger straight. Re-mark with the finger half bent and add new guides.</li>
+<li><b>Sewing pulls the glove tight and puckered:</b> do not pull each stitch hard. A loose loop works better.</li>
+<li><b>Straw pieces fall off:</b> hot glue grips fabric poorly. Add a stitch over each straw, through the fabric.</li>
+</ul></div>
+
+<div class="stephead" style="margin-top:14px"><div class="n">9</div><h3 id="s9">Strings and the start point</h3></div>
+<div class="meta2"><span>30 minutes</span><span>Parts: the glove with modules, the strings from Step 5</span><span>Tools: scissors, marker, a little hook velcro</span></div>
+<p>Now each string runs from its cap to its fingertip. The <b>start point</b> decides how far the dial is turned when your finger is straight. Aim for about 20&deg; from the dial's end. That keeps the string tight and the reading away from the very end of the dial, where the ESP32 measures poorly [3], [5] <span class="inf2">Inference</span>.</p>
+</section>
+
+<section class="flow">
+<div class="side">
+<div>
+<ol class="big">
+<li>Put the glove on, with the foam strip in place. Hold your hand flat on the table, fingers straight.</li>
+<li>Start with the index. Untape its string. Run it through the guide in front of its reel, then through each knuckle guide, to the fingertip anchor.</li>
+<li><b>Mark the rest position.</b> Put a marker dot on the cap's rim and a matching dot on the foam next to it. The cap is at the dial's stop right now.</li>
+<li><b>Pull to the start point.</b> Pull the string until the cap's dot has moved about <b>5 mm</b> along the rim (about the width of a pencil). On a 30 mm cap that is about 20&deg;. On a 38 mm cap, 7 mm.</li>
+<li><b>Fix it there.</b> Option 1: tie a small tab of hook velcro onto the string at the anchor and press it on. Option 2: tie the string to the sewn loop with a double knot. Cut the spare string, leaving a 3 cm tail.</li>
+<li>Repeat for the other four fingers. Do the thumb with the thumb relaxed and straight.</li>
+</ol>
+<h4>Test it</h4>
+<ul class="tight">
+<li>Make a slow, full fist. Every cap should turn and keep turning until the fist is complete.</li>
+<li>Open your hand. Every string stays tight. Every cap goes back near its start dot, not past it.</li>
+<li>Make a hard fist. No cap should reach its stop. If one stops turning before the fist is done, see below.</li>
+</ul>
+</div>
+<div class="wd"><svg viewBox="0 0 300 300" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<text x="150" y="13" text-anchor="middle" font-weight="700">Where the dial points</text>
+<path d="M 79.3 220.7 A 100 100 0 1 1 220.7 220.7" fill="none" stroke="#e2e4ea" stroke-width="22"/>
+<path d="M 79.3 220.7 A 100 100 0 0 1 59.4 192.3" fill="none" stroke="#d64545" stroke-width="22"/>
+<path d="M 59.4 192.3 A 100 100 0 1 1 240.6 192.3" fill="none" stroke="#7fd19a" stroke-width="22"/>
+<path d="M 240.6 192.3 A 100 100 0 0 1 220.7 220.7" fill="none" stroke="#f0c27a" stroke-width="22"/>
+<line x1="150" y1="150" x2="70" y2="187" stroke="#2a2e37" stroke-width="4" stroke-linecap="round"/><circle cx="150" cy="150" r="8" fill="#2a2e37"/>
+<text x="40" y="250" font-size="9.5" fill="#a02020" font-weight="700">stop (0&deg;)</text>
+<text x="150" y="200" text-anchor="middle" font-size="9.5" font-weight="700">open hand: about 20&deg;</text>
+<text x="150" y="31" text-anchor="middle" font-size="9.5" fill="#135e2f" font-weight="700">fingers curling</text>
+<text x="150" y="215" text-anchor="middle" font-size="9.5" font-weight="700">full fist: at most ~250&deg;</text>
+<text x="298" y="250" text-anchor="end" font-size="9.5" fill="#8a4b00" font-weight="700">spare, then stop (270&deg;)</text>
+<text x="150" y="285" text-anchor="middle" font-size="9.5">raw reading in Omnex: about 0.07 open, about 0.9 fist</text>
+<text x="150" y="298" text-anchor="middle" font-size="9.5">(or reversed: about 0.93 open, 0.1 fist)</text>
+</svg><div class="cap">Figure 6.11. The dial's journey from open hand to fist. Calibration later maps "open" to 0 and "fist" to 1 [11].</div></div>
+</div>
+
+<div class="looks"><b>What it should look like.</b> Five tight strings, each running straight along its finger through the guides. Open hand: every cap sits about 5 mm past its rest dot. Fist: every cap turns smoothly and none reaches its stop.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>A cap stops before the fist is complete:</b> that finger pulls more than the cap allows. Move the start point closer to the rest dot (3 mm instead of 5), or rebuild that module with a 38 mm cap.</li>
+<li><b>A string goes slack when the hand is open:</b> the start point is too close to the stop. Pull it a little further before fixing it.</li>
+<li><b>A string rubs on another cap:</b> add a guide on the foam to steer it around, or move that module.</li>
+<li><b>The fingertip anchor pulls off:</b> sew it on more firmly. Hot glue alone does not hold on stretchy fabric.</li>
+<li><b>It feels tight on your fingers:</b> the string is too short. Release it and fix it again with the finger fully straight.</li>
+</ul></div>
+<p>The mechanics are done. You will check the start point again with real numbers in Chapter 8 and fine-tune it with the velcro tabs.</p>
+</section>
+
+<section class="flow">
+<div class="stephead"><div class="n">10</div><h3 id="s10">Wiring with jumpers and the breadboard</h3></div>
+<div class="meta2"><span>40 minutes</span><span>Parts: board, mini breadboard, 5 F-F, 13 F-M and 2 M-M jumpers</span><span>Tools: none (multimeter optional)</span></div>
+<div class="warnbox"><b>USB unplugged.</b> The board must not be connected to anything while you wire. Plug in only after the checks at the end of this step.</div>
+
+<h3>How 3.3 V and GND are shared (no soldering)</h3>
+<p>Each dial needs 3.3 V on one outer pin and GND on the other. The board has only <b>one</b> 3V3 pin, and each pin holds one push-on wire. The mini breadboard solves this [8] <span class="inf2">Inference</span>:</p>
+<ul class="tight">
+<li><b>Red zone = column 3.</b> One wire brings 3.3 V from the board into column 3. Five more wires take it from column 3 to each dial's pin 1.</li>
+<li><b>Black zone = column 15.</b> One wire brings GND from the board into column 15. Five more wires take it to each dial's pin 3. One more joins the board's D33 pin to GND, so the firmware sees "no battery".</li>
+<li>Each half-column has only 5 holes, so a short <b>male-male "bridge"</b> joins the top half of each column to its bottom half, across the center gap. Each zone then has 8 free holes.</li>
+<li>Columns 3 and 15 are 12 columns apart. A wire cannot slip from one zone into the other by accident.</li>
+</ul>
+
+<div class="wd"><svg viewBox="0 0 660 330" width="650" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="20" y="20" width="620" height="290" rx="8" fill="#f7f7f2" stroke="#9aa1ae" stroke-width="1.5"/>
+<rect x="20" y="156" width="620" height="24" fill="#e7e7df"/>
+<rect x="96" y="34" width="28" height="122" rx="4" fill="#fde3e3" stroke="#d64545" stroke-width="1.5"/><rect x="96" y="180" width="28" height="122" rx="4" fill="#fde3e3" stroke="#d64545" stroke-width="1.5"/>
+<rect x="528" y="34" width="28" height="122" rx="4" fill="#e1e3e8" stroke="#2a2e37" stroke-width="1.5"/><rect x="528" y="180" width="28" height="122" rx="4" fill="#e1e3e8" stroke="#2a2e37" stroke-width="1.5"/>
+<g fill="#dfe2e7">
+<g id="bcol"><rect x="34" y="44" width="8" height="8"/><rect x="34" y="68" width="8" height="8"/><rect x="34" y="92" width="8" height="8"/><rect x="34" y="116" width="8" height="8"/><rect x="34" y="140" width="8" height="8"/><rect x="34" y="188" width="8" height="8"/><rect x="34" y="212" width="8" height="8"/><rect x="34" y="236" width="8" height="8"/><rect x="34" y="260" width="8" height="8"/><rect x="34" y="284" width="8" height="8"/></g>
+<use href="#bcol" x="36"/><use href="#bcol" x="72"/><use href="#bcol" x="108"/><use href="#bcol" x="144"/><use href="#bcol" x="180"/><use href="#bcol" x="216"/><use href="#bcol" x="252"/><use href="#bcol" x="288"/><use href="#bcol" x="324"/><use href="#bcol" x="360"/><use href="#bcol" x="396"/><use href="#bcol" x="432"/><use href="#bcol" x="468"/><use href="#bcol" x="504"/><use href="#bcol" x="540"/><use href="#bcol" x="576"/>
+</g>
+<g fill="#f7f7f2"><rect x="127" y="38" width="206" height="116"/><rect x="127" y="182" width="206" height="116"/><rect x="335" y="38" width="190" height="116"/><rect x="335" y="182" width="190" height="116"/></g>
+<g><circle cx="110" cy="48" r="6" fill="#d64545"/><circle cx="110" cy="72" r="6" fill="#d64545"/><circle cx="110" cy="96" r="6" fill="#f08a2c"/><circle cx="110" cy="216" r="6" fill="#d64545"/><circle cx="110" cy="240" r="6" fill="#f08a2c"/><circle cx="110" cy="264" r="6" fill="#d64545"/></g>
+<g><circle cx="542" cy="48" r="6" fill="#16181d"/><circle cx="542" cy="72" r="6" fill="#16181d"/><circle cx="542" cy="96" r="6" fill="#7a4a24"/><circle cx="542" cy="120" r="6" fill="#9aa1ae" stroke="#5a6170"/><circle cx="542" cy="216" r="6" fill="#16181d"/><circle cx="542" cy="240" r="6" fill="#7a4a24"/><circle cx="542" cy="264" r="6" fill="#16181d"/></g>
+<path d="M110 144 C 70 150 70 186 110 192" fill="none" stroke="#d64545" stroke-width="4"/><circle cx="110" cy="144" r="4" fill="#d64545"/><circle cx="110" cy="192" r="4" fill="#d64545"/>
+<path d="M542 144 C 582 150 582 186 542 192" fill="none" stroke="#16181d" stroke-width="4"/><circle cx="542" cy="144" r="4" fill="#16181d"/><circle cx="542" cy="192" r="4" fill="#16181d"/>
+<g text-anchor="middle" fill="#5a6170" font-size="9.5"><text x="38" y="16">col 1</text><text x="110" y="16" fill="#a02020" font-weight="700">column 3</text><text x="542" y="16" font-weight="700" fill="#16181d">column 15</text><text x="614" y="16">col 17</text></g>
+<g font-size="10">
+<text x="132" y="52">a3: board 3V3 (red F-M)</text><text x="132" y="76">b3: T dial pin 1</text><text x="132" y="100">c3: I dial pin 1</text><text x="132" y="124" fill="#7a8090">d3: spare</text><text x="132" y="148">e3: red bridge</text>
+<text x="132" y="196">f3: red bridge</text><text x="132" y="220">g3: M dial pin 1</text><text x="132" y="244">h3: R dial pin 1</text><text x="132" y="268">i3: P dial pin 1</text><text x="132" y="292" fill="#7a8090">j3: spare</text>
+</g>
+<g font-size="10" text-anchor="end">
+<text x="520" y="52">a15: board GND (black F-M)</text><text x="520" y="76">b15: T dial pin 3</text><text x="520" y="100">c15: I dial pin 3</text><text x="520" y="124">d15: board D33 (grey F-M)</text><text x="520" y="148">e15: black bridge</text>
+<text x="520" y="196">f15: black bridge</text><text x="520" y="220">g15: M dial pin 3</text><text x="520" y="244">h15: R dial pin 3</text><text x="520" y="268">i15: P dial pin 3</text><text x="520" y="292" fill="#7a8090">j15: spare</text>
+</g>
+<text x="330" y="172" text-anchor="middle" fill="#5a6170" font-size="9.5">center gap: the bridges cross it</text>
+</svg><div class="cap">Figure 6.12. The breadboard hole map. Red zone on the left, black zone on the right. Exact holes inside a zone do not matter; this map just keeps it tidy. The middle pins (pin 2) never come to the breadboard.</div></div>
+</section>
+
+<section>
+<h3>The power wiring</h3>
+<div class="wd"><svg viewBox="0 0 660 360" width="650" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="200" y="28" width="440" height="18" rx="3" fill="#fde3e3" stroke="#d64545" stroke-width="1.5"/><text x="420" y="41" text-anchor="middle" font-weight="700" fill="#a02020">RED ZONE: breadboard column 3 = 3.3 V</text>
+<rect x="200" y="312" width="440" height="18" rx="3" fill="#e1e3e8" stroke="#2a2e37" stroke-width="1.5"/><text x="420" y="325" text-anchor="middle" font-weight="700">BLACK ZONE: breadboard column 15 = GND</text>
+<rect x="20" y="110" width="130" height="140" rx="6" fill="#1f3b2d" stroke="#16181d" stroke-width="2"/><text x="70" y="132" text-anchor="middle" fill="#fff" font-weight="700">ESP32</text><text x="70" y="146" text-anchor="middle" fill="#cfe" font-size="9">DevKit</text>
+<g fill="#e0b84a" stroke="#8a6a10"><circle cx="150" cy="170" r="5"/><circle cx="150" cy="195" r="5"/><circle cx="150" cy="230" r="5"/></g>
+<g fill="#fff" font-family="Consolas, monospace" font-size="10.5" text-anchor="end"><text x="140" y="174">3V3</text><text x="140" y="199">GND</text><text x="140" y="234">D33</text></g>
+<path d="M155 170 H175 V40 H200" fill="none" stroke="#d64545" stroke-width="3"/>
+<path d="M155 195 H185 V318 H200" fill="none" stroke="#16181d" stroke-width="3"/>
+<path d="M155 230 H165 V326 H200" fill="none" stroke="#9aa1ae" stroke-width="3"/>
+<defs><g id="dl">
+<rect x="-20" y="150" width="40" height="40" rx="3" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="-12" y="190" width="4" height="14"/><rect x="-2" y="190" width="4" height="14"/><rect x="8" y="190" width="4" height="14"/></g>
+<path d="M-10 204 V214 H-28 V46" fill="none" stroke="#d64545" stroke-width="3"/>
+<path d="M10 204 V312" fill="none" stroke="#16181d" stroke-width="3"/>
+<path d="M0 204 V246" fill="none" stroke="#e0a325" stroke-width="3" stroke-dasharray="4 2"/>
+</g></defs>
+<use href="#dl" x="270"/><use href="#dl" x="350"/><use href="#dl" x="430"/><use href="#dl" x="510"/><use href="#dl" x="590"/>
+<g font-weight="800" font-size="15" text-anchor="middle"><text x="270" y="176">T</text><text x="350" y="176">I</text><text x="430" y="176">M</text><text x="510" y="176">R</text><text x="590" y="176">P</text></g>
+<g font-family="Consolas, monospace" font-size="9.5" text-anchor="end" fill="#8a4b00"><text x="266" y="240">to VP</text><text x="346" y="240">to VN</text><text x="426" y="240">to D34</text><text x="506" y="240">to D35</text><text x="586" y="240">to D32</text></g>
+<g font-size="9" text-anchor="middle" fill="#5a6170"><text x="270" y="142">1 2 3</text></g>
+<text x="70" y="275" text-anchor="middle" font-size="9.5" fill="#5a6170">grey wire: D33 to GND</text><text x="70" y="288" text-anchor="middle" font-size="9.5" fill="#5a6170">means "no battery"</text>
+</svg><div class="cap">Figure 6.13. Power: the board's 3V3 and GND feed the two zones. Each dial's pin 1 (left) goes to the red zone and pin 3 (right) to the black zone. Pin 2 (middle, dashed) goes to the board: see Figure 6.14. All of these are F-M wires: the socket end on a pin, the pin end in the breadboard.</div></div>
+
+<h3>The finger wiring</h3>
+<div class="wd"><svg viewBox="0 0 660 330" width="650" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="470" y="30" width="110" height="290" rx="6" fill="#1f3b2d" stroke="#16181d" stroke-width="2"/><text x="525" y="300" text-anchor="middle" fill="#fff" font-weight="700">ESP32</text><text x="525" y="314" text-anchor="middle" fill="#cfe" font-size="9">USB end</text>
+<g fill="#e0b84a" stroke="#8a6a10"><circle cx="482" cy="50" r="4.5"/><circle cx="482" cy="70" r="4.5"/><circle cx="482" cy="90" r="4.5"/><circle cx="482" cy="110" r="4.5"/><circle cx="482" cy="130" r="4.5"/><circle cx="482" cy="150" r="4.5"/><circle cx="482" cy="170" r="4.5"/><circle cx="482" cy="190" r="4.5"/><circle cx="482" cy="210" r="4.5"/></g>
+<g font-family="Consolas, monospace" font-size="10" fill="#fff"><text x="492" y="54">EN</text><text x="492" y="74" font-weight="700">VP</text><text x="492" y="94" font-weight="700">VN</text><text x="492" y="114" font-weight="700">D34</text><text x="492" y="134" font-weight="700">D35</text><text x="492" y="154" font-weight="700">D32</text><text x="492" y="174">D33</text><text x="492" y="194">D25</text><text x="492" y="214">...</text></g>
+<path d="M477 170 H460 V190" stroke="#9aa1ae" stroke-width="3" fill="none"/><text x="466" y="203" text-anchor="end" font-size="9.5" fill="#5a6170">grey: D33 to black zone</text>
+<defs><g id="dr"><rect x="40" y="-20" width="50" height="40" rx="3" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="90" y="-12" width="14" height="4"/><rect x="90" y="-2" width="14" height="4"/><rect x="90" y="8" width="14" height="4"/></g>
+<path d="M104 -10 H122" stroke="#d64545" stroke-width="2.5"/><path d="M104 10 H122" stroke="#16181d" stroke-width="2.5"/></g></defs>
+<use href="#dr" y="70"/><use href="#dr" y="125"/><use href="#dr" y="180"/><use href="#dr" y="235"/><use href="#dr" y="290"/>
+<g font-weight="800" font-size="15" text-anchor="middle"><text x="65" y="75">T</text><text x="65" y="130">I</text><text x="65" y="185">M</text><text x="65" y="240">R</text><text x="65" y="295">P</text></g>
+<path d="M104 70 L 477 70" stroke="#7a8090" stroke-width="5"/><path d="M104 70 L 477 70" stroke="#ffffff" stroke-width="3"/>
+<path d="M104 125 C 300 125 300 90 477 90" fill="none" stroke="#e0c020" stroke-width="3"/>
+<path d="M104 180 C 300 180 300 110 477 110" fill="none" stroke="#2fa04a" stroke-width="3"/>
+<path d="M104 235 C 300 235 300 130 477 130" fill="none" stroke="#3b6fd8" stroke-width="3"/>
+<path d="M104 290 C 300 290 300 150 477 150" fill="none" stroke="#8a4fc8" stroke-width="3"/>
+<g font-size="9.5"><text x="128" y="88">white: thumb &rarr; VP</text><text x="128" y="143">yellow: index &rarr; VN</text><text x="128" y="198">green: middle &rarr; D34</text><text x="128" y="253">blue: ring &rarr; D35</text><text x="128" y="308">purple: pinky &rarr; D32</text></g>
+<text x="126" y="24" font-size="9.5" fill="#5a6170">short red / black stubs = the power wires from Figure 6.13</text>
+</svg><div class="cap">Figure 6.14. Fingers: each dial's <b>middle</b> pin goes straight to its own pin on the board with an F-F wire. Colors are a suggestion: use what your set has, but keep red/orange for 3.3 V and black/brown for GND only.</div></div>
+</section>
+
+<section>
+<h3>Wire by wire</h3>
+<p>Do the wires in this order. Tick each one when it is on. "Socket" is the female end; "pin" is the male end.</p>
+<table class="sm"><thead><tr><th class="c"><span class="cb"></span></th><th>#</th><th>Wire</th><th>Color</th><th>From</th><th>To</th></tr></thead><tbody>
+<tr class="grp"><td colspan="6">The bridges</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>1</td><td>M-M</td><td><span class="sw" style="background:#d64545"></span>red</td><td>breadboard e3</td><td>breadboard f3 (across the gap)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>2</td><td>M-M</td><td><span class="sw" style="background:#16181d"></span>black</td><td>breadboard e15</td><td>breadboard f15 (across the gap)</td></tr>
+<tr class="grp"><td colspan="6">Board to breadboard</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>3</td><td>F-M</td><td><span class="sw" style="background:#d64545"></span>red</td><td>board <b>3V3</b> (socket)</td><td>breadboard a3 (pin)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>4</td><td>F-M</td><td><span class="sw" style="background:#16181d"></span>black</td><td>board <b>GND</b> next to 3V3 (socket)</td><td>breadboard a15 (pin)</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>5</td><td>F-M</td><td><span class="sw" style="background:#9aa1ae"></span>grey</td><td>board <b>D33</b> (socket)</td><td>breadboard d15 (pin)</td></tr>
+<tr class="grp"><td colspan="6">Each dial: power first, then its finger wire</td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>6&ndash;8</td><td>F-M, F-M, F-F</td><td>red, black, <span class="sw" style="background:#fff"></span>white</td><td><b>T</b> dial pins 1, 3, 2</td><td>b3, b15, board <b>VP</b></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>9&ndash;11</td><td>F-M, F-M, F-F</td><td>orange, brown, <span class="sw" style="background:#e0c020"></span>yellow</td><td><b>I</b> dial pins 1, 3, 2</td><td>c3, c15, board <b>VN</b></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>12&ndash;14</td><td>F-M, F-M, F-F</td><td>red, black, <span class="sw" style="background:#2fa04a"></span>green</td><td><b>M</b> dial pins 1, 3, 2</td><td>g3, g15, board <b>D34</b></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>15&ndash;17</td><td>F-M, F-M, F-F</td><td>orange, brown, <span class="sw" style="background:#3b6fd8"></span>blue</td><td><b>R</b> dial pins 1, 3, 2</td><td>h3, h15, board <b>D35</b></td></tr>
+<tr><td class="c"><span class="cb"></span></td><td>18&ndash;20</td><td>F-M, F-M, F-F</td><td>red, black, <span class="sw" style="background:#8a4fc8"></span>purple</td><td><b>P</b> dial pins 1, 3, 2</td><td>i3, i15, board <b>D32</b></td></tr>
+</tbody></table>
+<p class="small">A 120-piece set has 4 wires of each color per kind <span class="inf2">Assumption</span>, so red and orange share the 3.3 V job, and black and brown share GND. Total: 2 M-M, 13 F-M, 5 F-F.</p>
+
+<h4>How to push a wire on</h4>
+<ul class="tight">
+<li><b>Socket onto a board pin or a dial pin:</b> line it up straight and press until the plastic touches the base. On the dial pins, the sockets slide in under the reel's edge.</li>
+<li><b>Pin into the breadboard:</b> push straight down until about 5 mm is in. It feels a little stiff the first time.</li>
+<li>The dial pins are thinner than board pins. A socket may feel loose on them. That is fixed in Step 11.</li>
+</ul>
+
+<h3>Check before you plug in</h3>
+<ol class="big">
+<li><b>The middle-pin check.</b> Look at every dial. Its middle pin goes to the <b>board</b>. Only red/orange, black/brown and the grey wire go to the breadboard.</li>
+<li><b>The zone check.</b> Column 3 holds only red/orange wires and the red bridge. Column 15 holds only black/brown wires, the grey wire and the black bridge.</li>
+<li><b>The board check.</b> On the board, wires sit only on 3V3, GND, VP, VN, D34, D35, D32 and D33. Nothing on VIN.</li>
+<li><b>Optional meter check (still unplugged).</b> Resistance from any column-3 hole to any column-15 hole should read a few k&Omega; (five 10 k&Omega; dials side by side make about 2 k&Omega;; the board adds its own parts) <span class="inf2">Inference</span>. Under about 100 &Omega; means a short: find it before you plug in.</li>
+<li><b>First power.</b> Plug the USB cable into the PC. The red power LED lights. After 10 seconds, touch the small black regulator next to the USB port. Warm is normal. Too hot to touch means a short: unplug at once and recheck.</li>
+</ol>
+</section>
+
+<section>
+<div class="looks"><b>What it should look like.</b> Three wires on each dial (red or orange, black or brown, one color). Six wires in column 3 plus the bridge. Seven in column 15 plus the bridge. Eight wires on the board. The red power LED is on, and nothing gets hot.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The red LED does not light:</b> check the USB cable (try another one) and the USB port. A short can also stop it: unplug and do the checks again.</li>
+<li><b>The board gets hot:</b> a 3.3 V wire is touching GND somewhere. Most often a dial's pin 1 and pin 3 wires are both in the same zone, or a socket touches two dial pins. Unplug and look.</li>
+<li><b>The PC says "USB device not recognized" or the port shuts off:</b> same cause as above: a short. Unplug and check.</li>
+<li><b>You are not sure which dial pin is the middle:</b> it is the center one of the three in a row. The side legs are never wired.</li>
+</ul></div>
+
+<div class="stephead" style="margin-top:12px"><div class="n">11</div><h3 id="s11">Tidy and secure the wires</h3></div>
+<div class="meta2"><span>20 minutes</span><span>Parts: the wired glove</span><span>Tools: electrical tape, glue gun, velcro</span></div>
+<p>Push-on wires can wiggle loose when you move your hand. This step makes them stay. Unplug the USB cable first.</p>
+<ol class="big">
+<li><b>The tug test.</b> Pull very gently on each wire near its socket. If it slides off easily, it needs securing.</li>
+<li><b>At the dials:</b> wrap one turn of electrical tape around the three sockets and the dial's pin edge. Or put one small dab of hot glue where the three sockets meet the dial (glue on the plastic only). Keep glue off the reel and cap: they turn.</li>
+<li><b>At the board:</b> use tape, not glue. Tape keeps the board usable for other projects. A strip across each row of sockets holds them all.</li>
+<li><b>At the breadboard:</b> pins sit firmly. One strip of tape across each zone is enough.</li>
+<li><b>Bundle the wires.</b> Group the three wires of each dial. Run all bundles together along the back of the hand toward the wrist. Wrap a turn of tape every 4&ndash;5 cm, or use a small velcro strap.</li>
+<li><b>Leave slack at the wrist.</b> Put the glove on. Bend your wrist all the way up and down. The wires must not pull tight. Add slack if they do.</li>
+<li><b>Keep wires off the caps and strings.</b> A wire touching a turning cap slows it down and spoils the reading. Tape the bundle down to the foam between the modules.</li>
+</ol>
+<div class="looks"><b>What it should look like.</b> No loose sockets. One neat bundle from the fan to the wrist, taped to the foam. Caps turn freely, strings run clear, and the wrist bends without pulling any wire.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>A socket stays loose even with tape:</b> pinch the plastic housing gently with pliers to squeeze its metal sleeve, then push it back on. Or use a fresh jumper.</li>
+<li><b>Glue got onto a cap or the reel:</b> peel it off while warm and check the cap turns freely.</li>
+<li><b>After tidying, redo "Check before you plug in"</b> from Step 10. Tidying can pull a wire into the wrong hole.</li>
+</ul></div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">12</div><h3 id="s12">Pouch and power</h3></div>
+<div class="meta2"><span>10 minutes</span><span>Parts: wrist pouch, a small piece of craft foam, USB cable, power bank</span><span>Tools: none</span></div>
+<ol class="big">
+<li><b>Make a tray.</b> Cut a piece of craft foam the size of the pouch's inside (about 6 &times; 9 cm). Peel the paper off the breadboard's back and stick it on one end of the tray.</li>
+<li><b>Place the board.</b> Lay the board next to the breadboard, chip side up, USB port toward the pouch opening. Do not glue the board: you need its BOOT button and its USB port. A loop of tape holds it lightly.</li>
+<li><b>Into the pouch.</b> Slide the tray into the pouch, with the wire bundle coming out of the top. Zip it as far as the wires allow.</li>
+<li><b>Wear it.</b> Pull the pouch onto your forearm, just behind the wrist, with the opening toward your hand.</li>
+<li><b>Power.</b> Plug the micro-USB cable into the board. Run the cable up your sleeve or along your arm to your pocket. Plug it into the power bank.</li>
+</ol>
+
+<div class="side">
+<div class="wd"><svg viewBox="0 0 300 260" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<rect x="30" y="40" width="240" height="150" rx="16" fill="#2a2e37" stroke="#16181d" stroke-width="2"/>
+<rect x="45" y="55" width="210" height="120" rx="4" fill="#cfd5de" stroke="#9aa1ae"/>
+<rect x="55" y="70" width="70" height="90" rx="3" fill="#f7f7f2" stroke="#9aa1ae"/><text x="90" y="118" text-anchor="middle" font-size="9">breadboard</text>
+<rect x="140" y="65" width="100" height="45" rx="3" fill="#1f3b2d" stroke="#16181d"/><text x="190" y="92" text-anchor="middle" fill="#fff" font-size="9">ESP32 (chip up)</text>
+<rect x="238" y="80" width="14" height="16" fill="#b8bfca" stroke="#5a6170"/>
+<path d="M252 88 C 275 88 285 120 285 240" stroke="#16181d" stroke-width="4" fill="none"/><text x="278" y="250" text-anchor="end" font-size="9.5">to the power bank</text>
+<g stroke-width="2.5"><path d="M70 70 C 70 30 90 10 120 5" stroke="#d64545" fill="none"/><path d="M100 70 C 100 35 120 15 150 5" stroke="#16181d" fill="none"/><path d="M160 65 C 160 40 170 20 180 5" stroke="#e0c020" fill="none"/><path d="M180 65 C 180 40 195 20 205 5" stroke="#2fa04a" fill="none"/></g>
+<text x="150" y="210" text-anchor="middle" font-size="9.5">wire bundle comes out toward the hand</text>
+</svg><div class="cap">Figure 6.15. Board and breadboard on a foam tray inside the pouch. USB toward the opening.</div></div>
+<div>
+<h4>What the lights mean right now</h4>
+<p>The red power LED shows the board has power. The blue LED shows what the firmware is doing. If you have not done Chapter 7 yet, the blue LED may do anything, or nothing: the board still has its factory test program <span class="inf2">Assumption</span>.</p>
+<h4>About the power bank</h4>
+<ul class="tight">
+<li>The board with Wi-Fi on draws roughly 100&ndash;250 mA <span class="inf2">Assumption</span> [3]. A 5,000 mAh power bank runs it for many hours <span class="inf2">Inference</span>.</li>
+<li>Some power banks switch off when the device draws very little. If yours turns off after a while, press its button, use its "low current" mode if it has one, or try another power bank.</li>
+</ul>
+</div>
+</div>
+
+<div class="looks"><b>What it should look like.</b> The pouch sits snugly behind your wrist. The wire bundle runs from the fan into the pouch with slack. The USB cable runs to your pocket. The red LED is on.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The pouch is too small:</b> leave the breadboard outside, stuck to the outside of the pouch or to the wrist end of the foam strip.</li>
+<li><b>Wires pop off when you put the pouch on:</b> secure them more (Step 11) and leave more slack.</li>
+<li><b>Nothing lights on the power bank:</b> some power banks need a button press to start. Check it is charged.</li>
+</ul></div>
+<div class="tip"><b>The build is done.</b> Next: put the Omnex firmware on the board (Chapter 7), then connect it to Omnex (Chapter 8). For flashing, plug the board into the PC with the same cable instead of the power bank.</div>
+</section>
+
+<section>
+<h2 id="flash">7. Flashing the firmware</h2>
+<p>"Flashing" means copying a program onto the board. The program is the Omnex glove firmware. It reads the five dials, joins your Wi-Fi and talks to Omnex [7]. You need the free Arduino IDE once. After that, flashing takes about two minutes.</p>
+<div class="how"><b>Downloads in this chapter.</b> Part A, Part B and maybe Part C download software from the internet. Each one is marked <span class="dl">Download: ask first</span>. Check the file name, the source and the size before you start, and make sure you are happy to download it. Nothing in Omnex downloads anything for the glove.</div>
+
+<h3>Part A. Install the Arduino IDE (once)</h3>
+<ol class="big">
+<li><span class="dl">Download: ask first</span> Go to the official Arduino website's software page and download <b>Arduino IDE 2</b> for Windows [6]. The installer is roughly 150&ndash;250 MB <span class="inf2">Assumption</span>.</li>
+<li>Run the installer. Keep the default choices.</li>
+<li>During setup, Windows may ask whether to install USB drivers from Arduino. Choosing <b>Install</b> is fine.</li>
+<li>Open the Arduino IDE. The first start can take a minute while it sets itself up.</li>
+</ol>
+
+<h3>Part B. Add the ESP32 boards (once)</h3>
+<ol class="big">
+<li>Open <b>File &rarr; Preferences</b>.</li>
+<li>In <b>Additional boards manager URLs</b>, paste Espressif's board list address [4]:<br><code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code><br>If that address stops working, copy the current one from Espressif's "Installing" page [4]. Click <b>OK</b>.</li>
+<li>Open <b>Tools &rarr; Board &rarr; Boards Manager</b> (or click the board icon on the left side).</li>
+<li>Type <b>esp32</b> in the search box.</li>
+<li><span class="dl">Download: ask first</span> Find <b>esp32 by Espressif Systems</b> and click <b>Install</b>. Version 2.x or 3.x both work [7]. It is a large download, several hundred MB, and can take 5&ndash;20 minutes <span class="inf2">Assumption</span>.</li>
+</ol>
+<div class="wrong"><b>Pick the right one.</b> The list also shows "Arduino ESP32 Boards" by Arduino. That package is for Arduino's own boards. You want <b>esp32 by Espressif Systems</b>.</div>
+
+<div class="mock">
+<div class="h">BOARDS MANAGER</div>
+<div class="r"><span style="border:1px solid #5a6170;border-radius:3px;padding:0 6px;width:200px;display:inline-block">esp32</span></div>
+<div style="border-top:1px solid #3a404c;margin-top:4px;padding-top:4px"><b>esp32</b> <span class="m">by Espressif Systems</span><br><span class="m">Boards included in this package: ESP32 Dev Module, ...</span><br><span class="btn p">INSTALL</span></div>
+<div style="border-top:1px solid #3a404c;margin-top:4px;padding-top:4px;opacity:.55"><b>Arduino ESP32 Boards</b> <span class="m">by Arduino (not this one)</span></div>
+</div>
+<p class="small">A drawing of the Boards Manager panel, not a screenshot. Wording can change between IDE versions <span class="inf2">Assumption</span>.</p>
+
+<h3>Part C. Connect the board and find its port</h3>
+<ol class="big">
+<li>Plug the board into the PC with the micro-USB <b>data</b> cable. Windows usually plays its "device connected" sound.</li>
+<li>In the Arduino IDE, open <b>Tools &rarr; Port</b>. A port like <b>COM4</b> or <b>COM5</b> should be listed. Unplug the board and look again: the port that disappears is the board's.</li>
+<li><b>No new port?</b> Windows needs a driver for the board's USB chip. Look at the small square chip next to the USB port. Its label tells you which:
+<table class="sm"><thead><tr><th>Chip label</th><th>Driver to install <span class="dl">Download: ask first</span></th></tr></thead><tbody>
+<tr><td>CP2102, CP2104 (Silicon Labs)</td><td>"CP210x USB to UART Bridge VCP Drivers" from Silicon Labs [17]</td></tr>
+<tr><td>CH340, CH340C, CH341 (WCH)</td><td>"CH341SER" Windows driver from WCH, the chip maker [20]</td></tr>
+</tbody></table>
+Windows 10 often finds the driver by itself through Windows Update <span class="inf2">Assumption</span>. Check <b>Device Manager &rarr; Ports (COM &amp; LPT)</b> first.</li>
+<li>Still nothing, and no connect sound? The cable is probably charge-only. Try another cable.</li>
+</ol>
+</section>
+
+<section class="flow">
+<h3>Part D. The dial test (optional, 5 minutes)</h3>
+<p>This tiny test program prints the five dial readings to the PC. It is a great way to check the wiring before you set up Wi-Fi. Skip it if you like.</p>
+<ol class="big">
+<li>Open <b>File &rarr; New Sketch</b>. Delete everything in the new window.</li>
+<li>Type in (or copy) the program below exactly.</li>
+<li>Choose <b>Tools &rarr; Board &rarr; esp32 &rarr; ESP32 Dev Module</b> and your <b>Port</b> (Part C).</li>
+<li>Click <b>Upload</b> (the round arrow button). Wait for "Done uploading" or "Hard resetting via RTS pin" at the bottom.</li>
+<li>Open <b>Tools &rarr; Serial Plotter</b>. Set the speed to <b>115200 baud</b>. Five lines appear.</li>
+<li>Move one finger at a time (glove on), or turn one cap by hand. Only that finger's line should move.</li>
+</ol>
+<pre><code>// Omnex dial test: prints the five dials, 20 times a second.
+const int PINS[5] = {36, 39, 34, 35, 32};   // thumb, index, middle, ring, pinky
+const char *NAMES[5] = {"thumb", "index", "middle", "ring", "pinky"};
+
+void setup() {
+  Serial.begin(115200);
+  analogReadResolution(12);           // numbers from 0 to 4095
+  analogSetAttenuation(ADC_11db);     // the full 0 to 3.3 V range
+}
+
+void loop() {
+  for (int i = 0; i &lt; 5; i++) {
+    Serial.print(NAMES[i]);
+    Serial.print(":");
+    Serial.print(analogRead(PINS[i]));
+    Serial.print(i &lt; 4 ? "," : "\n");
+  }
+  delay(50);
+}</code></pre>
+<p class="small">The pins and the two settings match the Omnex firmware [7]. This sketch is new for this guide and has not been run on a real board yet <span class="nt">Not tried on a real glove yet</span>.</p>
+<div class="looks"><b>What it should look like.</b> Five lines. Open hand: each line near 300 (or near 3800 if that dial is wired the other way round, which is fine). Fist: each line moves far toward the other end. Moving one finger moves only its own line.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>A line sits at 0 all the time:</b> that dial's middle wire is off, or its pin 1 (3.3 V) wire is off.</li>
+<li><b>A line sits at 4095 all the time:</b> its pin 3 (GND) wire is off.</li>
+<li><b>A line jumps around wildly:</b> the middle wire is loose or not connected. A pin with nothing on it "floats".</li>
+<li><b>Two lines move together:</b> two finger wires are swapped or both on the same board pin.</li>
+<li><b>Gibberish instead of numbers:</b> the speed is not 115200.</li>
+</ul></div>
+
+<h3>Part E. Get the Omnex firmware ready</h3>
+<ol class="big">
+<li>In the Omnex folder, find <code>docs\gloves\firmware\omnex_glove</code>. It holds one file, <code>omnex_glove.ino</code> [7].</li>
+<li>Copy the <b>whole <code>omnex_glove</code> folder</b> into <b>Documents\Arduino</b>. Working on a copy keeps the Omnex folder unchanged. The Arduino IDE needs the file inside a folder of the same name, which it already is.</li>
+<li>In the Arduino IDE, open <b>File &rarr; Open</b> and choose <code>Documents\Arduino\omnex_glove\omnex_glove.ino</code>.</li>
+<li>Near the top, find the "Settings you may change" lines. Change <b>one</b> line:</li>
+</ol>
+<div class="two">
+<div><p class="small"><b>Before</b></p><pre><code>#define SENSOR_FLEX 1</code></pre></div>
+<div><p class="small"><b>After (dials)</b></p><pre><code>#define SENSOR_FLEX 0</code></pre></div>
+</div>
+<p>Leave everything else as it is: <code>TOUCH_PADS 0</code>, <code>USE_BNO085 0</code>, <code>SEND_HZ 100</code> and <code>SMOOTH 0.35</code> [7]. Press <b>Ctrl+S</b> to save.</p>
+<p class="small">What it does: with <code>SENSOR_FLEX 1</code> the firmware flips every reading for flex sensors. Dials do not need that [7]. Calibration in Omnex would cope either way, so this setting only keeps the raw numbers easy to read [11].</p>
+</section>
+
+<section class="flow">
+<h3>Part F. Upload it</h3>
+<ol class="big">
+<li>Check <b>Tools &rarr; Board</b> says <b>ESP32 Dev Module</b> and <b>Tools &rarr; Port</b> shows the board's port.</li>
+<li>Click <b>Upload</b>. The first build takes a few minutes. The bottom panel shows "Compiling sketch&hellip;", then "Connecting&hellip;".</li>
+<li><b>If it stays on "Connecting&hellip;.____.____":</b> press and hold the board's <b>BOOT</b> button. Release it when "Writing at 0x&hellip;" appears. Some boards always need this [7].</li>
+<li>It is done when the panel says "Hard resetting via RTS pin&hellip;".</li>
+<li>Open <b>Tools &rarr; Serial Monitor</b>. Set the speed to <b>115200 baud</b>. Press the board's <b>EN</b> button once to restart it. You should see [7]:</li>
+</ol>
+<pre><code>Omnex glove glove-a1b2c3 (R), IMU: no
+Setup: join Omnex-Glove-1A2B (password omnexglove), open http://192.168.4.1</code></pre>
+<p>Your glove id and network name will be different. Write both down. "IMU: no" is correct: this glove has no motion sensor.</p>
+<div class="wrong"><b>If the upload fails.</b>
+<ul>
+<li><b>"Failed to connect to ESP32: No serial data received" or a timeout:</b> hold BOOT as in step 3 and upload again. Also try <b>Tools &rarr; Upload Speed &rarr; 115200</b>.</li>
+<li><b>"Port busy" or "Access denied":</b> close the Serial Monitor and Serial Plotter, and any other program that uses the port, then upload again.</li>
+<li><b>Red error text while compiling:</b> the board package may be missing (Part B), or the file was changed by accident. Copy the folder again from the Omnex folder and redo Part E.</li>
+<li><b>Nothing in the Serial Monitor:</b> check the speed is 115200, then press EN again.</li>
+</ul></div>
+
+<h3>Part G. The first-boot Wi-Fi setup (with your phone)</h3>
+<p>On its first start the glove has no Wi-Fi details. It opens its own small Wi-Fi network so you can give them to it [7].</p>
+<ol class="big">
+<li>Power the glove (PC or power bank). The blue LED blinks fast: the setup network is open.</li>
+<li>On your phone, open the Wi-Fi list. Join <b>Omnex-Glove-XXXX</b> (your name from Part F). The password is <b>omnexglove</b>.</li>
+<li>The phone may warn that this network has no internet. Choose to stay connected.</li>
+<li>Open the phone's browser. Go to <b>http://192.168.4.1</b>. The "Omnex glove setup" page appears.</li>
+<li>Fill it in:
+<table class="sm"><thead><tr><th>Field</th><th>What to enter</th></tr></thead><tbody>
+<tr><td>Wi-Fi name</td><td>Your home Wi-Fi name, exactly. It must be a 2.4 GHz network: the ESP32 cannot use 5 GHz [3].</td></tr>
+<tr><td>Wi-Fi password</td><td>Your home Wi-Fi password.</td></tr>
+<tr><td>Hand</td><td><b>Right</b> (for this glove).</td></tr>
+<tr><td>Glove name</td><td>Anything, for example "Right glove". Up to 24 characters.</td></tr>
+<tr><td>Omnex PC address</td><td>Leave it <b>empty</b>. Omnex finds the glove by itself.</td></tr>
+</tbody></table></li>
+<li>Press <b>Save and restart</b>. The page says "Saved." The glove restarts and joins your Wi-Fi. Reconnect your phone to your normal Wi-Fi.</li>
+</ol>
+</section>
+
+<section class="flow">
+<h3>Part H. What the blue LED tells you</h3>
+<table class="sm"><thead><tr><th>Blue LED (GPIO 2)</th><th>Meaning [7]</th><th>What to do</th></tr></thead><tbody>
+<tr><td>Fast blink, 5 times a second</td><td>Setup network open</td><td>Do Part G.</td></tr>
+<tr><td>Slow blink, once a second</td><td>Joining your Wi-Fi</td><td>Wait. If it never stops, the Wi-Fi name or password is wrong, or the network is 5 GHz only. See Part I.</td></tr>
+<tr><td>Short blip every 2 seconds</td><td>On Wi-Fi, waiting for Omnex to pair</td><td>Go to Chapter 8.</td></tr>
+<tr><td>Solid on</td><td>Paired: sending finger data to Omnex</td><td>All good.</td></tr>
+<tr><td>3 quick flashes every 10 s</td><td>Battery low</td><td>Should never show here: D33 is tied to GND, which means "no battery" <span class="inf2">Inference</span>.</td></tr>
+</tbody></table>
+<div class="wd"><svg viewBox="0 0 660 130" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<g font-weight="700"><text x="10" y="24">Fast blink</text><text x="10" y="54">Slow blink</text><text x="10" y="84">Blip every 2 s</text><text x="10" y="114">Solid</text></g>
+<g fill="#5b8def">
+<rect x="130" y="12" width="20" height="16"/><rect x="170" y="12" width="20" height="16"/><rect x="210" y="12" width="20" height="16"/><rect x="250" y="12" width="20" height="16"/><rect x="290" y="12" width="20" height="16"/><rect x="330" y="12" width="20" height="16"/><rect x="370" y="12" width="20" height="16"/><rect x="410" y="12" width="20" height="16"/><rect x="450" y="12" width="20" height="16"/><rect x="490" y="12" width="20" height="16"/><rect x="530" y="12" width="20" height="16"/><rect x="570" y="12" width="20" height="16"/><rect x="610" y="12" width="20" height="16"/>
+<rect x="130" y="42" width="100" height="16"/><rect x="330" y="42" width="100" height="16"/><rect x="530" y="42" width="100" height="16"/>
+<rect x="130" y="72" width="16" height="16"/><rect x="530" y="72" width="16" height="16"/>
+<rect x="130" y="102" width="500" height="16"/>
+</g>
+<g stroke="#c9cdd6"><line x1="130" y1="125" x2="630" y2="125"/></g><text x="630" y="124" text-anchor="end" font-size="9" fill="#5a6170">2.5 seconds &rarr;</text>
+</svg><div class="cap">Figure 7.1. The four LED patterns you will see, drawn over 2.5 seconds (blue = on).</div></div>
+
+<h3>Part I. Starting the Wi-Fi setup again</h3>
+<p>Typed the Wi-Fi password wrong, or moved house? Make the glove forget its settings, then do Part G again. The firmware checks the BOOT button for 3 seconds right after it starts [7].</p>
+<ol class="big">
+<li>Keep the board powered. Press and release <b>EN</b> to restart it.</li>
+<li><b>Right after</b> you let go of EN (within about half a second), press and hold <b>BOOT</b>. Keep holding for 4 seconds.</li>
+<li>Release BOOT. The blue LED blinks fast. The Serial Monitor, if open, shows "Settings cleared."</li>
+</ol>
+<div class="wrong"><b>Timing matters.</b> If BOOT is already held down while the board starts, the chip goes into its "waiting for upload" mode instead, and the LED stays dark <span class="inf2">Inference</span> [3]. Just press EN again and retry, a little later. If the timing will not work, use the sure way: <b>Tools &rarr; Erase All Flash Before Sketch Upload &rarr; Enabled</b>, upload the firmware again (Part F), then set it back to Disabled. That wipes the saved Wi-Fi too.</div>
+
+<h3>Flashing checklist</h3>
+<ul class="check">
+<li>Arduino IDE 2 installed; "esp32 by Espressif Systems" installed.</li>
+<li>Board shows up as a COM port.</li>
+<li>Optional dial test: each finger moves only its own line.</li>
+<li><code>SENSOR_FLEX 0</code> saved in the copy in Documents\Arduino.</li>
+<li>Upload finished; the Serial Monitor shows the glove id and the setup network.</li>
+<li>Wi-Fi set up from the phone; the LED blips every 2 seconds.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="omnex">8. Connecting to Omnex</h2>
+<p>Everything happens in <b>Settings &rarr; Gloves</b> [10]. You can also say <span class="say">"glove settings"</span> [12]. Keep the glove powered and its LED blipping every 2 seconds (Chapter 7, Part H).</p>
+
+<h3>8.1 Turn on Gloves over Wi-Fi</h3>
+<ol class="big">
+<li>Open <b>Settings &rarr; Gloves</b>. Make sure <b>Use smart gloves</b> is ticked. It is on by default [10].</li>
+<li>Untick <b>Simulate a glove</b> if you left it on in Chapter 4. That keeps the list simple.</li>
+<li>Tick <b>Gloves over Wi-Fi</b>. Omnex now listens for gloves on your home network [14].</li>
+<li>Windows may ask once whether Omnex may use the network. Allow <b>Private networks</b> only. Leave Public unticked [10].</li>
+<li>The card now says <b>"Listening on your network (port 9876)."</b></li>
+</ol>
+
+<h3>8.2 Find and pair the glove</h3>
+<ol class="big">
+<li>Within a few seconds, your glove appears under <b>Gloves</b>, with the name you gave it, marked <b>"Right glove &middot; Found, not paired"</b> [10].</li>
+<li>Press <b>Pair</b>. The card says <b>"Paired Right glove. It should buzz once."</b>, with your glove's name. This glove has no buzz motor, so you feel nothing. That is normal.</li>
+<li>The board's blue LED turns <b>solid</b> [7]. Five bars appear on the card: <b>T I M R P</b>. The right side of the card shows the packet rate, about 100 packets/s, and the Wi-Fi strength.</li>
+<li>Only paired gloves can control the PC. Pairing is stored on this PC [10], [14].</li>
+</ol>
+
+<div class="side">
+<div class="mock">
+<div class="h">Gloves</div>
+<div style="border:1px solid #3a404c;border-radius:5px;padding:5px 7px">
+<div class="r" style="justify-content:space-between"><span><b>Right glove</b> <span class="m">Right glove &middot; Paired</span></span><span class="m">100 packets/s &middot; strong Wi-Fi</span></div>
+<svg viewBox="0 0 230 56" width="230" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="9">
+<g fill="#2a2e37"><rect x="2" y="2" width="20" height="40" rx="3"/><rect x="28" y="2" width="20" height="40" rx="3"/><rect x="54" y="2" width="20" height="40" rx="3"/><rect x="80" y="2" width="20" height="40" rx="3"/><rect x="106" y="2" width="20" height="40" rx="3"/></g>
+<g fill="#5b8def"><rect x="2" y="39" width="20" height="3" rx="1"/><rect x="28" y="39" width="20" height="3" rx="1"/><rect x="54" y="6" width="20" height="36" rx="2"/><rect x="80" y="39" width="20" height="3" rx="1"/><rect x="106" y="38" width="20" height="4" rx="1"/></g>
+<g fill="#9aa1ae" text-anchor="middle"><text x="12" y="53">T</text><text x="38" y="53">I</text><text x="64" y="53">M</text><text x="90" y="53">R</text><text x="116" y="53">P</text></g>
+<text x="138" y="28" fill="#e4e7ee">Relaxed</text></svg>
+<div><span class="btn">Calibrate</span><span class="btn">Test buzz</span><span class="btn">Unpair</span></div>
+</div>
+<div class="m" style="margin-top:5px">Example before calibration: the middle dial is wired the other way round, so its bar reads nearly full with the hand open. Calibration fixes that.</div>
+</div>
+<div>
+<h3 style="margin-top:0">8.3 Check the raw readings</h3>
+<p>Before calibration, each bar shows the dial's raw reading, from empty (0) to full (1) [11]. Hover over a bar to see its percent.</p>
+<ul class="tight">
+<li><b>Open hand:</b> each bar should be low, about 5&ndash;10 %. A dial wired the other way reads high, about 90&ndash;95 %. Both are fine.</li>
+<li><b>Fist:</b> each bar moves far toward the other end.</li>
+<li><b>One finger at a time:</b> bend only the index. Only the I bar should move. Repeat for each finger.</li>
+<li><b>Bar at exactly 0 % (or 100 %) with the hand open:</b> that dial rests on its stop. Pull its string a little more at the fingertip velcro (Step 9).</li>
+<li><b>Bar stops changing before the fist is complete:</b> that dial hits its other stop. Move the start point back a little, or use a bigger cap (Step 5).</li>
+</ul>
+</div>
+</div>
+
+<h3>8.4 Calibrate</h3>
+<p>Press <b>Calibrate</b> on the glove card, or say <span class="say">"calibrate my gloves"</span> or <span class="say">"calibrate the right glove"</span> [12]. Omnex shows one step at a time. Each step gives you one second to get ready ("Get ready&hellip;"), then records ("Hold it&hellip;") [10], [11].</p>
+<table class="sm"><thead><tr><th>Step</th><th>The screen says</th><th class="num">Hold</th><th>What Omnex learns</th></tr></thead><tbody>
+<tr><td>1. Open hand</td><td>"Open your hand flat, fingers straight."</td><td class="num">2 s</td><td>Each finger's straight reading</td></tr>
+<tr><td>2. Fist</td><td>"Make a tight fist."</td><td class="num">2 s</td><td>Each finger's curled reading</td></tr>
+<tr><td>3. Pinch index</td><td>"Pinch your index finger to your thumb."</td><td class="num">1.5 s</td><td>What an index pinch looks like</td></tr>
+<tr><td>4. Pinch middle</td><td>"Pinch your middle finger to your thumb."</td><td class="num">1.5 s</td><td>Middle pinch</td></tr>
+<tr><td>5. Pinch ring</td><td>"Pinch your ring finger to your thumb."</td><td class="num">1.5 s</td><td>Ring pinch</td></tr>
+<tr><td>6. Pinch pinky</td><td>"Pinch your pinky to your thumb."</td><td class="num">1.5 s</td><td>Pinky pinch</td></tr>
+<tr><td>7. Spread</td><td>"Spread your fingers wide."</td><td class="num">2 s</td><td>Nothing for this glove: it has no spread sensors [11]. Just do it.</td></tr>
+</tbody></table>
+<ul class="tight">
+<li>At the end, Omnex shows <b>"All seven steps recorded. Every finger moved well."</b>, or a short list of warnings (8.5).</li>
+<li>Press <b>Save calibration</b>. The card says <b>"Saved the calibration for Right glove."</b> [10].</li>
+<li><b>Do it again</b> repeats all seven steps. <b>Cancel</b> keeps the old calibration.</li>
+<li>A dial wired the other way round is fine: calibration flips it [11], [14].</li>
+</ul>
+</section>
+
+<section class="flow">
+<h3>8.5 If calibration shows a warning</h3>
+<table class="sm"><thead><tr><th>Warning [11]</th><th>What it means</th><th>What to do</th></tr></thead><tbody>
+<tr><td>"The <i>index</i> sensor barely moved. Check its wiring or how it sits on the finger."</td><td>That bar moved less than 8 % between open hand and fist.</td><td>Check the finger's middle wire (Step 10) and that its string is tied tight (Step 9). Check its cap turns (Step 5G).</td></tr>
+<tr><td>"The <i>ring</i> pinch looks almost like a fist. Touch the fingertips lightly, or add touch pads (see the build guide)."</td><td>Your pinch and your fist read nearly the same.</td><td>Do it again with a lighter pinch, fingertips just touching. Touch pads are an upgrade (Chapter 10).</td></tr>
+<tr><td>"Not enough readings during "Open hand". Is the glove connected?"</td><td>Omnex got almost no data during that step.</td><td>Check the LED is solid and the card shows about 100 packets/s, then calibrate again.</td></tr>
+</tbody></table>
+
+<h3>8.6 Test each finger</h3>
+<p>After saving, the bars use your calibration. Try each shape and watch the word next to the bars [10]:</p>
+<table class="sm"><thead><tr><th>Do this</th><th>Bars</th><th>The word should say</th></tr></thead><tbody>
+<tr><td>Open your hand flat</td><td>All near empty</td><td><b>Open</b></td></tr>
+<tr><td>Make a fist</td><td>All near full</td><td><b>Fist</b></td></tr>
+<tr><td>Pinch index to thumb</td><td>T and I partly bent</td><td><b>Pinch (index)</b></td></tr>
+<tr><td>Pinch middle, ring, pinky</td><td>T and that finger partly bent</td><td><b>Pinch (middle)</b>, <b>Pinch (ring)</b>, <b>Pinch (pinky)</b></td></tr>
+<tr><td>Hand loose, in between</td><td>Mixed</td><td><b>Relaxed</b></td></tr>
+</tbody></table>
+<p>Press <b>Test buzz</b> once. The card says <b>"Buzz sent to Right glove."</b> [10]. Nothing buzzes: this build has no motor. The message proves Omnex can send commands to the glove.</p>
+
+<h3>8.7 The other switches</h3>
+<table class="sm"><thead><tr><th>Switch</th><th>Default</th><th>For this glove</th></tr></thead><tbody>
+<tr><td>Use glove fingers for gestures and the mouse</td><td>On</td><td>Keep it on. Gestures, the finger mouse and Hands on screen then use the glove's fingers while it is sending [10], [11].</td></tr>
+<tr><td>Buzz on grab, click and drop</td><td>On</td><td>No effect without a motor. Leave it on for the upgrade later.</td></tr>
+<tr><td>Swap left and right</td><td>Off</td><td>Turn on only if your right glove moves your <i>left</i> hand on screen.</td></tr>
+<tr><td>Simulate a glove</td><td>Off</td><td>Keep it off while you use the real glove.</td></tr>
+</tbody></table>
+
+<h3>8.8 Hand mode ("hands on")</h3>
+<p>Hands on screen shows your hands as glowing outlines on every monitor, so you can grab and move windows [13]. The camera still finds <i>where</i> your hands are. While the glove is sending, the pinch, fist and open shapes of your right hand come from the glove instead of the camera [11], [14].</p>
+<ol class="big">
+<li>Keep the webcam on and your hands in its view.</li>
+<li>Say <span class="say">"hands on"</span>, or press <b>Hands on</b> on the Camera page under <b>Gestures &rarr; Hands on screen</b> [13].</li>
+<li>Say <span class="say">"hands off"</span>, or drop your hands out of view for a few seconds, to stop.</li>
+<li>Hands on screen uses the finger mouse's corner calibration (Settings &rarr; Hands-free mouse) to map your hands to the screens. Do that once if you have not [13].</li>
+</ol>
+<p class="small">Omnex treats a glove reading as fresh for 150 ms. If packets stop, it falls back to the camera's own finger reading within a fraction of a second [11]. Your left hand always uses the camera until you build a second glove.</p>
+</section>
+
+<section class="flow">
+<h3>8.9 First things to try</h3>
+<div class="two">
+<div class="card best"><h4>Grab a window</h4><p>With hands on, pinch thumb and index over a window's title bar and move your hand. The window follows across monitors. Open your fingers to drop it [13].</p></div>
+<div class="card"><h4>Quick pinch click</h4><p>A quick pinch clicks where your hand points [13]. Compare it with the camera alone: take the glove off and try again.</p></div>
+<div class="card"><h4>Fist to close</h4><p>Make a fist over a window and hold it still for half a second to close it. With unsaved work, Omnex asks first: thumbs up saves, a fist closes, an open hand cancels [13].</p></div>
+<div class="card"><h4>The finger mouse</h4><p>With Hands on screen off, the finger mouse and gestures now read the glove's pinch too. A pinch clicks, and a pinch-and-hold drags [14].</p></div>
+</div>
+
+<h3>Voice phrases for the glove</h3>
+<table class="sm"><thead><tr><th>Say</th><th>What happens</th></tr></thead><tbody>
+<tr><td><span class="say">"glove settings"</span></td><td>Opens Settings &rarr; Gloves [12].</td></tr>
+<tr><td><span class="say">"calibrate my gloves"</span></td><td>Opens Settings &rarr; Gloves and starts calibrating the first paired glove [12].</td></tr>
+<tr><td><span class="say">"calibrate the right glove"</span></td><td>The same, for the right glove only [12].</td></tr>
+<tr><td><span class="say">"hands on"</span> / <span class="say">"hands off"</span></td><td>Starts or stops Hands on screen [13].</td></tr>
+</tbody></table>
+
+<h3>Every day after this</h3>
+<ol class="big">
+<li>Put the glove on and plug the cable into the power bank.</li>
+<li>Wait for the LED to go solid. Omnex remembers the pairing, so it pairs again by itself <span class="inf2">Inference</span> [14].</li>
+<li>Recalibrate when the readings feel off, for example after you move a velcro tab or re-tie a string.</li>
+</ol>
+
+<div class="looks"><b>You are done when:</b> the glove card says Paired and about 100 packets/s, an open hand reads <b>Open</b>, a fist reads <b>Fist</b>, each pinch reads its own finger, and "hands on" lets you grab a window with a pinch.</div>
+</section>
+
+<section>
+<h2 id="trouble">9. Troubleshooting</h2>
+<p>Find the symptom in the left column. Try the fixes in order. Always unplug the USB cable before you touch a wire.</p>
+
+<h3>The fingers and readings</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>A finger reads backwards</b> (bar full when open, empty in a fist)</td><td>That dial's pin 1 and pin 3 are swapped. This is harmless.</td><td>Calibrate (8.4): calibration flips it [11]. Swapping the two outer wires also works, but is not needed.</td></tr>
+<tr><td><b>A bar is stuck at 0</b></td><td>The middle wire is off, or pin 1 (3.3 V) has no power, or the board's 3V3 wire left column 3.</td><td>Check that dial's three wires. Check the red bridge and the board's 3V3 wire. Run the dial test (Chapter 7, Part D).</td></tr>
+<tr><td><b>A bar is stuck at 1 (full)</b></td><td>Pin 3 (GND) is off, or the black bridge or the board's GND wire is out.</td><td>Check pin 3's wire, the black bridge and the board's GND wire.</td></tr>
+<tr><td><b>All five bars stuck</b></td><td>The shared 3.3 V or GND is missing: board 3V3 or GND wire, or a bridge.</td><td>Check wires 1&ndash;4 in the Step 10 table first.</td></tr>
+<tr><td><b>Jumpy, noisy readings</b></td><td>A loose socket, most often on a thin dial pin. Or a wire touching a turning cap.</td><td>Tug test and tape (Step 11). Move wires away from the caps. A little jitter is normal; the firmware smooths it [7].</td></tr>
+<tr><td><b>A bar jumps wildly from 0 to 1</b></td><td>The middle wire is not connected: the pin "floats".</td><td>Reseat the middle wire on the dial and on the board.</td></tr>
+<tr><td><b>The wrong bar moves</b></td><td>Two finger wires are swapped at the board.</td><td>Follow each colored wire from its dial to the board. Match the Step 10 table.</td></tr>
+<tr><td><b>A dial hits its stop</b> (bar stops changing before the fist is done)</td><td>The finger pulls more string than the cap allows.</td><td>Move the start point closer to the rest dot (Step 9), or rebuild that module with a 38 mm cap (Step 5).</td></tr>
+<tr><td><b>Bar at exactly 0 % or 100 % with the hand open</b></td><td>The dial rests on its stop: the start point is too short.</td><td>Pull that string a little more at the fingertip velcro (Step 9).</td></tr>
+<tr><td><b>A finger does not come back</b> (bar stays up after opening)</td><td>Weak spring, or the string or cap is rubbing.</td><td>Look for glue threads and wires touching the cap. Check the string runs freely through its guides.</td></tr>
+<tr><td><b>Pinches read as a fist</b></td><td>With bend sensors only, a firm pinch looks like a fist [11], [14].</td><td>Calibrate again with a light pinch. Touch pads fix this for good (Chapter 10).</td></tr>
+</tbody></table>
+
+<h3>The wires and power</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>A loose jumper</b></td><td>Dial pins are thinner than board pins.</td><td>Electrical tape around the sockets, or a dab of hot glue on the plastic (Step 11). Pinch the socket housing gently with pliers.</td></tr>
+<tr><td><b>Board gets hot, USB port shuts off</b></td><td>A short between 3.3 V and GND.</td><td>Unplug at once. Do "Check before you plug in" (Step 10). Look for a red wire in column 15 or a black wire in column 3.</td></tr>
+<tr><td><b>No red power LED</b></td><td>Bad cable, bad port, empty power bank, or a short.</td><td>Try another cable and port. Charge the power bank. Check for a short.</td></tr>
+<tr><td><b>The glove stops after a few minutes on the power bank</b></td><td>The power bank switched itself off.</td><td>Press its button, use its low-current mode, or use another power bank (Step 12).</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h3>The PC and flashing</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>No port appears</b></td><td>Charge-only cable, or a missing USB driver.</td><td>Use a data cable. Install the CP210x or CH340 driver for your board's USB chip (Chapter 7, Part C) [17], [20].</td></tr>
+<tr><td><b>Upload stuck on "Connecting&hellip;"</b></td><td>The board needs the BOOT button for uploads.</td><td>Hold BOOT until "Writing at&hellip;" appears. Try upload speed 115200 [7].</td></tr>
+<tr><td><b>"Port busy" or "Access denied"</b></td><td>The Serial Monitor or another program holds the port.</td><td>Close the Serial Monitor and Plotter. Upload again.</td></tr>
+<tr><td><b>Compile errors</b></td><td>Board package missing, wrong board picked, or the file was changed by accident.</td><td>Install "esp32 by Espressif Systems". Pick "ESP32 Dev Module". Copy a fresh folder (Chapter 7, Part E).</td></tr>
+</tbody></table>
+
+<h3>Wi-Fi and Omnex</h3>
+<table class="sm"><thead><tr><th style="width:24%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead><tbody>
+<tr><td><b>No "Omnex-Glove-XXXX" network</b></td><td>The glove already has Wi-Fi details, or the firmware is not on the board.</td><td>Check the Serial Monitor at 115200. Reset the Wi-Fi details (Chapter 7, Part I).</td></tr>
+<tr><td><b>192.168.4.1 will not open</b></td><td>The phone left the glove's network, or uses mobile data instead.</td><td>Stay on the glove's network when the phone warns "no internet". Turn mobile data off for a minute.</td></tr>
+<tr><td><b>LED keeps blinking slowly</b> (never joins Wi-Fi)</td><td>Wrong Wi-Fi name or password, or a 5 GHz-only network [3].</td><td>Reset the Wi-Fi details and type them again carefully. Use the router's 2.4 GHz network.</td></tr>
+<tr><td><b>Not found by Omnex</b> (LED blips, nothing in the list)</td><td>Gloves over Wi-Fi is off, the firewall blocked Omnex, or the glove and the PC are on different networks.</td><td>Tick Gloves over Wi-Fi. Allow Omnex on Private networks in Windows Firewall. Put the PC and the glove on the same network, not a guest network [10], [14].</td></tr>
+<tr><td><b>Found, but the bars do not move after Pair</b></td><td>Pairing did not reach the glove.</td><td>Unpair and Pair again. Restart the glove with EN.</td></tr>
+<tr><td><b>Glove shows "Last seen &hellip; s ago"</b></td><td>The glove lost power or Wi-Fi.</td><td>Check the power bank and the LED. Move closer to the router.</td></tr>
+<tr><td><b>Your right glove moves your left hand on screen</b></td><td>The camera's left/right is mirrored for your setup.</td><td>Turn on <b>Swap left and right</b> in Settings &rarr; Gloves [10].</td></tr>
+<tr><td><b>Calibration warns "Not enough readings"</b></td><td>The glove was not sending during that step.</td><td>Check the LED is solid and the card shows about 100 packets/s. Calibrate again.</td></tr>
+</tbody></table>
+
+<h3>When you are stuck</h3>
+<ol class="big">
+<li>Unplug. Take a photo of the dial wires, the breadboard and the board.</li>
+<li>Compare the photo with Figures 6.12&ndash;6.14 and the Step 10 table, one wire at a time.</li>
+<li>Run the dial test (Chapter 7, Part D). It shows each finger without Wi-Fi or Omnex in the way.</li>
+<li>Try "Simulate a glove" (Chapter 4). If that works, Omnex is fine and the problem is in the glove.</li>
+</ol>
+</section>
+
+<section>
+<h2 id="upgrades">10. Upgrades for later</h2>
+<p>The test glove is the base. Each upgrade below is supported by the same firmware and Omnex settings [7], [10]. Most of them need a little soldering, so they are optional next steps. The full instructions are in the Omnex Smart Glove Guide [16] and <code>docs/gloves/BUILD.md</code> [8].</p>
+
+<table class="sm"><thead><tr><th>Upgrade</th><th>What you get</th><th>What it takes</th><th>Firmware setting</th></tr></thead><tbody>
+<tr><td><b>Buzz motor</b></td><td>A short buzz on grab, click and drop; the pair and "ok" buzzes [7].</td><td>A 10 mm coin motor, an NPN transistor, a diode and a 1 k&Omega; resistor on GPIO 23 [8]. Soldering is the reliable way <span class="inf2">Inference</span>.</td><td>None: already in the firmware</td></tr>
+<tr><td><b>Motion board (IMU)</b></td><td>Hand rotation data sent to Omnex [7], [9].</td><td>An MPU-6050 board on SDA 21 and SCL 22, 3.3 V and GND [8]. A pre-soldered board can use jumpers <span class="inf2">Assumption</span>.</td><td>None for an MPU-6050 (found by itself); <code>USE_BNO085 1</code> for a BNO085</td></tr>
+<tr><td><b>LiPo battery</b></td><td>No cable to your pocket.</td><td>A LiPo cell, a protected charger board and a switch, or an ESP32 board with a built-in charger [8], [16].</td><td>None: battery percent is read on GPIO 33 [7]</td></tr>
+<tr><td><b>Fingertip touch pads</b></td><td>Pinches that are certain, not guessed from bend [11], [14].</td><td>Copper tape or conductive thread on the fingertips, wired to GPIO 26, 27, 14 and 13, with the thumb pad to GND [8].</td><td><code>TOUCH_PADS 1</code></td></tr>
+<tr><td><b>A second glove</b></td><td>Both hands measured.</td><td>Repeat this guide as a mirror image. Leftover reels, dials, jumpers and breadboards cover most of it.</td><td>Same firmware; pick <b>Left</b> on the setup page [7]</td></tr>
+</tbody></table>
+
+<div class="warnbox"><b>Before the battery upgrade:</b> remove the D33-to-GND wire. The battery sense uses D33 [7], [8]. Never connect a LiPo cell to the board without a protected charger. Read the battery section of the Smart Glove Guide first [16].</div>
+
+<div class="tip"><b>Learning to solder later?</b> The Smart Glove Guide's recommended build uses the same spool method with a 3D-printed holder and a battery board [16]. Your test glove tells you first whether gloves are worth it for your daily use.</div>
+
+<h3>Ideas that need no new parts</h3>
+<ul class="tight">
+<li>Fine-tune <code>SMOOTH</code> in the firmware: lower for steadier but slower fingers, higher for faster but noisier ones [7].</li>
+<li>Lower <code>SEND_HZ</code> to 60 to save power on the power bank [7].</li>
+<li>Try different cap sizes per finger for a better range.</li>
+<li>Replace sewing thread with braided fishing line: it slides better and does not stretch <span class="inf2">Inference</span>.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="refs">IEEE references</h2>
+<p class="small">Omnex sources are in the Omnex repository, branch overhaul, read on December 28, 2026. Web sources were cited as given to the writer and were not re-read for this edition. Their figures are reported, not verified. The build choices (parts, prices, the breadboard method) come from the owner's planning conversation of December 28, 2026, and are marked as assumptions where they could not be checked.</p>
+<div class="refs">
+<p>[1] LucidVR, "Prototype 4 Parts List," LucidGloves wiki, GitHub. [Online]. Available: <span class="url">https://github.com/LucidVR/lucidgloves/wiki/Prototype-4-Parts-List</span></p>
+<p>[2] Make: Community, "Build Budget DIY VR Haptic Gloves," <i>Make:</i>. [Online]. Available: <span class="url">https://makezine.com/projects/build-budget-diy-vr-haptic-gloves</span></p>
+<p>[3] Espressif Systems, "ESP32 Series Datasheet," Secs. "Analog-to-Digital Converter (ADC)," "Strapping Pins" and "Wi-Fi," 2023.</p>
+<p>[4] Espressif Systems, "Installing," Arduino core for the ESP32 documentation, 2024. [Online]. Available: <span class="url">https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html</span></p>
+<p>[5] Espressif Systems, "ADC," Arduino core for the ESP32 API reference, 2024. [Online]. Available: <span class="url">https://docs.espressif.com/projects/arduino-esp32/en/latest/api/adc.html</span></p>
+<p>[6] Arduino, "Downloading and installing the Arduino IDE 2," Arduino documentation, 2024. [Online]. Available: <span class="url">https://docs.arduino.cc/software/ide-v2/tutorials/getting-started/ide-v2-downloading-and-installing</span></p>
+<p>[7] Omnex project, reference glove firmware 1.0.0, docs/gloves/firmware/omnex_glove/omnex_glove.ino, Dec. 2026.</p>
+<p>[8] Omnex project, "Building an Omnex smart glove," docs/gloves/BUILD.md, Dec. 2026.</p>
+<p>[9] Omnex project, "Omnex glove protocol, version 1," docs/gloves/PROTOCOL.md, Dec. 2026.</p>
+<p>[10] Omnex project, Settings &rarr; Gloves, src/components/gloves/GlovesCard.tsx and GloveCalibrate.tsx, and src/components/sysset/settingsGroups.ts, Dec. 2026.</p>
+<p>[11] Omnex project, glove calibration and fusion, src/lib/gloves/calib.ts, fusion.ts and hands.ts, Dec. 2026.</p>
+<p>[12] Omnex project, glove voice commands, src/lib/gloves/voice.ts, Dec. 2026.</p>
+<p>[13] Omnex project, Hands on screen, src/components/camera/HandScreenPanel.tsx and src/lib/voice/cameraCommands.ts, Dec. 2026.</p>
+<p>[14] Omnex project, "Smart gloves," design spec, docs/superpowers/specs/2026-12-27-gloves.md, Dec. 2026.</p>
+<p>[15] Omnex project, glove simulator, scripts/glove-sim.mjs, Dec. 2026.</p>
+<p>[16] Omnex project, <i>Omnex Smart Glove Guide</i>, docs/Omnex_Smart_Glove_Guide.pdf, Dec. 2026.</p>
+<p>[17] Silicon Laboratories, "CP210x USB to UART Bridge VCP Drivers," software download page. [Online].</p>
+<p>[18] Alpha (Taiwan), "RV09 Series 9 mm Rotary Potentiometer," datasheet.</p>
+<p>[19] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[20] Jiangsu Qinheng (WCH), "CH341SER: USB to serial driver for Windows," software download page. [Online].</p>
+</div>
+</section>
+
+<section class="ck">
+<h2 id="check">One-page printable checklist</h2>
+<p class="small">Print this page and tick each box as you go. Chapter and step numbers refer to this guide.</p>
+
+<h3>Before you start</h3>
+<ul class="bigcheck">
+<li>Tried "Simulate a glove" in Settings &rarr; Gloves (Ch. 4)</li>
+<li>All parts arrived and checked (Ch. 5)</li>
+<li>Glue gun on a plate, cold water, pliers, open window (Ch. 1)</li>
+<li>Board pin labels photographed</li>
+</ul>
+
+<h3>Stage 1: finger modules</h3>
+<ul class="bigcheck">
+<li>Step 1: five dials turn ~270&deg; with firm stops</li>
+<li>Step 2: practice reel opened, pull arrow drawn</li>
+<li>Step 3: 6 mm hole; cord still pulls back</li>
+<li>Step 4: shaft set <b>against</b> the arrow, dial glued at its corners</li>
+<li>Step 5: each finger's pull measured</li>
+<li>Step 5: cap glued (G2 + G3), old cord cut and taped</li>
+<li>Step 5: string wound <b>with</b> the arrow; test passes</li>
+<li>Step 6: T, I, M, R, P built, labeled and tested</li>
+</ul>
+
+<h3>Stage 2: the glove</h3>
+<ul class="bigcheck">
+<li>Step 7: foam strip cut to the back of the hand</li>
+<li>Step 7: fan laid out, pins toward the wrist, dials glued</li>
+<li>Step 7: velcro sewn or glued (cardboard inside)</li>
+<li>Step 8: fingertip anchors and knuckle guides</li>
+<li>Step 9: strings tied at about 5 mm past rest (~20&deg;)</li>
+<li>Step 9: full fist: no cap reaches its stop</li>
+</ul>
+
+<h3>Stage 3: wiring and power (USB unplugged)</h3>
+<ul class="bigcheck">
+<li>Step 10: bridges e3&ndash;f3 (red) and e15&ndash;f15 (black)</li>
+<li>Step 10: board 3V3 &rarr; a3, GND &rarr; a15, D33 &rarr; d15</li>
+<li>Step 10: every pin 1 in column 3, every pin 3 in column 15</li>
+<li>Step 10: every middle pin to its board pin (VP, VN, D34, D35, D32)</li>
+<li>Step 10: middle-pin, zone and board checks done</li>
+<li>Step 10: first power: red LED on, nothing hot</li>
+<li>Step 11: sockets taped, bundle tidy, wrist slack</li>
+<li>Step 12: board + breadboard in the pouch, cable to the power bank</li>
+</ul>
+
+<h3>Flashing (Ch. 7)</h3>
+<ul class="bigcheck">
+<li>Arduino IDE 2 and "esp32 by Espressif Systems" installed (downloads OK'd)</li>
+<li>Board shows as a COM port (driver if needed)</li>
+<li>Optional dial test: each finger moves only its own line</li>
+<li><code>SENSOR_FLEX 0</code> saved in the Documents\Arduino copy</li>
+<li>Uploaded; Serial Monitor shows the glove id and setup network</li>
+<li>Phone: Omnex-Glove-XXXX, password <code>omnexglove</code>, 192.168.4.1</li>
+<li>Wi-Fi (2.4 GHz), Hand = Right, PC address empty, saved</li>
+<li>LED blips every 2 seconds</li>
+</ul>
+
+<h3>Omnex (Ch. 8)</h3>
+<ul class="bigcheck">
+<li>Gloves over Wi-Fi ticked; firewall: Private networks only</li>
+<li>Glove found, Pair pressed, LED solid, ~100 packets/s</li>
+<li>Raw check: each finger moves only its own bar</li>
+<li>Calibrated (7 steps) and saved</li>
+<li>Open / Fist / Pinch words correct for every finger</li>
+<li>Test buzz says "Buzz sent" (no motor: nothing felt)</li>
+<li>"hands on": grabbed and moved a window with a pinch</li>
+</ul>
+
+<div class="looks" style="margin-top:8px"><b>Glove id:</b> ____________________ &nbsp; <b>Setup network:</b> Omnex-Glove-________ &nbsp; <b>COM port:</b> COM____ &nbsp; <b>Date finished:</b> ____________</div>
+</section>
+
+</body></html>

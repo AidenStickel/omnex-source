@@ -1,0 +1,42 @@
+<section class="first">
+<div class="hero"><h1>Build Your First Omnex Glove</h1><div class="sub">A step-by-step guide for total beginners. No soldering.</div><div class="meta">One test glove: an ESP32 board, five dials on badge reels, push-on jumper wires and a mini breadboard &middot; matches firmware 1.0.0 and Settings &rarr; Gloves on branch <i>overhaul</i> &middot; December 28, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Walk a person with no electronics experience through buying, building, flashing and connecting one no-solder test glove for Omnex.<br>
+<b>EX:</b> The glove is a $5 ESP32 board, five 10 k&Omega; dials and five badge reels on a cheap compression glove [1], [7]. Each finger pulls a string, the string turns a dial, and the board sends the five readings to Omnex over Wi-Fi 100 times a second [7], [9]. Everything connects by pushing wires onto pins. Core parts cost about $30, or about $60&ndash;80 delivered with the glue gun, wires and breadboard {ASSUME}. Try "Simulate a glove" in Omnex before you buy anything (Chapter 4).</div>
+
+<div class="kpis k3">
+<div class="kpi"><b>0</b><span>Solder joints. Every wire pushes on.</span></div>
+<div class="kpi"><b>5</b><span>Dials, one per finger, thumb to pinky [7]</span></div>
+<div class="kpi"><b>~$30</b><span>Core parts, before shipping {ASSUME}</span></div>
+<div class="kpi"><b>4&ndash;6 h</b><span>Build time for a first-timer {ASSUME}</span></div>
+</div>
+
+<h3>How to read this guide</h3>
+<ul class="tight">
+<li>Do the chapters in order. Each build step has a drawing, a <b style="color:#135e2f">"What it should look like"</b> box and an <b style="color:#a02020">"If this goes wrong"</b> box.</li>
+<li>Numbers in brackets, like [7], point to the References at the end. Citations follow IEEE style [19].</li>
+<li>{ASSUME} marks an assumption, such as a price or a part detail that can differ by seller. {INF} marks a conclusion drawn from the design, not from a test.</li>
+<li>{HW} marks a step nobody has tried on a real glove yet. The firmware and Omnex side were tested with simulated gloves only [14].</li>
+<li>{DL} marks a download. Check the file, the source and the size before you start it.</li>
+<li>"Left" and "right" mean your own hands. This guide builds a <b>right</b> glove. A left glove is the mirror image.</li>
+</ul>
+
+<h3>Contents</h3>
+<div class="toc">
+<div><span class="t">1. Safety first</span><span class="dots"></span><span class="pg" data-pg="safety"></span></div>
+<div><span class="t">2. What you are building and how it works</span><span class="dots"></span><span class="pg" data-pg="how"></span></div>
+<div><span class="t">3. Shopping list, tools and what you already have</span><span class="dots"></span><span class="pg" data-pg="shop"></span></div>
+<div><span class="t">4. Before you buy: try "Simulate a glove"</span><span class="dots"></span><span class="pg" data-pg="sim"></span></div>
+<div><span class="t">5. Unboxing: know every part</span><span class="dots"></span><span class="pg" data-pg="unbox"></span></div>
+<div><span class="t">6. Step-by-step build (12 steps)</span><span class="dots"></span><span class="pg" data-pg="build"></span></div>
+<div class="sub"><span class="t">Steps 1&ndash;6: the five finger modules</span><span class="dots"></span><span class="pg" data-pg="s1"></span></div>
+<div class="sub"><span class="t">Steps 7&ndash;9: the glove, the loops and the strings</span><span class="dots"></span><span class="pg" data-pg="s7"></span></div>
+<div class="sub"><span class="t">Steps 10&ndash;12: wiring, tidying and power</span><span class="dots"></span><span class="pg" data-pg="s10"></span></div>
+<div><span class="t">7. Flashing the firmware</span><span class="dots"></span><span class="pg" data-pg="flash"></span></div>
+<div><span class="t">8. Connecting to Omnex</span><span class="dots"></span><span class="pg" data-pg="omnex"></span></div>
+<div><span class="t">9. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
+<div><span class="t">10. Upgrades for later</span><span class="dots"></span><span class="pg" data-pg="upgrades"></span></div>
+<div><span class="t">IEEE references</span><span class="dots"></span><span class="pg" data-pg="refs"></span></div>
+<div><span class="t">One-page printable checklist</span><span class="dots"></span><span class="pg" data-pg="check"></span></div>
+</div>
+</section>
