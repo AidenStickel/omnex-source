@@ -21,6 +21,7 @@ import type { HandPose } from "../gestures.ts";
 import type { Pt } from "../mouse/pointer.ts";
 import { FOUR_MONITORS, type Rect } from "./geo.ts";
 import { nextMonitor, throwDir, type Sight } from "./jump.ts";
+import { settle } from "./sticky.ts";
 
 /** A window under a hand (from Rust: never Omnex's own, the desktop or the taskbar). */
 export interface Win extends Rect {
@@ -39,6 +40,8 @@ export interface HandIn {
   raw: Pt;
   /** Thumb tip to index tip, in hand sizes. */
   pinch: number;
+  /** Where a click or grab goes when the pointer has stuck to something (sticky.ts); else `at`. */
+  aim?: Pt;
   pose: HandPose;
   /** Palm middle on the picture (0..1): the fist must hold still. */
   palm: Pt;
@@ -101,6 +104,8 @@ export interface EngineCfg {
   resize: boolean;
   /** A sideways throw moves the window to the next monitor. */
   jump: boolean;
+  /** A held window settles against monitor edges when slow. */
+  sticky: boolean;
 }
 
 export const DEFAULT_ENGINE: EngineCfg = {
@@ -128,6 +133,7 @@ export const DEFAULT_ENGINE: EngineCfg = {
   crush: true,
   resize: true,
   jump: true,
+  sticky: true,
 };
 
 interface Rec {
@@ -136,6 +142,8 @@ interface Rec {
   seen: number;
   t0: number;
   p0: Pt;
+  /** Where the pinch aims (`p0` stuck to a target). */
+  aim: Pt;
   openSince: number;
   win: Win | null;
   /** The grabbed window's rect when the grab (or its last rebase) began, and the hand's place then. */
@@ -236,7 +244,7 @@ export class HandScreenEngine {
   private rec(id: number, at: Pt, now: number): Rec {
     let r = this.recs.get(id);
     if (!r) {
-      r = { state: "idle", at, seen: now, t0: 0, p0: at, openSince: -1, win: null, rect0: null, grabAt: at, first: null, cur: null, grabbedAt: -Infinity, sides: [], born: now, missed: 0, hist: [], fistSince: -1, fistPalm: { x: 0, y: 0 }, fistWin: null, fired: false, cool: -Infinity, lastDrag: at, ease: null };
+      r = { state: "idle", at, seen: now, t0: 0, p0: at, aim: at, openSince: -1, win: null, rect0: null, grabAt: at, first: null, cur: null, grabbedAt: -Infinity, sides: [], born: now, missed: 0, hist: [], fistSince: -1, fistPalm: { x: 0, y: 0 }, fistWin: null, fired: false, cool: -Infinity, lastDrag: at, ease: null };
       this.recs.set(id, r);
     }
     return r;
@@ -428,7 +436,7 @@ export class HandScreenEngine {
     for (const [id, o] of this.recs) if (o !== r && o.state === "grab" && o.win?.id === win.id && this.away(id, o, now)) this.recs.delete(id);
     // The second hand on a window already held (a resize starting) doesn't grab it again.
     const held = [...this.recs.values()].some((o) => o !== r && (o.state === "grab" || o.state === "resize") && o.win?.id === win.id);
-    if (!held) ops.push({ op: "grab", id: win.id, at: r.p0 });
+    if (!held) ops.push({ op: "grab", id: win.id, at: r.aim });
   }
 
   private hand(r: Rec, h: HandIn, now: number, ops: Op[], hands: HandIn[]): void {
@@ -448,6 +456,7 @@ export class HandScreenEngine {
           r.state = "pinch";
           r.t0 = now;
           r.p0 = h.at;
+          r.aim = h.aim ?? h.at;
           r.win = h.hover;
         }
         return;
@@ -482,7 +491,7 @@ export class HandScreenEngine {
         if (this.released(r, h, now)) {
           const o = this.other(h.id, hands);
           const busy = !!o && (o.state === "grab" || o.state === "resize");
-          if (c.tap && !busy && r.win && now - r.t0 <= c.tapMs + Math.max(c.releaseMs, this.every) && dist(h.at, r.p0) <= c.tapMovePx) ops.push({ op: "click", at: r.p0 });
+          if (c.tap && !busy && r.win && now - r.t0 <= c.tapMs + Math.max(c.releaseMs, this.every) && dist(h.at, r.p0) <= c.tapMovePx) ops.push({ op: "click", at: r.aim });
           r.state = "idle";
           return;
         }
@@ -493,10 +502,10 @@ export class HandScreenEngine {
           r.state = "none";
           return;
         }
-        if (onTabStrip(w, r.p0, c.stripPx)) {
+        if (onTabStrip(w, r.aim, c.stripPx)) {
           r.state = "tab";
           r.lastDrag = h.at;
-          ops.push({ op: "down", at: r.p0 }, { op: "drag", at: h.at });
+          ops.push({ op: "down", at: r.aim }, { op: "drag", at: this.stuck(r, h.at) });
           return;
         }
         this.beginGrab(r, w, now, ops);
@@ -511,13 +520,13 @@ export class HandScreenEngine {
         return this.moveGrab(r, h, now, ops);
       case "tab":
         if (this.released(r, h, now)) {
-          ops.push({ op: "up", at: h.at });
+          ops.push({ op: "up", at: this.stuck(r, h.at) });
           r.state = "idle";
           return;
         }
         if (dist(h.at, r.lastDrag) >= 2) {
           r.lastDrag = h.at;
-          ops.push({ op: "drag", at: h.at });
+          ops.push({ op: "drag", at: this.stuck(r, h.at) });
         }
         return;
       case "resize":
@@ -544,7 +553,8 @@ export class HandScreenEngine {
       r.state = "none";
       return;
     }
-    const next = moved(r.rect0, r.grabAt, h.at);
+    let next = moved(r.rect0, r.grabAt, h.at);
+    if (this.cfg.sticky) next = settle(next, this.speedOf(r.hist), this.screens);
     if (!r.cur || next.x !== r.cur.x || next.y !== r.cur.y) ops.push({ op: "place", id: r.win.id, rect: next, size: false });
     r.cur = next;
   }
@@ -555,6 +565,20 @@ export class HandScreenEngine {
     const dir = throwDir(r.hist, r.openSince, this.every, this.desk.w);
     const to = dir ? nextMonitor(r.first, dir, this.screens) : null;
     if (to) ops.push({ op: "place", id: r.win.id, rect: to, size: false, jump: true });
+  }
+
+  /** A dragged tab moves with the hand from where it was aimed. */
+  private stuck(r: Rec, at: Pt): Pt {
+    const dx = r.aim.x - r.p0.x;
+    const dy = r.aim.y - r.p0.y;
+    return dx || dy ? { x: at.x + dx, y: at.y + dy } : at;
+  }
+
+  /** The hand's speed over the last tenth of a second or so (pixels a second). */
+  private speedOf(hist: Sight[]): number {
+    const b = hist[hist.length - 1];
+    const a = hist.find((s) => b.t - s.t <= Math.max(120, this.every * 1.5));
+    return !a || a === b ? Infinity : (Math.hypot(b.x - a.x, b.y - a.y) * 1000) / (b.t - a.t);
   }
 
   private endResize(gone: number) {

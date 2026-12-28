@@ -131,6 +131,9 @@ export function HandScreenPanel() {
       <Row label="How hands follow" sub="Fast keeps a dragged window right under your hand">
         <Seg<HandScreenCfg["feel"]> label="How hands follow" value={c.feel} options={[["fast", "Fast"], ["steady", "Steady"]]} onChange={(x) => set("feel", x)} />
       </Row>
+      <Row label="Kinder targets" sub="A slow pointer sticks a little to title bars, edges and the minimize and maximize buttons">
+        <Check on={c.sticky} label="Pointer sticks to targets" onChange={(x) => set("sticky", x)} />
+      </Row>
       <Row label="Hand size on screen">
         <Seg<HandSize> label="Hand size on screen" value={c.size} options={[["small", "Small"], ["medium", "Medium"], ["large", "Large"]]} onChange={(x) => set("size", x)} />
       </Row>

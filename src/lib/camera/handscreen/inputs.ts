@@ -2,6 +2,7 @@
 // tests/ui/handsReplay.test.mjs use the same code).
 import { handPose, palmCenter, type P3 } from "../gestures.ts";
 import { PinchFilter, readPinch } from "./pinch.ts";
+import { aimAt, type Speeds } from "./sticky.ts";
 import type { Box } from "../mouse/mouseCfg.ts";
 import type { Pt } from "../mouse/pointer.ts";
 import type { HandIn, Win } from "./engine.ts";
@@ -21,6 +22,8 @@ export interface InputCtx {
   /** How surely each hand pinches (pinch.ts); `aspect` is the picture's width over height. */
   pinch: PinchFilter;
   aspect: number;
+  /** The pointer sticks to targets when slow (sticky.ts); null: off. */
+  sticky?: Speeds | null;
 }
 
 export function handInputs(hands: TrackedHand[], c: InputCtx): { h: TrackedHand; in: HandIn }[] {
@@ -33,7 +36,9 @@ export function handInputs(hands: TrackedHand[], c: InputCtx): { h: TrackedHand;
     // A filled-in hand is a guess: it isn't one of the recent readings.
     const read = readPinch(h, c.aspect);
     const pinch = h.predicted ? read : c.pinch.update(id, read, c.now);
-    out.push({ h, in: { id, at, raw: rawPx(cam, c.box, c.speed, c.desk), pinch, pose: handPose(h), palm: palmCenter(h), hover: c.hover(id, at), predicted: !!h.predicted, side: h.side } });
+    const win = c.hover(id, at);
+    const aim = c.sticky ? aimAt(at, c.sticky.update(id, at, c.now), win) : at;
+    out.push({ h, in: { id, at, aim, raw: rawPx(cam, c.box, c.speed, c.desk), pinch, pose: handPose(h), palm: palmCenter(h), hover: win, predicted: !!h.predicted, side: h.side } });
   });
   return out;
 }

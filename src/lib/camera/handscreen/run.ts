@@ -13,6 +13,7 @@ import { anchorOf, FOUR_DESK, FOUR_MONITORS, HandMapper, skeleton, toUnit, type 
 import { CALM } from "./adapt";
 import { handInputs, type TrackedHand } from "./inputs";
 import { PinchFilter } from "./pinch";
+import { Speeds } from "./sticky";
 import { clearPersonal, HandSetup, loadPersonal, savePersonal, type Personal } from "./setup";
 import { Meter, meterText, saveSession } from "./meter";
 import { tune } from "../../companion/tune";
@@ -52,6 +53,7 @@ let screens: Rect[] = FOUR_MONITORS;
 let engine: HandScreenEngine | null = null;
 let mapper: HandMapper | null = null;
 const pinches = new PinchFilter();
+const speeds = new Speeds();
 /** This person's own pinch points and reach (setup.ts), and the setup under way. */
 let personal: Personal | null = null;
 let setup: { run: HandSetup; step: number; spoken: boolean } | null = null;
@@ -381,7 +383,7 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
     cfg = decodeHandScreen(raw);
     mouse = decodeMouse(raw);
-    engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize, jump: cfg.jump });
+    engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize, jump: cfg.jump, sticky: cfg.sticky });
     engine.screens = screens;
     personal = loadPersonal();
     setup = null;
@@ -472,10 +474,10 @@ export function handTick(i: TickIn) {
   if (i.blocked) letGo(i.now);
   const ins: HandIn[] = [];
   const skel: { id: number; pts: Pt[] }[] = [];
-  const ctx = { mapper, box, speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now), pinch: pinches, aspect: i.aspect };
+  const ctx = { mapper, box, speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now), pinch: pinches, aspect: i.aspect, sticky: cfg.sticky ? speeds : null };
   for (const x of handInputs(hands as TrackedHand[], ctx)) {
     ins.push(x.in);
-    skel.push({ id: x.in.id, pts: skeleton(x.h, x.in.at, box, PALM_PX[cfg.size], i.aspect) });
+    skel.push({ id: x.in.id, pts: skeleton(x.h, engine.holding(x.in.id) ? x.in.at : (x.in.aim ?? x.in.at), box, PALM_PX[cfg.size], i.aspect) });
   }
   mapper.forget(i.now);
   let views: HandView[];
