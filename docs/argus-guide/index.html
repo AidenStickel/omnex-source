@@ -146,7 +146,7 @@ table.tst tr { break-inside: avoid; }
 .new-list li { break-inside: avoid; margin: 0 0 3px; }
 </style></head><body>
 <section class="first">
-<div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (8e03360) &middot; December 27, 2026, night update</div></div>
+<div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (b32c625) &middot; December 27, 2026, night update</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one complete reference for every Argus feature, phrase, setting and limit.<br>
 <b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 255 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34], [78]. Tonight he gained a clap-to-wake welcome home routine, popup cards, a full HUD over all four monitors, voice-built dramatic protocols, hands on screen, live awareness with a private day log, a ready-on-open boot checklist and glove-ready support for DIY smart gloves (Chapters 17&ndash;25). A quick local model now understands new wordings, raising the test score from 68.8% to 80.5%, and his quick brain qwen3:4b scored 10 of 10 on logic [66], [68]. Chapter 31 is a step-by-step test session; most of tonight's features are untested on real hardware (Chapter 29).</div>
@@ -227,10 +227,11 @@ table.tst tr { break-inside: avoid; }
 
 <section>
 <h2 id="new">What's new tonight (December 27, 2026)</h2>
-<p class="grp-intro">Everything below was built and merged on branch <i>overhaul</i> on December 27, 2026, up to commit 8e03360 [2], [64], [66], [68], [73], [80], [82], [83]. Each item has its own chapter. Chapter 31 has a test for each one. Most of it has not been tried on the real PC, mic, camera or monitors yet <span class="nt">Not tested on real hardware yet</span>.</p>
+<p class="grp-intro">Everything below was built and merged on branch <i>overhaul</i> on December 27, 2026, up to commit b32c625 [2], [64], [66], [68], [73], [80], [82], [83]. Each item has its own chapter. Chapter 31 has a test for each one. Most of it has not been tried on the real PC, mic, camera or monitors yet <span class="nt">Not tested on real hardware yet</span>.</p>
 <table class="sm">
 <thead><tr><th style="width:5%">#</th><th style="width:30%">What</th><th>In one line</th><th style="width:9%">Ch.</th></tr></thead>
 <tr><td>1</td><td><b>Clap twice to wake</b></td><td>Two sharp claps start listening, as if you said "Hey Argus" [61].</td><td>17</td></tr>
+<tr><td>1b</td><td><b>"Clap twice to wake" switch</b></td><td>A checkbox in Argus: talk &rarr; Welcome home turns clap wake on or off [92].</td><td>17</td></tr>
 <tr><td>2</td><td><b>"Wake up, daddy's home"</b></td><td>"Welcome home, sir.", your song with a 30 s intro and a 3 s fade, a cyan light sweep, a ring celebration and a short away briefing [2], [62].</td><td>17</td></tr>
 <tr><td>3</td><td><b>Popup cards</b></td><td>Welcome, now playing, while you were away, system status, timers, answers, weather, alerts and "what I'm doing" [64], [65].</td><td>18</td></tr>
 <tr><td>4</td><td><b>Understand any wording</b></td><td>The quick local model maps new wordings to real commands. The test score rose from 68.8% to 80.5% on 256 phrasings [66].</td><td>19</td></tr>
@@ -1685,9 +1686,9 @@ table.tst tr { break-inside: avoid; }
 </ul>
 <table class="sm">
 <thead><tr><th>Setting</th><th>Values</th><th>Default</th></tr></thead>
-<tr><td><code>device.voice.clapWake</code></td><td>"1" on, "0" off, empty = automatic</td><td>Automatic: on while Argus is the companion, off with CRT Bot [61]</td></tr>
+<tr><td>Companion page &rarr; Argus: talk &rarr; Welcome home &rarr; <b>Clap twice to wake</b> (<code>device.voice.clapWake</code>)</td><td>on ("1") / off ("0")</td><td>On while Argus is the companion, off with CRT Bot, until you change it [61], [92]</td></tr>
 </table>
-<p class="small">The setting has no on-screen switch yet. The guide writer found no clap control in the Omnex screens <span class="inf2">Inference</span> [61]. It is stored per computer, so it never syncs [61].</p>
+<p class="small">The checkbox saves at once and the live listener picks it up without a restart [92]. It is stored per computer, so it never syncs [61].</p>
 
 <h3>17.2 "Wake up, daddy's home"</h3>
 <table class="ph3">
@@ -2198,7 +2199,7 @@ table.tst tr { break-inside: avoid; }
 <li>A failure is one short line. It never blocks the app [80].</li>
 <li>Omnex never downloads anything to start up. A missing model says so [80].</li>
 <li>The Brain chain uses <code>start-ollama-fast.cmd</code> beside ollama.exe when it exists, else the Ollama app, else <code>ollama serve</code> [80]. Chapter 19.3 explains why the fast launcher matters [70].</li>
-<li>When <code>argus.quickModel</code> was never saved, the boot warms qwen3:1.7b, while Talk's own default is qwen3:4b. Saving the quick model in Argus: talk lines them up <span class="inf2">Inference</span> [13], [81].</li>
+<li>The boot warms the same quick model as Talk, qwen3:4b by default, and the smart model qwen4:35b-a3b [13], [81].</li>
 <li>Ready on open never runs in a test copy of Omnex. A test copy has its own data folder [80], [81].</li>
 </ul>
 
@@ -2585,7 +2586,7 @@ table.tst tr { break-inside: avoid; }
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Where and meaning</th></tr></thead>
 <tr class="grp"><td colspan="4">Welcome home (Ch. 17) [61], [62]</td></tr>
-<tr><td>device.voice.clapWake</td><td>1 / 0 / empty</td><td>empty = on with Argus</td><td>Clap twice to wake. No on-screen switch yet <span class="inf2">Inference</span></td></tr>
+<tr><td>device.voice.clapWake</td><td>1 / 0</td><td>empty = on with Argus</td><td>Argus: talk &rarr; Welcome home &rarr; Clap twice to wake [92]</td></tr>
 <tr><td>device.argus.welcomeSong</td><td>an audio file</td><td>none</td><td>Argus: talk, Choose song...</td></tr>
 <tr><td>device.argus.welcomeVolume</td><td>0&ndash;100</td><td>60</td><td>Argus: talk, the song's volume</td></tr>
 <tr class="grp"><td colspan="4">Protocols (Ch. 21), Control card, stored in device.argus.control [73]</td></tr>
@@ -2708,7 +2709,6 @@ table.tst tr { break-inside: avoid; }
 <tr><td><b>Long-term chat memory in replies</b></td><td>Follow-ups work for 5 minutes. Older talks are recorded but used only when you ask, by the owner's choice [52].</td></tr>
 <tr><td><b>Offline knowledge depth</b></td><td>Offline answers depend on the local AI and the offline Wikipedia. Live facts (news, scores, prices) need "look it up online" [56].</td></tr>
 <tr><td><b>Understanding every wording</b></td><td>80.5% of 256 test phrasings are understood. 22 of 256 still run the wrong command [66].</td></tr>
-<tr><td><b>A clap-to-wake switch on screen</b></td><td>Clap wake follows the companion. Only the setting key turns it off <span class="inf2">Inference</span> [61].</td></tr>
 <tr><td><b>Real smart gloves</b></td><td>Omnex is glove-ready, but no glove is built. The firmware was never compiled, Bluetooth is not built, and hands on screen does not read gloves yet (Chapter 25) [87].</td></tr>
 <tr><td><b>Fixing what awareness finds</b></td><td>By the owner's choice he only tells you: "only tell me" [73].</td></tr>
 <tr><td><b>Image generation setup</b></td><td>One-press setup gives it as a guided step. It checks for ComfyUI or Forge [82].</td></tr>
@@ -2805,8 +2805,8 @@ table.tst tr { break-inside: avoid; }
 <tr><td>"Your email isn't set up yet"</td><td>Argus mind &rarr; Inbox. Use an app password [37].</td></tr>
 <tr><td>Calendar answers nothing</td><td>Paste a read-only .ics address in the Argus mind card [37].</td></tr>
 <tr class="grp"><td colspan="2">Tonight's features (December 27)</td></tr>
-<tr><td>Clapping does not wake him</td><td>Argus must be the companion and voice control must be waiting for the wake word. Clap sharply, 0.15&ndash;0.7 s apart, closer to the mic. Check <code>device.voice.clapWake</code> is not "0" [61].</td></tr>
-<tr><td>Other sounds wake him</td><td>Set <code>device.voice.clapWake</code> to "0". There is no on-screen switch yet <span class="inf2">Inference</span> [61].</td></tr>
+<tr><td>Clapping does not wake him</td><td>Argus must be the companion and voice control must be waiting for the wake word. Clap sharply, 0.15&ndash;0.7 s apart, closer to the mic. Check <b>Clap twice to wake</b> is on in Argus: talk &rarr; Welcome home [61], [92].</td></tr>
+<tr><td>Other sounds wake him</td><td>Turn off <b>Clap twice to wake</b> in Argus: talk &rarr; Welcome home [92].</td></tr>
 <tr><td>"Daddy's home" plays no song</td><td>Choose a song in Argus: talk and press Test. "No welcome song is set." means none is saved [2], [62]. Turn the desktop volume up.</td></tr>
 <tr><td>The lights do not sweep</td><td>Turn on Control's SignalRGB switch and SignalRGB's API [2], [63].</td></tr>
 <tr><td>No popup cards</td><td>Turn on "HUD panels" and the card group in Argus: talk [64].</td></tr>
@@ -2876,7 +2876,8 @@ table.tst tr { break-inside: avoid; }
 <colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
 <thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
 <tr><td>&#9744; V1</td><td><span class="say">"Hey Argus"</span></td><td>The listening beep. The voice panel shows "Listening... speak now" [2].</td><td>Chapter 30, "He does not hear Hey Argus". Run the voice calibration [11].</td><td><span class="nt">Untested on hardware</span></td></tr>
-<tr><td>&#9744; V2</td><td>While he waits, <b>clap twice</b>, sharply, about a third of a second apart.</td><td>The listening beep, as in V1 [61].</td><td>Clap louder and closer to the mic. Argus must be the companion. <code>device.voice.clapWake</code> must not be "0" [61].</td><td><span class="auto">Automated tests</span><br><span class="tn">clapWake</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; V2</td><td>While he waits, <b>clap twice</b>, sharply, about a third of a second apart.</td><td>The listening beep, as in V1 [61].</td><td>Clap louder and closer to the mic. Argus must be the companion. <b>Clap twice to wake</b> must be on (Argus: talk &rarr; Welcome home) [61], [92].</td><td><span class="auto">Automated tests</span><br><span class="tn">clapWake</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; V2b</td><td>Argus: talk &rarr; Welcome home: turn <b>Clap twice to wake</b> off, clap twice; turn it on, clap twice.</td><td>Off: the claps do nothing. On: the listening beep. No restart needed [92].</td><td>Reopen the card and check the box kept its state [92].</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeSongScreen, clapWake</span><br><span class="nt">Untested on hardware</span></td></tr>
 <tr><td>&#9744; V3</td><td>Clap once. Then talk normally. Then play music for a minute.</td><td>No wake. Claps 0.15&ndash;0.7 s apart are the only trigger [61].</td><td>False wakes: note what caused them. The thresholds are in <code>clapWake.ts</code> [61].</td><td><span class="auto">Automated tests</span><br><span class="tn">clapWake</span><br><span class="nt">Untested on hardware</span></td></tr>
 <tr><td>&#9744; V4</td><td>Say "Hey Argus", then stay silent.</td><td>Nothing happens. No invented "You" or "Thank you" in the heard text [69].</td><td>Note the heard text from the voice panel for the builders [69].</td><td><span class="auto">Automated tests</span><br><span class="tn">hearGuard</span><br><span class="nt">Untested on hardware</span></td></tr>
 <tr><td>&#9744; V5</td><td>Ask something with a long answer, then let him talk.</td><td>None of his own sentences comes back as a command [69].</td><td>Turn off "Talk over replies" in voice control [19].</td><td><span class="auto">Automated tests</span><br><span class="tn">hearGuard</span><br><span class="nt">Untested on hardware</span></td></tr>
@@ -3112,7 +3113,7 @@ table.tst tr { break-inside: avoid; }
 
 <section>
 <h2 id="refs">References</h2>
-<p class="small">All source files are in the Omnex repository, branch overhaul, commit 8e03360, read on December 27, 2026 (night update). Line numbers change as the code changes.</p>
+<p class="small">All source files are in the Omnex repository, branch overhaul, commit b32c625, read on December 27, 2026 (night update). Line numbers change as the code changes.</p>
 <div class="refs">
 <p>[1] Omnex project, "Hologram companion: owner decisions and as built," docs/superpowers/specs/2026-12-27-hologram-companion.md, Dec. 2026.</p>
 <p>[2] Omnex project, "Argus: a full JARVIS-like system (owner's 20 answers)," with the Control, Guardian, Hands, Talk and Mind "as built" sections, docs/superpowers/specs/2026-12-27-argus-jarvis.md, Dec. 2026.</p>
@@ -3204,6 +3205,7 @@ table.tst tr { break-inside: avoid; }
 <p>[89] Omnex project, <i>Omnex Smart Glove Guide</i>, docs/Omnex_Smart_Glove_Guide.pdf, with docs/gloves/BUILD.md and docs/gloves/firmware/, Dec. 2026.</p>
 <p>[90] Omnex project, src/components/gloves/GlovesCard.tsx and GloveCalibrate.tsx (Settings &rarr; Gloves), Dec. 2026.</p>
 <p>[91] Omnex project, scripts/glove-sim.mjs (the glove simulator), Dec. 2026.</p>
+<p>[92] Omnex project, src/components/argus/WelcomeSong.tsx ("Clap twice to wake" checkbox), src-tauri/src/ready/plan.rs (QUICK_DEFAULT = qwen3:4b) and tests/ui/welcomeSongScreen.test.mjs, commit aeb2c2d, Dec. 2026.</p>
 <p>[48] IEEE Standards Association, <i>IEEE Editorial Style Manual for Authors</i>. Piscataway, NJ, USA: IEEE, 2021.</p>
 </div>
 </section>

@@ -25,7 +25,7 @@
 <li>A failure is one short line. It never blocks the app [80].</li>
 <li>Omnex never downloads anything to start up. A missing model says so [80].</li>
 <li>The Brain chain uses <code>start-ollama-fast.cmd</code> beside ollama.exe when it exists, else the Ollama app, else <code>ollama serve</code> [80]. Chapter 19.3 explains why the fast launcher matters [70].</li>
-<li>When <code>argus.quickModel</code> was never saved, the boot warms qwen3:1.7b, while Talk's own default is qwen3:4b. Saving the quick model in Argus: talk lines them up {INF} [13], [81].</li>
+<li>The boot warms the same quick model as Talk, qwen3:4b by default, and the smart model qwen4:35b-a3b [13], [81].</li>
 <li>Ready on open never runs in a test copy of Omnex. A test copy has its own data folder [80], [81].</li>
 </ul>
 
