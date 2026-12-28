@@ -55,7 +55,7 @@ export interface HandIn {
 
 export type Op =
   | { op: "place"; id: number; rect: Rect; size: boolean; jump?: boolean }
-  | { op: "grab"; id: number; at: Pt }
+  | { op: "grab"; id: number; at: Pt; win: Win }
   | { op: "minimize"; id: number; back: Rect }
   | { op: "crush"; win: Win }
   | { op: "click"; at: Pt }
@@ -436,7 +436,7 @@ export class HandScreenEngine {
     for (const [id, o] of this.recs) if (o !== r && o.state === "grab" && o.win?.id === win.id && this.away(id, o, now)) this.recs.delete(id);
     // The second hand on a window already held (a resize starting) doesn't grab it again.
     const held = [...this.recs.values()].some((o) => o !== r && (o.state === "grab" || o.state === "resize") && o.win?.id === win.id);
-    if (!held) ops.push({ op: "grab", id: win.id, at: r.aim });
+    if (!held) ops.push({ op: "grab", id: win.id, at: r.aim, win });
   }
 
   private hand(r: Rec, h: HandIn, now: number, ops: Op[], hands: HandIn[]): void {

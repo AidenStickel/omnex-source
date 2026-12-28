@@ -14,6 +14,7 @@ import { CALM } from "./adapt";
 import { handInputs, type TrackedHand } from "./inputs";
 import { PinchFilter } from "./pinch";
 import { Speeds } from "./sticky";
+import { restoreCalls, UndoList } from "./undo";
 import { clearPersonal, HandSetup, loadPersonal, savePersonal, type Personal } from "./setup";
 import { Meter, meterText, saveSession } from "./meter";
 import { tune } from "../../companion/tune";
@@ -54,6 +55,8 @@ let engine: HandScreenEngine | null = null;
 let mapper: HandMapper | null = null;
 const pinches = new PinchFilter();
 const speeds = new Speeds();
+/** Where windows were, for "put it back" (kept after hands off). */
+const undos = new UndoList();
 /** This person's own pinch points and reach (setup.ts), and the setup under way. */
 let personal: Personal | null = null;
 let setup: { run: HandSetup; step: number; spoken: boolean } | null = null;
@@ -169,6 +172,10 @@ async function closeWin(win: Win, mode: "close" | "save") {
     return null;
   });
   if (!r) return;
+  if (r.closed) {
+    undos.closed(win);
+    hsFlag.undo = true;
+  }
   note(r.closed ? `Closed ${short(win.title)}.` : r.asking.length ? `${short(win.title)} is asking whether to save.` : "That window didn't close.", center(win), 2200);
 }
 
@@ -191,6 +198,8 @@ function crush(win: Win, now: number) {
 }
 
 function runOp(op: Op, now: number) {
+  undos.note(op);
+  hsFlag.undo = undos.size > 0;
   switch (op.op) {
     case "place":
       return place(op.id, op.rect, op.size);
@@ -200,10 +209,14 @@ function runOp(op: Op, now: number) {
       void invoke<Rect | null>("handscreen_grab", { id: op.id, x: Math.round(op.at.x), y: Math.round(op.at.y) })
         .then((r) => {
           if (r) engine?.rebase(op.id, r);
-          else refused.add(op.id);
+          else {
+            refused.add(op.id);
+            undos.forget(op.id);
+          }
         })
         .catch((e) => {
           refused.add(op.id);
+          undos.forget(op.id);
           note(errText(e));
         })
         .finally(() => waitGrab.delete(op.id));
@@ -219,6 +232,27 @@ function runOp(op: Op, now: number) {
     case "up":
       return input(op.op, op.at);
   }
+}
+
+// ---------- "put it back" ----------
+
+/** The last window a hand moved, resized, threw or flicked goes back where it was. */
+export async function undoHand(): Promise<string> {
+  letGo(Date.now());
+  const d = undos.take();
+  hsFlag.undo = undos.size > 0;
+  if (!d) return "There's nothing to put back.";
+  let msg = `Put ${short(d.title)} back.`;
+  if (d.what === "closed") msg = `I can't bring ${short(d.title)} back: a closed window can't be undone.`;
+  else
+    try {
+      for (const [cmd, args] of restoreCalls(d)) await invoke(cmd, args);
+    } catch (e) {
+      msg = errText(e);
+    }
+  if (on) note(msg, center(d.rect), 2500);
+  else publish({ msg });
+  return msg;
 }
 
 // ---------- the overlay ----------

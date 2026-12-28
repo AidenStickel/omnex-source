@@ -20,6 +20,7 @@ const HOW = [
   "Let go of a window while still sweeping sideways and it jumps to the next monitor.",
   "Make a fist over a window and hold it still for half a second to close it. With unsaved work it asks first: thumbs up saves, a fist closes (the app asks to save), an open hand cancels.",
   "A quick pinch clicks.",
+  "Say “put it back” (or press the button) to return the last window you moved, resized or minimized. A closed window can’t be undone.",
 ];
 
 function useCfg(): [HandScreenCfg, <K extends keyof HandScreenCfg>(k: K, v: HandScreenCfg[K]) => void] {
@@ -93,6 +94,9 @@ export function HandScreenPanel() {
     setMsg(turnOn ? await r.startHandScreen("button") : await r.stopHandScreen("button"));
     setBusy(false);
   };
+  const undo = async () => {
+    setMsg(await (await import("../../lib/camera/handscreen/run")).undoHand());
+  };
   const turnOn = c.gesture ? "Say “hands on” or hold both open hands up for a second." : "Say “hands on” or press the button.";
   return (
     <Panel title="Hands on screen" right={v.on ? `On · ${v.hands} hand${v.hands === 1 ? "" : "s"}` : "Off"}>
@@ -103,6 +107,7 @@ export function HandScreenPanel() {
         ) : (
           <button className="btn btn-primary" disabled={busy} onClick={() => void go(true)}>Hands on</button>
         )}
+        <button className="btn" disabled={busy} title="Returns the last window a hand moved, resized or minimized. Closed windows can't be undone." onClick={() => void undo()}>Put it back</button>
       </div>
       <p className="cam-muted" role="status">{v.on ? v.msg || msg : msg || v.msg}</p>
       <Row label="Set up for your hands" sub={own ? `Done ${new Date(own.at).toLocaleDateString()}. Or say “reset my hands”.` : "Half a minute: your pinch and how far you reach. Or say “set up my hands”."}>

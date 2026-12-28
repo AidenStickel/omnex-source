@@ -93,6 +93,7 @@ export const CAMERA_CATALOG: CatalogEntry[] = [
   E("hands off (hands on screen)", "hands off", [N + "hands off"], () => (hsFlag.on ? st("hands", "off") : null)),
   E("set up my hands", "set up my hands", [N + "(set up|setup) my (hand|hands) [again]", N + "(redo|run|start) [the|my] hand setup"], () => st("hands", "setup")),
   E("reset my hands", "reset my hands", [N + "(reset|forget|clear) my (hand|hands) [setup]"], () => st("hands", "reset")),
+  E("put the window back", "put it back", [N + "put (it|that|the window) back [where it was]", N + "undo (the|that) window [move]"], () => (hsFlag.undo ? st("hands", "undo") : null)),
   E("finger mouse", "finger mouse", [N + "[turn on|start|use] [the] finger mouse [on|mode]"], () => st("mouse", "finger")),
   E("head mouse", "head mouse", [N + "[turn on|start|use] [the] head mouse [on|mode]"], () => st("mouse", "head")),
   E("guest mode on", "guest mode on", [N + "[turn|switch] [on] guest mode [on]", N + "(start|use|enable) guest mode", N + "(we have|i have) (a guest|guests|company)"], () => st("people", "guest")),
