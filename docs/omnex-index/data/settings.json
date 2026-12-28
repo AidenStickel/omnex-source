@@ -1599,6 +1599,28 @@
   "device": true
  },
  {
+  "id": "setting:device.auto.widget",
+  "key": "device.auto.widget",
+  "field": "WIDGET_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "\"1\" / \"0\": the widget shows (default on).",
+  "source": "src-tauri/src/auto/widget.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.auto.widgetPos",
+  "key": "device.auto.widgetPos",
+  "field": "WIDGET_POS_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "\"x,y\": the pill's top-left in physical screen pixels.",
+  "source": "src-tauri/src/auto/widget.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.backupCopyTo",
   "key": "device.backupCopyTo",
   "field": "COPY_SETTING",
