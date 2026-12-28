@@ -17,7 +17,7 @@ test("politeness and fillers come off", () => {
 
 test("roundabout wordings reach the command they mean", () => {
   for (const [t, want] of [["the room is a bit too bright", "dim the lights"], ["it's way too dark to see", "lights on"], ["start a 25 minute countdown", "set a timer for 25 minute"], ["am i gonna need a coat tomorrow", null], ["will i need a coat tomorrow", "whats the weather tomorrow"],
-    ["get firefox going", "open firefox"], ["ready for movie night", "engage movie night protocol"], ["ready for a nap", null], ["open up my pictures", "open my pictures"], ["when does my alarm go off", "how much time is left"], ["not this song again", "next song"]])
+    ["get firefox going", "open firefox"], ["set a reminder at 4 pm to call the garage", "remind me at 4 pm to call the garage"], ["make a reminder to water the plants in 20 minutes", "remind me in 20 minutes to water the plants"], ["set an alarm for 7 am", "remind me at 7 am to alarm"], ["wake me up at 6 30", "remind me at 6 30 to wake up"], ["ready for movie night", "engage movie night protocol"], ["ready for a nap", null], ["open up my pictures", "open my pictures"], ["when does my alarm go off", "how much time is left"], ["not this song again", "next song"]])
     assert.equal(picked(t), want, t);
 });
 

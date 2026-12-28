@@ -32,6 +32,16 @@ export const haveBrain = () => !!pick("quick");
 export const quickBrain = () => pick("quick") ?? "";
 
 
+/** Says "One moment" while the tools work, unless they are done before `ms`. */
+export async function whileLooking<T>(work: Promise<T>, ms = 900): Promise<T> {
+  const h = rt.host;
+  let spoke: Promise<void> | undefined;
+  const t = window.setTimeout(() => void (spoke = h?.speak(momentLine(persona(), { address: rt.s.address, name: ownerName(), hour: new Date().getHours() }), false, undefined, true)), ms);
+  const r = await work.finally(() => window.clearTimeout(t));
+  await spoke;
+  return r;
+}
+
 /** Web results (Argus Mind's search) for the question, as prompt text. */
 async function webFacts(q: string): Promise<string> {
   const hits = await within(invoke<{ title: string; url: string; snippet: string }[]>("argus_search", { query: lookupQuery(q) }), 4500);
@@ -39,7 +49,7 @@ async function webFacts(q: string): Promise<string> {
 }
 
 /** Answers a sentence out loud with the local brain. `more`: "tell me more" about the last question. */
-export async function chatAnswer(text: string, more: boolean): Promise<void> {
+export async function chatAnswer(text: string, more: boolean, looked = ""): Promise<void> {
   const h = rt.host;
   if (!h) return;
   const p = persona();
@@ -52,19 +62,20 @@ export async function chatAnswer(text: string, more: boolean): Promise<void> {
   const history = historyBlock(rt.mem.recent(now), meName());
   rt.mem.add({ who: "owner", text, at: now });
   if (p === "argus") void import("../argus/mind/ops").then((m) => m.recordTurn("you", text, "voice")).catch(() => {});
-  const knowledge = !more && (webAsk || isKnowledge(asked));
+  const knowledge = !more && !looked && (webAsk || isKnowledge(asked));
   const offline = rt.s.knowledge === "offline" && !webAsk;
-  const route = chatRoute(asked, preferHard(h.store.brain), knowledge && !offline && isLive(asked));
+  // The tools already did the thinking: the quick model words the answer.
+  const route = looked ? "quick" : chatRoute(asked, preferHard(h.store.brain), knowledge && !offline && isLive(asked));
   const model = pick(route);
   if (!model) return sayLine(p === "argus" ? `I'm afraid my thinking engine isn't running just now${rt.s.address === "sir" ? ", sir" : ""}. Start Ollama and ask me again.` : "The local AI isn't running right now. Start Ollama and try again.");
   const whisper = p === "argus" && whispering(inHours(quietHours()));
   // A slower answer (strong model, or a lookup) says "One moment" while it works; the answer waits for it to end.
   const slow = route === "hard" || knowledge;
   const before = slow ? h.speak(momentLine(p, { address: rt.s.address, name: ownerName(), hour: new Date().getHours() }), false, undefined, true) : undefined;
-  const facts = knowledge ? await (offline ? wikiFacts(asked) : webFacts(asked).then((w) => w || wikiFacts(asked))) : "";
+  const facts = looked ? looked : knowledge ? await (offline ? wikiFacts(asked) : webFacts(asked).then((w) => w || wikiFacts(asked))) : "";
   const system = chatSystem({
     persona: p, style: p === "argus" ? talk.style : undefined, me: meName(), address: rt.s.address, name: ownerName(), wit: serious() ? "neutral" : rt.s.wit, askBack: rt.s.askBack,
-    more, whisper, mood: nowMood(now), history, facts, factsFrom: offline ? "wiki" : "web", avoid: avoided(h.store.brain), now: new Date(),
+    more, whisper, mood: nowMood(now), history, facts, factsFrom: looked ? "tools" : offline ? "wiki" : "web", avoid: avoided(h.store.brain), now: new Date(),
   });
   const { streamReply } = await import("../argus/talk/talkAnswer");
   await before;

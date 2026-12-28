@@ -21,6 +21,7 @@ export function unwrap(n: string): string {
 }
 
 const DUR = "((?:\\d+(?:\\.\\d+)?|an?|half an?|a couple of|a few) (?:hours?|minutes?|mins?|seconds?|secs?)(?: and (?:a half|\\d+ (?:minutes?|seconds?)))?)";
+const CLOCK = "\\d{1,2}(?: \\d{2})?(?: (?:am|pm|a m|p m))?(?: tomorrow| tonight)?|noon|midnight";
 const ROOM = "(?:it|its|it is|the room|my room|this room|the place|this place|the office|my office|things|everything)";
 const BIT = "(?:(?:a bit|a little|a little bit|way|much|far|really|so|just|kinda|kind of|slightly|a tad) )*";
 const LIGHT = "(?:lights?|lighting|rgb|leds?)";
@@ -51,6 +52,10 @@ const RULES: Rule[] = [
   [re(`(?:nudge|ping|tell|alert|buzz|poke) me to (.+) in ${DUR}`), "remind me to $1 in $2"],
   [re("(?:dont|do not|never) let me forget (?:to |about )?(.+?) ((?:at|in) \\d.*|tomorrow.*|tonight)"), "remind me $2 to $1"],
   [re(`(?:how (?:long|much longer|much time|many minutes)|when|is|hows|how is|whats|check|check on|what is)\\b(?: (?:is|does|do|until|till|before|left|have|i|we|on|for|will|there|got|remaining|the|my))* ${TIMER}(?: (?:goes|go|going|off|end|ends|ending|done|up|over|finished|rings?|left|at|doing|almost|nearly|still|running|be|get))*`), "how much time is left"],
+  [re("(?:set|make|create|add|give me)(?: me| up)? (?:a |another )?reminder (at|for|in) (.+?) (?:to|about|for|that says) (.+)"), (m) => `remind me ${m[1] === "for" ? "at" : m[1]} ${m[2]} to ${m[3]}`],
+  [re("(?:set|make|create|add|give me)(?: me| up)? (?:a |another )?reminder (?:to|about) (.+) ((?:at \\d|in (?:\\d|an? )).*)"), "remind me $2 to $1"],
+  [re(`(?:set|make|create|put)(?: me| up)? (?:an? |my |the )?alarm (?:for|at) (${CLOCK})`), "remind me at $1 to alarm"],
+  [re(`(?:wake me(?: up)?|get me up) at (${CLOCK})`), "remind me at $1 to wake up"],
   // ---- weather ----
   [re(`(?:is it|is it going to|is it gonna|is it supposed to|will it|will it be|is it going to be|is it gonna be|is there going to be|are we getting|are we going to get|will there be|any chance of|chance of|any)(?: any| be| too| really| going to)* ${SKY}${LATER}`), weather],
   [re(`(?:do|should|will|would) i (?:need|bring|wear|take|grab|want|pack|put on)(?: to (?:bring|wear|take|grab))? (?:a |an |my |some )?${WEAR}(?: with me)?${LATER}`), weather],

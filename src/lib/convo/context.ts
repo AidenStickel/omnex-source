@@ -2,7 +2,7 @@
 // tomorrow?" and "tell me more" make sense. Only within a conversation: turns older than the window are dropped.
 // Long-term memory is Argus Mind's (saved, used only when asked: answer 3). Pure: tests/ui/convoBrain.test.mjs.
 
-export interface Turn { who: "owner" | "me"; text: string; at: number; route?: "quick" | "hard" | "canned"; model?: string; intent?: string }
+export interface Turn { who: "owner" | "me"; text: string; at: number; route?: "quick" | "hard" | "canned"; model?: string; intent?: string; /** What a follow-up was understood as. */ again?: string }
 
 /** A conversation lasts while turns come within this long of each other. */
 export const CONVO_WINDOW_MS = 5 * 60_000;

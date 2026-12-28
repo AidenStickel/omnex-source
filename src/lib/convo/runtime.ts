@@ -9,7 +9,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api } from "../api";
 import type { VoiceController } from "../voice/controller";
 import type { Decision } from "../voice/v3/resolve";
-import { describeStep } from "../voice/commands";
+import { describeStep, needsConfirm } from "../voice/commands";
 import { splitParts } from "../voice/smart";
 import { YES_NO } from "../voice/v3/choice";
 import { CATALOG } from "../voice/catalog";
@@ -23,9 +23,12 @@ import { replyFor, warmLines } from "./replies";
 import { canDo, howTo, noHowTo } from "./selfhelp";
 import { MOOD_INTENTS, smallTalkOf, type Intent } from "./smalltalk";
 import { moodFromFace, MOOD_OFFER, offerOk, statusQuip } from "./signature";
-import { chatAnswer, ensureModels, haveBrain } from "./chatRun";
+import { chatAnswer, ensureModels, haveBrain, quickBrain, whileLooking } from "./chatRun";
+import { historyBlock } from "./context";
+import { wantsTools } from "../argus/agent/tools";
 import { tryIntent } from "./intentHook";
 import { exactAnswer, exactFirst } from "./exact";
+import { followOn, selfCorrect } from "./correct";
 import { pickPlainer } from "../voice/intent/plainer";
 import { controlLive } from "../argus/control/state";
 import { addr, meName, ownerName, persona, rt, sayLine, serious, type ConvoHost } from "./live";
@@ -99,6 +102,28 @@ async function plainly(text: string, bare: string, d: Decision, now: number): Pr
   return true;
 }
 
+/** Questions about this PC or the owner's day, and "if … then …": the local model looks things up (and does what was
+ *  asked) before it answers (argus/agent). False: no tool helped. */
+async function tools(text: string): Promise<boolean> {
+  const h = rt.host!;
+  if (!rt.s.chat || !wantsTools(text) || !haveBrain()) return false;
+  h.set({ reply: "Looking…" });
+  const heard = h.ui?.heard;
+  const r = await whileLooking(import("../argus/agent/run").then((m) => m.useTools(text, h, { model: quickBrain(), protocols: controlLive.protocols.map((p) => p.name), history: historyBlock(rt.mem.recent(), meName()), sir: addr() }))).catch(() => null);
+  // Something new was said meanwhile: this answer is out of date.
+  if (heard !== h.ui?.heard) return true;
+  if (!r) return false;
+  if (r.facts) return void chatAnswer(text, false, r.facts), true;
+  if (!r.later.length) return void (await sayLine(r.say || "Done.", { owner: text, intent: "tool" })), true;
+  // Commands that always ask have their own question.
+  if (r.later.every(needsConfirm)) return void (r.say && (await sayLine(r.say, { owner: text, intent: "tool" })), await h.plan(r.later, "")), true;
+  // Not one of the easy-to-undo commands, or an email or a page decided it: always the owner's yes first.
+  const q = `${r.say} ${r.question}`.trim();
+  rt.mem.add({ who: "owner", text, at: Date.now(), intent: "tool" });
+  await h.askFor(q, YES_NO, [{ id: "yes", label: "Yes" }, { id: "no", label: "No" }], (id) => (id === "yes" ? h.plan(r.later, "") : sayLine("Very well. Nothing done.")));
+  return true;
+}
+
 async function take(text: string, d: Decision): Promise<boolean> {
   const h = rt.host;
   if (!h) return false;
@@ -106,9 +131,23 @@ async function take(text: string, d: Decision): Promise<boolean> {
   const bare = stripLeadName(text, meName());
   if (bare && bare !== text.trim() && d.kind !== "run" && d.kind !== "correction" && h.decide(bare).kind === "run") return void h.command(bare), true;
   const now = Date.now();
+  // "Set a timer for five, no, ten minutes" means ten.
+  const meant = d.kind === "correction" ? null : selfCorrect(bare || text, (t) => h.decide(t));
+  if (meant) return void h.command(meant), true;
   if (await plainly(text, bare, d, now)) return true;
+  // "What about tomorrow?": the last question again with the new words.
+  const asked = d.kind === "run" || d.kind === "correction" ? undefined : rt.mem.recent(now).filter((t) => t.who === "owner").pop();
+  const next = asked && now - asked.at < 2 * 60_000 ? followOn(bare || text, asked.again ?? asked.text, (t) => h.decide(t), (t) => exactAnswer(t, { now: new Date(now) }) !== null) : null;
+  if (next) {
+    await h.command(next);
+    // Kept as said for the talk, and as understood for the next "what about …".
+    const t = rt.mem.recent().filter((x) => x.who === "owner").pop();
+    if (t) t.again = next;
+    return true;
+  }
   const last = rt.mem.lastReply(now);
   if (!haveBrain() && rt.s.chat) await Promise.race([ensureModels(), new Promise((r) => window.setTimeout(r, 1500))]);
+  if (d.kind !== "run" && d.kind !== "correction" && (await tools(text))) return true;
   const r = routeOf(text, decided(d), { smallTalk: rt.s.smallTalk, chat: rt.s.chat, persona: persona(), sinceReply: last ? now - last.at : Number.POSITIVE_INFINITY, brain: haveBrain() });
   switch (r.kind) {
     case "command":

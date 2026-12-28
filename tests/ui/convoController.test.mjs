@@ -101,6 +101,14 @@ test("exact answers and plainer wordings run with no model call", async () => {
   assert.equal(sent("argus_ask").length + sent("argus_intent").length, 0);
 });
 
+test("a change of mind mid-sentence runs only what was meant", async () => {
+  const { c, say, sent } = make();
+  await c.listen(false);
+  await say("open spotify, no, notepad", 150);
+  const names = sent("pc_action").filter((x) => x.args.kind === "open_app").map((x) => x.args.args.name.toLowerCase());
+  assert.deepEqual(names, ["notepad"]);
+});
+
 test("a plain question is answered in place by the local brain (web facts), then 'tell me more' follows up", async () => {
   const { c, say, sent } = make({ "argus.knowledge": "web" });
   await c.listen(false);
