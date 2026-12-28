@@ -1,0 +1,34 @@
+{
+ "name": "lab",
+ "about": "Omnex Lab scenario suite (lab-start.ps1, CDP port 9346): every hub, typed voice commands, an Argus test line rendered to a file only, and the camera page. Started only by the owner.",
+ "ignoreConsole": [
+  "net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource",
+  "127\\.0\\.0\\.1:(11434|1234|8080|8091|8095|47318)",
+  "ERR_INTERNET_DISCONNECTED"
+ ],
+ "steps": [
+  { "type": "waitPage", "name": "Lab opens", "match": "tauri.localhost", "timeoutSec": 120 },
+  { "type": "settings", "name": "copy non-secret settings" },
+  { "type": "reload", "name": "reload with the settings", "waitSec": 60 },
+  { "type": "eval", "name": "main page loads", "expr": "!!document.querySelector('.app') && !document.querySelector('.app.app-hidden')", "timeoutSec": 30 },
+  { "type": "listeners", "name": "voice controller exists", "event": "omnex:voice-run", "min": 1 },
+  { "type": "navigate", "name": "hub Home", "page": "overview" },
+  { "type": "navigate", "name": "hub Chat", "page": "chat" },
+  { "type": "navigate", "name": "hub Argus", "page": "companion" },
+  { "type": "navigate", "name": "hub Camera", "page": "camera", "sub": "live" },
+  { "type": "navigate", "name": "hub Code", "page": "code" },
+  { "type": "navigate", "name": "hub Library", "page": "notes" },
+  { "type": "navigate", "name": "hub AI", "page": "models" },
+  { "type": "navigate", "name": "hub System", "page": "downloads" },
+  { "type": "navigate", "name": "hub Settings", "page": "settings" },
+  { "type": "navigate", "name": "back to Today", "page": "overview" },
+  { "type": "voice", "name": "voice: what time is it", "text": "what time is it", "timeoutSec": 12 },
+  { "type": "voice", "name": "voice: open the notes page", "text": "open the notes page", "expectNav": "notes", "timeoutSec": 12 },
+  { "type": "speakToFile", "name": "Argus test line (file only)", "text": "Omnex Lab test. Everything is running.", "out": "argus-test.wav", "soft": true },
+  { "type": "navigate", "name": "camera page loads", "page": "camera", "sub": "gestures" },
+  { "type": "eval", "name": "camera page drawn", "expr": "document.querySelector('#root').innerText.trim().length > 20", "timeoutSec": 10 },
+  { "type": "screenshot", "name": "lab-final", "soft": true },
+  { "type": "noConsoleErrors", "name": "no console errors", "soft": true }
+ ]
+}
