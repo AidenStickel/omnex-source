@@ -1,6 +1,6 @@
 <section>
 <h2 id="refs">References</h2>
-<p class="small">All source files are in the Omnex repository, branch overhaul, commit a227470, read on December 27, 2026. Line numbers change as the code changes.</p>
+<p class="small">All source files are in the Omnex repository, branch overhaul, commit 13d75f3, read on December 27, 2026 (night update). Line numbers change as the code changes.</p>
 <div class="refs">
 <p>[1] Omnex project, "Hologram companion: owner decisions and as built," docs/superpowers/specs/2026-12-27-hologram-companion.md, Dec. 2026.</p>
 <p>[2] Omnex project, "Argus: a full JARVIS-like system (owner's 20 answers)," with the Control, Guardian, Hands, Talk and Mind "as built" sections, docs/superpowers/specs/2026-12-27-argus-jarvis.md, Dec. 2026.</p>
@@ -61,6 +61,32 @@
 <p>[58] Omnex project, src/lib/convo/runtime.ts and learn.ts (camera thumbs ratings, nightly tune, weekly report), Dec. 2026.</p>
 <p>[59] Omnex project, src/lib/convo/selfhelp.ts (what can you do, how do I, settings FAQ), Dec. 2026.</p>
 <p>[60] Omnex project, src/components/argus/ConvoCard.tsx (Conversation settings and labels), Dec. 2026.</p>
+<p>[61] Omnex project, src/lib/voice/v3/clapWake.ts and src/components/VoiceControl.tsx (clap twice to wake, ClapDetector, clapWakeOn), Dec. 2026.</p>
+<p>[62] Omnex project, src/lib/argus/talk/welcome.ts, welcomePlan.ts, welcomeRun.ts, song.ts, src/components/argus/WelcomeSong.tsx and src-tauri/src/argus_talk/song.rs (welcome line, routine, song, ducking, song card), Dec. 2026.</p>
+<p>[63] Omnex project, src/lib/argus/control/welcomeSweep.ts and src/lib/companion/holo/celebrate.ts (cyan light sweep, ring celebration), Dec. 2026.</p>
+<p>[64] Omnex project, "Argus popup cards," with its "As built" section, docs/superpowers/specs/2026-12-27-argus-popups.md, Dec. 2026.</p>
+<p>[65] Omnex project, src/lib/argus/talk/cardModel.ts, cards.ts, cardsRt.ts, hud.ts and src/companion/HudPanels.tsx, HudCards.tsx (popup cards), Dec. 2026.</p>
+<p>[66] Omnex project, "Understand any wording, and the understanding test set," docs/superpowers/specs/2026-12-27-understanding.md, with docs/understanding-score.json and scripts/understanding-score.mjs, Dec. 2026.</p>
+<p>[67] Omnex project, src/lib/convo/intentHook.ts, src/lib/voice/intent/tools.ts, layer.ts, check.ts and src-tauri/src/argus_talk/intent.rs (the model step), Dec. 2026.</p>
+<p>[68] Omnex project, "Better hearing and a smarter quick brain," docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md, measured on the owner's PC, Dec. 27, 2026.</p>
+<p>[69] Omnex project, src/lib/voice/v3/hearGuard.ts, wake.ts, mic.ts and src/lib/voice/controller.ts (hearing guards, wake hints, soft limiter), commit 00bb102, Dec. 2026.</p>
+<p>[70] Omnex project, Ollama fast launcher start-ollama-fast.cmd beside ollama.exe on the owner's PC, with its measurement note (qwen3:4b at 12.6 tokens/s through the tray app, 70.9 with ollama serve), Dec. 27, 2026.</p>
+<p>[71] Omnex project, src/lib/argus/mind/factSource.ts, ops.ts and src/lib/convo/offlineWiki.ts (quick facts follow the knowledge setting), commit 8a5cd15, Dec. 2026.</p>
+<p>[72] Omnex project, src/lib/camera/powerPlan.ts, voiceOps.ts, src/lib/voice/cameraCommands.ts and src/lib/voice/smart.ts (camera on and off by voice, one-command sentences), commit 5b574e1, Dec. 2026.</p>
+<p>[73] Omnex project, "Argus JARVIS functionality: owner's 15 answers + hands-on-screen answers," with the "As built" sections for hands on screen, awareness, full HUD, protocols and wit, docs/superpowers/specs/2026-12-27-jarvis-next.md, Dec. 2026.</p>
+<p>[74] Omnex project, src/lib/camera/handscreen/*, src/components/camera/HandScreenPanel.tsx, src-tauri/src/camera/handscreen.rs and public/hand-screen-overlay.html, .js (hands on screen), Dec. 2026.</p>
+<p>[75] Omnex project, src/lib/voice/argusHudCommands.ts, src/lib/argus/hud/model.ts, hudRt.ts, src/components/argus/hud/HudWindow.tsx and src-tauri/src/argus_talk/hud.rs (full HUD), Dec. 2026.</p>
+<p>[76] Omnex project, src/lib/argus/control/protoOps.ts, protocolParse.ts, protocolShow.ts and src/components/argus/ControlCard.tsx (voice-built, dramatic protocols), Dec. 2026.</p>
+<p>[77] Omnex project, src/lib/convo/wit.ts, signature.ts, replies.ts and src/lib/argus/talk/personality.ts (JARVIS wit), Dec. 2026.</p>
+<p>[78] Omnex project, src/lib/argus/aware/*, src/lib/voice/argusAwareCommands.ts and src-tauri/src/argus/aware.rs, aware_sense.rs (awareness, screen watching, show and act), Dec. 2026.</p>
+<p>[79] Omnex project, src-tauri/src/argus/daylog.rs and src/lib/argus/aware/dayLog.ts (the private day log), Dec. 2026.</p>
+<p>[80] Omnex project, "Ready on open and Close," with its "As built" section, docs/superpowers/specs/2026-12-27-ready-on-open.md, Dec. 2026.</p>
+<p>[81] Omnex project, src-tauri/src/ready/plan.rs, run.rs, mod.rs, close.rs, src/lib/startup/plan.ts, ready.ts and src/components/startup/StartupCard.tsx (start and stop rules, defaults), Dec. 2026.</p>
+<p>[82] Omnex project, "One-press local AI setup," with its "As built" section, docs/superpowers/specs/2026-12-27-one-press-local-ai.md, and src-tauri/src/onepress/*, src/lib/voice/v3/onePressActions.ts, Dec. 2026.</p>
+<p>[83] Omnex project, "Gesture doctor: learn from misses," docs/superpowers/specs/2026-12-27-gesture-doctor.md, src/lib/camera/doctor/* and src/lib/voice/gestureCommands.ts, Dec. 2026.</p>
+<p>[84] Omnex project, tests/ui/*.test.mjs for each feature (clapWake, welcomeHome, welcomeSongScreen, argusPopups, argusPopupsScreen, understandingScore, hearGuard, argusTalk, mindFactOffline, cameraPower, handScreen, gestureDoctor*, jarvisHud*, jarvisProtocol*, jarvisWit, argusAware*, startupReady, startupCardScreen, onePress*), and the Rust unit tests in src-tauri, Dec. 2026.</p>
+<p>[85] Omnex project, the Library's English Wikipedia "mini" (article introductions) edition, downloaded on the owner's PC with the Library's own download, Dec. 27, 2026.</p>
+<p>[86] Omnex project, PROJECT_CONTEXT.md (the test copy on port 1440 in G:\OmnexWork\testcopies\voice; the installed 5.12.0), Dec. 2026.</p>
 <p>[48] IEEE Standards Association, <i>IEEE Editorial Style Manual for Authors</i>. Piscataway, NJ, USA: IEEE, 2021.</p>
 </div>
 </section>

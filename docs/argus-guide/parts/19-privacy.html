@@ -1,8 +1,8 @@
 <section>
-<h2 id="privacy">19. Privacy: what stays local and what uses the internet</h2>
-<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. The end goal tightens this: 100% local, with online search and cloud AI opt-in [57]. Knowledge questions in conversation stay offline by default [13]. Everything not listed below stays on your PC (Chapter 17.5). Offline mode blocks every item in the first table [21], [36].</p>
+<h2 id="privacy">27. Privacy: what stays local and what uses the internet</h2>
+<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. The end goal tightens this: 100% local, with online search and cloud AI opt-in [57]. Knowledge questions in conversation stay offline by default [13]. Everything not listed below stays on your PC (Chapter 25.5). Offline mode blocks every item in the first table [21], [36].</p>
 
-<h3>19.1 Features that reach the internet</h3>
+<h3>27.1 Features that reach the internet</h3>
 <table class="sm">
 <thead><tr><th>Feature</th><th>Host</th><th>What is sent</th><th>Off switch</th></tr></thead>
 <tr><td>Talk weather in briefings</td><td>api.open-meteo.com</td><td>Your saved city's coordinates {INF}</td><td>briefWeather [13], [21]</td></tr>
@@ -11,7 +11,15 @@
 <tr><td>Scores</td><td>site.api.espn.com</td><td>The league and team asked</td><td>Weather, news, scores [36]</td></tr>
 <tr><td>News</td><td>feeds.bbci.co.uk, feeds.npr.org, news.google.com</td><td>A feed request</td><td>Weather, news, scores [36]</td></tr>
 <tr><td>Conversation knowledge, only when asked ("look it up online") or set to web</td><td>Argus Mind's key-less web search</td><td>The question</td><td>Knowledge questions = offline (default) [56], [60]</td></tr>
-<tr><td>Quick facts ("who is", "define")</td><td>api.duckduckgo.com, en.wikipedia.org</td><td>The topic</td><td>Offline mode [36]</td></tr>
+<tr><td>Quick facts ("who is", "define"), only when asked ("look it up online") or set to web</td><td>api.duckduckgo.com, en.wikipedia.org</td><td>The topic</td><td>Knowledge questions = offline (default) [71]</td></tr>
+<tr><td>Weather on the welcome card and the full HUD</td><td>api.open-meteo.com</td><td>Your saved place {INF}</td><td>No city set, briefWeather off, or offline mode [64], [73]</td></tr>
+<tr><td>Awareness: severe weather alerts</td><td>api.open-meteo.com, every 30 minutes</td><td>Your saved place {INF}</td><td>argus.aware.weather; offline mode [73]</td></tr>
+<tr><td>Awareness: news alerts</td><td>Mind's news feeds, every 30 minutes</td><td>A feed request</td><td>argus.aware.news; no topics; offline mode [73]</td></tr>
+<tr><td>Awareness: internet check</td><td>1.1.1.1:443, 8.8.8.8:53 or 9.9.9.9:443, every 30 s</td><td>Nothing: a connection is opened and closed</td><td>argus.aware.pc; offline mode [73]</td></tr>
+<tr><td>Show and act: "search for it"</td><td>DuckDuckGo in your browser</td><td>The object's name</td><td>Only when you say it or press the button [73]</td></tr>
+<tr><td>Protocol voice steps that open a website</td><td>The site in the step</td><td>Your browser opens it</td><td>Do not add such steps [73]</td></tr>
+<tr><td>One-press local AI: online check</td><td>ollama.com, huggingface.co</td><td>Plain page requests, no personal data</td><td>Only on the button or the monthly check; never offline [82]</td></tr>
+<tr><td>One-press local AI: installing models</td><td>Ollama's library, model hosts, the Library's Kiwix source</td><td>Downloads</td><td>Only after "Install and set up" [82]</td></tr>
 <tr><td>Deep research, game tips</td><td>html.duckduckgo.com and the public pages found</td><td>The topic; page requests</td><td>Offline mode [36]</td></tr>
 <tr><td>Cloud answers ("ask Claude")</td><td>Claude or ChatGPT through the command-line sign-in</td><td>Your question</td><td>"keep everything local" [36]</td></tr>
 <tr><td>Builder ("build me")</td><td>Claude Code or Codex</td><td>The app request and project code {INF}</td><td>Do not use it [38]</td></tr>
@@ -21,16 +29,18 @@
 </table>
 <p class="small">Mind's live-feed hosts are an allowlist. Only https is allowed [36]. Research blocks private and local addresses [36].</p>
 
-<h3>19.2 Local network only</h3>
+<h3>27.2 Local network only</h3>
 <table class="sm">
 <tr><td class="nw">SignalRGB API</td><td>127.0.0.1 on port 16038 [24]</td></tr>
 <tr><td class="nw">LibreHardwareMonitor</td><td>127.0.0.1 on port 8085 [29]</td></tr>
 <tr><td class="nw">Voice server</td><td>127.0.0.1 on port 8095 [4]</td></tr>
 <tr><td class="nw">Ollama</td><td>Your PC [21]</td></tr>
 <tr><td class="nw">Home Assistant</td><td>Your own hub address on your network [25]</td></tr>
+<tr><td class="nw">New-device alerts</td><td>Your PC's own neighbor table (<code>arp -a</code>) every 5 minutes. Nothing is scanned or sent [73]</td></tr>
+<tr><td class="nw">Understanding new wordings</td><td>The quick model on Ollama, through Omnex's own <code>argus_intent</code> call. The audit names only the model [66]</td></tr>
 </table>
 
-<h3>19.3 What is stored, and where</h3>
+<h3>27.3 What is stored, and where</h3>
 <table class="sm">
 <thead><tr><th>Data</th><th>Where</th><th>How to delete</th></tr></thead>
 <tr><td>Conversation memory</td><td>Omnex database, table of turns [35]</td><td>"forget what we talked about today", "forget all our conversations", or the Memory tab [34]</td></tr>
@@ -43,14 +53,23 @@
 <tr><td>Protocols</td><td>Synced setting [26]</td><td>"delete the X protocol" [22]</td></tr>
 <tr><td>Hands screenshots</td><td>Memory only, never saved [32]</td><td>Nothing to delete</td></tr>
 <tr><td>Fast-answer audit</td><td>Model name only, never your words [21]</td><td>&mdash;</td></tr>
+<tr><td>Day log</td><td><code>argus/daylog.db</code> on this PC, never synced. Programs, projects and games only: no titles, keys or pictures [73]</td><td>"delete today from my day log", "delete my whole day log", or the card [78]</td></tr>
+<tr><td>Awareness "seen" list</td><td>This PC, 30 days, at most 600 items [73]</td><td>&mdash;</td></tr>
+<tr><td>Known network devices</td><td><code>argus/aware_devices.json</code> on this PC [73]</td><td>"Forget the devices I know" on the card [73]</td></tr>
+<tr><td>Learned wordings</td><td>A 30-minute memory, then learned phrasings after two uses [66]</td><td>The voice Memory tools {INF}</td></tr>
+<tr><td>Gesture doctor examples</td><td>This PC, per person, about 2.5 KB a clip [83]</td><td>Roll back or clear in the doctor {INF}</td></tr>
+<tr><td>Welcome song path and volume</td><td>This PC only [62]</td><td>Clear in Argus: talk [2]</td></tr>
 </table>
 
-<h3>19.4 Things that always need you</h3>
+<h3>27.4 Things that always need you</h3>
 <ul class="tight">
 <li>Buying, paying, passwords and payment details: never by Argus [31], [23].</li>
 <li>Sending mail: your yes first. Discord and texts: you press Enter [37].</li>
 <li>Deleting a protocol, closing a program, deleting all memory, running a fix step: your yes first [22], [27], [34], [36].</li>
 <li>Windows permission prompts: only you can answer them [31].</li>
 <li>Big self-improvement changes: your OK in overnight mode (the default) [38].</li>
+<li>Saving, changing or deleting a protocol; deleting the whole day log; closing a window with unsaved work by fist-crush: your yes first [73].</li>
+<li>Installing models with one-press setup, and every upgrade: your yes first [82].</li>
+<li>Awareness never sends, fixes or changes anything. It only tells you [73].</li>
 </ul>
 </section>

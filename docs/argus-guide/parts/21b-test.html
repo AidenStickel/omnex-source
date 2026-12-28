@@ -1,0 +1,173 @@
+<section>
+<h2 id="test">30. How to test everything</h2>
+<p class="grp-intro">This chapter is one test session at the PC, in order. Each row says what to say or do, what should happen and how to tell it worked, and what to do if it did not. Tick the box as you go. It takes about 90 minutes in full {ASSUME}.</p>
+
+<h3>30.1 Before you start</h3>
+<ol class="steps">
+<li><b>Turn the sound up.</b> Desktop sound is muted right now: all outputs were muted for the roommates. Tests with sound (his voice, the song, the chime, the protocol sound) need the volume up. Headphones work too {ASSUME}.</li>
+<li><b>Use the test copy</b> on port 1440 (folder <code>G:\OmnexWork\testcopies\voice</code>, with its own data in <code>voice-data</code>) [86]. It runs branch <i>overhaul</i>. The installed Omnex is 5.12.0 and has none of tonight's features [86].</li>
+<li><b>Start Ollama with the fast launcher</b>, <code>G:\Apps\Ollama\start-ollama-fast.cmd</code>. Quit the Ollama tray app first. Through the tray app the quick brain runs about 5 times slower {MEAS} [70].</li>
+<li><b>Get qwen3:4b into Ollama</b> if it is not there yet. Until then the quick brain falls back to qwen3:1.7b [68]. Pulling it is a 2.5 GB download and needs your OK [68].</li>
+<li><b>Open SignalRGB</b> with its API on, for the light tests [24].</li>
+<li><b>Set a weather city:</b> say <span class="say">"Hey Argus, my city is ..."</span> [12].</li>
+<li><b>Have ready:</b> a song file, the webcam, Notepad, a browser with two tabs, a game case or a book, and a project you can make fail to build.</li>
+</ol>
+<div class="how"><b>How to read the last column:</b> {AUTO} means the logic has automated tests that pass, named under the tag. {NTS} is the short form of {NT}: it means nobody has tried it on the real PC, mic, camera, speakers or monitors yet. Almost every row has both: the code is tested, the hardware is not [84].</div>
+
+<h3>30.2 Run the automated tests first (optional, 5 minutes)</h3>
+<p>From the Omnex folder, this runs every test for tonight's features. All should pass [84]:</p>
+<pre><code>node --test tests/ui/clapWake.test.mjs tests/ui/welcomeHome.test.mjs tests/ui/welcomeSongScreen.test.mjs
+  tests/ui/argusPopups.test.mjs tests/ui/argusPopupsScreen.test.mjs tests/ui/understandingScore.test.mjs
+  tests/ui/hearGuard.test.mjs tests/ui/argusTalk.test.mjs tests/ui/mindFactOffline.test.mjs
+  tests/ui/cameraPower.test.mjs tests/ui/handScreen.test.mjs tests/ui/gestureDoctor.test.mjs
+  tests/ui/gestureDoctorRun.test.mjs tests/ui/gestureDoctorScreen.test.mjs tests/ui/jarvisHud.test.mjs
+  tests/ui/jarvisHudScreen.test.mjs tests/ui/jarvisProtocols.test.mjs tests/ui/jarvisProtocolOps.test.mjs
+  tests/ui/jarvisWit.test.mjs tests/ui/argusAware.test.mjs tests/ui/argusAwareScreen.test.mjs
+  tests/ui/argusAwareVoice.test.mjs tests/ui/startupReady.test.mjs tests/ui/startupCardScreen.test.mjs
+  tests/ui/onePress.test.mjs tests/ui/onePressScreen.test.mjs</code></pre>
+<p class="small">Type it on one line. The Rust side (ready on open, the HUD window, the day log, the song reader) runs with <code>cargo test</code> in <code>src-tauri</code> [80], [73], [2]. The understanding score re-runs with <code>node scripts/understanding-score.mjs</code> at zero tokens [66].</p>
+
+<h3>30.3 Start</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; S1</td><td>Open the test copy. Companion page &rarr; Character &rarr; <b>Argus</b>.</td><td>The rings draw in one by one over 1.8 s [5].</td><td>Chapter 1, Step 1. Check the companion is on.</td><td>{NTS}</td></tr>
+<tr><td>&#9744; S2</td><td>Settings &rarr; <b>Startup</b> &rarr; <b>Start everything now</b>.</td><td>"Systems coming online" appears beside Argus. Voice, Brain, Camera, Sync and Lights turn &#10003;. Then <span class="reply">"All systems ready, sir."</span> [80].</td><td>Read the &#10007; reason on the row. Fix the start command in the same card. A row may take up to 5 minutes for a big model [80].</td><td>{AUTO}<br><span class="tn">startupReady, startupCardScreen, Rust ready</span><br>{NTS}</td></tr>
+<tr><td>&#9744; S3</td><td>Watch the row details for the Brain.</td><td>Both models load. No download starts [80].</td><td>"Not downloaded" means the model is missing. Pull it with your OK [80].</td><td>{AUTO}<br><span class="tn">Rust ready</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.4 Voice and hearing</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; V1</td><td><span class="say">"Hey Argus"</span></td><td>The listening beep. The voice panel shows "Listening... speak now" [2].</td><td>Chapter 29, "He does not hear Hey Argus". Run the voice calibration [11].</td><td>{NTS}</td></tr>
+<tr><td>&#9744; V2</td><td>While he waits, <b>clap twice</b>, sharply, about a third of a second apart.</td><td>The listening beep, as in V1 [61].</td><td>Clap louder and closer to the mic. Argus must be the companion. <code>device.voice.clapWake</code> must not be "0" [61].</td><td>{AUTO}<br><span class="tn">clapWake</span><br>{NTS}</td></tr>
+<tr><td>&#9744; V3</td><td>Clap once. Then talk normally. Then play music for a minute.</td><td>No wake. Claps 0.15&ndash;0.7 s apart are the only trigger [61].</td><td>False wakes: note what caused them. The thresholds are in <code>clapWake.ts</code> [61].</td><td>{AUTO}<br><span class="tn">clapWake</span><br>{NTS}</td></tr>
+<tr><td>&#9744; V4</td><td>Say "Hey Argus", then stay silent.</td><td>Nothing happens. No invented "You" or "Thank you" in the heard text [69].</td><td>Note the heard text from the voice panel for the builders [69].</td><td>{AUTO}<br><span class="tn">hearGuard</span><br>{NTS}</td></tr>
+<tr><td>&#9744; V5</td><td>Ask something with a long answer, then let him talk.</td><td>None of his own sentences comes back as a command [69].</td><td>Turn off "Talk over replies" in voice control [19].</td><td>{AUTO}<br><span class="tn">hearGuard</span><br>{NTS}</td></tr>
+<tr><td>&#9744; V6</td><td>With a fan or music on, say <span class="say">"Hey Argus, open Spotify"</span>.</td><td>The heard text is right. Spotify opens [68].</td><td>Check the hearing engine is <code>auto</code> and the 8081 server runs small.en [68].</td><td>{NTS}</td></tr>
+</table>
+
+<h3>30.5 Understanding and conversation</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; U1</td><td><span class="say">"Hey Argus, make it brighter in here"</span></td><td>The lights brighten. He says nothing extra [66].</td><td>Check "Understand any wording" is on (Conversation) and Ollama runs [66].</td><td>{AUTO}<br><span class="tn">understandingScore</span><br>{NTS}</td></tr>
+<tr><td>&#9744; U2</td><td><span class="say">"I can't see anything"</span></td><td>The lights turn on [66].</td><td>A wrong action: note the sentence. It feeds the test set [66].</td><td>{AUTO}<br><span class="tn">understandingScore</span><br>{NTS}</td></tr>
+<tr><td>&#9744; U3</td><td>Say U1 again.</td><td>Faster. It runs from memory [66].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">understandingScore</span></td></tr>
+<tr><td>&#9744; U4</td><td><span class="say">"thank you"</span></td><td><span class="reply">"You're welcome, sir."</span> at once [53].</td><td>Check Small talk is on [60].</td><td>{AUTO}<br><span class="tn">convoSmallTalk</span><br>{NTS}</td></tr>
+<tr><td>&#9744; U5</td><td>Turn on Omnex's offline mode. Ask <span class="say">"what is the capital of Australia?"</span></td><td>"One moment, sir.", then Canberra, with no internet [56].</td><td>"My thinking engine isn't running": start Ollama [56].</td><td>{AUTO}<br><span class="tn">convoBrain</span><br>{NTS}</td></tr>
+<tr><td>&#9744; U6</td><td>Still offline: <span class="say">"who is Ada Lovelace"</span></td><td>Two sentences from the offline Wikipedia and the local model [71].</td><td>"I don't have that offline": the Library has no match. Check the Wikipedia book is in the Library [71].</td><td>{AUTO}<br><span class="tn">mindFactOffline</span><br>{NTS}</td></tr>
+<tr><td>&#9744; U7</td><td>Offline mode off: <span class="say">"who is Ada Lovelace, look it up online"</span></td><td>A web answer {NET} [71].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">mindFactOffline</span><br>{NTS}</td></tr>
+<tr><td>&#9744; U8</td><td><span class="say">"what's 17 times 23?"</span>, then <span class="say">"why is the sky blue?"</span></td><td>A quick answer in about a second, then a strong answer that starts within a few seconds [14], [68].</td><td>Slow: Ollama was started by the tray app. Use the fast launcher [70].</td><td>{AUTO}<br><span class="tn">argusTalk</span><br>{NTS}</td></tr>
+<tr><td>&#9744; U9</td><td>Say <span class="say">"how are you?"</span> three times.</td><td>Calm, witty lines that do not repeat back to back [73].</td><td>Check Wit is "Lots of wit" [73].</td><td>{AUTO}<br><span class="tn">jarvisWit</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.6 "Wake up, daddy's home"</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; D1</td><td>Argus: talk &rarr; <b>Choose song...</b>, pick a song. Press <b>Test</b>. Move the volume slider.</td><td>The file name shows. The song plays; the button reads Stop. The slider changes the volume live [2].</td><td>An unsupported file type: use MP3, WAV, OGG, M4A, FLAC, AAC or Opus [2].</td><td>{AUTO}<br><span class="tn">welcomeSongScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; D2</td><td>Clap twice, then <span class="say">"wake up, daddy's home"</span>.</td><td>"Welcome home, sir." first. Then the song, the ring celebration (about 3 s of bursts), the cyan light sweep and four cards [2].</td><td>He says "I'm up!" first: report it, it should be one command [72]. No lights: check SignalRGB's API [63].</td><td>{AUTO}<br><span class="tn">welcomeHome</span><br>{NTS}</td></tr>
+<tr><td>&#9744; D3</td><td>During the song: <span class="say">"Hey Argus, what time is it?"</span></td><td>The song drops to about a quarter while you talk and he answers, then comes back up [2].</td><td>Note it. Ducking reads the speech meter [2].</td><td>{AUTO}<br><span class="tn">welcomeHome</span><br>{NTS}</td></tr>
+<tr><td>&#9744; D4</td><td>Clap twice during the song.</td><td>No wake [2].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">welcomeHome</span></td></tr>
+<tr><td>&#9744; D5</td><td>Wait.</td><td>After about 30 s, a 3 s fade. Then "Here's what happened while you were away." in 4 sentences or fewer [2].</td><td>No briefing: it is skipped after "stop the song" [2].</td><td>{AUTO}<br><span class="tn">welcomeHome</span><br>{NTS}</td></tr>
+<tr><td>&#9744; D6</td><td>Start it again, then <span class="say">"stop the song"</span>.</td><td>The song stops, the Now playing card goes, and no briefing follows [2], [64].</td><td>Use the card's Stop button [64].</td><td>{AUTO}<br><span class="tn">welcomeHome</span><br>{NTS}</td></tr>
+<tr><td>&#9744; D7</td><td>Press Clear on the song, then say the phrase again.</td><td>Line, celebration and lights. The briefing comes 1.5 s later [2].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">welcomeHome</span><br>{NTS}</td></tr>
+<tr><td>&#9744; D8</td><td>Check SignalRGB after the sweep.</td><td>Your scene is back: effect, brightness, on or off [2].</td><td>Note which part did not come back [2].</td><td>{AUTO}<br><span class="tn">welcomeHome</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.7 Popup cards</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; P1</td><td>Argus: talk &rarr; <b>Show sample cards</b>.</td><td>One card of each look beside his rings, on the side with room [64].</td><td>Check "HUD panels" is on [64].</td><td>{AUTO}<br><span class="tn">argusPopupsScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; P2</td><td><span class="say">"set a timer for 1 minute"</span></td><td>A live countdown card. After 1 minute a done card with a chime [64].</td><td>Check the timers switch [64].</td><td>{AUTO}<br><span class="tn">argusPopups</span><br>{NTS}</td></tr>
+<tr><td>&#9744; P3</td><td><span class="say">"what are you doing?"</span></td><td>The "What I'm doing" card for 15 s and a short spoken answer [64].</td><td>Small talk answers instead: note it [64].</td><td>{AUTO}<br><span class="tn">argusPopups</span><br>{NTS}</td></tr>
+<tr><td>&#9744; P4</td><td>Rest the mouse on a card.</td><td>It does not fade. It goes about 4 s after the mouse leaves [64].</td><td>Note it. The window is click-through [64].</td><td>{AUTO}<br><span class="tn">argusPopups</span><br>{NTS}</td></tr>
+<tr><td>&#9744; P5</td><td><span class="say">"what's the weather"</span>, then <span class="say">"clear the cards"</span>.</td><td>A weather card. Then every card goes [64].</td><td>No weather: set the city; check offline mode [64].</td><td>{AUTO}<br><span class="tn">argusPopupsScreen</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.8 Camera and the gesture doctor</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; C1</td><td><span class="say">"turn off the camera"</span></td><td>"Camera off. It stays off until you tell me to turn it on." The webcam light goes off and stays off [72].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">cameraPower</span><br>{NTS}</td></tr>
+<tr><td>&#9744; C2</td><td><span class="say">"turn on the camera"</span></td><td>"Camera on. I'm tracking your movement, gestures and expressions." An alert card. Camera page: presence, gestures and expressions on "always" [72], [64].</td><td>Open the Camera page and check the three "when" settings [72].</td><td>{AUTO}<br><span class="tn">cameraPower</span><br>{NTS}</td></tr>
+<tr><td>&#9744; C3</td><td><span class="say">"open the gesture doctor"</span>, then <b>Start the gesture doctor</b>.</td><td>The doctor tab opens. The practice runs about 3 minutes with a text progress bar, then shows before and after scores [83].</td><td>No hand seen: check the camera and the light [83].</td><td>{AUTO}<br><span class="tn">gestureDoctor, gestureDoctorRun, gestureDoctorScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; C4</td><td>Do a swipe left that misses. Within 3 s say <span class="say">"that was a swipe left"</span>.</td><td>The doctor saves the example. The miss counter goes up [83].</td><td>Say it sooner. The ring keeps 6 s [83].</td><td>{AUTO}<br><span class="tn">gestureDoctorRun</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.9 Hands on screen</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; H1</td><td><span class="say">"hands on"</span>, or hold both open palms up for 1 s.</td><td>Glowing cyan hand skeletons follow your hands across all four monitors [73].</td><td>Check the camera is on (C2). Run the finger-mouse corner calibration [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H2</td><td>Quick pinch over a button in Notepad.</td><td>It clicks [73].</td><td>Pinch shorter: under 280 ms, moving under 28 px [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H3</td><td>Pinch and hold over Notepad, move your hand to the next monitor.</td><td>Notepad follows your hand. A dashed outline shows the window under the hand, a solid glow the one held [73].</td><td>Administrator windows refuse: try a normal window [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H4</td><td>Pinch Notepad with both hands and pull apart.</td><td>It resizes with your hands [73].</td><td>Apps with a minimum size stop there [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H5</td><td>Hold Notepad and throw it down fast.</td><td>It minimizes. Restoring puts it back where it was [73].</td><td>Throw faster: 150 px within 160 ms [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H6</td><td>Type in Notepad. Hold a still fist over it 0.4 s. Then show an open hand.</td><td>He asks about the unsaved work. The open hand cancels. Repeat with a thumbs up: it saves and closes [73].</td><td>Hold the fist stiller [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H7</td><td>Pinch a browser tab at the top of the window and drag.</td><td>The tab tears off [73].</td><td>Pinch closer to the top edge: within 44 px [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H8</td><td>Make a fist over the taskbar and over Omnex.</td><td>Nothing happens. Both are protected [73].</td><td>Stop and report it [73].</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; H9</td><td>Drop your hands for 4 s. Then try <span class="say">"hands on"</span> and <span class="say">"hide my hands"</span>.</td><td>It turns off by itself; the voice turns it on and off. Gestures and the mouse come back [73].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">handScreen</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.10 The full HUD</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; HD1</td><td><span class="say">"Argus, HUD on"</span></td><td>A see-through display on all four monitors: time and rings on the main one, system to its left, tasks and calendar to its right, cards and weather beyond [73].</td><td>Check "Full HUD" is on in Argus: talk [73].</td><td>{AUTO}<br><span class="tn">jarvisHud, jarvisHudScreen, Rust hud</span><br>{NTS}</td></tr>
+<tr><td>&#9744; HD2</td><td>Click a program behind the HUD.</td><td>The click reaches the program [73].</td><td>Note which monitor. The HUD takes clicks only on its buttons [73].</td><td>{AUTO}<br><span class="tn">jarvisHudScreen</span><br>{NTS}</td></tr>
+<tr><td>&#9744; HD3</td><td>Click into another program and press Esc.</td><td>The HUD hides [73].</td><td>Say "HUD off" [73].</td><td>{AUTO}<br><span class="tn">jarvisHud</span><br>{NTS}</td></tr>
+<tr><td>&#9744; HD4</td><td><span class="say">"suit up"</span>, then set HUD motion to Full, then <span class="say">"HUD off"</span>.</td><td>It shows; the rings turn faster with a scan sweep; it hides and the panels beside Argus clear [73].</td><td>Reduced motion in Settings keeps it still [73].</td><td>{AUTO}<br><span class="tn">jarvisHud</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.11 Protocols</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; R1</td><td><span class="say">"create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60"</span>, then <span class="say">"yes"</span>.</td><td>He reads back four steps (color, 30% brightness, Spotify, volume) and asks "Shall I save it?". Then saved [73].</td><td>A step he skipped is named: say it another way [73].</td><td>{AUTO}<br><span class="tn">jarvisProtocols</span><br>{NTS}</td></tr>
+<tr><td>&#9744; R2</td><td><span class="say">"House Party protocol"</span></td><td>"Initiating House Party protocol, sir.", a short power-up sound, a card ticking off steps, a light accent, then "House Party protocol complete, sir." [73].</td><td>No sound: do not disturb is on, or the sound switch is off [73].</td><td>{AUTO}<br><span class="tn">jarvisProtocolOps</span><br>{NTS}</td></tr>
+<tr><td>&#9744; R3</td><td><span class="say">"add juggle oranges to the House Party protocol"</span></td><td>"I didn't understand 'juggle oranges'. Shall I save it without that part?" Say "no" [73].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">jarvisProtocols</span></td></tr>
+<tr><td>&#9744; R4</td><td><span class="say">"rename the House Party protocol to Party Time"</span>, then <span class="say">"list my protocols"</span>.</td><td>Party Time is in the list [73].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">jarvisProtocols</span></td></tr>
+<tr><td>&#9744; R5</td><td><span class="say">"delete the Party Time protocol"</span>, then <span class="say">"yes"</span>.</td><td>He asks first, then deletes it [73].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">jarvisProtocols</span></td></tr>
+<tr><td>&#9744; R6</td><td><span class="say">"engage gaming protocol"</span>, then <span class="say">"stand down"</span>.</td><td>Gaming gets the full show. Stand down runs plainly [73].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">jarvisProtocolOps</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.12 Awareness and screen watching</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; A1</td><td>Companion page &rarr; <b>Argus: awareness</b>. Check the switches. Add a topic such as "space".</td><td>All switches are on by default [78].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">argusAwareScreen</span></td></tr>
+<tr><td>&#9744; A2</td><td>Unplug the network cable (or turn off the adapter) for 2 minutes, then reconnect.</td><td>"The internet just dropped." Then "... is back, after 2 minutes." [73].</td><td>Check the PC switch and that offline mode is off [73].</td><td>{AUTO}<br><span class="tn">argusAware</span><br>{NTS}</td></tr>
+<tr><td>&#9744; A3</td><td>In Windows Terminal, run a build you know fails.</td><td>Within about 15 s: "That build just failed, sir. Want me to look?" [73].</td><td>Argus must be out with screen watching on. Builds in a code editor count by exit code only [73].</td><td>{AUTO}<br><span class="tn">argusAware</span><br>{NTS}</td></tr>
+<tr><td>&#9744; A4</td><td>Within 10 minutes: <span class="say">"take a look"</span>.</td><td>The local vision model reads the screen and explains [73].</td><td>Check the Eyes-slot vision model [73].</td><td>{AUTO}<br><span class="tn">argusAwareVoice</span><br>{NTS}</td></tr>
+<tr><td>&#9744; A5</td><td>Hold a game case up to the camera: <span class="say">"what's this?"</span>, then <span class="say">"start it"</span>.</td><td>"That's ..., sir. Want me to start it?" Then the game starts [73].</td><td>A book offers the reading list; a product offers a search [73].</td><td>{AUTO}<br><span class="tn">argusAware</span><br>{NTS}</td></tr>
+<tr><td>&#9744; A6</td><td>Put an event 35 minutes ahead in your calendar feed and wait.</td><td>At 30 minutes: "Sir, your ... is in 30 minutes." [73].</td><td>A calendar .ics address must be set in Argus mind [37].</td><td>{AUTO}<br><span class="tn">argusAware</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.13 The day log</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; L1</td><td>Use two programs for 5 minutes each, then <span class="say">"what did I work on today?"</span></td><td>A total time and the programs and projects [73].</td><td>Check the pause switch on the awareness card [73].</td><td>{AUTO}<br><span class="tn">argusAwareVoice, Rust daylog</span><br>{NTS}</td></tr>
+<tr><td>&#9744; L2</td><td><span class="say">"when did I last use Notepad?"</span></td><td>Today and the time [78].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">argusAwareVoice</span><br>{NTS}</td></tr>
+<tr><td>&#9744; L3</td><td><span class="say">"pause my day log"</span>, then <span class="say">"resume my day log"</span>.</td><td>The card's pause switch follows [78].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">argusAwareVoice</span></td></tr>
+<tr><td>&#9744; L4</td><td><span class="say">"delete my whole day log"</span>, then <span class="say">"no"</span>.</td><td>He asks first. Nothing is deleted [78].</td><td>&mdash;</td><td>{AUTO}<br><span class="tn">argusAwareVoice</span></td></tr>
+</table>
+
+<h3>30.14 Startup, close and local AI setup</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; O1</td><td>Settings &rarr; Startup &rarr; <b>Stop what Omnex started</b>, then <b>Start everything now</b>.</td><td>The servers Omnex started stop, then start again. The checklist shows [80].</td><td>Only what Omnex started is stopped [80].</td><td>{AUTO}<br><span class="tn">startupCardScreen, Rust ready</span><br>{NTS}</td></tr>
+<tr><td>&#9744; O2</td><td>Press Test on the welcome song, then the window's X.</td><td>"... Close anyway?" with Close and Keep running. Keep running keeps Omnex open [80].</td><td>Check the busy-question switch [80].</td><td>{AUTO}<br><span class="tn">Rust ready</span><br>{NTS}</td></tr>
+<tr><td>&#9744; O3</td><td>Full open and close with automatic start and shutdown.</td><td>Needs an installed build with tonight's code. A test copy never starts or stops your programs by itself [80].</td><td>Wait for the next release [80].</td><td>{NTS}</td></tr>
+<tr><td>&#9744; O4</td><td>Local AI Center &rarr; Best models for this PC &rarr; <b>Find the best models</b>.</td><td>Your hardware, one pick per feature with strengths and fit, and a total size. Nothing installs [82].</td><td>Offline: it uses the built-in list alone [82].</td><td>{AUTO}<br><span class="tn">onePress, onePressScreen</span><br>{NTS}</td></tr>
+</table>
+
+<h3>30.15 Gloves</h3>
+<p>There is no glove support or glove simulator on the branch yet, so there is nothing to test (Chapter 24.5).</p>
+<div class="how"><b>After the session:</b> note every failed row number and what you saw. A builder can fix it from the row number and the chapter it points to.</div>
+</section>
