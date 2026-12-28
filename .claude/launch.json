@@ -27,6 +27,14 @@
         "docs/code-page-looks/serve.mjs"
       ],
       "port": 4174
+    },
+    {
+      "name": "overhaul-looks",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "docs/overhaul-looks/serve.mjs"
+      ],
+      "port": 4175
     }
   ]
 }
