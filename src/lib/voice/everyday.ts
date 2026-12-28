@@ -22,9 +22,16 @@ export function numberWordsToDigits(s: string): string {
       const t = toks[j];
       // "one hundred and five" joins; "between one and ten" doesn't.
       if (t === "and" && isNum(toks[j + 1]) && (toks[j - 1] === "hundred" || toks[j - 1] === "thousand")) continue;
-      if (t in TENS) cur += TENS[t];
-      else if (t in ONES && t !== "a" && t !== "an" && t !== "oh") cur += ONES[t];
-      else if (t === "hundred") cur = (cur || 1) * 100;
+      // Only words that go together join: "twenty six" is 26, "twenty twenty six" is 20 26 and "one four" is 1 4.
+      if (t in TENS) {
+        if (j > i && cur % 100) break;
+        cur += TENS[t];
+      } else if (t in ONES && t !== "a" && t !== "an" && t !== "oh") {
+        const v = ONES[t];
+        const fits = v > 0 && toks[j - 1] !== "zero" && (v < 10 ? cur % 10 === 0 && cur % 100 !== 10 : cur % 100 === 0);
+        if (j > i && !fits) break;
+        cur += v;
+      } else if (t === "hundred") cur = (cur || 1) * 100;
       else if (t === "thousand") {
         total += (cur || 1) * 1000;
         cur = 0;

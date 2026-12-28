@@ -132,8 +132,14 @@ export function dateAnswer(t: string, now: Date): string | null {
   const is = (re: RegExp) => (m = re.exec(t));
   const today = at0(now);
   const mins = now.getHours() * 60 + now.getMinutes();
+  /** The clock `s` seconds from now, with the day when it isn't today. */
+  const moment = (s: number) => {
+    const d = new Date(now.getTime() + s * 1000);
+    const n = between(today, d);
+    return `${clock(d.getHours(), d.getMinutes())}${n === 0 ? "" : n === 1 ? " tomorrow" : n === -1 ? " yesterday" : ` on ${Math.abs(n) < 7 ? cap(DAYS[d.getDay()]) : long(d, now)}`}`;
+  };
 
-  if (is(/^what (?:day|weekday|day of the week|date) (?:is (?:it|this)|is today|is it today)$|^what is (?:the day(?: of the week)?|today)$/)) return `It's ${long(now, now)}.`;
+  if (is(/^what (?:day|weekday|day of the week|date) (?:is (?:it|this)|is today|is it today)$|^what is (?:(?:the )?(?:day(?: of the week)?|date) today|the day(?: of the week)?|today)$/)) return `It's ${long(now, now)}.`;
   if (is(/^what (?:is the (?:current )?)?year(?: is it| are we in)?$/)) return `It's ${now.getFullYear()}.`;
   if (is(/^what (?:is the (?:current )?)?month(?: is it| are we in)?$/)) return `It's ${cap(MONTHS[now.getMonth()])}.`;
   if (is(/^is (?:(\d{4})|this|it|this year) (?:a )?leap year(?: this year)?$/)) { const y = Number(m![1] ?? now.getFullYear()); return leap(y) ? `Yes, ${y} is a leap year.` : `No, ${y} isn't a leap year.`; }
@@ -152,6 +158,7 @@ export function dateAnswer(t: string, now: Date): string | null {
     if (x) {
       const n = between(today, x.d);
       if (n === 0) return `${cap(x.name)} is today.`;
+      if (n < 0) return x.name === "yesterday" ? null : `${x.name} was ${many(-n, "day")} ago.`;
       const w = Math.floor(n / 7);
       const rest = n % 7;
       if (m![1] === "many weeks") return `${w ? many(w, "week") : ""}${w && rest ? " and " : ""}${rest || !w ? many(rest, "day") : ""} until ${x.name}.`;
@@ -178,19 +185,20 @@ export function dateAnswer(t: string, now: Date): string | null {
     const zones = [m![2], m![3]].map((p) => (p ? zoneOf(p.trim()) : Intl.DateTimeFormat().resolvedOptions().timeZone));
     if (c !== null && !vague(m![1]) && zones[0] && zones[1]) return `${cap(timeSay(c + offset(zones[1], now) - offset(zones[0], now)).replace("tomorrow", "the next day").replace("yesterday", "the day before")).replace("The Next Day", "the next day").replace("The Day Before", "the day before").replace(/\b(A|P)m\b/, "$1M")}${m![3] ? ` in ${title(m![3].trim())}` : " here"}.`;
   }
-  if (is(/^what is the time difference between ([a-z .]+?) and ([a-z .]+)$/)) { const [a, b] = [m![1], m![2]].map((p) => (p === "here" ? Intl.DateTimeFormat().resolvedOptions().timeZone : zoneOf(p))); if (a && b) { const d = offset(b, now) - offset(a, now); return d ? `${title(m![2])} is ${lasts(Math.abs(d))} ${d > 0 ? "ahead of" : "behind"} ${title(m![1])}.` : `None: they're on the same time.`; } }
+  if (is(/^what is the time difference between ([a-z .]+?) and ([a-z .]+)$/)) { const [a, b] = [m![1], m![2]].map((p) => (p === "here" ? Intl.DateTimeFormat().resolvedOptions().timeZone : zoneOf(p))); if (a && b) { const d = offset(b, now) - offset(a, now); const [na, nb] = [m![1], m![2]].map((p) => (p === "here" ? p : title(p))); return d ? `${nb === "here" ? "Here" : nb} is ${lasts(Math.abs(d))} ${d > 0 ? "ahead of" : "behind"} ${na}.` : `None: they're on the same time.`; } }
 
   // Clock sums.
   if (is(/^(?:how (?:long|much time|many (?:hours|minutes))) (?:is it |is there |do i have |is left )?(?:until|till|til|to|before) (.+)$/)) {
     const c = clockOf(m![1]);
     if (c === null) return null;
-    let gap = c - mins;
-    if (vague(m![1])) gap = (((gap % 720) + 720) % 720) || 720;
-    else if (gap <= 0) gap += 1440;
+    // Real minutes, so the nights the clocks change come out right.
+    const till = (day: number, min: number) => Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, 0, min).getTime() - now.getTime()) / 60000);
+    const at = vague(m![1]) ? [c % 720, (c % 720) + 720] : [c];
+    const gap = [0, 1].flatMap((day) => at.map((x) => till(day, x))).filter((x) => x > 0).sort((x, y) => x - y)[0];
     return /^how many minutes/.test(t) ? `${many(gap, "minute")}.` : `${cap(lasts(gap).slice(0, 1)) + lasts(gap).slice(1)}.`;
   }
-  if (is(new RegExp(`^what time (?:will it be|is it|would it be) (?:in ${DUR}|${DUR} from now)$`))) { const s = secs(m![1] ?? m![2]); return s ? `It'll be ${timeSay(mins + now.getSeconds() / 60 + s / 60)}.` : null; }
-  if (is(new RegExp(`^what time was it ${DUR} ago$`))) { const s = secs(m![1]); return s ? `It was ${timeSay(mins - s / 60)}.` : null; }
+  if (is(new RegExp(`^what time (?:will it be|is it|would it be) (?:in ${DUR}|${DUR} from now)$`))) { const s = secs(m![1] ?? m![2]); return s ? `It'll be ${moment(s)}.` : null; }
+  if (is(new RegExp(`^what time was it ${DUR} ago$`))) { const s = secs(m![1]); return s ? `It was ${moment(-s)}.` : null; }
   if (is(new RegExp(`^what (?:is|time is) ${DUR} (after|before|past) (.+)$`))) {
     const s = secs(m![1]);
     const c = clockOf(m![3]);

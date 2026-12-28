@@ -41,3 +41,20 @@ test("every built-in example still runs exactly as before, and nothing risky com
   assert.deepEqual(changed, []);
   for (const p of phrases) for (const q of plainer(p)) assert.ok(normalize(p).includes(q) || !/\b(delete|shut down computer|restart|send|buy|erase)\b/.test(q), `${p} → ${q}`);
 });
+
+test("small talk never turns things on, plays, opens or calibrates (review, 2026-12-28)", () => {
+  for (const t of ["i cant stand people who swipe", "my credit card wont swipe", "dont forget to swipe", "my swipes wont pay the bills", "i cant get this stain out by swiping", "i want to hear a joke", "i want to hear about your day", "listen to me", "hear me", "hearing things", "listening to my mom", "i want to listen to my mom", "put on some clothes",
+    "turn on my cam and turn off the lights", "skip that", "not this one", "hold that", "freeze it", "go back to sleep", "go back to what you were saying", "get my hopes up", "get dinner started", "get it started", "get this party started", "give me the green light", "get me the green light", "how about green lights"])
+    assert.equal(picked(t), null, t);
+  assert.equal(picked("i want to listen to some daft punk"), "play daft punk");
+  assert.equal(picked("im in the mood for some jazz"), "play jazz");
+});
+
+test("a guess only opens a program that is on this PC", () => {
+  const apps = ["Google Chrome", "Discord"];
+  const go = (t) => pickPlainer(t, env.decide(t), env.decide, [], apps)?.phrase ?? null;
+  assert.equal(go("get chrome going"), "open chrome");
+  assert.equal(go("get the crowd going"), null);
+  assert.equal(go("take me back to discord"), "switch to discord");
+  assert.equal(go("take me back to paris"), null);
+});

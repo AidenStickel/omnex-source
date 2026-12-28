@@ -12,7 +12,7 @@ export interface ExactCtx {
 }
 
 const LEAD = /^(?:(?:hey|ok|okay|so|um+|uh+|well|please|quick question|and|now|alright)[\s,]+|(?:argus|omnex|buddy)[\s,]+|(?:can|could|would|will) you (?:please )?(?:tell me|work out|figure out|calculate|find out|check|convert)\s+|(?:do you (?:happen to )?know|tell me|any idea|i need to know|i wonder|work out|figure out|calculate|compute|remind me)\s+)+/;
-const TAIL = /[\s,]+(?:again|please|right now|now|exactly|for me|real quick|quickly|sir|argus|omnex|then|roughly|approximately|today)$/;
+const TAIL = /[\s,]+(?:again|please|right now|now|exactly|for me|real quick|quickly|sir|argus|omnex|then|roughly|approximately)$/;
 
 /** The question in one plain form: lower case, digits for number words, "percent" and "dollars" as words, no "could
  *  you tell me" or "please". */
@@ -22,7 +22,7 @@ export function plainForm(text: string): string {
   t = t.replace(/\bwhat's\b|\bwhats\b/g, "what is").replace(/\bwhen's\b/g, "when is").replace(/\bhow's\b/g, "how is").replace(/\bit's\b/g, "it is");
   for (let p = ""; p !== t; ) (p = t), (t = t.replace(LEAD, "").replace(TAIL, "").trim());
   t = t.replace(/\s*,\s*/g, " , ").replace(/\s+/g, " ").trim();
-  t = numberWordsToDigits(t).replace(/\b(\d+) and a half\b/g, "$1.5").replace(/\b(\d+) and a quarter\b/g, "$1.25").replace(/\b(\d+) point (\d+)\b/g, "$1.$2");
+  t = numberWordsToDigits(t).replace(/\b(\d+) and a half\b/g, "$1.5").replace(/\b(\d+) and a quarter\b/g, "$1.25").replace(/\b(\d+) point (\d+(?: \d)*)\b/g, (_, a: string, b: string) => `${a}.${b.replace(/ /g, "")}`);
   t = t.replace(/\b(\d+) (?:dollars|bucks)(?: and)? (\d{1,2}) cents?\b/g, (_, d: string, c: string) => `${d}.${c.padStart(2, "0")} dollars`);
   return t;
 }
@@ -69,9 +69,14 @@ function list(s: string): number[] | null {
   return v.length > 1 && v.every(Number.isFinite) ? v : null;
 }
 
-const OPERATOR = /\d\s*(?:\+|\*|\/|\^|\bx\b|\bplus\b|\bminus\b|\btimes\b|\bmultiplied by\b|\bdivided by\b|\bover\b|\bto the power of\b|\braised to\b|\bsquared\b|\bcubed\b)|\d - \d/;
+const OPERATOR = /\d\s*(?:\+|\*|\/ |\^|\bx\b|\bplus\b|\bminus\b|\btimes\b|\bmultiplied by\b|\bdivided by\b|\bover\b|\bto the power of\b|\braised to\b|\bsquared\b|\bcubed\b)|\d - \d/;
 function sum(t: string): string | null {
   const e = t.replace(rx(`${WHAT}(.+)`), "$1").replace(/\bto the ([2-9])(?:nd|rd|th) power\b/g, "to the power of $1");
+  // "9/11" and "24/7" are names; "10/2" is a sum.
+  const slash = /^(\d+)\/(\d+)$/.exec(e);
+  if (slash) return f(slash[2]) && slash[1] !== slash[2] && f(slash[1]) % f(slash[2]) === 0 ? thats(f(slash[1]) / f(slash[2])) : null;
+  // Numbers side by side: "twenty twenty six" is 2026 and "five fifty" 550; anything else is unclear.
+  if (/\d \d/.test(e.replace(/\b\d{1,2} \d{2}\b(?! \d)/g, "0"))) return null;
   if (!OPERATOR.test(e) || /\band\b/.test(e)) return null;
   if (/(?:divided by|over|\/) 0(?:\.0+)?$/.test(e)) return "You can't divide by zero.";
   const v = calculate(e);

@@ -92,7 +92,7 @@ async function plainly(text: string, bare: string, d: Decision, now: number): Pr
     const say = exactAnswer(bare || text, { now: new Date(now), turns: rt.mem.recent(now) });
     if (say) return void sayLine(say, { owner: text, intent: "exact" }), true;
   }
-  const p = pickPlainer(bare || text, d, (t) => h.decide(t), controlLive.protocols.map((x) => x.name));
+  const p = pickPlainer(bare || text, d, (t) => h.decide(t), controlLive.protocols.map((x) => x.name), h.apps ?? []);
   if (!p) return false;
   rt.mem.add({ who: "owner", text, at: now, intent: "cmd" });
   await h.plan(p.d.steps, "");

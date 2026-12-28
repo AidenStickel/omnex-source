@@ -47,6 +47,8 @@ export function isPhantom(text: string, stats: SpeechStats | null): boolean {
 /** Short words that are real on their own (so "go to tv" isn't counted as garbled). */
 const SHORT_OK = new Set(["a", "i", "to", "ok", "on", "up", "go", "tv", "pc", "hi", "no", "so", "it", "is", "me", "my", "of", "in", "at", "do", "be", "we", "us", "an", "or", "by", "oh", "am", "as", "he", "if", "ai", "vs", "yo", "ya"]);
 
+const SUM_WORD = /^(?:whats?|times|plus|minus|divided|percent|over|how)$/;
+
 /** A line that is letter-and-number soup ("OX-O-D-2", "k t 4 r"), not words. */
 export function isGarbled(text: string): boolean {
   const raw = text.trim();
@@ -55,8 +57,9 @@ export function isGarbled(text: string): boolean {
   if (/(?:^|\s)[a-z0-9]{1,2}(?:-[a-z0-9]{1,2}){2,}(?=\s|[.!?,]|$)/i.test(raw)) return true;
   const words = normalize(raw).split(" ").filter(Boolean);
   if (!words.length) return true;
-  // Numbers next to a real word are a sum or an amount ("what's 18% of 64"), not soup.
-  const talk = words.some((w) => /^[a-z]{3,}$/.test(w));
+  // Numbers in a sum, or no more of them than real words ("volume 40"), are amounts, not soup ("1 2 3 4 you").
+  const nums = words.filter((w) => /^\d+$/.test(w)).length;
+  const talk = words.some((w) => SUM_WORD.test(w)) || nums <= words.filter((w) => /^[a-z]{3,}$/.test(w)).length;
   const odd = words.filter((w) => !(talk && /^\d+$/.test(w))).filter((w) => (w.length <= 2 && !SHORT_OK.has(w)) || /\d/.test(w) && /[a-z]/.test(w)).length;
   return words.length >= 2 && odd / words.length >= 0.5;
 }

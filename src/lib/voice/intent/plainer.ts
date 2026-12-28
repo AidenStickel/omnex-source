@@ -7,7 +7,7 @@
 // Loaded with the conversation layer (lazy). Pure: tests/ui/plainer.test.mjs.
 import { numberWordsToDigits } from "../everyday.ts";
 import { normalize } from "../text.ts";
-import type { Decision } from "../v3/resolve.ts";
+import { checkAppName, type Decision } from "../v3/resolve.ts";
 
 const START = /^(?:(?:um+|uh+|er+|like|hey|ok|okay|so|well|yo|alright|please|actually|just|quickly|maybe|hold on|hang on|wait|omnex|argus|buddy)\s+|(?:can|could|would|will) (?:you|we)(?: please| just| quickly| maybe| kindly| like| go ahead and)*\s+|(?:i want|i need|i would like|id like|i wanna) (?:you )?to\s+|(?:go ahead and|do me a favor and|be a dear and|help me)\s+)+/;
 const END = /(?:\s+(?:for me|please|thanks|thank you|real quick|quickly|right now|now|if you can|if you could|if you dont mind|will you|would you|buddy|argus))+$/;
@@ -30,6 +30,11 @@ const TIMER = "(?:the |my |that |this )?(?:timers?|countdown|alarm)";
 const LATER = "(?: (?:today|tonight|tomorrow|outside|out there|out|later|later today|this (?:morning|afternoon|evening|week|weekend)|right now|now|at all|again))*";
 const SKY = "(?:rain|raining|rainy|snow|snowing|snowy|storm|storming|stormy|hail|cold|chilly|freezing|hot|warm|humid|windy|sunny|cloudy|foggy|icy|nice|wet)";
 const WEAR = "(?:umbrella|jacket|coat|raincoat|sweater|hoodie|gloves|sunscreen|sunglasses|shorts|boots|scarf|hat)";
+
+/** Things "put on" means wearing or doing, not playing. */
+const WORN = "(?:clothes|clothing|pants|jeans|shirt|shoes|socks|boots|makeup|sunscreen|lotion|perfume|cologne|deodorant|weight|muscle|coffee|tea|water|dinner|lunch|gloves|glasses|hat|jacket|coat|pressure|a show|lipstick)";
+const TUNES = "(?:music|songs?|tunes?|album|playlist|radio|jazz|rock|pop|metal|punk|blues|soul|funk|disco|techno|house music|classical|country music|hip hop|rap|reggae|lo fi|lofi|ambient|soundtrack|beats)";
+const WISH = "(?:i wanna|i want to|i would like to|id like to|i feel like|im in the mood to|lets|can i|i am in the mood to)";
 
 type Rule = [RegExp, string | ((m: RegExpExecArray) => string)];
 const re = (s: string) => new RegExp(`^(?:${s})$`);
@@ -61,19 +66,19 @@ const RULES: Rule[] = [
   [re(`(?:${ROOM}|the ${LIGHT}|that ${LIGHT}|these lights)(?: is| are| looks| seems)? ${BIT}too bright(?: in here| in this room| for me)?`), "dim the lights"],
   [re(`(?:make|turn|get) ${ROOM} ${BIT}(?:brighter|lighter)(?: in here)?|brighten ${ROOM}(?: up)?(?: a bit| a little)?(?: in here)?`), "brighten the lights"],
   [re(`(?:make|turn|get) ${ROOM} ${BIT}(?:darker|dimmer|less bright)(?: in here)?|(?:dim|darken) ${ROOM}(?: down)?(?: a bit| a little)?(?: in here)?`), "dim the lights"],
-  [re(`(?:i want|i need|i would like|id like|i feel like|give me|lets have|lets get|put on|get me|how about|can i get) (?:some |the )?([a-z]+(?: [a-z]+)?) ${LIGHT}(?: in here| on)?`), "set the lights to $1"],
+  [re(`(?:i want|i need|i would like|id like|i feel like|give me|lets have|lets get|put on|get me|can i get) (?:some )?([a-z]+(?: [a-z]+)?) (?:lights|lighting|rgb|leds)(?: in here| on)?`), "set the lights to $1"],
   [re(`(?:make|turn|paint|light) (?:up )?(?:the room|my room|this room|the place|this place|the office|my office) (?:to |in )?([a-z]+(?: [a-z]+)?)`), "set the lights to $1"],
   [re(`(?:turn on|switch on|put on|activate|start|do|set|enable|give me|go to|use) (?:the )?(.+?) (?:mode|effect|${LIGHT})(?: on)?`), "$1 mode"],
   [re(`(?:shuffle|mix up|randomi[sz]e|scramble|surprise me with) (?:the |my )?${LIGHT}(?: (?:effects?|patterns?|colou?rs?|modes?))?`), "shuffle the lights"],
   [re(`(?:switch to|go to|give me|show me|change to|skip to|get|try|lets try|put on|change|switch) (?:the next|the|a different|another|a new|a) ${LIGHT} (?:effect|pattern|mode|show)`), "next effect"],
   // ---- camera, hands, gestures ----
-  [re(`(?:turn|switch|flip|power|put) on ${CAM}(?: and .+)?|(?:turn|switch|flip|power|put) ${CAM} on(?: and .+)?|(?:enable|activate|start(?: up)?|fire up) ${CAM}|(?:start|begin) (?:tracking|watching|following) (?:me|my (?:hands?|face|body|movements?|motion|moves))`), "turn on the camera"],
+  [re(`(?:turn|switch|flip|power|put) on ${CAM}(?: and (?:watch|track|follow) me)?|(?:turn|switch|flip|power|put) ${CAM} on(?: and (?:watch|track|follow) me)?|(?:enable|activate|start(?: up)?|fire up) ${CAM}|(?:start|begin) (?:tracking|watching|following) (?:me|my (?:hands?|face|body|movements?|motion|moves))`), "turn on the camera"],
   [re(`(?:turn|switch|flip|power|shut|cut) off ${CAM}|(?:turn|switch|flip|power|shut|cut) ${CAM} (?:off|down)|(?:disable|deactivate|kill|stop|shut down) ${CAM}`), "turn off the camera"],
   [re("(?:snap|grab|get|shoot|click|capture|take) (?:a |an |another |my )?(?:quick |nice )?(?:photo|picture|pic|selfie|snapshot|shot)(?: of (?:me|us|myself))?(?: with the (?:webcam|camera))?"), "take a photo"],
   [re("(?:whats|what is) (?:this )?in my hands?|what (?:have i got|do i have|did i pick up) in my hands?|what am i holding(?: up| here| right now)"), "what am i holding"],
   [re("(?:let me |i will |ill |i can )?(?:move|control|use|steer|drive) (?:the |my )?(?:mouse|cursor|pointer) (?:with|using|by) (?:my )?(?:hands?|fingers?)"), "mouse mode on"],
   [re("(?:the |my |these )?(?:hand )?gestures?(?: control)? (?:arent|are not|dont|do not|isnt|is not|doesnt|wont|stopped|stop|never|keep|keeps) .*(?:work\\w*|miss\\w*|fail\\w*|regist\\w*|recogni\\w*|respond\\w*|detect\\w*|breaking)"), "open the gesture doctor"],
-  [re("(?:the |my )?swipes? (?:arent|are not|dont|do not|isnt|wont|stopped|never|keep|keeps) .*|.*\\b(?:doesnt|dont|never|not|cant|wont|isnt|keeps? missing)\\b.* (?:my )?swip(?:es?|ing)"), "calibrate my swipes"],
+  [re("(?:the |my )?swipes? (?:arent|are not|dont|do not|isnt|wont|stopped|never|keep|keeps) (?:.* )?(?:work\\w*|miss\\w*|fail\\w*|regist\\w*|recogni\\w*|detect\\w*|go(?:ing)? through)|(?:it|the camera|omnex|argus|you|the webcam) (?:doesnt|dont|never|cant|wont|isnt|keeps?|barely|hardly)(?: ever)? (?:picks?|picking|see|sees|seeing|catch|catches|get|gets|notice|notices|detect|detects|register|registers|recogni[sz]es?|miss|misses|missing)(?: up)?(?: on)? my swip(?:es?|ing)"), "calibrate my swipes"],
   // ---- the companion, monitors ----
   [re("(?:go |please )?hide(?: yourself| away| for (?:a bit|now|a while|a minute))?|go (?:and )?hide"), "hide"],
   [re("(?:(?:do you |you |i )?(?:want to|wanna|feel like|lets|fancy) )?(?:play|playing) (?:a |some |another )?games?(?: with me| together| with you)?"), "play a game"],
@@ -81,15 +86,17 @@ const RULES: Rule[] = [
   [re("(?:hop|jump|move|fly|go|get|come|head|switch|slide|float)(?: yourself)?(?: over)? (?:onto|on to|over to|to|on) (?:the )?(?:monitor|screen|display) (?:number )?(\\d)"), "go to monitor $1"],
   // ---- media ----
   [re("(?:play|repeat|put on|replay) (?:that|the) (?:last|previous) (?:song|track|one)(?: again)?|(?:go|skip|take me) back (?:a|one) (?:song|track)|back (?:a|one) (?:song|track)"), "previous song"],
-  [re("skip (?:this|that)(?: one| song| track)?|(?:im |i am )?(?:sick|tired) of this (?:song|track|one)|not this (?:song|one|track)(?: again)?"), "next song"],
-  [re("(?:pause|hold|freeze) (?:this|that|it)(?: for a (?:sec|second|moment|minute|bit))?"), "pause the music"],
-  [re("(?:put on|throw on|lets hear|let me hear|lets listen to|lets play|spin|blast) (?:some |a little |a bit of )(.+)"), "play $1"],
+  [re("skip (?:this(?: one| song| track)?|that (?:song|track))|(?:im |i am )?(?:sick|tired) of this (?:song|track|one)|not this (?:song|track)(?: again)?"), "next song"],
+  [re("pause (?:this|that|it)(?: for a (?:sec|second|moment|minute|bit))?"), "pause the music"],
+  [re(`(?:put on|throw on|lets hear|let me hear|lets listen to|lets play|spin|blast) (?:some |a little |a bit of )(?!.*\\b${WORN}\\b)(.+)`), "play $1"],
   [re("(?:put on|throw on|blast) (my .+? (?:playlist|album|mix|music))"), "play $1"],
-  [re("(?:i wanna|i want to|i would like to|id like to|i feel like|im in the mood for|im in the mood to)?\\s*(?:hear|hearing|listen to|listening to) (?:some |a little |a bit of )?(.+)"), "play $1"],
+  [re(`${WISH} (?:listen|listening) to (?:some |a little |a bit of )?(?!(?:me|you|him|her|them|us|my (?!playlist|music|mix|album|songs?)|your|what|how|why|the (?:news|rain|teacher|doctor|boss)|this|that|it)\\b)(.+)`), "play $1"],
+  [re(`${WISH} (?:hear|hearing) some (?!(?:more|good|bad|news|advice|ideas?|jokes?|stories|facts|details|feedback|thoughts|opinions?|options|noise|silence|of|new)\\b)([a-z0-9]+(?: [a-z0-9]+){0,3})`), "play $1"],
+  [re(`(?:${WISH} (?:hear|hearing|listen to)|play me|give me|im in the mood for|i am in the mood for) (?:some |a little |a bit of )?((?:.+ )?${TUNES}(?: .+)?)`), "play $1"],
   // ---- apps, folders, pages ----
   [re(`(?:open|open up|show|show me|pull up|bring up|go to) (?:my |the )?${FOLDER}(?: folder)?`), "open my $1"],
-  [re("(?:get|have) (.+?) (?:going|open|opened|up|up and running|running|started|launched|up and going)"), "open $1"],
-  [re("(?:take me|bring me|go|get me|jump|hop|flip) back (?:in)?to (.+)"), "switch to $1"],
+  [re("get (?!(?:it|this|that|things|everything|something|dinner|lunch|breakfast|the party|the ball|my (?:hopes|day|life|act))\\b)(.+?) (?:going|open|opened|up|up and running|running|started|launched|up and going)"), "open $1"],
+  [re("(?:take me|bring me|go|get me|jump|hop|flip) back (?:in)?to (?!(?:sleep|bed|work|school|normal|basics|what|when|where|how|why|the|my|your|that|this|it|being|doing)\\b)(.+)"), "switch to $1"],
   [re("(?:look up|look online for|find me|google) (.+?)(?: online| on the web)?"), "search the web for $1"],
   [re("(?:change|check|see|adjust|open|look at|update|edit|tweak|view) (?:my |some |the |some of my )?(settings|preferences|options)"), "open settings"],
 ];
@@ -132,8 +139,9 @@ export function looksAgain(d: Decision): boolean {
   return (d.via === "built-in" || d.via === "synonym") && d.steps.length === 1 && CATCH_ALL.has(d.steps[0].action);
 }
 
-/** The first plainer wording that runs, with its decision; null when none does. */
-export function pickPlainer(text: string, d: Decision, decide: (t: string) => Decision, protocols: string[] = []): { phrase: string; d: Decision & { kind: "run" } } | null {
+/** The first plainer wording that runs, with its decision; null when none does. `apps`: the programs on this PC (empty =
+ *  unknown): a guess only opens or switches to one that is really there ("go back to sleep" is not an app). */
+export function pickPlainer(text: string, d: Decision, decide: (t: string) => Decision, protocols: string[] = [], apps: string[] = []): { phrase: string; d: Decision & { kind: "run" } } | null {
   if (!looksAgain(d)) return null;
   const bare = [unwrap(normalize(text)), unwrap(numberWordsToDigits(normalize(text)))];
   for (const phrase of plainer(text, protocols)) {
@@ -142,6 +150,7 @@ export function pickPlainer(text: string, d: Decision, decide: (t: string) => De
     // Over a catch-all only another meaning counts. Unwrapped words may only open a short name ("open vs code"),
     // so "I want to open up about my day" stays a conversation.
     if (d.kind === "run" && r.steps[0].action === d.steps[0].action && r.steps[0].action !== "timer") continue;
+    if (apps.length && OPENS.has(r.steps[0].action) && !checkAppName(String(r.steps[0].args.name ?? ""), apps).run) continue;
     if (bare.includes(phrase) && OPENS.has(r.steps[0].action) && String(r.steps[0].args.name ?? "").split(" ").length > 3) continue;
     return { phrase, d: r };
   }

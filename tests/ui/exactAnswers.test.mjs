@@ -42,8 +42,8 @@ test("clock times and time zones, with daylight time", () => all([
 
 test("not taken: commands, conversation, and questions that only look like sums or dates", () => {
   for (const q of ["set a timer for 5 minutes", "remind me in 2 hours to call sam", "volume 40 percent", "turn it up 10 percent", "open notepad", "how long is the river nile", "how many people live in ohio", "what is 5g", "what time does the store open", "when is the next train", "call 555-1234",
-    "what's the date of the moon landing", "how long until my meeting", "in 5 minutes", "in a cup", "i have 3 dogs and 2 cats", "what's 9/11", "what is may", "who is april", "what is the second world war", "a pound of feathers", "how far is it to denver", "monday", "today", "5", "", "   "])
-    assert.equal(say(q), q === "what's 9/11" ? say(q) : null, q);
+    "what's the date of the moon landing", "how long until my meeting", "in 5 minutes", "in a cup", "i have 3 dogs and 2 cats", "what is may", "who is april", "what is the second world war", "a pound of feathers", "how far is it to denver", "monday", "today", "5", "", "   "])
+    assert.equal(say(q), null, q);
 });
 
 test("going on from the last exact answer, and only from that", () => {
@@ -75,4 +75,19 @@ test("plain form, places and clock words", () => {
   assert.equal(clockOf("5"), null);
   assert.equal(clockOf("12 am"), 0);
   assert.equal(clockOf("25:00"), null);
+});
+
+test("number words, slashes and past dates (review, 2026-12-28)", () => all([
+  ["what is three point one four times 2", "That's 6.28."], ["twenty twenty six minus nineteen ninety", "That's 36."], ["what is five fifty plus 1", "That's 551."], ["what is one hundred and five plus two", "That's 107."], ["two thousand three hundred plus one", "That's 2301."],
+  ["what's 9/11", null], ["what is 24/7", null], ["what's 10/2", "That's 5."], ["how many days until january 1 2026", "January 1, 2026 was 496 days ago."], ["how many days until yesterday", null],
+  ["what day is today", "It's Wednesday, May 12."], ["what is the date today", "It's Wednesday, May 12."], ["what is the time difference between here and tokyo", "Tokyo is 14 hours ahead of here."],
+  ["what time was it 40 hours ago", "It was 5:20 PM on Monday."], ["what time will it be in 50 hours", "It'll be 11:20 AM on Friday."],
+]));
+
+test("the nights the clocks change (Chicago)", () => {
+  const at = (q, y, m, d, h, min) => exactAnswer(q, { now: new Date(y, m, d, h, min) });
+  assert.equal(at("what time will it be in 3 hours", 2027, 2, 13, 23, 30), "It'll be 3:30 AM tomorrow.");
+  assert.equal(at("what time will it be in 3 hours", 2027, 10, 6, 23, 30), "It'll be 1:30 AM tomorrow.");
+  assert.equal(at("how long until 9 am", 2027, 2, 13, 23, 30), "8 hours and 30 minutes.");
+  assert.equal(at("how long until 9 am", 2027, 10, 6, 23, 30), "10 hours and 30 minutes.");
 });
