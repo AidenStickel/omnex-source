@@ -12,6 +12,7 @@ import { answerOf, askFlag } from "../camera/track/active.ts";
 import { GAME_ANSWER, GAME_PHRASES } from "./gameCommands.ts";
 import { screenWins } from "../companion/screenHelp.ts";
 import { installGestureHubVoice } from "./gestureCommands.ts";
+import { hsFlag } from "../camera/handscreen/flag.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] ";
@@ -85,6 +86,11 @@ export const CAMERA_CATALOG: CatalogEntry[] = [
   // The hands-free mouse (turned on only on purpose) and who may use gestures with more than one person in view.
   E("mouse mode on", "mouse mode on", [N + "[turn|switch] [on] [the] (mouse mode|hands free mouse|camera mouse) [on]", N + "(start|use|enable) [the] (mouse mode|hands free mouse|camera mouse)"], () => st("mouse", "on")),
   E("mouse mode off", "mouse mode off", [N + "[turn|switch] [off] [the] (mouse mode|hands free mouse|camera mouse) off", N + "(turn|switch) off [the] (mouse mode|hands free mouse|camera mouse)", N + "(stop|end|disable|exit) [the] (mouse mode|hands free mouse|camera mouse)"], () => st("mouse", "off")),
+  // Hands on screen (2026-12-27): glowing hands on every monitor that grab, move, resize, minimize and close windows.
+  // "Hands off" means this only while it's on (otherwise Argus's own "hands off" answers).
+  E("hands on screen on", "hands on", [N + "hands on", N + "(show|put) my hands [on] [the|my] [screen|screens|monitors]", N + "[turn|switch] on (hand|hands) (on screen|control|mode)", N + "(start|use|enable) (hand|hands) (on screen|control|mode)", N + "(hand|hands) (on screen|control|mode) on"], () => st("hands", "on")),
+  E("hands on screen off", "hide my hands", [N + "(hide|remove) my hands", N + "[turn|switch] off (hand|hands) (on screen|control|mode)", N + "(stop|end|disable) (hand|hands) (on screen|control|mode)", N + "(hand|hands) (on screen|control|mode) off"], () => st("hands", "off")),
+  E("hands off (hands on screen)", "hands off", [N + "hands off"], () => (hsFlag.on ? st("hands", "off") : null)),
   E("finger mouse", "finger mouse", [N + "[turn on|start|use] [the] finger mouse [on|mode]"], () => st("mouse", "finger")),
   E("head mouse", "head mouse", [N + "[turn on|start|use] [the] head mouse [on|mode]"], () => st("mouse", "head")),
   E("guest mode on", "guest mode on", [N + "[turn|switch] [on] guest mode [on]", N + "(start|use|enable) guest mode", N + "(we have|i have) (a guest|guests|company)"], () => st("people", "guest")),
@@ -103,7 +109,7 @@ export function installCameraVoice() {
   if (installed) return;
   installed = true;
   addActions(
-    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game|gestures|mouse|people|source" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
+    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game|gestures|mouse|hands|people|source" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
     [],
     (s) => (s.action === "camera" ? `Camera: ${s.args.op}` : null),
   );

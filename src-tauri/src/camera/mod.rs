@@ -6,12 +6,14 @@
 //!
 //! - files.rs: names, kinds and the folder listing (plain rules, tested).
 //! - models.rs: the vision models (face detector, hand landmarker, face landmarker for expressions, pose).
+//! - handscreen.rs: hands on screen (glowing hands over every monitor that move, resize, minimize and close windows).
 //! - mouse.rs: the hands-free mouse (moves and clicks the real cursor on Windows, only while armed).
 //! - phone_cam.rs: the phone as a second camera (JPEG pictures over the live link, kept in memory only).
 //! - cloud.rs: a cloud vision model looks at a camera picture only when that feature's setting allows it.
 
 pub mod cloud;
 pub mod files;
+pub mod handscreen;
 pub mod models;
 pub mod mouse;
 pub mod phone_cam;

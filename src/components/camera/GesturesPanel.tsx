@@ -13,6 +13,7 @@ import { Panel, Row, Seg } from "./CamParts";
 import { GestureRow } from "./GestureRow";
 import { useGestures } from "./useGestures";
 import { MousePanel } from "./MousePanel";
+import { HandScreenPanel } from "./HandScreenPanel";
 import { LearnedSwipes } from "./LearnedSwipes";
 import { ActList } from "./hub/ActList";
 
@@ -137,6 +138,7 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
       </Panel>
       <LearnedSwipes />
       <MousePanel />
+      <HandScreenPanel />
       <Panel title="Find and test">
         <div className="cam-row">
           <input className="input grow" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: “pause”, “swipe”, “thumbs”…" aria-label="Search gestures" />

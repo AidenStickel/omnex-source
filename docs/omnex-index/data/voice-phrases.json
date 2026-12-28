@@ -1705,6 +1705,43 @@
   "source": "src/lib/voice/catalog.ts"
  },
  {
+  "id": "voice:camera:hands-off-hands-on-screen",
+  "group": "Camera",
+  "describe": "hands off (hands on screen)",
+  "example": "hands off",
+  "phrases": [
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] hands off"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
+  "id": "voice:camera:hands-on-screen-off",
+  "group": "Camera",
+  "describe": "hands on screen off",
+  "example": "hide my hands",
+  "phrases": [
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (hide|remove) my hands",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn|switch] off (hand|hands) (on screen|control|mode)",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (stop|end|disable) (hand|hands) (on screen|control|mode)",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (hand|hands) (on screen|control|mode) off"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
+  "id": "voice:camera:hands-on-screen-on",
+  "group": "Camera",
+  "describe": "hands on screen on",
+  "example": "hands on",
+  "phrases": [
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] hands on",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (show|put) my hands [on] [the|my] [screen|screens|monitors]",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn|switch] on (hand|hands) (on screen|control|mode)",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (start|use|enable) (hand|hands) (on screen|control|mode)",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (hand|hands) (on screen|control|mode) on"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
   "id": "voice:camera:hangman",
   "group": "Camera",
   "describe": "hangman",

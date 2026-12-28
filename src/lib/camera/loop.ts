@@ -185,7 +185,11 @@ const moves = () => import("./moves");
 const cloud = () => import("./cloudCheck");
 type MouseMod = typeof import("./mouse/control");
 type PeopleMod = typeof import("./people/peopleRun");
+type HsAct = typeof import("./handscreen/activate");
 let mouseMod: MouseMod | null = null;
+/** Hands on screen (handscreen/activate.ts: the both-hands watcher, and each frame while it's on). */
+let hsAct: HsAct | null = null;
+const hsOn = () => !!hsAct?.hsOn();
 let peopleMod: PeopleMod | null = null;
 const voiceBusy = async () => {
   const [{ isSpeaking }, { voiceController }] = await Promise.all([import("../voice/v3/speechMeter"), import("../../components/VoiceControl")]);
@@ -211,7 +215,8 @@ function features(st: CameraSettings, px: CameraPlus) {
   const poseUses = (px.posture || px.stretch || px.awayBack || px.danceAlong) && allowed(st, "presence", true);
   const pose = px.poseRun !== "off" && (!!game?.pose || !!wants.get("lesson")?.pose || poseUses || (px.poseRun === "always" && (presenceOn || gesturesOn)));
   // Mouse mode and its corner calibration ask for hands and / or the face mesh; the people setting needs faces.
-  const mz = [wants.get("mouse"), wants.get("mouseCal")].filter((n): n is Needs => !!n);
+  // Hands on screen steers like the finger mouse.
+  const mz = [wants.get("mouse"), wants.get("mouseCal"), wants.get("handscreen")].filter((n): n is Needs => !!n);
   const mouse = mz.length > 0;
   // Face recognition's setup and its "Test now" look for faces too.
   const faces = wants.has("faceSetup") || (!game && !!peopleMod?.facesNeeded() && (gesturesOn || mouse));
@@ -377,7 +382,7 @@ async function tick() {
       seeing.setCustomHolds(f.game ? null : (id) => customHoldMs(gc, customKey(id)));
       // Part 6: air-drawn shapes outside games, only while a hand is in view (or a drawing is finishing).
       let airBusy = false;
-      if (airWatch(gc, DRAW_IDS, { gestures: f.gestures, game: f.game, trying, mouse: !!mouseMod?.mouseOn() }) && (main || airDrawing())) {
+      if (airWatch(gc, DRAW_IDS, { gestures: f.gestures, game: f.game, trying, mouse: !!mouseMod?.mouseOn() || hsOn() }) && (main || airDrawing())) {
         airMod ??= await import("./track/airStroke");
         const ts = trackSettings();
         air ??= new airMod.AirStroke(ts.pen, penParams(), { ...airMod.DEFAULT_AIR, armMs: tune("track.air.armMs"), minLen: tune("track.air.minLen"), doneMs: ts.doneMs, floor: Math.min(airMod.DEFAULT_AIR.floor, tune("track.air.minScore")) });
@@ -394,9 +399,10 @@ async function tick() {
         live.air = "idle";
       }
       live.airBusy = airBusy;
-      const g0 = f.gestures ? gestures.update(airBusy ? null : live.hand, t) : null;
+      // Hands on screen has the hands: swipes, palms and points wait.
+      const g0 = f.gestures ? gestures.update(airBusy || hsOn() ? null : live.hand, t) : null;
       // Gesture doctor: the rules OR your personal model (never fewer gestures than the rules alone).
-      const doc = docMod && f.gestures && !f.game && !airBusy ? docMod : null;
+      const doc = docMod && f.gestures && !f.game && !airBusy && !hsOn() ? docMod : null;
       const g = doc ? doc.doctorStep({ hand: live.hand, now: t, aspect, fired: g0, conf: rd ? rd.conf : 0, trying }) : g0;
       live.doctor = doc ? doc.doctorLive(t) : null;
       // A hand gesture won: a drawing that hadn't moved yet (the held point of "point left") is dropped.
@@ -460,8 +466,10 @@ async function tick() {
       live.body = (r.landmarks?.[0] as PoseP[] | undefined) ?? null;
       steps.pose(live.body, t, f.game);
     } else live.body = null;
-    // The hands-free mouse: the hold gesture that turns it on or off, and the cursor while it's on.
-    if (mouseMod && (f.hands || f.mesh))
+    if (f.hands) hsAct?.loopStep({ hands: live.hands, aspect: video.videoWidth / Math.max(1, video.videoHeight), now: t, game: f.game, gesturesOn: f.gestures, blocked: !!peopleMod?.blocked(t), mouseOn: !!mouseMod?.mouseOn() });
+    // The hands-free mouse: the hold gesture that turns it on or off, and the cursor while it's on (not with hands on
+    // screen: it has the hands).
+    if (mouseMod && (f.hands || f.mesh) && !hsOn())
       mouseMod.mouseTick({ hand: live.hand, pose: live.pose, nose: live.nose, eyes: live.scores?.eyes ?? null, mouth: live.scores?.mouthOpen ?? null, game: f.game, blocked: !!peopleMod?.blocked(t), gesturesOn: f.gestures, now: t });
     live.error = "";
     const took = performance.now() - t0;
@@ -533,6 +541,8 @@ export async function applyLoop(): Promise<void> {
   [mouseMod, peopleMod] = await Promise.all([mouseMod ?? import("./mouse/control"), peopleMod ?? import("./people/peopleRun")]);
   mouseMod.applyMouse(raw);
   peopleMod.applyPeople(raw);
+  hsAct ??= await import("./handscreen/activate");
+  hsAct.applyWatch(raw);
   setTrackSettings(decodeTrack(raw));
   tracker.setParams(trackParams());
   steps.setHolds(trackSettings().voteMs, tune("track.count.holdMs"));

@@ -1,0 +1,105 @@
+// Camera page → Gestures → Hands on screen: glowing hands on every monitor that grab, move, resize, minimize and close
+// windows (spec 2026-12-27-jarvis-next.md, "Hands on screen"). Turn it on or off, see how each action works, and
+// choose what's allowed (tap, flick, fist-crush, resize), the hand size, the both-hands gesture and auto-off.
+import { useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { api } from "../../lib/api";
+import { CAMERA_SETTINGS_EVENT } from "../../lib/camera/settings";
+import { decodeHandScreen, DEFAULT_HANDSCREEN, type HandScreenCfg, type HandSize } from "../../lib/camera/handscreen/activate";
+import type { HsView } from "../../lib/camera/handscreen/run";
+import { Check, Panel, Row, Seg } from "./CamParts";
+import { setCamera } from "./useCamera";
+
+const HOW = [
+  "Pinch (thumb + index) over a window and move: it follows your hand across all your monitors. Let go to drop it.",
+  "Pinch on a browser's tabs to drag a tab out, like with the mouse.",
+  "Pinch the same window with both hands, then pull apart or push together to resize it.",
+  "Grab a window and throw it down fast to minimize it.",
+  "Make a fist over a window and hold it still for half a second to close it. With unsaved work it asks first: thumbs up saves, a fist closes (the app asks to save), an open hand cancels.",
+  "A quick pinch clicks.",
+];
+
+function useCfg(): [HandScreenCfg, <K extends keyof HandScreenCfg>(k: K, v: HandScreenCfg[K]) => void] {
+  const [c, setC] = useState<HandScreenCfg>(DEFAULT_HANDSCREEN);
+  useEffect(() => {
+    let alive = true;
+    const load = () => void api.settingsAll().then((raw) => alive && setC(decodeHandScreen(raw))).catch(() => {});
+    load();
+    const un = listen(CAMERA_SETTINGS_EVENT, load);
+    return () => {
+      alive = false;
+      void un.then((f) => f()).catch(() => {});
+    };
+  }, []);
+  const set = <K extends keyof HandScreenCfg>(k: K, v: HandScreenCfg[K]) => {
+    setC((o) => ({ ...o, [k]: v }));
+    void setCamera(`handScreen.${k}`, v);
+  };
+  return [c, set];
+}
+
+function useView(): HsView {
+  const [v, setV] = useState<HsView>({ on: false, msg: "", left: 0, hands: 0 });
+  useEffect(() => {
+    let un: (() => void) | null = null;
+    let alive = true;
+    void import("../../lib/camera/handscreen/run").then((r) => {
+      if (alive) un = r.onHandScreen(setV);
+    });
+    return () => {
+      alive = false;
+      un?.();
+    };
+  }, []);
+  return v;
+}
+
+export function HandScreenPanel() {
+  const v = useView();
+  const [c, set] = useCfg();
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const go = async (turnOn: boolean) => {
+    setBusy(true);
+    const r = await import("../../lib/camera/handscreen/run");
+    setMsg(turnOn ? await r.startHandScreen("button") : await r.stopHandScreen("button"));
+    setBusy(false);
+  };
+  const turnOn = c.gesture ? "Say “hands on” or hold both open hands up for a second." : "Say “hands on” or press the button.";
+  return (
+    <Panel title="Hands on screen" right={v.on ? `On · ${v.hands} hand${v.hands === 1 ? "" : "s"}` : "Off"}>
+      <p className="cam-muted">Your hands show up on every monitor as glowing outlines, and you can grab windows with them. {turnOn} Say “hands off” or drop your hands out of view for {c.autoOffSecs} seconds to stop. While it's on, other gestures and the finger mouse pause.</p>
+      <div className="cam-row">
+        {v.on ? (
+          <button className="btn btn-danger" disabled={busy} onClick={() => void go(false)}>Hands off</button>
+        ) : (
+          <button className="btn btn-primary" disabled={busy} onClick={() => void go(true)}>Hands on</button>
+        )}
+      </div>
+      <p className="cam-muted" role="status">{msg || v.msg}</p>
+      <ul className="cam-hands">
+        {HOW.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <Row label="Both open hands turn it on" sub="Held up for about a second">
+        <Check on={c.gesture} label="Both open hands turn it on" onChange={(x) => set("gesture", x)} />
+      </Row>
+      <Row label="Actions">
+        <span className="cam-row">
+          <Check on={c.tap} label="Quick pinch clicks" onChange={(x) => set("tap", x)} />
+          <Check on={c.resize} label="Two-hand resize" onChange={(x) => set("resize", x)} />
+          <Check on={c.flick} label="Flick to minimize" onChange={(x) => set("flick", x)} />
+          <Check on={c.crush} label="Fist to close" onChange={(x) => set("crush", x)} />
+        </span>
+      </Row>
+      <Row label="Hand size on screen">
+        <Seg<HandSize> label="Hand size on screen" value={c.size} options={[["small", "Small"], ["medium", "Medium"], ["large", "Large"]]} onChange={(x) => set("size", x)} />
+      </Row>
+      <Row label="Turn off with no hands for" sub="Seconds">
+        <Seg<number> label="Turn off with no hands for" value={c.autoOffSecs} options={[[3, "3 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]]} onChange={(x) => set("autoOffSecs", x)} />
+      </Row>
+      <p className="cam-muted">It uses the finger mouse's corner calibration (Settings → Hands-free mouse) to map your hands to the screens. It never touches Omnex's own windows, the desktop, the taskbar or a full-screen game. Changes apply the next time you turn it on.</p>
+    </Panel>
+  );
+}

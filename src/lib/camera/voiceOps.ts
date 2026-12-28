@@ -112,6 +112,11 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       const r = await c.startMouse(arg === "finger" || arg === "head" ? arg : undefined, "voice");
       return { say: r.split(". ")[0].replace(/\.?$/, ".") };
     }
+    case "hands": {
+      // Hands on screen: glowing hands on every monitor that move, resize, minimize and close windows.
+      const r = await import("./handscreen/run");
+      return { say: arg === "off" ? await r.stopHandScreen("voice") : await r.startHandScreen("voice") };
+    }
     case "people": {
       // More than one person: guest mode, only me (main user lock), anyone, or face recognition (once set up).
       const mode = ["guest", "lock", "anyone", "recognize"].includes(arg) ? arg : "lock";
