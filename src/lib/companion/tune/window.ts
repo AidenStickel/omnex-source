@@ -45,6 +45,7 @@ export const DEFS = [
   br.ms("win.mouseWakeMs", "Awake after the mouse wakes him", "How long he stays awake after the mouse wakes him.", 120000, 0, 1800000, 5000),
   br.ms("win.grabWakeMs", "Awake after a grab wakes him", "How long he stays awake after you grab or throw him awake.", 120000, 0, 1800000, 5000),
   br.ms("win.wakeCmdMs", "Awake after “wake up”", "How long he stays awake after you tell him to wake up or press Reset.", 300000, 0, 3600000, 5000),
+  br.ms("win.voiceWakeMs", "Awake after talking", "How long he stays awake after you stop talking with him, even in quiet hours. Stops him dozing off and booting up again between sentences.", 30000, 0, 600000, 1000),
 
   // ---- Toys and play ----
   tp.ms("win.petHoverMs", "Pet after hovering", "How long the mouse must rest on him before it counts as petting.", 700, 100, 10000, 50),

@@ -9,6 +9,7 @@ import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
 import { appKind } from "../lib/companion/appKinds";
 import { Brain, parseLikes, type Signals, type VoiceMode } from "../lib/companion/brain";
+import { voiceWakeUntil } from "../lib/companion/voiceWake";
 import { CompanionEngine } from "../lib/companion/engine";
 import { CMD_EVENT, CUES_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "../lib/companion/events";
 import { step, throwSpeed, throwVelocity, type Body } from "../lib/companion/physics";
@@ -613,6 +614,9 @@ export class CompanionRuntime {
   private think(now: number, dt: number) {
     this.lastBrain = now;
     const vm = this.voiceMode(now);
+    // A conversation keeps him awake through quiet hours until it has been over for a while (no sleep, and no
+    // boot-up replay, in the pauses between sentences).
+    this.wakeUntil = voiceWakeUntil(vm, Date.now(), this.wakeUntil, tw("voiceWakeMs"));
     const hour = new Date().getHours();
     const quietHours = inHours(parseQuiet(this.quietRaw)) && Date.now() > this.wakeUntil;
     const sig: Signals = {
