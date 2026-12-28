@@ -2,6 +2,16 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-28-beginner-glove-guide",
+      "date": "2026-12-28",
+      "title": "Beginner glove guide: one no-solder test glove",
+      "summary": "A 39-page step-by-step PDF for building, flashing and connecting one glove with push-on wires and no soldering.",
+      "part": "2026-12-28-beginner-glove-guide.html",
+      "commits": [
+        "bdd88a3"
+      ]
+    },
+    {
       "id": "2026-12-28-voice-fixes",
       "date": "2026-12-28",
       "title": "Voice fixes: every word said, safe fallbacks, checked long replies",
