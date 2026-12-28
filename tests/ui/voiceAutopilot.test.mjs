@@ -4,7 +4,8 @@
 // safety net (a change that lowers the score is rolled back). Fakes only. Run: node --test tests/ui
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dueJobs, idleOk, parseApState, pickDownloads, runJob, superviseStep, turnOnState, DEFAULT_MAX_GB, parseMaxGb } from "../../src/lib/voice/v3/autopilot.ts";
+import { dueJobs, idleOk, parseApState, pickDownloads, runJob, superviseStep, turnOnState, DEFAULT_MAX_GB, parseMaxGb, AUTO_DOWNLOAD_GB, askText, needsOk } from "../../src/lib/voice/v3/autopilot.ts";
+import fs from "node:fs";
 import { benchAndRecommend } from "../../src/lib/voice/v3/benchReal.ts";
 import { trainYourself } from "../../src/lib/voice/v3/train.ts";
 import { reviewFor } from "../../src/lib/voice/v3/practicePrefs.ts";
@@ -137,4 +138,17 @@ test("the weekly Inbox recap lists what the autopilot did that week", () => {
   const r = dueRecap(b, first + 7 * DAY + H);
   assert.ok(r);
   assert.match(r.text, /Autopilot: practised: 3 new wordings; switched hearing to Whisper B\./);
+});
+
+test("downloads over 5 GB ask first (owner's autonomy rule, 2026-12-28); up to 5 GB go ahead", () => {
+  assert.equal(AUTO_DOWNLOAD_GB, 5);
+  assert.equal(needsOk(3 * 1024), false);
+  assert.equal(needsOk(5 * 1024), false, "exactly 5 GB is fine");
+  assert.equal(needsOk(5 * 1024 + 1), true);
+  assert.equal(needsOk(9.5 * 1024), true, "the old 10 GB limit no longer means automatic");
+  assert.equal(needsOk(0), true, "an unknown size asks");
+  assert.match(askText({ name: "Big model", slot: "thinking", sizeMb: 7 * 1024 }), /Big model \(7\.0 GB\) would make thinking better\. Downloads over 5 GB wait for your OK/);
+  const src = fs.readFileSync(new URL("../../src/lib/voice/v3/autopilot.ts", import.meta.url), "utf8");
+  const body = src.slice(src.indexOf("downloads: async () => {"), src.indexOf("chatTune:"));
+  assert.ok(body.indexOf("needsOk(pick.sizeMb)") > 0 && body.indexOf("needsOk(pick.sizeMb)") < body.indexOf("modelSlots.download("), "asks before it could download");
 });

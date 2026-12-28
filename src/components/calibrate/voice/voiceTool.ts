@@ -20,7 +20,7 @@ import { ALIKES_KEY, parseAlikes, parseWordList, profileValue, WAKE_KEY, WORDS_K
 import { emptyBrain, type Brain } from "../../../lib/voice/v3/learning";
 import { resolve, type Decision } from "../../../lib/voice/v3/resolve";
 import { testSet } from "../../../lib/voice/v3/safety";
-import { GAIN_KEY, MIC_KEY, parseGain } from "../../../lib/voice/v3/switches";
+import { GAIN_KEY, MIC_KEY, MIC_LABEL_KEY, parseGain } from "../../../lib/voice/v3/switches";
 import { teachHost } from "../../../lib/voice/v3/teach";
 import { addRun, parseHistory } from "../../../lib/voice/v3/voiceTest";
 import { normalize } from "../../../lib/voice/text";
@@ -53,6 +53,7 @@ async function applyMic(inp: ApplyInput): Promise<ApplyResult> {
   const pick = lastOf<{ micId: string; label: string }>(inp.all, "mic.pick");
   if (pick && pick.micId !== (raw[MIC_KEY] ?? "")) {
     await api.settingsSet(MIC_KEY, pick.micId);
+    await api.settingsSet(MIC_LABEL_KEY, pick.label ?? "");
     out.push({ section: "mic", label: `Microphone: ${pick.label || "default"}`, before: null, after: null, unit: "", kept: true, note: "now in use" });
   }
   const quiet = lastOf<{ levels: number[] }>(inp.all, "mic.quiet")?.levels ?? [];

@@ -1,7 +1,8 @@
 // Clap twice to wake, and "wake up, daddy's home" (owner, 2026-12-27).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ClapDetector, clapWakeOn } from "../../src/lib/voice/v3/clapWake.ts";
+import { ClapDetector, clapWakeOn, CLAP_TUNE_V1 } from "../../src/lib/voice/v3/clapWake.ts";
+import { softClipCurve } from "../../src/lib/voice/v3/hearGuard.ts";
 import { welcomeLine } from "../../src/lib/argus/talk/welcome.ts";
 
 const RATE = 16000;
@@ -23,6 +24,64 @@ test("one clap, claps too far apart, or too close do not", () => {
 
 test("speech-like sound (loud for a long time) is not a clap", () => {
   assert.equal(feed(new ClapDetector(), [quiet(500), tone(400, 0.6), quiet(200), tone(400, 0.6), quiet(400)]), false);
+});
+
+// What voice control's microphone blocks really carry (owner, 2026-12-28: "double clap to wake isn't working"):
+// the browser's auto level and noise suppression act like a fast compressor with make-up gain, then mic.ts halves
+// the level into its soft-clip limiter. A clap of raw peak `amp` through all of that:
+const CURVE = softClipCurve();
+function chain(x, { thresh = 0.05, ratio = 8, makeup = 3 } = {}) {
+  const out = new Float32Array(x.length);
+  let env = 0;
+  // A look-ahead limiter's instant attack and a 150 ms release (WebRTC's level control limits peaks this way).
+  const rel = Math.exp(-1 / (0.15 * RATE));
+  for (let i = 0; i < x.length; i++) {
+    const a = Math.abs(x[i]);
+    env = a > env ? a : rel * env + (1 - rel) * a;
+    const g = env > thresh ? (thresh + (env - thresh) / ratio) / env : 1;
+    const half = x[i] * g * makeup * 0.5;
+    const k = Math.round(((Math.max(-2, Math.min(2, half)) / 2 + 1) / 2) * (CURVE.length - 1));
+    out[i] = CURVE[k];
+  }
+  return out;
+}
+const join = (parts) => {
+  const all = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) all.set(p, o), (o += p.length);
+  return all;
+};
+const clapAt = (amp) => Float32Array.from({ length: Math.round(0.06 * RATE) }, (_, i) => (Math.random() - 0.5) * 2 * amp * Math.exp(-i / (0.008 * RATE)));
+const room = (ms) => Float32Array.from({ length: Math.round((ms / 1000) * RATE) }, () => (Math.random() - 0.5) * 0.006);
+
+test("a real double clap through auto level, noise suppression and the limiter wakes it (the first version missed it)", () => {
+  for (const amp of [0.25, 0.5, 0.9]) {
+    const heard = chain(join([room(800), clapAt(amp), room(250), clapAt(amp), room(700)]));
+    let pk = 0;
+    for (const v of heard) pk = Math.max(pk, Math.abs(v));
+    assert.equal(new ClapDetector().push(heard, RATE), true, `clap peak ${amp}`);
+    if (amp > 0.5) continue;
+    // Ordinary claps: under the first version's 0.3 floor after the chain, so it never woke.
+    assert.ok(pk < 0.3, `the clap reaches only ${pk.toFixed(2)} after the chain`);
+    assert.equal(new ClapDetector(CLAP_TUNE_V1).push(heard, RATE), false, "why it didn't work before");
+  }
+});
+
+test("typing (a run of clicks) never wakes it, even loud keys 150-250 ms apart", () => {
+  for (const amp of [0.15, 0.4]) {
+    const parts = [room(800)];
+    for (let k = 0; k < 12; k++) parts.push(clapAt(amp).subarray(0, Math.round(0.03 * RATE)), room(150 + ((k * 37) % 100)));
+    parts.push(room(800));
+    assert.equal(new ClapDetector().push(chain(join(parts)), RATE), false, `keys at ${amp}`);
+  }
+});
+
+test("a third clap right after the pair cancels it; speech through the chain is not a clap", () => {
+  assert.equal(new ClapDetector().push(chain(join([room(800), clapAt(0.5), room(250), clapAt(0.5), room(150), clapAt(0.5), room(800)])), RATE), false);
+  assert.equal(new ClapDetector().push(chain(join([room(800), tone(400, 0.6), room(200), tone(400, 0.6), room(400)])), RATE), false);
+  // A plosive ("p") then a vowel, twice: loud too long after the onset.
+  const word = () => join([clapAt(0.5).subarray(0, Math.round(0.01 * RATE)), tone(250, 0.3)]);
+  assert.equal(new ClapDetector().push(chain(join([room(800), word(), room(200), word(), room(800)])), RATE), false);
 });
 
 test("on by default while Argus is the companion; the setting wins", () => {

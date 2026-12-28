@@ -7,6 +7,7 @@
 import { applySpeed, mapBox, Pointer, type PointerCfg, type Pt } from "../mouse/pointer.ts";
 import type { Box } from "../mouse/mouseCfg.ts";
 import type { P3 } from "../gestures.ts";
+import { lead } from "./speed.ts";
 
 /** A rectangle in physical pixels (a screen, the virtual desktop or a window). */
 export interface Rect {
@@ -64,20 +65,30 @@ export function skeleton(h: P3[], at: Pt, box: Box, palmPx: number, aspect: numb
  *  acceleration so a held grab doesn't jitter. */
 export class HandMapper {
   cfg: PointerCfg;
-  private ptrs = new Map<number, { p: Pointer; seen: number }>();
+  /** Look up to one frame ahead from the hand's speed (hides some of the camera's delay while dragging). */
+  ahead: boolean;
+  private ptrs = new Map<number, { p: Pointer; seen: number; last: Pt | null }>();
 
-  constructor(cfg: PointerCfg) {
+  constructor(cfg: PointerCfg, ahead = false) {
     this.cfg = cfg;
+    this.ahead = ahead;
   }
 
   /** A hand's smoothed place on the desk (pixels), or null without a place yet. */
   update(id: number, cam: Pt, box: Box, desk: Rect, now: number): Pt | null {
     let e = this.ptrs.get(id);
-    if (!e) this.ptrs.set(id, (e = { p: new Pointer(this.cfg), seen: now }));
+    if (!e) this.ptrs.set(id, (e = { p: new Pointer(this.cfg), seen: now, last: null }));
+    const gap = now - e.seen;
     e.seen = now;
     e.p.update(cam, box, now);
     const u = e.p.pos;
-    return u ? toPx(desk, u) : null;
+    if (!u) return null;
+    // The look-ahead uses how far the smoothed point moved since the last picture (the filter's own speed estimate
+    // runs about twice too high, which overshoots).
+    const prev = e.last;
+    e.last = { ...u };
+    const v = prev && gap > 0 ? { x: ((u.x - prev.x) * 1000) / gap, y: ((u.y - prev.y) * 1000) / gap } : null;
+    return toPx(desk, this.ahead && v ? lead(u, v, gap) : u);
   }
 
   /** Hands not seen for `ms` are forgotten (a hand that comes back starts fresh, without a glide). */

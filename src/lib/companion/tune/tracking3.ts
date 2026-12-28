@@ -16,5 +16,6 @@ export const DEFS = [
   t.on("track.crops.learn", "Learn from kept calibration pictures", "With \"Points + hand and face pictures\", each kept hand picture is read again, bigger, and becomes an extra example when it fits its label.", true),
   t.ms("track.air.armMs", "Air gestures: hold the pen still first", "Outside games, the pen-down sign is held still this long before an air-drawn check, X, circle or arrow starts (stops stray strokes).", 250, 100, 1000, 50),
   t.num("track.air.minLen", "Air gestures: shortest drawing", "An everyday air drawing must be at least this long (picture widths).", 0.15, 0.05, 0.6, 0.01, ""),
+  t.num("track.hands.frameW", "Hands on screen: picture width for the hand model", "While hands on screen runs, the hand model gets a copy of the camera picture this wide (smaller is faster; 0 = the full picture).", 640, 0, 1920, 32, "px"),
   t.odds("track.air.minScore", "Air gestures: least match", "An everyday air drawing must match its shape at least this well (Default sensitivity in the gesture manager).", 0.55),
 ];

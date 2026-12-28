@@ -21,6 +21,9 @@ export const SWITCHES: VoiceSwitch[] = [
 
 export const SWITCH_PREFIX = "device.voice.sw.";
 export const MIC_KEY = "device.voice.micId";
+/** The picked microphone's name too (owner, 2026-12-28: "voice control is bypassing my muted mic"): the window's
+ *  device ids are scrambled per copy of Omnex and can change, so when the saved id isn't found the name finds it. */
+export const MIC_LABEL_KEY = "device.voice.micLabel";
 export const SPEAKER_KEY = "device.voice.speakerId";
 export const GAIN_KEY = "device.voice.micGain";
 
@@ -31,12 +34,14 @@ export const GAIN_MAX = 4;
 export interface AudioSetup {
   /** Empty = the system's default device. */
   micId: string;
+  /** The picked microphone's name ("" = none saved). */
+  micLabel: string;
   speakerId: string;
   micGain: number;
 }
 
 const on: Record<SwitchId, boolean> = Object.fromEntries(SWITCHES.map((s) => [s.id, true])) as Record<SwitchId, boolean>;
-const audio: AudioSetup = { micId: "", speakerId: "", micGain: 1 };
+const audio: AudioSetup = { micId: "", micLabel: "", speakerId: "", micGain: 1 };
 
 /** Is this feature on? (On unless the owner turned it off.) */
 export const switchOn = (id: SwitchId): boolean => on[id];
@@ -51,8 +56,8 @@ export function parseGain(v: string | undefined): number {
 /** Reads the switches and the devices from settings; says whether the microphone setup changed. */
 export function applyVoiceSettings(raw: Record<string, string>): { micChanged: boolean; speakerChanged: boolean } {
   for (const s of SWITCHES) on[s.id] = raw[SWITCH_PREFIX + s.id] !== "0";
-  const next: AudioSetup = { micId: (raw[MIC_KEY] ?? "").trim(), speakerId: (raw[SPEAKER_KEY] ?? "").trim(), micGain: parseGain(raw[GAIN_KEY]) };
-  const micChanged = next.micId !== audio.micId || next.micGain !== audio.micGain;
+  const next: AudioSetup = { micId: (raw[MIC_KEY] ?? "").trim(), micLabel: (raw[MIC_LABEL_KEY] ?? "").trim(), speakerId: (raw[SPEAKER_KEY] ?? "").trim(), micGain: parseGain(raw[GAIN_KEY]) };
+  const micChanged = next.micId !== audio.micId || next.micLabel !== audio.micLabel || next.micGain !== audio.micGain;
   const speakerChanged = next.speakerId !== audio.speakerId;
   Object.assign(audio, next);
   return { micChanged, speakerChanged };

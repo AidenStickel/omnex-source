@@ -5,6 +5,8 @@
 // - Weekly: full practice (self-tuning included) and the self-made commands pass.
 // - Monthly: the hearing, thinking and voice benchmarks (a winner is switched only through its slot test, with an
 //   Inbox note), and at most one better model download that fits this PC, up to the size limit (10 GB default).
+//   Owner's autonomy rule (2026-12-28): one of up to 5 GB downloads by itself; a bigger one asks first (an Inbox
+//   note "needs your OK" with where to download it), never downloading on its own.
 // New wordings don't wait for review: the safety net decides. Every result goes in the self-change log, which
 // the weekly Inbox recap lists. Also runs the owner's practice schedule (practicePrefs.ts).
 // Pure parts are tested with fakes in tests/ui/voiceAutopilot.test.mjs; startAutopilot() wires the real calls.
@@ -17,6 +19,15 @@ export const AUTOPILOT_KEY = "device.voice.autopilot";
 export const MAX_GB_KEY = "device.voice.autopilotMaxGb";
 export const STATE_KEY = "device.voice.autopilotState";
 export const DEFAULT_MAX_GB = 10;
+/** The biggest download that goes ahead without asking, GB (owner, 2026-12-28: "downloads ≤ 5 GB from known
+ *  sources are automatic; bigger ones ask"). */
+export const AUTO_DOWNLOAD_GB = 5;
+/** Does this download need the owner's OK first? */
+export const needsOk = (sizeMb: number) => !(sizeMb > 0) || sizeMb > AUTO_DOWNLOAD_GB * 1024;
+/** The Inbox note for a download that waits for the owner. */
+export function askText(p: { name: string; slot: string; sizeMb: number }): string {
+  return `${p.name} (${(p.sizeMb / 1024).toFixed(1)} GB) would make ${p.slot} better. Downloads over ${AUTO_DOWNLOAD_GB} GB wait for your OK: to get it, open Voice → Models and press Download on it.`;
+}
 /** Idle this long before anything starts. */
 export const IDLE_SECS = 600;
 /** Input this recent means the owner is back. */
@@ -245,10 +256,14 @@ async function realDeps(teach: Teach, raw: Record<string, string>): Promise<JobD
       const board = await modelSlots.board();
       const pick = pickDownloads(board, maxGb)[0];
       if (!pick) return null;
+      const { notifications } = await import("../../notify");
+      if (needsOk(pick.sizeMb)) {
+        void notifications.add("info", "Voice autopilot: needs your OK", askText(pick)).catch(() => {});
+        return `asked before downloading ${pick.name} (${(pick.sizeMb / 1024).toFixed(1)} GB, over ${AUTO_DOWNLOAD_GB} GB)`;
+      }
       const offer = await modelSlots.offer(pick.slot, pick.model);
       if (!offer.offer?.enoughSpace) return null;
       await modelSlots.download(pick.slot, pick.model);
-      const { notifications } = await import("../../notify");
       const gb = (pick.sizeMb / 1024).toFixed(1);
       const text = `Downloading ${pick.name} (${gb} GB) for ${pick.slot}. It is tested before it is used; the model you have now stays one click away in Voice → Models.`;
       void notifications.add("info", "Voice autopilot", text).catch(() => {});

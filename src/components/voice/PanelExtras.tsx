@@ -10,6 +10,8 @@ import { muteFor, mutedUntil, unmute } from "../../lib/voice/v3/quiet";
 import { markTip, tipFor, type Shown, type Wording } from "../../lib/voice/v3/tips";
 import { SOURCE_LABEL, sourceOf } from "../../lib/voice/v3/analytics";
 import { HEALTH_CHANGED, lastHealth, warnings as healthWarnings } from "../../lib/voice/v3/health";
+import { MIC_IN_USE_EVENT, micInUse } from "../../lib/voice/v3/mic";
+import { micNote } from "../../lib/voice/v3/micPick";
 import "./panelExtras.css";
 
 export interface PanelCtl {
@@ -44,6 +46,14 @@ export default function PanelExtras(props: { ctl: PanelCtl; ui: VoiceUi; warning
     window.addEventListener(HEALTH_CHANGED, re);
     return () => window.removeEventListener(HEALTH_CHANGED, re);
   }, []);
+  // Which microphone voice control hears through (owner, 2026-12-28: muting the Yeti didn't mute Omnex, because
+  // it listened through the webcam's mic).
+  const [mic, setMic] = useState(() => micNote(micInUse()));
+  useEffect(() => {
+    const re = () => setMic(micNote(micInUse()));
+    window.addEventListener(MIC_IN_USE_EVENT, re);
+    return () => window.removeEventListener(MIC_IN_USE_EVENT, re);
+  }, []);
   const listening = ui.micOn && (ui.phase === "command" || ui.phase === "working");
   const mine = turn && turn.heard === ui.heard ? turn : null;
 
@@ -72,6 +82,7 @@ export default function PanelExtras(props: { ctl: PanelCtl; ui: VoiceUi; warning
         </div>
       )}
       {[...(props.warnings ?? []), ...warn].map((w) => <p key={w} className="small vx-warn">{w}</p>)}
+      {mic && ui.micOn && <p className={`small ${mic.warn ? "vx-warn" : "muted"}`} aria-label="Microphone in use">🎙 {mic.text}</p>}
       {tip && <p className="small muted">{tip}</p>}
       {teach !== null ? (
         <form className="vx-teach" onSubmit={(e) => (e.preventDefault(), send())}>
