@@ -1,0 +1,92 @@
+<section>
+<h2 id="aware">23. Awareness, screen watching, show and act, and the day log</h2>
+<p class="grp-intro">Owner's answers 5, 8, 13 and 14: live awareness, gentle screen watching, identify and suggest for held-up objects, and a private day log [73]. All four are built. Their settings sit on the Companion page card <b>Argus: awareness</b> [73], [78].</p>
+
+<h3>23.1 How awareness speaks up</h3>
+<ul class="tight">
+<li>One background watcher on your PC checks cheap local signals every 5 s [73].</li>
+<li>Every item follows Talk's proactivity setting and quiet hours. Quiet hours keep the voice off even for critical lines [73].</li>
+<li>When only the voice is held back, a card shows instead [73].</li>
+<li>Nothing pops up over a full-screen game unless it is high priority [73].</li>
+<li>While you are away, lines wait for "welcome back" [73].</li>
+<li>Nothing repeats. Seen items are kept 30 days [73].</li>
+<li>Argus only reports. He never fixes, sends or changes anything from here [73].</li>
+</ul>
+
+<h3>23.2 What he watches</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Item</th><th>What he notices</th><th style="width:31%">Sample line</th></tr></thead>
+<tr><td><b>Calendar</b></td><td>Reminders at 30 minutes and at the Mind card's reminder time (10 by default). Deadlines ("due", "deadline", "submit", "expires") a day, two hours and half an hour before [73].</td><td>"Sir, your dentist appointment is in 25 minutes."</td></tr>
+<tr><td><b>Email and messages</b></td><td>Every 10 minutes: unread mail scored by plain rules (urgent words +5, important words +2, newsletters &minus;4), plus new Discord and Phone Link messages. Nothing is ever sent [73].</td><td>"Sir, two important emails; one from Sam about Friday plans..."</td></tr>
+<tr><td><b>Internet</b></td><td>A connection test every 30 s. Two failures in a row means down [73].</td><td>"The internet just dropped." / "is back, after 4 minutes."</td></tr>
+<tr><td><b>Drives</b></td><td>Drive health 2 minutes after start, then every 30 minutes [73].</td><td>"Your drive ... reports it may fail soon. Back up what matters."</td></tr>
+<tr><td><b>New devices</b></td><td>Your PC's own neighbor table every 5 minutes. Nothing is scanned. The first look only learns [73].</td><td>"A new device joined your network at 192.168.1.40."</td></tr>
+<tr><td><b>Weather</b></td><td>Every 30 minutes, online only: storms, heavy or freezing rain, heavy snow, gusts of 45 mph. Once a day per kind {NET} [73].</td><td>"Sir, thunderstorms expected in Portland around 5 PM."</td></tr>
+<tr><td><b>News</b></td><td>Every 30 minutes, online only: headlines naming a topic you follow. At most 3 an hour. No topics = no news alerts {NET} [73].</td><td>A headline</td></tr>
+</table>
+<p class="small">Temperatures and low disk stay the Guardian's job (Chapter 9) [73].</p>
+
+<h3>23.3 Gentle screen watching</h3>
+<ul class="tight">
+<li>While Argus is out, he notices "(Not Responding)" titles, error dialogs and "... complete" titles. Browser titles are ignored [73].</li>
+<li>He reads new lines in a terminal every 15 s, and the exit codes of build tools such as cargo, npm, dotnet, make, gradle and vitest [73].</li>
+<li>He reads Windows crash records once a minute [73].</li>
+<li>Code editors' text is never read. Builds run there are caught by the build tool's exit code [73].</li>
+<li>Lines are at least 2 minutes apart, crashes excepted. The same signal never comes twice in 30 minutes [73].</li>
+</ul>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>He says</th><th>You say</th><th>What happens</th></tr></thead>
+<tr><td><span class="reply">"That build just failed, sir. Want me to look?"</span>, <span class="reply">"Notepad isn't responding, sir."</span>, <span class="reply">"The tests finished, sir."</span></td><td><span class="say">"take a look"</span>, <span class="say">"what's wrong?"</span>, <span class="say">"look into it"</span>, or the card's Look button</td><td>The local vision model reads the screen. A crash gets Mind's PC diagnosis. Works for 10 minutes after the line. No picture is taken before you ask [73].</td></tr>
+</table>
+
+<h3>23.4 Show and act: "What's this?"</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Hold up</th><th>He says</th><th>Say to act</th></tr></thead>
+<tr><td>A game case you own</td><td><span class="reply">"That's ELDEN RING, sir. Want me to start it?"</span></td><td><span class="say">"start it"</span> or the Play button</td></tr>
+<tr><td>A game you do not have</td><td>Offers a search</td><td><span class="say">"search for it"</span></td></tr>
+<tr><td>A book</td><td><span class="reply">"Shall I add it to your reading list?"</span></td><td><span class="say">"add it"</span>. A note called Reading list, each book once</td></tr>
+<tr><td>A part or product</td><td><span class="reply">"Want me to search for it?"</span></td><td><span class="say">"search for it"</span>. DuckDuckGo opens in your browser {NET}</td></tr>
+</table>
+<p class="small">Source: [73], [78]. It needs Argus out, the camera, and the Eyes-slot vision model. Nothing runs without your word or the button [73].</p>
+
+<h3>23.5 The private day log</h3>
+<ul class="tight">
+<li>Its own database on this PC (<code>argus/daylog.db</code>). It never syncs [73], [79].</li>
+<li>It keeps spans of program, project and game. It never stores window titles, keystrokes or pictures [73].</li>
+<li>Projects come from code editor titles. Games come from your store libraries [73].</li>
+<li>Idle time over 5 minutes is left out, except in a game [73].</li>
+<li>Questions are answered by plain code. Weeks start on Monday [73].</li>
+</ul>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>He answers</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"what did I work on Tuesday?"</span>, <span class="say">"what have I been doing this week?"</span></td><td><span class="reply">"On Tuesday you were on the PC for 5 hours 10 minutes. You worked on Omnex (2 hours 30 minutes)... We talked 6 times."</span></td><td>Today, yesterday, a weekday, last week, "3 days ago" or a date [79].</td></tr>
+<tr><td><span class="say">"when did I last play Stalker?"</span></td><td><span class="reply">"You last played S.T.A.L.K.E.R. 2 on Tuesday at 9:40 PM, for 1 hour 5 minutes that day."</span></td><td>Fuzzy names [73].</td></tr>
+<tr><td><span class="say">"when did I last work on Omnex?"</span>, <span class="say">"when did I last use Photoshop?"</span></td><td>The last day and time [78].</td><td></td></tr>
+<tr><td><span class="say">"how long did I game this week?"</span>, <span class="say">"how long did I work today?"</span>, <span class="say">"how long was I on the PC yesterday?"</span></td><td>A total [78].</td><td></td></tr>
+<tr><td><span class="say">"pause my day log"</span> / <span class="say">"resume my day log"</span></td><td>Stops or restarts logging [78].</td><td>Read once a minute [73].</td></tr>
+<tr><td><span class="say">"delete today from my day log"</span></td><td>Deletes today [78].</td><td></td></tr>
+<tr><td><span class="say">"delete my whole day log"</span></td><td>Deletes everything [78].</td><td>{ASK}</td></tr>
+</table>
+<p class="small">The card lists each day with Show and Delete, plus Delete everything (asks first) and the pause switch [73].</p>
+
+<h3>23.6 Settings</h3>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key (argus.aware.)</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>calendar</td><td>on / off</td><td>on</td><td>Appointment and deadline reminders</td></tr>
+<tr><td>mail</td><td>on / off</td><td>on</td><td>Important email and messages</td></tr>
+<tr><td>pc</td><td>on / off</td><td>on</td><td>Internet drops and drive health</td></tr>
+<tr><td>devices</td><td>on / off</td><td>on</td><td>New devices on the home network</td></tr>
+<tr><td>weather</td><td>on / off</td><td>on</td><td>Severe weather (online only)</td></tr>
+<tr><td>news</td><td>on / off</td><td>on</td><td>News on followed topics (online only)</td></tr>
+<tr><td>topics</td><td>comma list</td><td>empty</td><td>Topics you follow; empty = no news alerts</td></tr>
+<tr><td>screen</td><td>on / off</td><td>on</td><td>Gentle screen watching</td></tr>
+<tr><td>showAct</td><td>on / off</td><td>on</td><td>"What's this?" suggests an action</td></tr>
+<tr><td><code>device.argus.daylog</code></td><td>"0" pauses</td><td>logging</td><td>The day log's pause switch, this PC only</td></tr>
+</table>
+<p class="small">Source: [78]. "Forget the devices I know" on the card clears the known-device list [73].</p>
+<div class="how"><b>Unverified on the real PC:</b> terminal text from Windows Terminal and VS Code; exit codes of real builds; the crash query on this Windows build; drive health output; the neighbor table with Docker and Hyper-V adapters; the vision model's answer format {NT} [73].</div>
+</section>

@@ -133,17 +133,29 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 .bar.slow { background: #e0a325; }
 .cheat div .p { flex: 0 0 50%; }
 .cheat div { align-items: baseline; }
+
+/* December 27 night update: the test checklist and the "what is new" list. */
+.auto { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #1d6b32; background: #e5f6e9; border: 1px solid #9fd5ac; }
+table.tst { table-layout: fixed; }
+table.tst td { font-size: 7.7pt; line-height: 1.3; padding: 3px 4px; overflow-wrap: anywhere; vertical-align: top; }
+table.tst th { font-size: 7.5pt; padding: 3px 4px; }
+table.tst col.n { width: 6%; } table.tst col.d { width: 25%; } table.tst col.e { width: 29%; } table.tst col.f { width: 24%; } table.tst col.g { width: 16%; }
+table.tst .tn { font-size: 7pt; color: #4a5060; overflow-wrap: anywhere; }
+table.tst tr { break-inside: avoid; }
+.new-list { columns: 2; column-gap: 18px; font-size: 8.4pt; margin: 4px 0 8px; padding-left: 16px; }
+.new-list li { break-inside: avoid; margin: 0 0 3px; }
 </style></head><body>
 <section class="first">
-<div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (a227470) &middot; December 27, 2026</div></div>
+<div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (13d75f3) &middot; December 27, 2026, night update</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one complete reference for every Argus feature, phrase, setting and limit.<br>
-<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 230 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34]. His hard-question model, qwen4:35b-a3b, scored 10 of 10 on the logic test at 14.2 tokens per second on your PC [45]. He now holds real conversations, answering "thank you" with "You're welcome, sir" and knowledge questions offline by default, and he moves to any of your four monitors by voice or camera (Chapters 15 and 16); most December 27 features are still untested on real hardware (Chapter 20).</div>
+<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 255 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34], [78]. Tonight he gained a clap-to-wake welcome home routine, popup cards, a full HUD over all four monitors, voice-built dramatic protocols, hands on screen, live awareness with a private day log, and a ready-on-open boot checklist (Chapters 17&ndash;24). A quick local model now understands new wordings, raising the test score from 68.8% to 80.5%, and his quick brain qwen3:4b scored 10 of 10 on logic [66], [68]. Chapter 30 is a step-by-step test session; most of tonight's features are untested on real hardware (Chapter 28).</div>
 
 <div class="kpis">
 <div class="kpi"><b>5</b><span>Parts: Talk, Control, Guardian, Hands, Mind [2]</span></div>
-<div class="kpi"><b>~230</b><span>Argus phrase patterns, plus about 170 shared companion phrase groups [12], [22], [30], [34], [39] <span class="inf2">Inference</span></span></div>
-<div class="kpi"><b>10/10</b><span>Logic score of his hard-question model, qwen4:35b-a3b [45]</span></div>
+<div class="kpi"><b>~255</b><span>Argus phrase patterns, plus about 170 shared companion phrase groups [12], [22], [30], [34], [39], [78] <span class="inf2">Inference</span></span></div>
+<div class="kpi"><b>80.5%</b><span>Of 256 real phrasings understood, up from 68.8% with rules only [66]</span></div>
+<div class="kpi"><b>10/10</b><span>Logic score of both brains: qwen3:4b (quick) and qwen4:35b-a3b (hard) [45], [68]</span></div>
 <div class="kpi"><b>0</b><span>AI tokens used to match a phrase. Only real questions reach a model [12], [30]</span></div>
 </div>
 
@@ -158,6 +170,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </ul>
 <p><b>Tags used in this guide:</b></p>
 <table class="sm">
+<tr><td class="nw"><span class="auto">Automated tests</span></td><td>Used in Chapter 30: automated tests cover the feature's logic, and they pass [84].</td></tr>
 <tr><td class="nw"><span class="nt">Not tested on real hardware yet</span></td><td>The feature is in the code and its tests pass. Nobody has tried it on the real PC, mic, camera or monitors yet [2].</td></tr>
 <tr><td class="nw"><span class="inf2">Inference</span></td><td>The guide writer concluded this from the code. No line of code or test states it directly.</td></tr>
 <tr><td class="nw"><span class="inf2">Assumption</span></td><td>The guide writer assumed this to explain something. Check it before you rely on it.</td></tr>
@@ -168,37 +181,75 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td class="nw"><span class="net">uses the internet</span></td><td>The feature reaches the internet. Offline mode blocks it.</td></tr>
 <tr><td class="nw"><span class="on">companion on only</span></td><td>The phrase only counts while the companion is on screen.</td></tr>
 </table>
-<p class="small">Inference note for the whole guide: the "~230 Argus phrase patterns" count is the guide writer's sum of the phrase rows in the Talk (20), Control (about 40), Guardian (7), Hands (about 30) and Mind (about 50) phrase files, with each spoken variant counted once. Sample spoken examples are paraphrases of the code patterns.</p>
+<p class="small">Inference note for the whole guide: the "~255 Argus phrase patterns" count is the guide writer's sum of the phrase rows in the Talk (about 23), Control (about 45), Guardian (7), Hands (about 30), Mind (about 50), HUD (3) and awareness (16) phrase files, with each spoken variant counted once. Sample spoken examples are paraphrases of the code patterns.</p>
 </section>
 
 <section>
 <h3>Contents</h3>
 <div class="toc">
-<div><span class="t">1. Quick start: your first ten minutes</span><span class="dots"></span><span class="pg" data-pg="quick">3</span></div>
-<div><span class="t">2. Meet Argus</span><span class="dots"></span><span class="pg" data-pg="meet">4</span></div>
-<div><span class="t">3. How he looks and moves</span><span class="dots"></span><span class="pg" data-pg="look">6</span></div>
-<div><span class="t">4. His voice, quiet mode and whisper mode</span><span class="dots"></span><span class="pg" data-pg="voice">8</span></div>
-<div><span class="t">5. Calling him and talking to him</span><span class="dots"></span><span class="pg" data-pg="calling">10</span></div>
-<div><span class="t">6. Talk: briefings, personality, monitors and panels</span><span class="dots"></span><span class="pg" data-pg="talk">12</span></div>
-<div><span class="t">7. Asking questions: quick, hard and cloud answers</span><span class="dots"></span><span class="pg" data-pg="ask">15</span></div>
-<div><span class="t">8. Control: protocols, lights, performance and smart home</span><span class="dots"></span><span class="pg" data-pg="control">18</span></div>
-<div><span class="t">9. Guardian: PC health, security and away</span><span class="dots"></span><span class="pg" data-pg="guardian">22</span></div>
-<div><span class="t">10. Hands: operating apps and games</span><span class="dots"></span><span class="pg" data-pg="hands">25</span></div>
-<div><span class="t">11. Mind: memory, live answers, research, inbox and building</span><span class="dots"></span><span class="pg" data-pg="mind">28</span></div>
-<div><span class="t">12. Companion commands that work with Argus</span><span class="dots"></span><span class="pg" data-pg="companion">32</span></div>
-<div><span class="t">13. Gestures and the camera</span><span class="dots"></span><span class="pg" data-pg="gestures">36</span></div>
-<div><span class="t">14. Lessons and show-me</span><span class="dots"></span><span class="pg" data-pg="lessons">38</span></div>
-<div><span class="t">15. Moving Argus between monitors with the camera</span><span class="dots"></span><span class="pg" data-pg="moncam">39</span></div>
-<div><span class="t">16. Conversation and small talk</span><span class="dots"></span><span class="pg" data-pg="smalltalk">41</span></div>
-<div><span class="t">17. How smart and how fast</span><span class="dots"></span><span class="pg" data-pg="smart">44</span></div>
-<div><span class="t">18. Every setting and its default</span><span class="dots"></span><span class="pg" data-pg="settings">46</span></div>
-<div><span class="t">19. Privacy: what stays local and what uses the internet</span><span class="dots"></span><span class="pg" data-pg="privacy">51</span></div>
-<div><span class="t">20. What Argus can't do yet</span><span class="dots"></span><span class="pg" data-pg="cant">53</span></div>
-<div><span class="t">21. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">55</span></div>
-<div><span class="t">22. Cheat sheet: the top 40 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">57</span></div>
-<div><span class="t">23. Argus's end goal</span><span class="dots"></span><span class="pg" data-pg="endgoal">58</span></div>
-<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">59</span></div>
+<div><span class="t">What's new tonight (December 27, 2026)</span><span class="dots"></span><span class="pg" data-pg="new">3</span></div>
+<div><span class="t">1. Quick start: your first ten minutes</span><span class="dots"></span><span class="pg" data-pg="quick">4</span></div>
+<div><span class="t">2. Meet Argus</span><span class="dots"></span><span class="pg" data-pg="meet">6</span></div>
+<div><span class="t">3. How he looks and moves</span><span class="dots"></span><span class="pg" data-pg="look">7</span></div>
+<div><span class="t">4. His voice, quiet mode and whisper mode</span><span class="dots"></span><span class="pg" data-pg="voice">9</span></div>
+<div><span class="t">5. Calling him and talking to him</span><span class="dots"></span><span class="pg" data-pg="calling">11</span></div>
+<div><span class="t">6. Talk: briefings, personality, monitors and panels</span><span class="dots"></span><span class="pg" data-pg="talk">13</span></div>
+<div><span class="t">7. Asking questions: quick, hard and cloud answers</span><span class="dots"></span><span class="pg" data-pg="ask">16</span></div>
+<div><span class="t">8. Control: protocols, lights, performance and smart home</span><span class="dots"></span><span class="pg" data-pg="control">19</span></div>
+<div><span class="t">9. Guardian: PC health, security and away</span><span class="dots"></span><span class="pg" data-pg="guardian">23</span></div>
+<div><span class="t">10. Hands: operating apps and games</span><span class="dots"></span><span class="pg" data-pg="hands">26</span></div>
+<div><span class="t">11. Mind: memory, live answers, research, inbox and building</span><span class="dots"></span><span class="pg" data-pg="mind">29</span></div>
+<div><span class="t">12. Companion commands that work with Argus</span><span class="dots"></span><span class="pg" data-pg="companion">33</span></div>
+<div><span class="t">13. Gestures and the camera</span><span class="dots"></span><span class="pg" data-pg="gestures">37</span></div>
+<div><span class="t">14. Lessons and show-me</span><span class="dots"></span><span class="pg" data-pg="lessons">39</span></div>
+<div><span class="t">15. Moving Argus between monitors with the camera</span><span class="dots"></span><span class="pg" data-pg="moncam">40</span></div>
+<div><span class="t">16. Conversation and small talk</span><span class="dots"></span><span class="pg" data-pg="smalltalk">42</span></div>
+<div><span class="t">17. Welcome home: clap twice and "wake up, daddy's home"</span><span class="dots"></span><span class="pg" data-pg="welcome">45</span></div>
+<div><span class="t">18. Popup cards</span><span class="dots"></span><span class="pg" data-pg="cards">47</span></div>
+<div><span class="t">19. Hearing, understanding and the quick brain</span><span class="dots"></span><span class="pg" data-pg="understand">49</span></div>
+<div><span class="t">20. The full HUD</span><span class="dots"></span><span class="pg" data-pg="hud">51</span></div>
+<div><span class="t">21. Voice-built dramatic protocols and more JARVIS wit</span><span class="dots"></span><span class="pg" data-pg="dramatic">52</span></div>
+<div><span class="t">22. Camera power, hands on screen and the gesture doctor</span><span class="dots"></span><span class="pg" data-pg="handscreen">54</span></div>
+<div><span class="t">23. Awareness, screen watching, show and act, and the day log</span><span class="dots"></span><span class="pg" data-pg="aware">56</span></div>
+<div><span class="t">24. Ready on open, shut down on close, and local AI setup</span><span class="dots"></span><span class="pg" data-pg="ready">58</span></div>
+<div><span class="t">25. How smart and how fast</span><span class="dots"></span><span class="pg" data-pg="smart">60</span></div>
+<div><span class="t">26. Every setting and its default</span><span class="dots"></span><span class="pg" data-pg="settings">62</span></div>
+<div><span class="t">27. Privacy: what stays local and what uses the internet</span><span class="dots"></span><span class="pg" data-pg="privacy">68</span></div>
+<div><span class="t">28. What Argus can't do yet</span><span class="dots"></span><span class="pg" data-pg="cant">70</span></div>
+<div><span class="t">29. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">72</span></div>
+<div><span class="t">30. How to test everything</span><span class="dots"></span><span class="pg" data-pg="test">74</span></div>
+<div><span class="t">31. Cheat sheet: the top 52 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">80</span></div>
+<div><span class="t">32. Argus's end goal</span><span class="dots"></span><span class="pg" data-pg="endgoal">81</span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">82</span></div>
 </div>
+</section>
+
+<section>
+<h2 id="new">What's new tonight (December 27, 2026)</h2>
+<p class="grp-intro">Everything below was built and merged on branch <i>overhaul</i> on December 27, 2026, up to commit 13d75f3 [2], [64], [66], [68], [73], [80], [82], [83]. Each item has its own chapter. Chapter 30 has a test for each one. Most of it has not been tried on the real PC, mic, camera or monitors yet <span class="nt">Not tested on real hardware yet</span>.</p>
+<table class="sm">
+<thead><tr><th style="width:5%">#</th><th style="width:30%">What</th><th>In one line</th><th style="width:9%">Ch.</th></tr></thead>
+<tr><td>1</td><td><b>Clap twice to wake</b></td><td>Two sharp claps start listening, as if you said "Hey Argus" [61].</td><td>17</td></tr>
+<tr><td>2</td><td><b>"Wake up, daddy's home"</b></td><td>"Welcome home, sir.", your song with a 30 s intro and a 3 s fade, a cyan light sweep, a ring celebration and a short away briefing [2], [62].</td><td>17</td></tr>
+<tr><td>3</td><td><b>Popup cards</b></td><td>Welcome, now playing, while you were away, system status, timers, answers, weather, alerts and "what I'm doing" [64], [65].</td><td>18</td></tr>
+<tr><td>4</td><td><b>Understand any wording</b></td><td>The quick local model maps new wordings to real commands. The test score rose from 68.8% to 80.5% on 256 phrasings [66].</td><td>19</td></tr>
+<tr><td>5</td><td><b>Better hearing</b></td><td>whisper small.en on the graphics card plus Parakeet. Hearing guards drop invented words and echoes. Wake phrases lead the hearing hints [68], [69].</td><td>19</td></tr>
+<tr><td>6</td><td><b>Smarter quick brain</b></td><td>qwen3:4b: 10/10 logic at about 67&ndash;71 tokens/s. The fast Ollama launcher runs <code>ollama serve</code> directly [68], [70].</td><td>19</td></tr>
+<tr><td>7</td><td><b>Offline facts</b></td><td>"Who is" and "define" now answer from the offline Wikipedia unless you ask for the web [71], [85].</td><td>19, 24</td></tr>
+<tr><td>8</td><td><b>"Turn on the camera"</b></td><td>Turns tracking on for movement, gestures and expressions. "Turn off the camera" keeps it off [72].</td><td>22</td></tr>
+<tr><td>9</td><td><b>Hands on screen</b></td><td>Glowing cyan hands on all four monitors that tap, move, resize, minimize and close windows [73], [74].</td><td>22</td></tr>
+<tr><td>10</td><td><b>Full HUD</b></td><td>"HUD on" lays a see-through display over every monitor. "HUD off" or Esc hides it [73], [75].</td><td>20</td></tr>
+<tr><td>11</td><td><b>Voice-built dramatic protocols</b></td><td>Create, run, change, rename, delete and list protocols by voice. Runs get a film-style line, a sound, a step card and a light accent [73], [76].</td><td>21</td></tr>
+<tr><td>12</td><td><b>More JARVIS wit</b></td><td>Film-style dry lines. Wit now defaults to "lots" [73], [77].</td><td>21</td></tr>
+<tr><td>13</td><td><b>Awareness</b></td><td>Calendar, important mail and messages, internet and drive health, new network devices, storms and followed news [73], [78].</td><td>23</td></tr>
+<tr><td>14</td><td><b>Gentle screen watching, show and act</b></td><td>Failed builds, crashes and finished tests get one short line. "What's this?" names a held-up object and offers an action [73], [78].</td><td>23</td></tr>
+<tr><td>15</td><td><b>Private day log</b></td><td>"What did I work on Tuesday?" answered from a local log that never syncs [73], [79].</td><td>23</td></tr>
+<tr><td>16</td><td><b>Ready on open, shut down on close</b></td><td>A boot checklist starts voice, brains, Argus, camera, sync and lights. Quitting stops what Omnex needs [80], [81].</td><td>24</td></tr>
+<tr><td>17</td><td><b>One-press local AI setup</b></td><td>"Best models for this PC" picks, explains, installs and tests models [82].</td><td>24</td></tr>
+<tr><td>18</td><td><b>Gesture doctor</b></td><td>Learns from missed gestures with a 3-minute practice [83].</td><td>22</td></tr>
+<tr><td>19</td><td><b>Glove support</b></td><td>Not on the branch yet. Chapter 24 has a short note.</td><td>24</td></tr>
+</table>
+<p class="small">The guide is new too: Chapter 30 is a step-by-step test session you can follow at the PC.</p>
 </section>
 
 <section>
@@ -235,6 +286,20 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td><span class="say">"Hey Argus, what did we talk about yesterday"</span></td><td>He searches his local memory of your talks.</td><td>Mind, Ch. 11 [35]</td></tr>
 </table>
 
+<h3>Step 3b: try tonight's new things</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say or do</th><th>What should happen</th><th>Chapter</th></tr></thead>
+<tr><td><b>Clap twice</b>, sharply</td><td>He starts listening, as if you said "Hey Argus".</td><td>Ch. 17 [61]</td></tr>
+<tr><td><span class="say">"wake up, daddy's home"</span></td><td>"Welcome home, sir.", your song, a ring celebration, a cyan light sweep, four cards, then an away briefing.</td><td>Ch. 17, 18 [2], [64]</td></tr>
+<tr><td><span class="say">"Hey Argus, HUD on"</span></td><td>A see-through display over all four monitors. Esc hides it.</td><td>Ch. 20 [73]</td></tr>
+<tr><td><span class="say">"create a protocol called House Party: dim the lights to purple, open Spotify"</span></td><td>He reads it back and asks to save. "House Party protocol" runs it with a film-style announcement.</td><td>Ch. 21 [73]</td></tr>
+<tr><td><span class="say">"turn on the camera"</span>, then <span class="say">"hands on"</span></td><td>Tracking starts. Glowing hands follow yours and can grab windows.</td><td>Ch. 22 [72], [73]</td></tr>
+<tr><td><span class="say">"what did I work on today?"</span></td><td>A summary from the private day log.</td><td>Ch. 23 [79]</td></tr>
+<tr><td><span class="say">"make it brighter in here"</span></td><td>The lights brighten. The quick model understood a new wording.</td><td>Ch. 19 [66]</td></tr>
+</table>
+<p class="small">Turn the sound up first: desktop sound is muted right now. Chapter 30 is the full test session.</p>
+
 <h3>Step 4: end the talk</h3>
 <ul class="tight">
 <li>After he answers, he keeps listening for 8 seconds without the wake word [13].</li>
@@ -248,7 +313,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li><b>Press Esc</b>. It stops screen work and cuts off his speech [14], [32].</li>
 <li><b>Fling the mouse</b> into an outer screen corner. It stops screen work [32].</li>
 </ul>
-<div class="how"><b>Tip:</b> Right-click Argus for a small menu: Talk, Gestures, Hide, Sleep and Settings [9]. Settings opens the Companion page, where every Argus card lives (Chapter 18).</div>
+<div class="how"><b>Tip:</b> Right-click Argus for a small menu: Talk, Gestures, Hide, Sleep and Settings [9]. Settings opens the Companion page, where every Argus card lives (Chapter 26).</div>
 </section>
 
 <section>
@@ -274,7 +339,6 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div class="card"><h4>Hands</h4>Operates apps on screen, opens Settings pages, launches games, game hotkeys, FPS [30]&ndash;[33].</div>
 <div class="card"><h4>Mind</h4>Memory, weather, news, scores, research, email, texts, calendar, app builder, PC fixes, new skills [34]&ndash;[38].</div>
 </div>
-<p>The owner chose the build order "Control first", then everything else in one update [2]. All five parts were merged on December 27, 2026 <span class="nt">Not tested on real hardware yet</span>.</p>
 
 <h3>How a spoken phrase travels</h3>
 <div class="flowx">
@@ -287,17 +351,18 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 
 <h3>What comes first when phrases overlap</h3>
 <ol class="tight">
-<li>Gestures hub phrases are checked first, but only when they name a real gesture [43].</li>
+<li>Full HUD phrases ("HUD on", "HUD off") come first of all [73].</li>
+<li>Gestures hub phrases come next, but only when they name a real gesture [43].</li>
 <li>Special rules: lessons and quizzes, yes/no answers, games, the What's New tour, Hands "stop" and "carry on", Control "save it" for a new protocol [30], [22], [42].</li>
 <li>Mind phrases sit before the "Omnex pages" group [34].</li>
 <li>Companion phrases: Argus Talk first, then phone, core, 1b, 1c, 1d, moods, screen and memory [39].</li>
 <li>Everyday phrases such as "hello" come after the companion block [41].</li>
 <li>Hands screen tasks sit at the very end, so older commands win first [30].</li>
-<li>If nothing matches, the conversation layer takes over: small talk gets a canned reply, questions and remarks go to the local brain, and only a clear action gets "I believe you meant &hellip; Shall I?" [52], [53].</li>
+<li>If nothing matches, the conversation layer takes over. Small talk gets a canned reply. The quick model tries new wordings (Chapter 19). Questions go to the local brain. Only a clear action gets "I believe you meant &hellip; Shall I?" [52], [53], [66].</li>
 </ol>
 
 <h3>Local first</h3>
-<p>Hearing, speech, matching, memory and answers all run on your PC [2]. Knowledge questions use the offline Wikipedia unless you say "look it up online" [56]. A few features reach the internet, such as weather and news. Each one is listed in Chapter 19. Hard questions can go to Claude through your plan sign-in. You can turn that off with <span class="say">"keep everything local"</span> [36].</p>
+<p>Hearing, speech, matching, memory and answers all run on your PC [2]. Knowledge questions use the offline Wikipedia unless you say "look it up online" [56]. A few features reach the internet, such as weather and news. Each one is listed in Chapter 27. Hard questions can go to Claude through your plan sign-in. You can turn that off with <span class="say">"keep everything local"</span> [36].</p>
 </section>
 
 <section>
@@ -631,9 +696,9 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 
 <h3>6.6 HUD panels</h3>
 <ul class="tight">
-<li>Floating cyan panels appear beside him when something is worth showing. Up to 3 at once, each 236 px wide, up to 8 lines [20].</li>
+<li>Floating cyan panels appear beside him when something is worth showing. Since December 27 they are rich popup cards with buttons, meters and countdowns, up to 5 at once (Chapter 18) [64]. The plain panels below still show as text cards [64].</li>
 <li>A panel goes on the side with more room. Click a panel to close it. Panels fade over their last 0.6 s [2], [20].</li>
-<li>Say <span class="say">"clear the panels"</span>, <span class="say">"hide the HUD"</span> or <span class="say">"close all screens"</span> to hide them all <span class="arg">Argus out only</span> [12].</li>
+<li>Say <span class="say">"clear the panels"</span>, <span class="say">"clear the cards"</span> or <span class="say">"close all screens"</span> to hide them all <span class="arg">Argus out only</span> [12]. "Hide the HUD" now hides the full HUD (Chapter 20) and clears the panels too [73].</li>
 <li>The <code>panels</code> setting turns them off [13]. Panel placement on the real transparent window is untested <span class="nt">Not tested on real hardware yet</span> [2].</li>
 </ul>
 <table class="sm">
@@ -694,7 +759,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>Models stay loaded for 30 minutes after use. Temperature is 0.6 [21].</li>
 <li>The model list is refreshed every 5 minutes [14].</li>
 <li>Each answer writes an audit entry that holds the model name only. It never stores your question [21].</li>
-<li>Real timings through the app have not been measured yet <span class="nt">Not tested on real hardware yet</span> [2]. Chapter 17 has the bench numbers.</li>
+<li>Real timings through the app have not been measured yet <span class="nt">Not tested on real hardware yet</span> [2]. Chapter 25 has the bench numbers.</li>
 </ul>
 <div class="card best"><h4>Follow-ups work within a conversation</h4><p>The last 5 minutes of conversation go into the prompt. So <span class="say">"what about tomorrow?"</span>, "it" and "that" make sense [52], [56]. Older talks are recorded by Mind and used only when you ask (Chapter 11) [35], [52].</p></div>
 </section>
@@ -732,7 +797,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <table class="ph3">
 <colgroup><col class="a"><col class="b"><col class="c"></colgroup>
 <thead><tr><th>Say</th><th>Where the answer comes from</th><th>Notes</th></tr></thead>
-<tr><td><span class="say">"who is Ada Lovelace"</span>, <span class="say">"who was ..."</span>, <span class="say">"define entropy"</span>, <span class="say">"what does entropy mean"</span>, <span class="say">"quick fact about octopuses"</span></td><td>DuckDuckGo's instant answer first, then 2 sentences from Wikipedia, then the local model [34], [36]. <span class="net">uses the internet</span></td><td>Works even with Live answers off [34]. These phrases still reach the internet while knowledge is offline <span class="inf2">Inference</span>. Say "tell me about &hellip;" to stay offline <span class="inf2">Inference</span>.</td></tr>
+<tr><td><span class="say">"who is Ada Lovelace"</span>, <span class="say">"who was ..."</span>, <span class="say">"define entropy"</span>, <span class="say">"what does entropy mean"</span>, <span class="say">"quick fact about octopuses"</span></td><td>Offline by default: the offline Wikipedia gives notes and the local model answers in 2 sentences [71]. With "&hellip;, look it up online" or knowledge set to web: DuckDuckGo's instant answer, then Wikipedia online <span class="net">uses the internet</span> [71].</td><td>Works even with Live answers off [34]. Since December 27 these phrases stay offline unless you ask for the web (Chapter 19.4) [71].</td></tr>
 </table>
 
 <h3>7.5 Typed questions</h3>
@@ -751,7 +816,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <p class="grp-intro">Control was built first, at the owner's request [2]. It runs protocols (named routines), your SignalRGB lights, Gaming and AI performance modes, and Home Assistant. Every Control phrase can start with "Hey Argus" [22]. Nothing in Control can buy, send messages, delete files or type passwords [23].</p>
 
 <h3>8.1 Protocols</h3>
-<p>A protocol is a named list of steps, like a movie-night routine. Five come ready-made, plus "Stand down". You can make your own by voice [23].</p>
+<p>A protocol is a named list of steps, like a movie-night routine. Five come ready-made, plus "Stand down". You can make your own by voice [23]. Since December 27 you can also change, add to and rename protocols by voice, steps can be Omnex voice commands, and every run is dramatic. Chapter 21 has the details [73].</p>
 <table class="ph3">
 <colgroup><col class="a"><col class="b"><col class="c"></colgroup>
 <thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
@@ -874,7 +939,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </ul>
 
 <h3>8.5 Control settings</h3>
-<p>All Control settings are in the Companion page's <b>Control</b> card. The full list with defaults is in Chapter 18 [26].</p>
+<p>All Control settings are in the Companion page's <b>Control</b> card. The full list with defaults is in Chapter 26 [26].</p>
 </section>
 
 <section>
@@ -1098,7 +1163,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <p class="small">This is separate from the companion's "Memory of you" card, which holds facts like "I like green tea" (Chapter 12) [39].</p>
 
 <h3>11.2 Live answers: weather, news, scores</h3>
-<p>These need the <b>Weather, news, scores</b> switch (on by default) [38]. All use the internet <span class="net">uses the internet</span>. Hosts are listed in Chapter 19.</p>
+<p>These need the <b>Weather, news, scores</b> switch (on by default) [38]. All use the internet <span class="net">uses the internet</span>. Hosts are listed in Chapter 27.</p>
 <table class="ph3">
 <colgroup><col class="a"><col class="b"><col class="c"></colgroup>
 <thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
@@ -1558,7 +1623,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li><b>One question online:</b> add <span class="say">"&hellip;, look it up online"</span>, <span class="say">"search the web"</span> or <span class="say">"google it"</span>. Only that question uses a web search [56].</li>
 <li><b>Always online:</b> set <b>Knowledge questions</b> to "Look it up online" in the Conversation settings [60], [13].</li>
 <li>This follows the owner's end-goal answer 6, which overrides the earlier "web by default" answer [57].</li>
-<li>Exception: <span class="say">"who is &hellip;"</span>, <span class="say">"define &hellip;"</span> and <span class="say">"what does &hellip; mean"</span> still match Mind's quick-fact command first. That command asks DuckDuckGo and Wikipedia online <span class="inf2">Inference</span> [34], [36]. Say <span class="say">"tell me about &hellip;"</span> to stay offline <span class="inf2">Inference</span>.</li>
+<li><span class="say">"who is &hellip;"</span>, <span class="say">"define &hellip;"</span> and <span class="say">"what does &hellip; mean"</span> match Mind's quick-fact command first. Since December 27 that command follows the same knowledge setting, so it stays offline too (Chapter 19.4) [71].</li>
 </ul>
 
 <h3>16.5 Teaching him how to talk to you</h3>
@@ -1604,14 +1669,593 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </section>
 
 <section>
-<h2 id="smart">17. How smart and how fast</h2>
+<h2 id="welcome">17. Welcome home: clap twice and "wake up, daddy's home"</h2>
+<p class="grp-intro">The owner asked for two just-for-fun touches on December 27: clap twice to wake Argus, and "wake up, daddy's home" for a welcome with a song [2]. Both are built. Neither runs by itself when you come back [2].</p>
+
+<h3>17.1 Clap twice to wake</h3>
+<ul class="tight">
+<li>Clap twice, sharply. Argus starts listening, as if you said "Hey Argus". You hear the listening beep [61].</li>
+<li>The two claps must come 0.15 to 0.7 s apart [61].</li>
+<li>It only works while voice control waits for the wake phrase [61].</li>
+<li>A clap is a sudden loud click that dies away within about 0.1 s. Speech and music stay loud longer, so they do not count [61].</li>
+<li>After a double clap, nothing more counts for 1.5 s [61].</li>
+<li>Claps never wake him while the welcome song plays. The song's drums can sound like claps [2], [61].</li>
+<li>Plain code checks the microphone. No AI and no tokens are used [61].</li>
+</ul>
+<table class="sm">
+<thead><tr><th>Setting</th><th>Values</th><th>Default</th></tr></thead>
+<tr><td><code>device.voice.clapWake</code></td><td>"1" on, "0" off, empty = automatic</td><td>Automatic: on while Argus is the companion, off with CRT Bot [61]</td></tr>
+</table>
+<p class="small">The setting has no on-screen switch yet. The guide writer found no clap control in the Omnex screens <span class="inf2">Inference</span> [61]. It is stored per computer, so it never syncs [61].</p>
+
+<h3>17.2 "Wake up, daddy's home"</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"wake up, daddy's home"</span>, <span class="say">"wake up, dad is home"</span>, <span class="say">"daddy's home"</span></td><td>The full welcome routine below [12], [62].</td><td>Works after a clap, after "Hey Argus" or inside a conversation [2].</td></tr>
+<tr><td><span class="say">"stop the song"</span>, <span class="say">"pause the song"</span>, <span class="say">"end that song"</span></td><td>Stops the song and skips the rest of the routine [2], [12].</td><td>The now-playing card's Stop button does the same [64].</td></tr>
+</table>
+<p class="small">The sentence counts as one command. Argus no longer splits it at the comma, so he does not answer "wake up" first [72].</p>
+
+<h3>17.3 The routine, step by step</h3>
+<ol class="steps">
+<li><b>The line.</b> Argus says <span class="reply">"Welcome home, sir."</span> in his main voice. The form of address follows your setting: "Welcome home, Sam." or just "Welcome home." [62].</li>
+<li><b>The routine waits</b> until the line has finished [2].</li>
+<li><b>The song starts</b> at the set volume, 60% by default [2], [62].</li>
+<li><b>The ring celebration</b> starts with the song. For about 3 s his rings draw in again, faster than the 1.8 s boot. A burst beats every 0.4 s, with a flash and a shockwave ripple. The color runs near white and the rings spin faster, then settle [2], [63].</li>
+<li><b>The cyan light sweep</b> starts too. SignalRGB dims, turns Argus cyan (#2fe6ff) and sweeps the brightness from 10 to 100 in five steps. It holds 1.8 s, then restores your scene, even after a failed step [2], [63].</li>
+<li><b>Four popup cards</b> appear beside him: welcome, now playing, while you were away and system status (Chapter 18) [64].</li>
+<li><b>About 30 s of the song</b> play, then a 3 s fade in 30 steps, then the song stops. A shorter song just plays out [2].</li>
+<li><b>The away briefing:</b> <span class="reply">"Here's what happened while you were away."</span> It covers finished downloads, reminders that rang, Guardian notes and up to two lines he held back. It is at most 4 sentences [2].</li>
+<li>With nothing to tell he says <span class="reply">"Nothing much happened while you were away."</span> [2].</li>
+</ol>
+<ul class="tight">
+<li>With no song set, or a song that fails to load, the line, celebration and lights still run. The briefing follows 1.5 s later [2].</li>
+<li>The light sweep is skipped quietly when Control's SignalRGB switch is off or the API does not answer [2], [63].</li>
+<li>The sweep never changes the "last color" that "lights on" uses [2].</li>
+<li>The routine never touches your wallpaper. Your own wallpaper watcher handles that [2].</li>
+</ul>
+
+<h3>17.4 Ducking: the song gets quieter while you talk</h3>
+<ul class="tight">
+<li>While the song plays, it drops to 25% of the set volume whenever Argus speaks, works, asks or confirms [2].</li>
+<li>It also drops while you talk to him: after "Hey Argus", after a clap, or while your words come in [2].</li>
+<li>The volume eases down in about 150 ms and back up in about 400 ms [2].</li>
+<li>The quiet follow-up window right after the welcome line does not duck [2].</li>
+</ul>
+
+<h3>17.5 Pick the song and its volume</h3>
+<ol class="steps">
+<li>Open the <b>Companion</b> page with Argus out, then the <b>Argus: talk</b> card [2].</li>
+<li>Find the welcome song box. It shows the song's file name [62].</li>
+<li>Click <b>Choose song...</b>. A Windows file dialog opens. It accepts MP3, WAV, OGG, M4A, FLAC, AAC and Opus [2], [62].</li>
+<li>Click <b>Test</b> to hear it at the set volume. The button reads <b>Stop</b> while it plays [2].</li>
+<li>Move the volume slider (0&ndash;100). It also changes a test that is playing [2].</li>
+<li><b>Clear</b> forgets the song [2].</li>
+</ol>
+<table class="sm">
+<thead><tr><th>Setting</th><th>Default</th><th>Stored</th></tr></thead>
+<tr><td><code>device.argus.welcomeSong</code></td><td>No song</td><td>This PC only [62]</td></tr>
+<tr><td><code>device.argus.welcomeVolume</code></td><td>60</td><td>This PC only [62]</td></tr>
+</table>
+<div class="how"><b>Not tested on real hardware yet:</b> whether the song leaks into the microphone during follow-up listening; how SignalRGB restores a Solid Color scene; how the celebration looks at your ring size; how long the voice takes to make the line <span class="nt">Not tested on real hardware yet</span> [2].</div>
+</section>
+
+<section>
+<h2 id="cards">18. Popup cards</h2>
+<p class="grp-intro">The owner asked for "more popup boxes for different things, especially for the daddy's home bit" [64]. Argus now shows rich cards beside his rings, on whichever of the four monitors he is on [64], [65].</p>
+
+<h3>18.1 The nine card kinds</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Card</th><th>When it appears</th><th style="width:25%">What it shows</th><th style="width:10%">Stays</th></tr></thead>
+<tr><td><b>Welcome</b></td><td>"Wake up, daddy's home", with the welcome line [64].</td><td>"Welcome home, sir", the time, the date and the weather [64].</td><td>20 s</td></tr>
+<tr><td><b>Now playing</b></td><td>When the welcome song starts. It updates every second [64].</td><td>Title, progress bar, volume, "lowered while I talk", Stop [64].</td><td>While the song plays</td></tr>
+<tr><td><b>While you were away</b></td><td>Right after the song starts [64].</td><td>Downloads, timers and reminders that rang, Guardian notes, held-back lines. Each row is clickable [64].</td><td>30 s</td></tr>
+<tr><td><b>System status</b></td><td>Right after the song starts [64].</td><td>CPU, GPU, VRAM, RAM, the fullest drives, then "All systems nominal." or the first problem. Details opens the Companion page [64].</td><td>20 s</td></tr>
+<tr><td><b>Timer / reminder</b></td><td>Every timer or reminder [64].</td><td>A live countdown, then a done card with a chime [64].</td><td>Until done</td></tr>
+<tr><td><b>Answer</b></td><td>A conversation reply, and Mind's quick answers, facts, headlines and scores [64].</td><td>The answer [64].</td><td>20 s</td></tr>
+<tr><td><b>Weather</b></td><td>Weather answers from Mind and the companion [64].</td><td>The forecast [64].</td><td>15 s</td></tr>
+<tr><td><b>Alert</b></td><td>A download finished or failed, Guardian warnings, urgent lines, the camera turned on or off by voice [64].</td><td>The alert. Low disk opens Storage [64].</td><td>12 s (urgent 30 s)</td></tr>
+<tr><td><b>What I'm doing</b></td><td>"What are you doing?", and by itself while multi-step work runs, then 8 s after [64].</td><td>Doing: plan steps, a screen task, the song, timers, downloads, AI tasks. Waiting on you: a question, an OK, a detail, a paused task [64].</td><td>15 s</td></tr>
+</table>
+<p class="small">Source: [64], [65]. The full HUD (Chapter 20) shows the latest cards too [75]. A protocol run adds a tenth look, the protocol card (Chapter 21) [76].</p>
+
+<h3>18.2 How cards behave</h3>
+<ul class="tight">
+<li>At most 5 cards show at once. With too many, the oldest card that fades goes first [64].</li>
+<li>A card under the mouse does not fade. It stays 4 s more after the mouse leaves [64].</li>
+<li>Every card but a plain text panel has a &times; to dismiss it [64].</li>
+<li>Rows and Open buttons bring Omnex forward on the right page. Stop stops the welcome song [64].</li>
+<li>Cards are near-black with thin cyan lines. Warnings are amber and urgent cards red [64].</li>
+<li>The column sits on the side of the rings with room. The window grows taller when a small ring needs room [64].</li>
+<li>During the welcome routine the four cards stay while it runs. Then each fades in its own time [64].</li>
+</ul>
+
+<h3>18.3 Voice</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"what are you doing"</span>, <span class="say">"what are you working on"</span>, <span class="say">"show me your tasks"</span></td><td>The "What I'm doing" card for 15 s, with a short spoken answer [12], [64].</td><td><span class="arg">Argus out only</span></td></tr>
+<tr><td><span class="say">"clear the panels"</span>, <span class="say">"clear the popups"</span>, <span class="say">"clear the cards"</span></td><td>Takes every card away [12], [64].</td><td><span class="arg">Argus out only</span></td></tr>
+<tr><td><span class="say">"cancel the timers"</span></td><td>Takes the countdown cards away with the timers [64].</td><td></td></tr>
+</table>
+
+<h3>18.4 Settings</h3>
+<p>Companion page &rarr; <b>Argus: talk</b> &rarr; under <b>HUD panels</b>. Every group needs "HUD panels" on [64].</p>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>argus.cardsWelcome</td><td>on / off</td><td>on</td><td>The four "daddy's home" cards</td></tr>
+<tr><td>argus.cardsTimers</td><td>on / off</td><td>on</td><td>Timer and reminder cards</td></tr>
+<tr><td>argus.cardsAnswers</td><td>on / off</td><td>on</td><td>Answer and weather cards</td></tr>
+<tr><td>argus.cardsAlerts</td><td>on / off</td><td>on</td><td>Alert cards</td></tr>
+<tr><td>argus.cardsActivity</td><td>on / off</td><td>on</td><td>The "What I'm doing" card</td></tr>
+</table>
+<p class="small">Source: [13], [64]. <b>Show sample cards</b> on the card shows one of each look [64].</p>
+<div class="how"><b>Not checked on the real screen yet:</b> the cards' look on your monitors; the window growing upward near the top of a screen; the mouse hold through the click-through window; the chime volume; whether "what are you doing?" reaches the Argus phrase before small talk <span class="nt">Not tested on real hardware yet</span> [64].</div>
+</section>
+
+<section>
+<h2 id="understand">19. Hearing, understanding and the quick brain</h2>
+<p class="grp-intro">The owner said Argus "doesn't do a good enough job with its intelligence and understanding like Siri or Echo Dots do" [66]. Three fixes landed on December 27: he understands new wordings, hears better and has a smarter quick brain [66], [68].</p>
+
+<h3>19.1 Understand any wording</h3>
+<p>Before, a sentence had to match one of about 530 fixed phrase patterns. Now the quick local model maps new wordings to real commands [66].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>You say</th><th>He understands</th><th>How</th></tr></thead>
+<tr><td><span class="say">"make it brighter in here"</span></td><td>Brighten the lights [66]</td><td>Rewrite to a plain command</td></tr>
+<tr><td><span class="say">"I can't see anything"</span></td><td>Turn on the lights [66]</td><td>Rewrite, then a confirming pick</td></tr>
+<tr><td><span class="say">"hey august, turn on the lights"</span></td><td>Turn on the lights [66]</td><td>The rest of the sentence after a greeting</td></tr>
+</table>
+<h4>Where the model step sits</h4>
+<ol class="tight">
+<li>Fixed phrases, your corrections and learned phrasings come first. They never reach the model [66].</li>
+<li>Instant conversation routes come next: small talk, "call me", ratings and self-help [66].</li>
+<li>The model step looks at any sentence nothing ran [66], [67].</li>
+<li>The older fallbacks follow: the meaning ladder, "Did you mean...?", "I don't have that command", or the chat brain [66].</li>
+</ol>
+<h4>How the model step decides</h4>
+<ol class="tight">
+<li><b>Remembered:</b> a wording understood before runs at once from memory (200 entries, 30 minutes). After two uses it becomes a learned phrasing that works after a restart with no model call [66].</li>
+<li><b>Rewrite:</b> the quick model rewrites the sentence as a plain command, in strict JSON. The rewrite must share a word with what you said [66].</li>
+<li><b>Confirm:</b> an indirect rewrite also needs a pick from the 16 closest commands. The command runs only when both agree [66].</li>
+<li><b>Checks:</b> details must come from your words ("three" counts as 3). Risky actions keep their confirm rules [66].</li>
+<li><b>Offline-safe:</b> with Ollama off, the setting off, an error, or no answer within 4.5 s, voice control works as before [66].</li>
+<li><b>Silent:</b> nothing extra is said. The command runs like the built-in phrase [66].</li>
+</ol>
+<p class="small">Some actions are never offered to the model: sending to an AI chat, typing, pressing keys, macros, and anything that forgets, deletes, wipes or resets [66].</p>
+<h4>The score</h4>
+<table class="sm">
+<thead><tr><th>Test set: 256 real phrasings in 19 areas</th><th>Rules only</th><th>With the model</th></tr></thead>
+<tr class="pick"><td><b>Overall</b></td><td>68.8% (176)</td><td><b>80.5% (206)</b></td></tr>
+<tr><td>Misheard words (14)</td><td>0%</td><td>85.7%</td></tr>
+<tr><td>Timers (14)</td><td>50%</td><td>78.6%</td></tr>
+<tr><td>Lights (17)</td><td>41.2%</td><td>64.7%</td></tr>
+<tr><td>Apps (28)</td><td>71.4%</td><td>89.3%</td></tr>
+<tr><td>Questions (25)</td><td>76%</td><td>72%</td></tr>
+</table>
+<ul class="tight">
+<li>The model step took a median of 91 ms, and at most 709 ms, on an uncontended run <span class="meas">Measured</span> [66].</li>
+<li>Wrong actions rose from 15 to 22 of 256. Most of the 15 are bugs in fixed phrases [66].</li>
+<li>The smart model took 6&ndash;15 s per call, plus 43&ndash;64 s to load. So asking it when unsure is off by default [66].</li>
+<li>The scorer replays recorded answers, so a re-score costs zero tokens: <code>node scripts/understanding-score.mjs</code> [66].</li>
+</ul>
+<p class="small">Source: [66]. The scorer used qwen3:1.7b as the quick model. With qwen3:4b the numbers were not re-measured <span class="inf2">Inference</span> [66].</p>
+
+<h3>19.2 Better hearing</h3>
+<p>108 test clips were timed on your PC, clean and with noise [68].</p>
+<table class="sm">
+<thead><tr><th>Setup</th><th>Words wrong, clean</th><th>Words wrong, noisy</th><th>Median</th></tr></thead>
+<tr><td>whisper base.en on the processor (before)</td><td>1.8%</td><td>9.1%</td><td>175 ms</td></tr>
+<tr class="pick"><td><b>whisper small.en on the graphics card (Vulkan)</b></td><td>2.1%</td><td>5.3%</td><td>175 ms</td></tr>
+<tr class="pick"><td><b>Parakeet with hotwords (processor)</b></td><td>2.7%</td><td>4.7%</td><td>209 ms</td></tr>
+<tr class="pick"><td><b>Parakeet + small.en together (best case)</b></td><td>0.9%</td><td>2.7%</td><td>222 ms</td></tr>
+</table>
+<ul class="tight">
+<li>The speech server on port 8081 now runs whisper small.en on the Vulkan build. base.en stays as the fallback. Omnex's own start picks small.en when its file sits beside base.en [68].</li>
+<li>The hearing engine is <code>auto</code>: Parakeet first, the 8081 server as the second opinion [68].</li>
+<li>Without your words as a hint, base.en missed "Argus" in 1 of 4 clips. Hints matter most [68].</li>
+</ul>
+<h4>Hearing guards</h4>
+<p>The owner said the mic "is picking up words that are completely different". Tests showed the mic was fine. The wrong words had five causes, and each now has a guard [69]:</p>
+<table class="sm">
+<tr><td class="nw"><b>Wake hints</b></td><td>Wake phrases now lead the hearing hints. "Hey Argus" had been heard as "Eddie, Argus" [69].</td></tr>
+<tr><td class="nw"><b>Invented words</b></td><td>Whisper's inventions on silence ("Thanks for watching", "You") are dropped when the clip has almost no voice [69].</td></tr>
+<tr><td class="nw"><b>Echo</b></td><td>Earlier sentences of a long answer count as his own echo, not a command [69].</td></tr>
+<tr><td class="nw"><b>Letter soup</b></td><td>Garbled lines and single stray words never go to the chat brain [69].</td></tr>
+<tr><td class="nw"><b>Clipping</b></td><td>A soft limiter keeps the 1.5&times; mic boost under full scale [69].</td></tr>
+</table>
+
+<h3>19.3 The smarter quick brain: qwen3:4b</h3>
+<table class="sm">
+<thead><tr><th>Model</th><th>Logic (10)</th><th>Voice questions (10)</th><th>Speed</th><th>First word</th><th>Card memory</th></tr></thead>
+<tr><td>qwen3:1.7b (before)</td><td>8</td><td>5</td><td>129.2 tokens/s</td><td>46 ms</td><td>1.8 GB</td></tr>
+<tr class="pick"><td><b>qwen3:4b (now)</b></td><td><b>10</b></td><td>7</td><td>66.7 tokens/s</td><td>102 ms</td><td>2.9 GB</td></tr>
+<tr><td>qwen3.5:4b (second choice)</td><td>10</td><td>9</td><td>60.5 tokens/s</td><td>179 ms</td><td>2.9 GB</td></tr>
+</table>
+<ul class="tight">
+<li>Talk's quick model default is now <code>qwen3:4b</code>. Mind's quick model is <code>ollama::qwen3:4b</code> [13], [68].</li>
+<li><b>The fallback ladder:</b> qwen3:4b, then qwen3.5:4b, then qwen3:1.7b. If a model is not pulled yet, the next one answers [14], [68].</li>
+<li><b>The fast Ollama launcher matters.</b> The Ollama tray app ignores the graphics-memory setting. Through the tray app qwen3:4b ran at 12.6 tokens/s. With <code>ollama serve</code> started directly it ran at 70.9 tokens/s <span class="meas">Measured</span> [70].</li>
+<li>The launcher is <code>start-ollama-fast.cmd</code> beside ollama.exe. It sets <code>GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM=1</code> and runs <code>ollama serve</code>. It shows no tray icon [70].</li>
+<li>The bench ran through llama.cpp's Vulkan server with the same file. Ready on open uses the fast launcher first (Chapter 24) [68], [80].</li>
+</ul>
+<h4>Graphics card budget (RX 6600, 8 GB)</h4>
+<p>Windows and apps about 1.5 GB, Orpheus 2.05&ndash;2.18 GB, the small.en server 0.5&ndash;0.6 GB and qwen3:4b about 2.9 GB: <b>about 7.0&ndash;7.2 GB of 8.0</b>. The hard model is swapped in for hard questions. Keep LM Studio's models unloaded while Argus runs [68].</p>
+
+<h3>19.4 Facts stay offline</h3>
+<ul class="tight">
+<li><span class="say">"who is Ada Lovelace"</span>, <span class="say">"define entropy"</span> and other quick facts now follow the knowledge setting [71].</li>
+<li>Offline (the default): the offline Wikipedia gives notes and the local model answers in two sentences [71].</li>
+<li>With no local answer he reads the notes. With no notes he says <span class="reply">"I don't have that offline. Say 'look it up online' and I'll check the web."</span> [71].</li>
+<li>Add <span class="say">"..., look it up online"</span>, or set knowledge to web, to use DuckDuckGo and online Wikipedia <span class="net">uses the internet</span> [71].</li>
+</ul>
+<div class="how"><b>Not verified:</b> the live voice path for "understand any wording" from the app; your real microphone (all hearing clips were synthetic voices); the window's picker on the two-model check; qwen3:4b speed while Orpheus speaks at the same moment <span class="nt">Not tested on real hardware yet</span> [66], [68].</div>
+</section>
+
+<section>
+<h2 id="hud">20. The full HUD</h2>
+<p class="grp-intro">Owner's answer 9: "Argus, HUD on" summons a transparent overlay across the monitors, and "HUD off" hides it [73]. It is built. It covers all four of your 1920 &times; 1080 screens at once [73], [75].</p>
+
+<h3>20.1 Show and hide it</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say or do</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"Argus, HUD on"</span>, <span class="say">"show me the HUD"</span>, <span class="say">"bring up the HUD"</span>, <span class="say">"full HUD"</span>, <span class="say">"suit up"</span>, <span class="say">"heads up display on"</span></td><td>The HUD appears over every monitor [73], [75].</td><td>Works with either companion [73].</td></tr>
+<tr><td><span class="say">"HUD off"</span>, <span class="say">"hide the HUD"</span>, <span class="say">"close the HUD"</span>, <span class="say">"dismiss the HUD"</span>, <span class="say">"HUD away"</span></td><td>Hides it. It also clears the panels beside Argus [73].</td><td>These phrases come first, so the older "hide the HUD" no longer means "clear the panels" [73].</td></tr>
+<tr><td><span class="say">"toggle the HUD"</span></td><td>Flips it on or off [73].</td><td></td></tr>
+<tr><td>Press <b>Esc</b> in any program</td><td>Hides it [73].</td><td>A small watcher checks Esc every 40 ms while it shows [73].</td></tr>
+<tr><td>Companion page &rarr; Argus: talk &rarr; Full HUD &rarr; <b>Show or hide the HUD</b></td><td>Flips it on or off [73].</td><td>In the "Try it" row, shown while Full HUD is on [73].</td></tr>
+</table>
+
+<h3>20.2 What it shows, monitor by monitor</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Monitor</th><th>Panels</th></tr></thead>
+<tr><td><b>Main monitor</b></td><td>The time and date on top. Argus's rings in the middle with what he is doing: "Listening", "Working on it", "Waiting on you" or "Standing by". Now playing below [73].</td></tr>
+<tr><td><b>Left of main</b></td><td>System status: Guardian bars for CPU, GPU, VRAM, RAM and drives, the network line and the status line [73].</td></tr>
+<tr><td><b>Right of main</b></td><td>Tasks and what waits on you, then the next calendar event [73].</td></tr>
+<tr><td><b>The next monitor right</b></td><td>The latest popup cards, then the weather [73].</td></tr>
+<tr><td>Fewer monitors</td><td>Groups share a screen: system on the left, the rest on the right [73].</td></tr>
+</table>
+<ul class="tight">
+<li>The time, rings, system and tasks always show [73].</li>
+<li>Now playing shows only while something plays: the welcome song, or the PC's own media [73].</li>
+<li>The calendar shows only with an event in the next day [73].</li>
+<li>Weather shows only with a city set, weather allowed and Omnex online. It is fetched at most every 20 minutes <span class="net">uses the internet</span> [73].</li>
+<li>The data refreshes every 2 s while the HUD shows, and stops when it hides [73].</li>
+<li>Only the HUD's buttons take clicks. Everything else clicks through to your programs [73].</li>
+<li>The look is near-black glass with thin cyan lines and corner brackets on every monitor [73].</li>
+</ul>
+
+<h3>20.3 Settings</h3>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>argus.hud</td><td>on / off</td><td>on</td><td>The "Full HUD" switch in Argus: talk</td></tr>
+<tr><td>argus.hudMotion</td><td>Subtle / Full / Still</td><td>Subtle</td><td>Subtle: slow ring turns. Full: faster rings, a scan sweep, a breathing core. Still: no motion</td></tr>
+</table>
+<p class="small">Source: [73], [75]. "Reduced motion" in Omnex Settings always means Still [73].</p>
+<div class="how"><b>Not verified on the real screens:</b> the window spanning all four monitors with mixed scaling; click-through with the cursor test; Esc from other programs; the cost of the overlay on top of games <span class="nt">Not tested on real hardware yet</span> [73].</div>
+</section>
+
+<section>
+<h2 id="dramatic">21. Voice-built dramatic protocols and more JARVIS wit</h2>
+<p class="grp-intro">Owner's answer 7: create any protocol by voice, and Argus announces it with lights, sound and a HUD card. Answer 11: more JARVIS wit, film-style lines, still calm [73]. Both are built. Chapter 8.1 has the ready-made protocols and the step kinds [23].</p>
+
+<h3>21.1 Every protocol phrase</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60"</span></td><td>Turns the words into steps, reads them back and asks to save [73], [76].</td><td>A colon, commas, "that" or no punctuation all work [73]. <span class="ask">asks first</span></td></tr>
+<tr><td><span class="say">"yes"</span> / <span class="say">"save it"</span></td><td>Saves it [22].</td><td>Nothing is saved without a yes [73].</td></tr>
+<tr><td><span class="say">"run House Party protocol"</span>, <span class="say">"House Party protocol"</span>, <span class="say">"engage House Party protocol"</span></td><td>The dramatic run below [73], [22].</td><td></td></tr>
+<tr><td><span class="say">"change House Party to ..."</span></td><td>Replaces the steps [73].</td><td>Reads back and asks to save, like create [76]. <span class="ask">asks first</span></td></tr>
+<tr><td><span class="say">"add open Steam to the House Party protocol"</span></td><td>Adds steps [73].</td><td>Reads back and asks to save [76]. <span class="ask">asks first</span></td></tr>
+<tr><td><span class="say">"rename the House Party protocol to Party Time"</span></td><td>Renames it [73].</td><td>A ready-made one is copied, then hidden [73].</td></tr>
+<tr><td><span class="say">"delete the House Party protocol"</span></td><td>Deletes it [73].</td><td><span class="ask">asks first</span> A ready-made one is hidden [73].</td></tr>
+<tr><td><span class="say">"list my protocols"</span></td><td>Names them all [73].</td><td></td></tr>
+<tr><td><span class="say">"stand down"</span></td><td>Undoes protocols [23].</td><td>Runs without the show [73].</td></tr>
+</table>
+
+<h3>21.2 How he understands the steps</h3>
+<ol class="tight">
+<li>The name ends at the first step word, so "House Party" is the name above [73].</li>
+<li>The built-in rules run first. "Dim the lights to purple" becomes two steps: the color, then 30% brightness [73].</li>
+<li><b>New: voice steps.</b> Omnex's own safe voice commands can be steps, such as "open the downloads page" or a website [73], [76].</li>
+<li>A voice step is refused when its risk is not "safe", when it sends text to the AI, types or presses keys, or runs another protocol [73].</li>
+<li>The home AI handles what is left [73].</li>
+<li>A sentence without "and" or commas is split at its step words when that helps. Spoken numbers become digits [73].</li>
+<li>Unknown parts are named: <span class="reply">"I didn't understand 'juggle oranges'. Shall I save it without that part? Or say it again."</span> [73].</li>
+</ol>
+
+<h3>21.3 The dramatic run</h3>
+<div class="flowx">
+<div class="st"><b>1. Announce</b>"Initiating House Party protocol, sir." while the steps start [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Sound</b>A short power-up made in the app. No sound file, nothing downloaded. Skipped in do not disturb [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. HUD card</b>The steps tick off (&#9702; &#9656; &#10003; &#10007;), 280 ms apart, with a meter [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Lights</b>A brightness accent, or a cyan flash and back [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>5. Close</b>The protocol's own line, or "House Party protocol complete, sir.", plus any failed step [73].</div>
+</div>
+<p>The ready-made Gaming, Work, Night, Focus and Movie protocols get the same show [73].</p>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Control card setting</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>Dramatic protocols (<code>dramatic</code>)</td><td>on / off</td><td>on</td><td>The announcement, the HUD card and the light accent</td></tr>
+<tr><td>Play a short sound when a protocol starts (<code>protoSound</code>)</td><td>on / off</td><td>on</td><td>The power-up sound; shown while Dramatic protocols is on</td></tr>
+</table>
+<p class="small">Source: [73], [76]. Both are stored in <code>device.argus.control</code>, so they stay on this PC [73].</p>
+
+<h3>21.4 More JARVIS wit</h3>
+<ul class="tight">
+<li>New line pools for acknowledgements, completions, errors and protocols. Examples: <span class="reply">"As you wish, sir."</span>, <span class="reply">"Done, sir. Shall I alert the media?"</span>, <span class="reply">"I've taken the liberty of seeing to it, sir."</span>, <span class="reply">"A minor setback, sir: ..."</span> [73], [77].</li>
+<li>The wit setting sets the odds of a witty line: neutral 0, light 0.35, lots 0.75 [73].</li>
+<li><b>The default is now "lots"</b>. It was "light". The chat prompt asks for calm, gentle, never-mean wit [73].</li>
+<li>In the professional style (at work) he stays plain [73].</li>
+<li>The same line never comes twice in a row. "Sir" follows your form of address [73].</li>
+<li>A bare "Done." and "That didn't work: ..." now come out in his words [73].</li>
+<li>Small talk has more witty lines for thanks, praise, hello, good night, bye, "how are you" and more [73].</li>
+<li>CRT Bot shares the wit setting, so its playful lines come up more often too [73].</li>
+</ul>
+<div class="how"><b>Not verified on the real PC:</b> the light accent with your SignalRGB setup; how loud the sound is; voice steps run through the live controller <span class="nt">Not tested on real hardware yet</span> [73].</div>
+</section>
+
+<section>
+<h2 id="handscreen">22. Camera power, hands on screen and the gesture doctor</h2>
+<p class="grp-intro">Three camera features landed on December 27. "Turn on the camera" now really starts tracking. Hands on screen lets your hands grab windows. The gesture doctor learns from gestures it missed [72], [73], [83].</p>
+
+<h3>22.1 "Turn on the camera" and "turn off the camera"</h3>
+<p>The owner said: "whenever I tell Argus to turn on camera it turns on my camera and tracks movement and everything" [72].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"turn on the camera"</span>, <span class="say">"switch the webcam on"</span>, <span class="say">"camera on"</span></td><td>Clears a force-off. Sets presence (movement), gestures and expressions to "always". Tracking starts now and whenever Omnex runs [72].</td><td><span class="reply">"Camera on. I'm tracking your movement, gestures and expressions."</span></td></tr>
+<tr><td><span class="say">"turn off the camera"</span>, <span class="say">"camera off"</span></td><td>Forces the camera off, tracking included, until you turn it on again [72].</td><td><span class="reply">"Camera off. It stays off until you tell me to turn it on."</span></td></tr>
+</table>
+<p class="small">Source: [72]. An alert card shows when the camera turns on or off by voice (Chapter 18) [64].</p>
+
+<h3>22.2 Hands on screen</h3>
+<p>Both hands show as glowing cyan skeletons on all four monitors. They can tap, move, resize, minimize and close windows [73], [74].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Turn it on or off</th><th>How</th><th>Notes</th></tr></thead>
+<tr><td>On</td><td><span class="say">"hands on"</span>, <span class="say">"show my hands"</span>, <span class="say">"turn on hands on screen"</span>, or hold <b>both open palms</b> up for 1 s [73].</td><td>"Hands on" also clears a camera force-off [73].</td></tr>
+<tr><td>Off</td><td><span class="say">"hide my hands"</span>, <span class="say">"turn off hands on screen"</span>, or no hands for 4 s [73].</td><td>A plain <span class="say">"hands off"</span> means this only while it is on. Otherwise Argus Hands answers it [73].</td></tr>
+<tr><td>Panel</td><td>Camera &rarr; Gestures &rarr; <b>Hands on screen</b>: on and off buttons and a how-to list [73].</td><td></td></tr>
+</table>
+<h4>The moves</h4>
+<table class="sm">
+<thead><tr><th style="width:20%">Move</th><th>How</th><th style="width:32%">What happens</th></tr></thead>
+<tr><td><b>Tap</b></td><td>Pinch thumb and index, and let go within 280 ms, moving under 28 px [73].</td><td>A real mouse click at the pinch point [73].</td></tr>
+<tr><td><b>Pinch-move</b></td><td>Pinch over a window and hold 280 ms, or move 28 px [73].</td><td>The window follows your hand across all four monitors. A maximized window is restored first [73].</td></tr>
+<tr><td><b>Tear off a tab</b></td><td>Pinch within 44 px of a browser window's top [73].</td><td>Drags with the real mouse, so a tab tears off as usual [73].</td></tr>
+<tr><td><b>Two-hand resize</b></td><td>Both hands pinch the same window [73].</td><td>The edges follow your hands. Size stays between 320 &times; 200 and the desk [73].</td></tr>
+<tr><td><b>Flick</b></td><td>Throw a held window down at least 150 px within 160 ms [73].</td><td>Minimizes it. It restores where it was before the grab [73].</td></tr>
+<tr><td><b>Fist-crush</b></td><td>Hold a closed fist still over a window for 400 ms [73].</td><td>Asks to close it. Unsaved work asks first <span class="ask">asks first</span> [73].</td></tr>
+</table>
+<h4>Fist-crush with unsaved work</h4>
+<ul class="tight">
+<li>Thumbs up saves and closes [73].</li>
+<li>A second fist closes like the X button. The app shows its own "Save?" [73].</li>
+<li>An open hand, or 8 s, cancels [73].</li>
+</ul>
+<h4>Safeguards</h4>
+<ul class="tight">
+<li>It never touches Omnex itself, the desktop, taskbars, Start, Task View, menus, borderless full-screen windows or anything with EverBetter in its name [73].</li>
+<li>Every action checks the window again. Windows that run as administrator report that instead [73].</li>
+<li>The real mouse moves only while armed. Turning off releases a held button [73].</li>
+<li>No tap while the other hand holds a window. A fist formed through a pinch never clicks. A 1.5 s cooldown follows a fist [73].</li>
+<li>A watchdog stops it when camera frames stop. Camera games and a camera force-off stop it too [73].</li>
+<li>While it runs, camera gestures, the finger mouse and the moves that carry Argus pause. They come back after [73].</li>
+</ul>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key (camera.handScreen.)</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>gesture</td><td>on / off</td><td>on</td><td>Both open palms turn it on</td></tr>
+<tr><td>autoOffSecs</td><td>2&ndash;30</td><td>4</td><td>Seconds without hands before it turns off</td></tr>
+<tr><td>size</td><td>small / medium / large</td><td>medium</td><td>Skeleton size (palm 70, 95 or 125 px)</td></tr>
+<tr><td>tap, flick, crush, resize</td><td>on / off</td><td>all on</td><td>Each move on its own switch</td></tr>
+</table>
+<p class="small">Source: [73], [74].</p>
+
+<h3>22.3 The gesture doctor</h3>
+<p>The gesture doctor learns from gestures the camera missed. It is local plain code with small models over your own examples. No AI tokens are used [83].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say or do</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"open the gesture doctor"</span>, <span class="say">"fix my gestures"</span>, <span class="say">"tune up my gestures"</span></td><td>Opens Camera &rarr; Gestures hub &rarr; <b>Gesture doctor</b> [83].</td><td></td></tr>
+<tr><td><span class="say">"that was a swipe left"</span>, <span class="say">"I did a thumbs up"</span>, <span class="say">"you missed my point right"</span>, <span class="say">"the swipe right didn't work"</span></td><td>Saves the best 2.5 s of the last 6 s of your hand as an example [83].</td><td>Only the 8 hand gestures. "That was a swipe" asks left or right [83].</td></tr>
+<tr><td><b>Start the gesture doctor</b> (the 3-minute practice)</td><td>55 short steps: swipes, wave and points 8 times each, thumbs and open palm 4 times each, 3 "no gesture" moves [83].</td><td>About 2 min 50 s, with a text progress bar [83].</td></tr>
+</table>
+<ul class="tight">
+<li>Near misses are noted by themselves: a gesture that got 65% of the way and then did not fire [83].</li>
+<li>The live "why" overlay shows the rules' progress, the model's confidence and why the last try failed [83].</li>
+<li>A new model is kept only when it scores better on held-out examples. The last six versions are kept, with roll back [83].</li>
+<li>The rules always win first. The personal model can never lose a gesture the rules caught [83].</li>
+<li>Settings in the doctor's panel: the model votes with the rules, use adapted thresholds, notice near misses. All on [83].</li>
+</ul>
+<div class="how"><b>Needs the real camera and desk:</b> corner calibration across four monitors; pinch thresholds on your hands; flick speed; the fist hold; tab tear-off in Chrome or Edge; the overlay at your scaling and its GPU cost; the doctor's thresholds on real MediaPipe jitter <span class="nt">Not tested on real hardware yet</span> [73], [83].</div>
+</section>
+
+<section>
+<h2 id="aware">23. Awareness, screen watching, show and act, and the day log</h2>
+<p class="grp-intro">Owner's answers 5, 8, 13 and 14: live awareness, gentle screen watching, identify and suggest for held-up objects, and a private day log [73]. All four are built. Their settings sit on the Companion page card <b>Argus: awareness</b> [73], [78].</p>
+
+<h3>23.1 How awareness speaks up</h3>
+<ul class="tight">
+<li>One background watcher on your PC checks cheap local signals every 5 s [73].</li>
+<li>Every item follows Talk's proactivity setting and quiet hours. Quiet hours keep the voice off even for critical lines [73].</li>
+<li>When only the voice is held back, a card shows instead [73].</li>
+<li>Nothing pops up over a full-screen game unless it is high priority [73].</li>
+<li>While you are away, lines wait for "welcome back" [73].</li>
+<li>Nothing repeats. Seen items are kept 30 days [73].</li>
+<li>Argus only reports. He never fixes, sends or changes anything from here [73].</li>
+</ul>
+
+<h3>23.2 What he watches</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Item</th><th>What he notices</th><th style="width:31%">Sample line</th></tr></thead>
+<tr><td><b>Calendar</b></td><td>Reminders at 30 minutes and at the Mind card's reminder time (10 by default). Deadlines ("due", "deadline", "submit", "expires") a day, two hours and half an hour before [73].</td><td>"Sir, your dentist appointment is in 25 minutes."</td></tr>
+<tr><td><b>Email and messages</b></td><td>Every 10 minutes: unread mail scored by plain rules (urgent words +5, important words +2, newsletters &minus;4), plus new Discord and Phone Link messages. Nothing is ever sent [73].</td><td>"Sir, two important emails; one from Sam about Friday plans..."</td></tr>
+<tr><td><b>Internet</b></td><td>A connection test every 30 s. Two failures in a row means down [73].</td><td>"The internet just dropped." / "is back, after 4 minutes."</td></tr>
+<tr><td><b>Drives</b></td><td>Drive health 2 minutes after start, then every 30 minutes [73].</td><td>"Your drive ... reports it may fail soon. Back up what matters."</td></tr>
+<tr><td><b>New devices</b></td><td>Your PC's own neighbor table every 5 minutes. Nothing is scanned. The first look only learns [73].</td><td>"A new device joined your network at 192.168.1.40."</td></tr>
+<tr><td><b>Weather</b></td><td>Every 30 minutes, online only: storms, heavy or freezing rain, heavy snow, gusts of 45 mph. Once a day per kind <span class="net">uses the internet</span> [73].</td><td>"Sir, thunderstorms expected in Portland around 5 PM."</td></tr>
+<tr><td><b>News</b></td><td>Every 30 minutes, online only: headlines naming a topic you follow. At most 3 an hour. No topics = no news alerts <span class="net">uses the internet</span> [73].</td><td>A headline</td></tr>
+</table>
+<p class="small">Temperatures and low disk stay the Guardian's job (Chapter 9) [73].</p>
+
+<h3>23.3 Gentle screen watching</h3>
+<ul class="tight">
+<li>While Argus is out, he notices "(Not Responding)" titles, error dialogs and "... complete" titles. Browser titles are ignored [73].</li>
+<li>He reads new lines in a terminal every 15 s, and the exit codes of build tools such as cargo, npm, dotnet, make, gradle and vitest [73].</li>
+<li>He reads Windows crash records once a minute [73].</li>
+<li>Code editors' text is never read. Builds run there are caught by the build tool's exit code [73].</li>
+<li>Lines are at least 2 minutes apart, crashes excepted. The same signal never comes twice in 30 minutes [73].</li>
+</ul>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>He says</th><th>You say</th><th>What happens</th></tr></thead>
+<tr><td><span class="reply">"That build just failed, sir. Want me to look?"</span>, <span class="reply">"Notepad isn't responding, sir."</span>, <span class="reply">"The tests finished, sir."</span></td><td><span class="say">"take a look"</span>, <span class="say">"what's wrong?"</span>, <span class="say">"look into it"</span>, or the card's Look button</td><td>The local vision model reads the screen. A crash gets Mind's PC diagnosis. Works for 10 minutes after the line. No picture is taken before you ask [73].</td></tr>
+</table>
+
+<h3>23.4 Show and act: "What's this?"</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Hold up</th><th>He says</th><th>Say to act</th></tr></thead>
+<tr><td>A game case you own</td><td><span class="reply">"That's ELDEN RING, sir. Want me to start it?"</span></td><td><span class="say">"start it"</span> or the Play button</td></tr>
+<tr><td>A game you do not have</td><td>Offers a search</td><td><span class="say">"search for it"</span></td></tr>
+<tr><td>A book</td><td><span class="reply">"Shall I add it to your reading list?"</span></td><td><span class="say">"add it"</span>. A note called Reading list, each book once</td></tr>
+<tr><td>A part or product</td><td><span class="reply">"Want me to search for it?"</span></td><td><span class="say">"search for it"</span>. DuckDuckGo opens in your browser <span class="net">uses the internet</span></td></tr>
+</table>
+<p class="small">Source: [73], [78]. It needs Argus out, the camera, and the Eyes-slot vision model. Nothing runs without your word or the button [73].</p>
+
+<h3>23.5 The private day log</h3>
+<ul class="tight">
+<li>Its own database on this PC (<code>argus/daylog.db</code>). It never syncs [73], [79].</li>
+<li>It keeps spans of program, project and game. It never stores window titles, keystrokes or pictures [73].</li>
+<li>Projects come from code editor titles. Games come from your store libraries [73].</li>
+<li>Idle time over 5 minutes is left out, except in a game [73].</li>
+<li>Questions are answered by plain code. Weeks start on Monday [73].</li>
+</ul>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>He answers</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"what did I work on Tuesday?"</span>, <span class="say">"what have I been doing this week?"</span></td><td><span class="reply">"On Tuesday you were on the PC for 5 hours 10 minutes. You worked on Omnex (2 hours 30 minutes)... We talked 6 times."</span></td><td>Today, yesterday, a weekday, last week, "3 days ago" or a date [79].</td></tr>
+<tr><td><span class="say">"when did I last play Stalker?"</span></td><td><span class="reply">"You last played S.T.A.L.K.E.R. 2 on Tuesday at 9:40 PM, for 1 hour 5 minutes that day."</span></td><td>Fuzzy names [73].</td></tr>
+<tr><td><span class="say">"when did I last work on Omnex?"</span>, <span class="say">"when did I last use Photoshop?"</span></td><td>The last day and time [78].</td><td></td></tr>
+<tr><td><span class="say">"how long did I game this week?"</span>, <span class="say">"how long did I work today?"</span>, <span class="say">"how long was I on the PC yesterday?"</span></td><td>A total [78].</td><td></td></tr>
+<tr><td><span class="say">"pause my day log"</span> / <span class="say">"resume my day log"</span></td><td>Stops or restarts logging [78].</td><td>Read once a minute [73].</td></tr>
+<tr><td><span class="say">"delete today from my day log"</span></td><td>Deletes today [78].</td><td></td></tr>
+<tr><td><span class="say">"delete my whole day log"</span></td><td>Deletes everything [78].</td><td><span class="ask">asks first</span></td></tr>
+</table>
+<p class="small">The card lists each day with Show and Delete, plus Delete everything (asks first) and the pause switch [73].</p>
+
+<h3>23.6 Settings</h3>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key (argus.aware.)</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>calendar</td><td>on / off</td><td>on</td><td>Appointment and deadline reminders</td></tr>
+<tr><td>mail</td><td>on / off</td><td>on</td><td>Important email and messages</td></tr>
+<tr><td>pc</td><td>on / off</td><td>on</td><td>Internet drops and drive health</td></tr>
+<tr><td>devices</td><td>on / off</td><td>on</td><td>New devices on the home network</td></tr>
+<tr><td>weather</td><td>on / off</td><td>on</td><td>Severe weather (online only)</td></tr>
+<tr><td>news</td><td>on / off</td><td>on</td><td>News on followed topics (online only)</td></tr>
+<tr><td>topics</td><td>comma list</td><td>empty</td><td>Topics you follow; empty = no news alerts</td></tr>
+<tr><td>screen</td><td>on / off</td><td>on</td><td>Gentle screen watching</td></tr>
+<tr><td>showAct</td><td>on / off</td><td>on</td><td>"What's this?" suggests an action</td></tr>
+<tr><td><code>device.argus.daylog</code></td><td>"0" pauses</td><td>logging</td><td>The day log's pause switch, this PC only</td></tr>
+</table>
+<p class="small">Source: [78]. "Forget the devices I know" on the card clears the known-device list [73].</p>
+<div class="how"><b>Unverified on the real PC:</b> terminal text from Windows Terminal and VS Code; exit codes of real builds; the crash query on this Windows build; drive health output; the neighbor table with Docker and Hyper-V adapters; the vision model's answer format <span class="nt">Not tested on real hardware yet</span> [73].</div>
+</section>
+
+<section>
+<h2 id="ready">24. Ready on open, shut down on close, and local AI setup</h2>
+<p class="grp-intro">The owner asked: "When I open Omnex I want everything to start up ready to use." Then the opposite on close: "everything that needs Omnex closes, to save usage" [80]. Both are built, plus one-press local AI setup and the offline Wikipedia [80], [82], [85].</p>
+
+<h3>24.1 Ready on open: the boot checklist</h3>
+<ol class="steps">
+<li>About 1.5 s after Omnex opens, six start chains run side by side [80].</li>
+<li>Argus comes out, voice control listens for the wake word and camera tracking turns on (unless the camera is forced off) [80].</li>
+<li>A panel titled <b>"Systems coming online"</b> appears beside Argus with live rows: Voice, Brain, Camera, Sync and Lights, each &#10003; or &#10007; with a reason [80].</li>
+<li>When every row is done (or after 4 minutes) the panel stays 15 s [80].</li>
+<li>Argus says <span class="reply">"All systems ready, sir."</span> or <span class="reply">"Systems ready, sir, except Voice and Lights."</span> [80].</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:16%">Chain</th><th>What starts</th><th style="width:28%">Already running means</th><th style="width:11%">Time limit</th></tr></thead>
+<tr><td>Speech</td><td>The speech server</td><td>Port 8081 answers</td><td>40 s</td></tr>
+<tr><td>Argus's voice</td><td>The Orpheus model, then the voice API</td><td>Port 8094, then 8095</td><td>90 s each</td></tr>
+<tr><td>Brain</td><td>Ollama, then the quick model, then the smart model</td><td>Ollama answers; the model is loaded</td><td>40 s; 300 s per model</td></tr>
+<tr><td>Docker</td><td>Docker Desktop (the sync server)</td><td>Docker Desktop runs</td><td>120 s</td></tr>
+<tr><td>Tailscale</td><td>The Tailscale app</td><td>Tailscale runs</td><td>30 s</td></tr>
+<tr><td>Lights</td><td>SignalRGB in low graphics-memory mode</td><td>SignalRGB runs</td><td>40 s</td></tr>
+</table>
+<ul class="tight">
+<li>The models wait up to 2 minutes for the voice model. The graphics card goes to Orpheus first, so it does not land on the processor and speak too slowly [80].</li>
+<li>Loaded models get a 15-minute keep-alive, renewed every 4 minutes, only for models Omnex loaded [80].</li>
+<li>A failure is one short line. It never blocks the app [80].</li>
+<li>Omnex never downloads anything to start up. A missing model says so [80].</li>
+<li>The Brain chain uses <code>start-ollama-fast.cmd</code> beside ollama.exe when it exists, else the Ollama app, else <code>ollama serve</code> [80]. Chapter 19.3 explains why the fast launcher matters [70].</li>
+<li>When <code>argus.quickModel</code> was never saved, the boot warms qwen3:1.7b, while Talk's own default is qwen3:4b. Saving the quick model in Argus: talk lines them up <span class="inf2">Inference</span> [13], [81].</li>
+<li>Ready on open never runs in a test copy of Omnex. A test copy has its own data folder [80], [81].</li>
+</ul>
+
+<h3>24.2 Shut down on close</h3>
+<ul class="tight">
+<li>The window's X fully quits. It does not hide to the tray [80].</li>
+<li>If something is busy (a download, a build or the welcome song), Omnex asks once: <span class="reply">"A download is still running. Close anyway?"</span> with <b>Close</b> and <b>Keep running</b> [80].</li>
+<li>On quit the camera turns off at once. Downloads pause and resume on the next open [80].</li>
+</ul>
+<table class="sm">
+<thead><tr><th style="width:18%">Switch (device.shutdown.)</th><th>What it does</th></tr></thead>
+<tr><td>ollama</td><td>Unloads every model, then quits Ollama [80].</td></tr>
+<tr><td>lmstudio</td><td>Only when LM Studio is open: unloads its models, stops its server and closes it politely [80].</td></tr>
+<tr><td>voice</td><td>Ends the known server on each voice port (8081, 8090&ndash;8092, 8094, 8095). Never Omnex or an unknown program [80].</td></tr>
+<tr><td>docker</td><td>Stops Docker Desktop [80].</td></tr>
+<tr><td>tailscale</td><td>Runs <code>tailscale down</code> and remembers it, so the next open runs <code>tailscale up</code> [80].</td></tr>
+<tr><td>testCopy</td><td>Closes another running copy of Omnex [80].</td></tr>
+<tr><td>camera, jobs</td><td>Camera off at once; downloads paused until the next open [80].</td></tr>
+<tr><td>quitOnClose, askBusy, on</td><td>The X quits; the busy question; the master switch [80].</td></tr>
+</table>
+<p class="small">Every switch defaults to on [81]. SignalRGB keeps running [80]. With a part switched off, only what Omnex itself started for it is stopped [80]. A test copy never shuts anything down [80].</p>
+<div class="how"><b>Where:</b> Settings &rarr; <b>Startup</b> holds every open and close switch, the five start commands, the live list, <b>Start everything now</b> and <b>Stop what Omnex started</b> [80].</div>
+
+<h3>24.3 One-press local AI setup</h3>
+<ol class="steps">
+<li>Open <b>Local AI Center</b> &rarr; <b>Best models for this PC</b> &rarr; <b>Find the best models</b>. Or say <span class="say">"set up my local AI"</span>, <span class="say">"find the best models for my PC"</span> or <span class="say">"check for better local models"</span> [82].</li>
+<li>Omnex reads your hardware: processor, RAM, graphics card and its memory, drives and free space [82].</li>
+<li>It picks the best model for each feature from a built-in list of 44 entries, plus an online check <span class="net">uses the internet</span> [82].</li>
+<li>Each pick shows its strengths, weaknesses and how it fits your PC [82].</li>
+<li>Nothing installs until you press <b>Install and set up</b> [82].</li>
+<li>After install, a real speed and logic test runs. An underperforming model is swapped, up to 2 times [82].</li>
+<li>A monthly check offers upgrades in the Inbox. Nothing changes without a yes [82].</li>
+</ol>
+<p class="small">Features covered: quick and smart brains, coding, hearing, speaking voice, vision, memory search, image generation and offline knowledge [82]. The online check reads ollama.com and Hugging Face, and only when you press the button or the monthly check runs [82]. Old models are deleted only when their own box is ticked [82].</p>
+
+<h3>24.4 The offline Wikipedia</h3>
+<ul class="tight">
+<li>The Library holds the English Wikipedia "mini" edition, which keeps each article's introduction [85].</li>
+<li>The setup notes list about 18 million articles. The guide writer did not confirm that count from code <span class="inf2">Assumption</span> [85].</li>
+<li>Conversation answers and quick facts ("who is", "define") use it while knowledge is offline, the default (Chapter 19.4) [71].</li>
+<li>Each lookup waits at most 2.5 s for the search and 2.5 s for the article [71].</li>
+</ul>
+
+<h3>24.5 Coming: glove support</h3>
+<p>Glove support is not on the <i>overhaul</i> branch yet. The guide writer found no glove spec and no <code>src/lib/gloves</code> folder at commit 13d75f3 <span class="inf2">Inference</span>. This guide will add a chapter when it lands.</p>
+<div class="how"><b>Not verified on the real PC:</b> real start times; whether the Ollama app and SignalRGB's launcher accept being ended; LM Studio's polite close; the busy dialog's look; resuming a paused download; real model downloads through one-press <span class="nt">Not tested on real hardware yet</span> [80], [82].</div>
+</section>
+
+<section>
+<h2 id="smart">25. How smart and how fast</h2>
 <p class="grp-intro">These numbers were measured on your PC on December 27, 2026, after the 64 GB memory upgrade <span class="meas">Measured</span> [45]. The PC has a Ryzen 7 5800X, a Radeon RX 6600 with 8 GB, and 64 GB of DDR4-3200 memory [45].</p>
 
-<h3>17.1 The models Argus can use</h3>
+<h3>25.1 The models Argus can use</h3>
 <table>
 <thead><tr><th>Model</th><th>Logic (10 questions)</th><th>Speed</th><th>Lesson</th><th>Role in Argus</th></tr></thead>
 <tr class="pick"><td><b>qwen4:35b-a3b</b></td><td>10/10</td><td>14.2 tokens/s</td><td>24.6 s</td><td>Hard questions (Talk <code>hardModel</code>), Hands planner, Mind local answers, research, summaries, fix plans [13], [31], [38]</td></tr>
-<tr class="pick"><td><b>qwen3:1.7b</b></td><td>8/10</td><td>131.8 tokens/s</td><td>1.9 s</td><td>Quick questions (Talk <code>quickModel</code>), the fast protocol parser [13], [26]</td></tr>
+<tr class="pick"><td><b>qwen3:4b</b> (new quick default)</td><td>10/10</td><td>66.7 tokens/s (bench); 70.9 with <code>ollama serve</code> <span class="meas">Measured</span></td><td>&mdash;</td><td>Quick questions (Talk <code>quickModel</code>), Mind's quick model, understanding new wordings [13], [68], [70]</td></tr>
+<tr><td>qwen3:1.7b</td><td>8/10</td><td>131.8 tokens/s</td><td>1.9 s</td><td>The fallback quick model, the fast protocol parser, and the model the understanding score was measured with [14], [26], [66]</td></tr>
 <tr><td>qwen3.5:9b</td><td>10/10</td><td>8.1 tokens/s (sharing the card with the voice)</td><td>38 s</td><td>Not a default</td></tr>
 <tr><td>qwen3:8b</td><td>10/10</td><td>5.2 tokens/s</td><td>73 s</td><td>Not a default</td></tr>
 <tr class="dim"><td>LM Studio qwen3.5-4b (CPU)</td><td>&mdash;</td><td>7.9 tokens/s</td><td>&mdash;</td><td>Never used for voice. It always thinks first and gave empty short answers [14], [45]</td></tr>
@@ -1621,51 +2265,56 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <h4>Speed at a glance (tokens per second)</h4>
 <table class="sm">
 <tr><td class="nw" style="width:22%">qwen3:1.7b</td><td><span class="bar" style="width:395px"></span> 131.8</td></tr>
+<tr><td class="nw">qwen3:4b (serve)</td><td><span class="bar" style="width:212px"></span> 70.9</td></tr>
+<tr><td class="nw">qwen3:4b (bench)</td><td><span class="bar" style="width:200px"></span> 66.7</td></tr>
+<tr><td class="nw">qwen3:4b (tray app)</td><td><span class="bar slow" style="width:38px"></span> 12.6</td></tr>
 <tr><td class="nw">qwen4:35b-a3b</td><td><span class="bar" style="width:43px"></span> 14.2</td></tr>
 <tr><td class="nw">qwen3.5:9b</td><td><span class="bar slow" style="width:24px"></span> 8.1</td></tr>
 <tr><td class="nw">LM Studio qwen3.5-4b</td><td><span class="bar slow" style="width:24px"></span> 7.9</td></tr>
 <tr><td class="nw">qwen3:8b</td><td><span class="bar slow" style="width:16px"></span> 5.2</td></tr>
 </table>
 
-<h3>17.2 What the logic score means for you</h3>
+<h3>25.2 What the logic score means for you</h3>
 <ul class="tight">
 <li>The logic test has 10 reasoning questions. A score of 10/10 means the model answered all 10 correctly [45].</li>
-<li><b>qwen4:35b-a3b scored 10/10 and is the second fastest.</b> That is why it handles hard questions [14], [45].</li>
-<li><b>qwen3:1.7b scored 8/10.</b> It got 2 of 10 wrong. It is about 9 times faster, so it handles short, simple questions only [14], [45].</li>
+<li><b>qwen4:35b-a3b scored 10/10 and is the fastest of the big models.</b> That is why it handles hard questions [14], [45].</li>
+<li><b>qwen3:1.7b scored 8/10.</b> It got 2 of 10 wrong. It is now only the fallback [14], [45].</li>
+<li><b>qwen3:4b scored 10/10</b> and answered 7 of 10 voice questions right, against 5 for qwen3:1.7b. Its first word comes in about 0.1 s [68].</li>
+<li>Started through the Ollama tray app, qwen3:4b ran at only 12.6 tokens/s. The tray app ignores the graphics-memory setting, so use the fast launcher (Chapter 19.3) <span class="meas">Measured</span> [70].</li>
 <li>qwen3.5:9b and qwen3:8b also scored 10/10, but they are 2 to 3 times slower than qwen4 on this card. So they are not defaults [45].</li>
 <li>The qwen4 model keeps 2.5 GB on the graphics card and the rest in RAM [45]. The 64 GB of RAM makes that possible <span class="inf2">Inference</span>.</li>
 <li>"35b-a3b" suggests 35 billion parameters in total with about 3 billion active per word. That would explain why it is both smart and fast <span class="inf2">Inference</span>.</li>
 <li>A 10-question test is small. It shows the models can reason, but it does not prove they match Claude on every task <span class="inf2">Inference</span>.</li>
 </ul>
 
-<h3>17.3 Hearing and speaking</h3>
+<h3>25.3 Hearing and speaking</h3>
 <table>
 <thead><tr><th>Step</th><th>Measured</th><th>What it means</th></tr></thead>
-<tr><td>Hearing (Whisper base.en)</td><td>0.4&ndash;0.8 s per line <span class="meas">Measured</span> [45]</td><td>Your words become text in under a second.</td></tr>
+<tr><td>Hearing (whisper small.en on the graphics card, with Parakeet)</td><td>175 ms median for small.en; 222 ms for the pair <span class="meas">Measured</span> [68]</td><td>Your words become text in a quarter of a second. Noisy-room errors fell from 9.1% to about 5% [68].</td></tr>
 <tr><td>Matching a command</td><td>No AI, no tokens [12], [41]</td><td>Effectively instant; it was not timed separately <span class="inf2">Inference</span>.</td></tr>
 <tr><td>Voice (Orpheus)</td><td>About 0.6 s of speech per second of work; 8&ndash;14 s per long line <span class="meas">Measured</span> [45]</td><td>The voice is slower than real time. So Argus prepares the next sentence while the current one plays [14].</td></tr>
 <tr><td>Quick model cold start</td><td>About 7 s [14]</td><td>Argus sends a warm-up "Hello" at start so you do not wait [14].</td></tr>
 </table>
 <p class="small">The voice speed was measured with the Atlas voice. Argus now uses the Justin clone voice on the same server stack. Its speed was not measured separately <span class="inf2">Assumption</span> [4], [45]. The clone server keeps a reply cache, so common short lines can play at once <span class="inf2">Inference</span> [42].</p>
 
-<h3>17.4 How long an answer takes (estimate)</h3>
+<h3>25.4 How long an answer takes (estimate)</h3>
 <div class="flowx">
 <div class="st"><b>Hear</b>0.4&ndash;0.8 s</div><div class="ar">+</div>
 <div class="st"><b>Match</b>~0 s</div><div class="ar">+</div>
-<div class="st"><b>First sentence</b>Quick: ~0.2 s (20 tokens at 131.8/s). Hard: ~1.5 s (20 tokens at 14.2/s)</div><div class="ar">+</div>
+<div class="st"><b>First sentence</b>Quick: ~0.3 s (20 tokens at 66.7/s). Hard: ~1.5 s (20 tokens at 14.2/s)</div><div class="ar">+</div>
 <div class="st"><b>Render the voice</b>several seconds for the first sentence</div>
 </div>
 <p class="small">This is the guide writer's estimate from the measured speeds. It ignores prompt reading time and model loading <span class="inf2">Inference</span>. Real timings through the app have not been measured <span class="nt">Not tested on real hardware yet</span> [2].</p>
 <ul class="tight">
-<li>A full quick answer (160 tokens at most) takes about 1.2 s to write <span class="inf2">Inference</span>.</li>
+<li>A full quick answer (160 tokens at most) takes about 2.4 s to write with qwen3:4b <span class="inf2">Inference</span>.</li>
 <li>A full hard answer (320 tokens at most) takes about 23 s to write. He starts speaking after the first sentence <span class="inf2">Inference</span> [14].</li>
 <li>A deep research report (up to 2,000 tokens) takes over 2 minutes to write, after reading the sources <span class="inf2">Inference</span> [36].</li>
 <li>Each Hands step asks the planner for one short step. Each step may take several seconds <span class="inf2">Inference</span> [31].</li>
 </ul>
 
-<h3>17.5 Everything that runs locally</h3>
+<h3>25.5 Everything that runs locally</h3>
 <table class="sm">
-<tr><td class="nw"><b>Hearing</b></td><td>whisper.cpp on your PC [45].</td></tr>
+<tr><td class="nw"><b>Hearing</b></td><td>whisper.cpp small.en on the graphics card and Parakeet on the processor [68].</td></tr>
 <tr><td class="nw"><b>Speaking</b></td><td>The clone voice server at 127.0.0.1:8095 [4].</td></tr>
 <tr><td class="nw"><b>Voiceprint</b></td><td>sherpa-onnx CAM++ on the CPU [19].</td></tr>
 <tr><td class="nw"><b>Command matching</b></td><td>Plain code in Omnex [12], [41].</td></tr>
@@ -1674,20 +2323,20 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td class="nw"><b>Memory</b></td><td>The Omnex database on your PC [35].</td></tr>
 <tr><td class="nw"><b>Guardian</b></td><td>Plain code and Windows counters [28], [29].</td></tr>
 </table>
-<p>What does use the internet is listed in Chapter 19.</p>
+<p>What does use the internet is listed in Chapter 27.</p>
 </section>
 
 <section>
-<h2 id="settings">18. Every setting and its default</h2>
+<h2 id="settings">26. Every setting and its default</h2>
 <p class="grp-intro">All Argus settings live on the Companion page. Each card has a short view and an "All settings" drawer [11]. Some cards only appear while Argus is the companion [11].</p>
 
-<h3>18.1 The Companion page cards</h3>
+<h3>26.1 The Companion page cards</h3>
 <table class="sm">
 <thead><tr><th>Card</th><th>What it holds for Argus</th></tr></thead>
 <tr><td><b>Character</b></td><td>Pick Argus. Size (120&ndash;400 px, default 400). Its voice (default <code>clone:omnex-justin</code>) [11].</td></tr>
-<tr><td><b>Argus: talk</b></td><td>Only while Argus is out. Every Talk setting in 18.2, plus the voiceprint steps [2], [11].</td></tr>
+<tr><td><b>Argus: talk</b></td><td>Only while Argus is out. Every Talk setting in 26.2, plus the voiceprint steps [2], [11].</td></tr>
 <tr><td><b>Where and when</b></td><td>Where it lives and when it shows [11].</td></tr>
-<tr><td><b>Control</b></td><td>SignalRGB, performance, protocols, Home Assistant (18.3) [11], [26].</td></tr>
+<tr><td><b>Control</b></td><td>SignalRGB, performance, protocols, Home Assistant (26.3) [11], [26].</td></tr>
 <tr><td><b>Desktop and screen</b></td><td>Screen roaming and window play [11].</td></tr>
 <tr><td><b>Calling it</b></td><td>Wake word, push-to-talk, click, always listen, voice calibration [11].</td></tr>
 <tr><td><b>Speech bubble</b></td><td>Show what I said, show its answer, thinking dots, captions, hide after [11].</td></tr>
@@ -1695,16 +2344,18 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td><b>Seeing</b></td><td>Screen vision, camera, gestures, Calibrate [11].</td></tr>
 <tr><td><b>Play</b>, <b>Behavior</b>, <b>Animation</b>, <b>Moods</b></td><td>Comments, reactions, liveliness and more. Much of it is for CRT Bot <span class="inf2">Inference</span> [11].</td></tr>
 <tr><td><b>Status and check-ins</b></td><td>Status card, check-ins, daily recap [11].</td></tr>
-<tr><td><b>Guardian</b></td><td>Every Guardian setting in 18.4, the log and Clear [11], [28].</td></tr>
+<tr><td><b>Guardian</b></td><td>Every Guardian setting in 26.4, the log and Clear [11], [28].</td></tr>
 <tr><td><b>Answers and names</b></td><td>Answer length, its name, what it calls you [11].</td></tr>
 <tr><td><b>Modes and updates</b></td><td>Confirm style, What's New behavior, current mode [11].</td></tr>
-<tr><td><b>Hands and games</b></td><td>Every Hands setting in 18.5 [11], [31].</td></tr>
+<tr><td><b>Hands and games</b></td><td>Every Hands setting in 26.5 [11], [31].</td></tr>
 <tr><td><b>Games</b>, <b>Lessons</b>, <b>Memory of you</b>, <b>Phone</b>, <b>Lyrics and captions</b></td><td>Shared companion features [11].</td></tr>
-<tr><td><b>Argus mind</b></td><td>Every Mind setting in 18.6, the Memory tab and the Inbox [11], [38].</td></tr>
+<tr><td><b>Argus mind</b></td><td>Every Mind setting in 26.6, the Memory tab and the Inbox [11], [38].</td></tr>
 <tr><td><b>Tune everything</b></td><td>Over a thousand fine-tuning values [11].</td></tr>
+<tr><td><b>Argus: awareness</b></td><td>New. Calendar, mail, PC, devices, weather, news, topics, screen watching, show and act, and the day log (26.8) [73].</td></tr>
+<tr><td><b>Elsewhere</b></td><td>Settings &rarr; Startup (ready on open and close); Camera &rarr; Gestures &rarr; Hands on screen; Gestures hub &rarr; Gesture doctor; Local AI Center &rarr; Best models for this PC [73], [80], [82], [83].</td></tr>
 </table>
 
-<h3>18.2 Talk settings</h3>
+<h3>26.2 Talk settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -1724,9 +2375,12 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>ownerMatch</td><td>0.30&ndash;0.80</td><td>0.5</td><td>How close a voice must match yours</td></tr>
 <tr><td>whisper</td><td>on / off</td><td>on</td><td>Whisper back and soften in quiet hours</td></tr>
 <tr><td>fastVoice</td><td>on / off</td><td>on</td><td>Fast local answers to spoken questions</td></tr>
-<tr><td>quickModel</td><td>any Ollama model</td><td>qwen3:1.7b</td><td>The fast model</td></tr>
+<tr><td>quickModel</td><td>any Ollama model</td><td>qwen3:4b</td><td>The fast model; falls back to qwen3.5:4b, then qwen3:1.7b (Ch. 19)</td></tr>
 <tr><td>hardModel</td><td>any Ollama model</td><td>qwen4:35b-a3b</td><td>The strong model</td></tr>
-<tr><td>panels</td><td>on / off</td><td>on</td><td>HUD panels beside him</td></tr>
+<tr><td>panels</td><td>on / off</td><td>on</td><td>HUD panels and popup cards beside him</td></tr>
+<tr><td>cardsWelcome, cardsTimers, cardsAnswers, cardsAlerts, cardsActivity</td><td>on / off</td><td>all on</td><td>Each popup card group (Ch. 18)</td></tr>
+<tr><td>hud</td><td>on / off</td><td>on</td><td>The full HUD (Ch. 20)</td></tr>
+<tr><td>hudMotion</td><td>subtle / full / still</td><td>subtle</td><td>HUD motion</td></tr>
 <tr><td>camLook</td><td>on / off</td><td>on</td><td>Look at a monitor and do the gesture to move him</td></tr>
 <tr><td>camLookGesture</td><td>Pinch, Rock on, Peace, Three fingers, Heart hands, OK, air check</td><td>Pinch</td><td>The look gesture</td></tr>
 <tr><td>camFingers</td><td>on / off</td><td>on</td><td>1&ndash;4 fingers pick the monitor</td></tr>
@@ -1735,7 +2389,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </table>
 <p class="small">Source: [13], [50]. The card shows the cam settings under "Move with the camera", plus "Follow my eyes" (the monitors setting). Stored as <code>argus.&lt;key&gt;</code>. The voiceprint and "briefing done today" marks stay on this PC and never sync [13].</p>
 
-<h3>18.2b Conversation settings</h3>
+<h3>26.2b Conversation settings</h3>
 <p>These sit under <b>Conversation</b> inside the Argus: talk card. CRT Bot shows them as its own Conversation card [52], [60].</p>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
@@ -1743,7 +2397,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>smallTalk (Small talk)</td><td>on / off</td><td>on</td><td>Instant small-talk replies</td></tr>
 <tr><td>chat (Real conversation)</td><td>on / off</td><td>on</td><td>Chat with the local AI</td></tr>
 <tr><td>askBack (Asking back)</td><td>sometimes / often / never</td><td>sometimes</td><td>Questions back: one short one now and then, often, or none</td></tr>
-<tr><td>wit (Wit)</td><td>light / lots / neutral</td><td>light</td><td>Dry humor when it fits; opinions and teasing; or no jokes</td></tr>
+<tr><td>wit (Wit)</td><td>lots / light / neutral</td><td>lots</td><td>Film-style dry wit, calm and never mean (Ch. 21); light; or no jokes. The default changed from light on December 27 [73]</td></tr>
 <tr><td>knowledge (Knowledge questions)</td><td>offline / web</td><td>offline</td><td>Local AI and offline Wikipedia, or a web search when needed</td></tr>
 <tr><td>multi (Several asks)</td><td>all / each / first</td><td>all</td><td>Do them all with one confirm, ask before each, or only the first</td></tr>
 <tr><td>address (Calls you)</td><td>Sir / My first name / Nothing</td><td>Sir</td><td>Form of address</td></tr>
@@ -1751,10 +2405,12 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>signature (Signature touches)</td><td>on / off</td><td>on</td><td>Greetings, status quips, styled acknowledgements, good night</td></tr>
 <tr><td>mood (Notices your mood)</td><td>on / off</td><td>on</td><td>Gentle tone and rare offers</td></tr>
 <tr><td>rateReplies (Rate replies)</td><td>on / off</td><td>on</td><td>"good answer" / "bad answer" and camera thumbs are logged</td></tr>
+<tr><td>understand (Understand any wording)</td><td>on / off</td><td>on</td><td>The quick model maps new wordings to commands (Ch. 19)</td></tr>
+<tr><td>understandSmart (Ask the smart model when unsure)</td><td>on / off</td><td>off</td><td>An unconfirmed pick goes once to the hard model; 6&ndash;15 s per call on this PC</td></tr>
 </table>
 <p class="small">Source: [13], [60].</p>
 
-<h3>18.3 Control settings</h3>
+<h3>26.3 Control settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -1775,7 +2431,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </section>
 
 <section>
-<h3>18.4 Guardian settings</h3>
+<h3>26.4 Guardian settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -1799,7 +2455,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </table>
 <p class="small">Source: [28]. Saved per PC, never synced. Guardian's alert style follows Talk's proactivity [28].</p>
 
-<h3>18.5 Hands settings</h3>
+<h3>26.5 Hands settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Card label</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -1816,7 +2472,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </table>
 <p class="small">Source: [31].</p>
 
-<h3>18.6 Mind settings</h3>
+<h3>26.6 Mind settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Card label</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -1842,7 +2498,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </table>
 <p class="small">Source: [37], [38].</p>
 
-<h3>18.7 Companion settings that matter most for Argus</h3>
+<h3>26.7 Companion settings that matter most for Argus</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -1859,13 +2515,47 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>show</td><td>hide in games / voice on / after wake / always</td><td>hide in games</td><td>When he shows</td></tr>
 </table>
 <p class="small">Source: [10], [11].</p>
+
+<h3>26.8 New settings from December 27, night</h3>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Where and meaning</th></tr></thead>
+<tr class="grp"><td colspan="4">Welcome home (Ch. 17) [61], [62]</td></tr>
+<tr><td>device.voice.clapWake</td><td>1 / 0 / empty</td><td>empty = on with Argus</td><td>Clap twice to wake. No on-screen switch yet <span class="inf2">Inference</span></td></tr>
+<tr><td>device.argus.welcomeSong</td><td>an audio file</td><td>none</td><td>Argus: talk, Choose song...</td></tr>
+<tr><td>device.argus.welcomeVolume</td><td>0&ndash;100</td><td>60</td><td>Argus: talk, the song's volume</td></tr>
+<tr class="grp"><td colspan="4">Protocols (Ch. 21), Control card, stored in device.argus.control [73]</td></tr>
+<tr><td>dramatic</td><td>on / off</td><td>on</td><td>Announcement, HUD card, light accent</td></tr>
+<tr><td>protoSound</td><td>on / off</td><td>on</td><td>A short sound when a protocol starts</td></tr>
+<tr class="grp"><td colspan="4">Hearing (Ch. 19) [68]</td></tr>
+<tr><td>device.voice.hearingEngine</td><td>auto / whisper</td><td>auto</td><td>Voice page, Engine: "Parakeet, whisper.cpp as backup", or whisper.cpp only</td></tr>
+<tr class="grp"><td colspan="4">Awareness (Ch. 23), Argus: awareness card [78]</td></tr>
+<tr><td>argus.aware.calendar, mail, pc, devices, weather, news, screen, showAct</td><td>on / off</td><td>all on</td><td>Each awareness item</td></tr>
+<tr><td>argus.aware.topics</td><td>comma list</td><td>empty</td><td>Followed news topics; empty = no news alerts</td></tr>
+<tr><td>device.argus.daylog</td><td>"0" pauses</td><td>logging</td><td>The day log, this PC only</td></tr>
+<tr class="grp"><td colspan="4">Hands on screen (Ch. 22), Camera &rarr; Gestures [74]</td></tr>
+<tr><td>camera.handScreen.gesture</td><td>on / off</td><td>on</td><td>Both open palms turn it on</td></tr>
+<tr><td>camera.handScreen.autoOffSecs</td><td>2&ndash;30</td><td>4</td><td>Seconds without hands before it stops</td></tr>
+<tr><td>camera.handScreen.size</td><td>small / medium / large</td><td>medium</td><td>Hand size on screen</td></tr>
+<tr><td>camera.handScreen.tap, flick, crush, resize</td><td>on / off</td><td>all on</td><td>Each move</td></tr>
+<tr class="grp"><td colspan="4">Gesture doctor (Ch. 22), its own panel [83]</td></tr>
+<tr><td>model votes, adapted thresholds, near misses</td><td>on / off</td><td>all on</td><td>How the doctor helps the rules</td></tr>
+<tr class="grp"><td colspan="4">Ready on open (Ch. 24), Settings &rarr; Startup; device.startup.* [80], [81]</td></tr>
+<tr><td>on, speech, orpheus, ollama, preload, docker, tailscale, lights</td><td>on / off</td><td>all on</td><td>What starts when Omnex opens</td></tr>
+<tr><td>speechCmd, orpheusModelCmd, orpheusApiCmd, ollamaCmd, lightsCmd</td><td>a full path</td><td>empty = found automatically</td><td>Start commands; never synced</td></tr>
+<tr class="grp"><td colspan="4">Shut down on close (Ch. 24), Settings &rarr; Startup; device.shutdown.* [80], [81]</td></tr>
+<tr><td>on, quitOnClose, askBusy, ollama, lmstudio, voice, docker, tailscale, camera, testCopy, jobs</td><td>on / off</td><td>all on</td><td>What quitting stops; the busy question; the X quits</td></tr>
+<tr class="grp"><td colspan="4">One-press local AI (Ch. 24), device.onepress.settings [82]</td></tr>
+<tr><td>budget, drive, monthly</td><td>GB, a drive, on / off</td><td>60% of the drive's free space; the drive with the most free space; monthly on</td><td>Size budget, where models go, the monthly upgrade check</td></tr>
+</table>
+<p class="small">Source: as marked. Keys under <code>device.</code> stay on this PC and never sync [80], [82].</p>
 </section>
 
 <section>
-<h2 id="privacy">19. Privacy: what stays local and what uses the internet</h2>
-<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. The end goal tightens this: 100% local, with online search and cloud AI opt-in [57]. Knowledge questions in conversation stay offline by default [13]. Everything not listed below stays on your PC (Chapter 17.5). Offline mode blocks every item in the first table [21], [36].</p>
+<h2 id="privacy">27. Privacy: what stays local and what uses the internet</h2>
+<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. The end goal tightens this: 100% local, with online search and cloud AI opt-in [57]. Knowledge questions in conversation stay offline by default [13]. Everything not listed below stays on your PC (Chapter 25.5). Offline mode blocks every item in the first table [21], [36].</p>
 
-<h3>19.1 Features that reach the internet</h3>
+<h3>27.1 Features that reach the internet</h3>
 <table class="sm">
 <thead><tr><th>Feature</th><th>Host</th><th>What is sent</th><th>Off switch</th></tr></thead>
 <tr><td>Talk weather in briefings</td><td>api.open-meteo.com</td><td>Your saved city's coordinates <span class="inf2">Inference</span></td><td>briefWeather [13], [21]</td></tr>
@@ -1874,7 +2564,15 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>Scores</td><td>site.api.espn.com</td><td>The league and team asked</td><td>Weather, news, scores [36]</td></tr>
 <tr><td>News</td><td>feeds.bbci.co.uk, feeds.npr.org, news.google.com</td><td>A feed request</td><td>Weather, news, scores [36]</td></tr>
 <tr><td>Conversation knowledge, only when asked ("look it up online") or set to web</td><td>Argus Mind's key-less web search</td><td>The question</td><td>Knowledge questions = offline (default) [56], [60]</td></tr>
-<tr><td>Quick facts ("who is", "define")</td><td>api.duckduckgo.com, en.wikipedia.org</td><td>The topic</td><td>Offline mode [36]</td></tr>
+<tr><td>Quick facts ("who is", "define"), only when asked ("look it up online") or set to web</td><td>api.duckduckgo.com, en.wikipedia.org</td><td>The topic</td><td>Knowledge questions = offline (default) [71]</td></tr>
+<tr><td>Weather on the welcome card and the full HUD</td><td>api.open-meteo.com</td><td>Your saved place <span class="inf2">Inference</span></td><td>No city set, briefWeather off, or offline mode [64], [73]</td></tr>
+<tr><td>Awareness: severe weather alerts</td><td>api.open-meteo.com, every 30 minutes</td><td>Your saved place <span class="inf2">Inference</span></td><td>argus.aware.weather; offline mode [73]</td></tr>
+<tr><td>Awareness: news alerts</td><td>Mind's news feeds, every 30 minutes</td><td>A feed request</td><td>argus.aware.news; no topics; offline mode [73]</td></tr>
+<tr><td>Awareness: internet check</td><td>1.1.1.1:443, 8.8.8.8:53 or 9.9.9.9:443, every 30 s</td><td>Nothing: a connection is opened and closed</td><td>argus.aware.pc; offline mode [73]</td></tr>
+<tr><td>Show and act: "search for it"</td><td>DuckDuckGo in your browser</td><td>The object's name</td><td>Only when you say it or press the button [73]</td></tr>
+<tr><td>Protocol voice steps that open a website</td><td>The site in the step</td><td>Your browser opens it</td><td>Do not add such steps [73]</td></tr>
+<tr><td>One-press local AI: online check</td><td>ollama.com, huggingface.co</td><td>Plain page requests, no personal data</td><td>Only on the button or the monthly check; never offline [82]</td></tr>
+<tr><td>One-press local AI: installing models</td><td>Ollama's library, model hosts, the Library's Kiwix source</td><td>Downloads</td><td>Only after "Install and set up" [82]</td></tr>
 <tr><td>Deep research, game tips</td><td>html.duckduckgo.com and the public pages found</td><td>The topic; page requests</td><td>Offline mode [36]</td></tr>
 <tr><td>Cloud answers ("ask Claude")</td><td>Claude or ChatGPT through the command-line sign-in</td><td>Your question</td><td>"keep everything local" [36]</td></tr>
 <tr><td>Builder ("build me")</td><td>Claude Code or Codex</td><td>The app request and project code <span class="inf2">Inference</span></td><td>Do not use it [38]</td></tr>
@@ -1884,16 +2582,18 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </table>
 <p class="small">Mind's live-feed hosts are an allowlist. Only https is allowed [36]. Research blocks private and local addresses [36].</p>
 
-<h3>19.2 Local network only</h3>
+<h3>27.2 Local network only</h3>
 <table class="sm">
 <tr><td class="nw">SignalRGB API</td><td>127.0.0.1 on port 16038 [24]</td></tr>
 <tr><td class="nw">LibreHardwareMonitor</td><td>127.0.0.1 on port 8085 [29]</td></tr>
 <tr><td class="nw">Voice server</td><td>127.0.0.1 on port 8095 [4]</td></tr>
 <tr><td class="nw">Ollama</td><td>Your PC [21]</td></tr>
 <tr><td class="nw">Home Assistant</td><td>Your own hub address on your network [25]</td></tr>
+<tr><td class="nw">New-device alerts</td><td>Your PC's own neighbor table (<code>arp -a</code>) every 5 minutes. Nothing is scanned or sent [73]</td></tr>
+<tr><td class="nw">Understanding new wordings</td><td>The quick model on Ollama, through Omnex's own <code>argus_intent</code> call. The audit names only the model [66]</td></tr>
 </table>
 
-<h3>19.3 What is stored, and where</h3>
+<h3>27.3 What is stored, and where</h3>
 <table class="sm">
 <thead><tr><th>Data</th><th>Where</th><th>How to delete</th></tr></thead>
 <tr><td>Conversation memory</td><td>Omnex database, table of turns [35]</td><td>"forget what we talked about today", "forget all our conversations", or the Memory tab [34]</td></tr>
@@ -1906,28 +2606,41 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>Protocols</td><td>Synced setting [26]</td><td>"delete the X protocol" [22]</td></tr>
 <tr><td>Hands screenshots</td><td>Memory only, never saved [32]</td><td>Nothing to delete</td></tr>
 <tr><td>Fast-answer audit</td><td>Model name only, never your words [21]</td><td>&mdash;</td></tr>
+<tr><td>Day log</td><td><code>argus/daylog.db</code> on this PC, never synced. Programs, projects and games only: no titles, keys or pictures [73]</td><td>"delete today from my day log", "delete my whole day log", or the card [78]</td></tr>
+<tr><td>Awareness "seen" list</td><td>This PC, 30 days, at most 600 items [73]</td><td>&mdash;</td></tr>
+<tr><td>Known network devices</td><td><code>argus/aware_devices.json</code> on this PC [73]</td><td>"Forget the devices I know" on the card [73]</td></tr>
+<tr><td>Learned wordings</td><td>A 30-minute memory, then learned phrasings after two uses [66]</td><td>The voice Memory tools <span class="inf2">Inference</span></td></tr>
+<tr><td>Gesture doctor examples</td><td>This PC, per person, about 2.5 KB a clip [83]</td><td>Roll back or clear in the doctor <span class="inf2">Inference</span></td></tr>
+<tr><td>Welcome song path and volume</td><td>This PC only [62]</td><td>Clear in Argus: talk [2]</td></tr>
 </table>
 
-<h3>19.4 Things that always need you</h3>
+<h3>27.4 Things that always need you</h3>
 <ul class="tight">
 <li>Buying, paying, passwords and payment details: never by Argus [31], [23].</li>
 <li>Sending mail: your yes first. Discord and texts: you press Enter [37].</li>
 <li>Deleting a protocol, closing a program, deleting all memory, running a fix step: your yes first [22], [27], [34], [36].</li>
 <li>Windows permission prompts: only you can answer them [31].</li>
 <li>Big self-improvement changes: your OK in overnight mode (the default) [38].</li>
+<li>Saving, changing or deleting a protocol; deleting the whole day log; closing a window with unsaved work by fist-crush: your yes first [73].</li>
+<li>Installing models with one-press setup, and every upgrade: your yes first [82].</li>
+<li>Awareness never sends, fixes or changes anything. It only tells you [73].</li>
 </ul>
 </section>
 
 <section>
-<h2 id="cant">20. What Argus can't do yet</h2>
+<h2 id="cant">28. What Argus can't do yet</h2>
 <p class="grp-intro">This chapter is honest about the gaps. Some are deliberate safety limits. Some are not built. Many features are built but not yet tried on your real hardware.</p>
 
-<h3>20.1 Not built, or weak today</h3>
+<h3>28.1 Not built, or weak today</h3>
 <table class="sm">
 <thead><tr><th>Gap</th><th>Today</th></tr></thead>
 <tr><td><b>Long-term chat memory in replies</b></td><td>Follow-ups work for 5 minutes. Older talks are recorded but used only when you ask, by the owner's choice [52].</td></tr>
 <tr><td><b>Offline knowledge depth</b></td><td>Offline answers depend on the local AI and the offline Wikipedia. Live facts (news, scores, prices) need "look it up online" [56].</td></tr>
-<tr><td><b>"who is" and "define" offline</b></td><td>These still go to Mind's online quick-fact command <span class="inf2">Inference</span> [34], [36].</td></tr>
+<tr><td><b>Understanding every wording</b></td><td>80.5% of 256 test phrasings are understood. 22 of 256 still run the wrong command [66].</td></tr>
+<tr><td><b>A clap-to-wake switch on screen</b></td><td>Clap wake follows the companion. Only the setting key turns it off <span class="inf2">Inference</span> [61].</td></tr>
+<tr><td><b>Glove support</b></td><td>Not on the branch yet (Chapter 24.5).</td></tr>
+<tr><td><b>Fixing what awareness finds</b></td><td>By the owner's choice he only tells you: "only tell me" [73].</td></tr>
+<tr><td><b>Image generation setup</b></td><td>One-press setup gives it as a guided step. It checks for ComfyUI or Forge [82].</td></tr>
 <tr><td><b>Outlook.com mail</b></td><td>Needs OAuth, which is not built [37].</td></tr>
 <tr><td><b>Writing to your calendar</b></td><td>Voice-added events stay on this PC. They are never written back [37].</td></tr>
 <tr><td><b>Sending Discord or texts by himself</b></td><td>He copies the reply and opens the app. You press Enter [37].</td></tr>
@@ -1938,7 +2651,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td><b>Mac and Linux</b></td><td>Hands, game keys, startup checks, sign-ins, event logs, fix steps and the notification reader work on Windows only [29], [32], [33], [36], [37].</td></tr>
 </table>
 
-<h3>20.2 Deliberate limits</h3>
+<h3>28.2 Deliberate limits</h3>
 <ul class="tight">
 <li>He never buys, pays, types passwords or payment details, sends or posts, deletes, or answers permission prompts on screen [31], [32].</li>
 <li>Home Assistant leaves out locks, garage doors, alarms and scripts [25].</li>
@@ -1949,7 +2662,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>One screen task at a time [30].</li>
 </ul>
 
-<h3>20.3 Not tested on real hardware yet</h3>
+<h3>28.3 Not tested on real hardware yet</h3>
 <p>The builders listed these as unverified on December 27, 2026 [2], [3]. Each one is in the code and its tests pass.</p>
 <table class="sm">
 <thead><tr><th>Part</th><th>Not yet checked on the real PC</th></tr></thead>
@@ -1962,12 +2675,22 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>Conversation</td><td>Real speech timing (instant replies, "One moment", the 2&ndash;5 s strong answers); Ollama streaming in the app; camera thumbs ratings; the sit-down greeting; the nightly and weekly autopilot jobs [52].</td></tr>
 <tr><td>Camera monitor moves</td><td>The head-turn steps on four monitors with the camera on monitor 2; accidental 1&ndash;4 finger counts at desk distance; pinch versus the air pen; the glide across monitors with different scaling [2].</td></tr>
 <tr><td>Gestures</td><td>Anything with a real webcam; slides with PowerPoint; Alt+Tab and volume; the radial button in the companion window [3].</td></tr>
+<tr><td>Welcome home</td><td>Clap detection with your mic and room; the song leaking into the mic; SignalRGB restoring a Solid Color scene; the celebration at your ring size [2], [61].</td></tr>
+<tr><td>Popup cards</td><td>The look on your monitors; the window growing near a screen's top; the mouse hold; the chime volume [64].</td></tr>
+<tr><td>Hearing and understanding</td><td>Your real microphone; the two-model pick; "understand any wording" spoken through the app; qwen3:4b inside Ollama while Orpheus speaks [66], [68].</td></tr>
+<tr><td>Full HUD</td><td>Spanning four monitors with mixed scaling; click-through; Esc from other programs; cost over games [73].</td></tr>
+<tr><td>Protocols</td><td>The light accent with your SignalRGB; the sound's loudness; voice steps through the live controller [73].</td></tr>
+<tr><td>Hands on screen</td><td>Calibration over four monitors; pinch thresholds; flick speed; fist hold; tab tear-off; the overlay's GPU cost [73].</td></tr>
+<tr><td>Gesture doctor</td><td>Thresholds on real MediaPipe jitter; finding a voice label said 1&ndash;3 s late; a before and after on your own practice [83].</td></tr>
+<tr><td>Awareness</td><td>Terminal text from Windows Terminal and VS Code; real build exit codes; the crash query; drive health; the neighbor table with Docker adapters; the vision model's answer format [73].</td></tr>
+<tr><td>Ready on open and close</td><td>Real start times; ending the Ollama app and SignalRGB; LM Studio's close; the busy dialog; resuming a paused download [80].</td></tr>
+<tr><td>One-press setup</td><td>Real downloads, deletes and the live ollama.com page layout [82].</td></tr>
 </table>
 <p class="small">Checked live: the per-program graphics memory counter and the temperature note on the RX 6600; the Windows notification database layout; open-meteo, ESPN and DuckDuckGo answers against the parsers [2].</p>
 </section>
 
 <section>
-<h2 id="trouble">21. Troubleshooting</h2>
+<h2 id="trouble">29. Troubleshooting</h2>
 <p class="grp-intro">Find the symptom, then try the fixes in order. Each fix names where the answer comes from.</p>
 
 <table>
@@ -1988,7 +2711,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>A Talk phrase does something else</td><td>Talk phrases work only while Argus is the companion. With CRT Bot they keep older meanings [12].</td></tr>
 <tr><td>An answer has no recent facts</td><td>Knowledge is offline by default. Add <span class="say">"look it up online"</span> [56].</td></tr>
 <tr class="grp"><td colspan="2">Answers</td></tr>
-<tr><td>Questions get no answer</td><td>Ollama may be down or the models missing. Pull <code>qwen3:1.7b</code> and <code>qwen4:35b-a3b</code>. Check "Real conversation" is on [13], [60].</td></tr>
+<tr><td>Questions get no answer</td><td>Ollama may be down or the models missing. Pull <code>qwen3:4b</code> (or keep <code>qwen3:1.7b</code> as the fallback) and <code>qwen4:35b-a3b</code>. Check "Real conversation" is on [13], [60].</td></tr>
 <tr><td>The first answer takes about 7 s</td><td>The quick model is loading. Later answers are faster [14].</td></tr>
 <tr><td>Hard answers take a long time</td><td>Expected: 14.2 tokens/s [45]. Ask shorter questions, or avoid words like "why" and "explain" for simple facts [14].</td></tr>
 <tr><td>"Offline mode is on ..."</td><td>Weather, news, facts, research and cloud answers need offline mode off [21], [36].</td></tr>
@@ -2009,6 +2732,26 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>"what's my FPS" gives only GPU load</td><td>Install PresentMon and set its path in FPS tool [31], [33].</td></tr>
 <tr><td>"Your email isn't set up yet"</td><td>Argus mind &rarr; Inbox. Use an app password [37].</td></tr>
 <tr><td>Calendar answers nothing</td><td>Paste a read-only .ics address in the Argus mind card [37].</td></tr>
+<tr class="grp"><td colspan="2">Tonight's features (December 27)</td></tr>
+<tr><td>Clapping does not wake him</td><td>Argus must be the companion and voice control must be waiting for the wake word. Clap sharply, 0.15&ndash;0.7 s apart, closer to the mic. Check <code>device.voice.clapWake</code> is not "0" [61].</td></tr>
+<tr><td>Other sounds wake him</td><td>Set <code>device.voice.clapWake</code> to "0". There is no on-screen switch yet <span class="inf2">Inference</span> [61].</td></tr>
+<tr><td>"Daddy's home" plays no song</td><td>Choose a song in Argus: talk and press Test. "No welcome song is set." means none is saved [2], [62]. Turn the desktop volume up.</td></tr>
+<tr><td>The lights do not sweep</td><td>Turn on Control's SignalRGB switch and SignalRGB's API [2], [63].</td></tr>
+<tr><td>No popup cards</td><td>Turn on "HUD panels" and the card group in Argus: talk [64].</td></tr>
+<tr><td>"HUD on" does nothing</td><td>Turn on "Full HUD" in Argus: talk. Press Esc or say "HUD off" to hide it [73].</td></tr>
+<tr><td>The HUD blocks clicks</td><td>Press Esc. Note the monitor for the builders: only its buttons should take clicks [73].</td></tr>
+<tr><td>A protocol step was skipped</td><td>He names it. Say it another way, or as an Omnex voice command such as "open the downloads page" [73].</td></tr>
+<tr><td>No protocol sound or show</td><td>Turn on "Dramatic protocols" and the sound in the Control card. Do not disturb mutes the sound [73].</td></tr>
+<tr><td>"Turn on the camera" did not track</td><td>Open the Camera page and check presence, gestures and expressions are on "always" [72].</td></tr>
+<tr><td>Hands on screen will not start</td><td>Turn the camera on first. Hold both palms still for 1 s, or say "hands on" [73].</td></tr>
+<tr><td>Hands do not reach a monitor</td><td>Run the finger mouse's corner calibration [73].</td></tr>
+<tr><td>The quick brain is slow</td><td>Quit the Ollama tray app and start <code>start-ollama-fast.cmd</code>. Tray app: 12.6 tokens/s; serve: 70.9 [70].</td></tr>
+<tr><td>New wordings are not understood</td><td>Turn on "Understand any wording" and start Ollama. With no answer in 4.5 s, the old behavior returns [66].</td></tr>
+<tr><td>"Who is ..." says it doesn't have it offline</td><td>Add "look it up online", or check the Wikipedia book in the Library [71].</td></tr>
+<tr><td>No awareness lines</td><td>Check the Argus: awareness switches, the proactivity setting and quiet hours. A held line shows as a card [73].</td></tr>
+<tr><td>The day log is empty</td><td>Check the pause switch on the awareness card. Idle time over 5 minutes is left out [73].</td></tr>
+<tr><td>A boot row shows &#10007;</td><td>Read its reason. Set the start command in Settings &rarr; Startup. Ready on open never runs in a test copy [80].</td></tr>
+<tr><td>Closing asks "Close anyway?"</td><td>Something is busy. Choose Keep running to wait [80].</td></tr>
 <tr class="grp"><td colspan="2">Look and placement</td></tr>
 <tr><td>He is too big or small</td><td>Character &rarr; Size, or <span class="say">"get smaller"</span> [11], [39].</td></tr>
 <tr><td>He jumps between monitors</td><td>Monitor mode is follow. Say <span class="say">"stay where I put you"</span> [12].</td></tr>
@@ -2018,7 +2761,181 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </section>
 
 <section>
-<h2 id="cheat">22. Cheat sheet: the top 40 phrases</h2>
+<h2 id="test">30. How to test everything</h2>
+<p class="grp-intro">This chapter is one test session at the PC, in order. Each row says what to say or do, what should happen and how to tell it worked, and what to do if it did not. Tick the box as you go. It takes about 90 minutes in full <span class="inf2">Assumption</span>.</p>
+
+<h3>30.1 Before you start</h3>
+<ol class="steps">
+<li><b>Turn the sound up.</b> Desktop sound is muted right now: all outputs were muted for the roommates. Tests with sound (his voice, the song, the chime, the protocol sound) need the volume up. Headphones work too <span class="inf2">Assumption</span>.</li>
+<li><b>Use the test copy</b> on port 1440 (folder <code>G:\OmnexWork\testcopies\voice</code>, with its own data in <code>voice-data</code>) [86]. It runs branch <i>overhaul</i>. The installed Omnex is 5.12.0 and has none of tonight's features [86].</li>
+<li><b>Start Ollama with the fast launcher</b>, <code>G:\Apps\Ollama\start-ollama-fast.cmd</code>. Quit the Ollama tray app first. Through the tray app the quick brain runs about 5 times slower <span class="meas">Measured</span> [70].</li>
+<li><b>Get qwen3:4b into Ollama</b> if it is not there yet. Until then the quick brain falls back to qwen3:1.7b [68]. Pulling it is a 2.5 GB download and needs your OK [68].</li>
+<li><b>Open SignalRGB</b> with its API on, for the light tests [24].</li>
+<li><b>Set a weather city:</b> say <span class="say">"Hey Argus, my city is ..."</span> [12].</li>
+<li><b>Have ready:</b> a song file, the webcam, Notepad, a browser with two tabs, a game case or a book, and a project you can make fail to build.</li>
+</ol>
+<div class="how"><b>How to read the last column:</b> <span class="auto">Automated tests</span> means the logic has automated tests that pass, named under the tag. <span class="nt">Untested on hardware</span> is the short form of <span class="nt">Not tested on real hardware yet</span>: it means nobody has tried it on the real PC, mic, camera, speakers or monitors yet. Almost every row has both: the code is tested, the hardware is not [84].</div>
+
+<h3>30.2 Run the automated tests first (optional, 5 minutes)</h3>
+<p>From the Omnex folder, this runs every test for tonight's features. All should pass [84]:</p>
+<pre><code>node --test tests/ui/clapWake.test.mjs tests/ui/welcomeHome.test.mjs tests/ui/welcomeSongScreen.test.mjs
+  tests/ui/argusPopups.test.mjs tests/ui/argusPopupsScreen.test.mjs tests/ui/understandingScore.test.mjs
+  tests/ui/hearGuard.test.mjs tests/ui/argusTalk.test.mjs tests/ui/mindFactOffline.test.mjs
+  tests/ui/cameraPower.test.mjs tests/ui/handScreen.test.mjs tests/ui/gestureDoctor.test.mjs
+  tests/ui/gestureDoctorRun.test.mjs tests/ui/gestureDoctorScreen.test.mjs tests/ui/jarvisHud.test.mjs
+  tests/ui/jarvisHudScreen.test.mjs tests/ui/jarvisProtocols.test.mjs tests/ui/jarvisProtocolOps.test.mjs
+  tests/ui/jarvisWit.test.mjs tests/ui/argusAware.test.mjs tests/ui/argusAwareScreen.test.mjs
+  tests/ui/argusAwareVoice.test.mjs tests/ui/startupReady.test.mjs tests/ui/startupCardScreen.test.mjs
+  tests/ui/onePress.test.mjs tests/ui/onePressScreen.test.mjs</code></pre>
+<p class="small">Type it on one line. The Rust side (ready on open, the HUD window, the day log, the song reader) runs with <code>cargo test</code> in <code>src-tauri</code> [80], [73], [2]. The understanding score re-runs with <code>node scripts/understanding-score.mjs</code> at zero tokens [66].</p>
+
+<h3>30.3 Start</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; S1</td><td>Open the test copy. Companion page &rarr; Character &rarr; <b>Argus</b>.</td><td>The rings draw in one by one over 1.8 s [5].</td><td>Chapter 1, Step 1. Check the companion is on.</td><td><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; S2</td><td>Settings &rarr; <b>Startup</b> &rarr; <b>Start everything now</b>.</td><td>"Systems coming online" appears beside Argus. Voice, Brain, Camera, Sync and Lights turn &#10003;. Then <span class="reply">"All systems ready, sir."</span> [80].</td><td>Read the &#10007; reason on the row. Fix the start command in the same card. A row may take up to 5 minutes for a big model [80].</td><td><span class="auto">Automated tests</span><br><span class="tn">startupReady, startupCardScreen, Rust ready</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; S3</td><td>Watch the row details for the Brain.</td><td>Both models load. No download starts [80].</td><td>"Not downloaded" means the model is missing. Pull it with your OK [80].</td><td><span class="auto">Automated tests</span><br><span class="tn">Rust ready</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.4 Voice and hearing</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; V1</td><td><span class="say">"Hey Argus"</span></td><td>The listening beep. The voice panel shows "Listening... speak now" [2].</td><td>Chapter 29, "He does not hear Hey Argus". Run the voice calibration [11].</td><td><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; V2</td><td>While he waits, <b>clap twice</b>, sharply, about a third of a second apart.</td><td>The listening beep, as in V1 [61].</td><td>Clap louder and closer to the mic. Argus must be the companion. <code>device.voice.clapWake</code> must not be "0" [61].</td><td><span class="auto">Automated tests</span><br><span class="tn">clapWake</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; V3</td><td>Clap once. Then talk normally. Then play music for a minute.</td><td>No wake. Claps 0.15&ndash;0.7 s apart are the only trigger [61].</td><td>False wakes: note what caused them. The thresholds are in <code>clapWake.ts</code> [61].</td><td><span class="auto">Automated tests</span><br><span class="tn">clapWake</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; V4</td><td>Say "Hey Argus", then stay silent.</td><td>Nothing happens. No invented "You" or "Thank you" in the heard text [69].</td><td>Note the heard text from the voice panel for the builders [69].</td><td><span class="auto">Automated tests</span><br><span class="tn">hearGuard</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; V5</td><td>Ask something with a long answer, then let him talk.</td><td>None of his own sentences comes back as a command [69].</td><td>Turn off "Talk over replies" in voice control [19].</td><td><span class="auto">Automated tests</span><br><span class="tn">hearGuard</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; V6</td><td>With a fan or music on, say <span class="say">"Hey Argus, open Spotify"</span>.</td><td>The heard text is right. Spotify opens [68].</td><td>Check the hearing engine is <code>auto</code> and the 8081 server runs small.en [68].</td><td><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.5 Understanding and conversation</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; U1</td><td><span class="say">"Hey Argus, make it brighter in here"</span></td><td>The lights brighten. He says nothing extra [66].</td><td>Check "Understand any wording" is on (Conversation) and Ollama runs [66].</td><td><span class="auto">Automated tests</span><br><span class="tn">understandingScore</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; U2</td><td><span class="say">"I can't see anything"</span></td><td>The lights turn on [66].</td><td>A wrong action: note the sentence. It feeds the test set [66].</td><td><span class="auto">Automated tests</span><br><span class="tn">understandingScore</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; U3</td><td>Say U1 again.</td><td>Faster. It runs from memory [66].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">understandingScore</span></td></tr>
+<tr><td>&#9744; U4</td><td><span class="say">"thank you"</span></td><td><span class="reply">"You're welcome, sir."</span> at once [53].</td><td>Check Small talk is on [60].</td><td><span class="auto">Automated tests</span><br><span class="tn">convoSmallTalk</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; U5</td><td>Turn on Omnex's offline mode. Ask <span class="say">"what is the capital of Australia?"</span></td><td>"One moment, sir.", then Canberra, with no internet [56].</td><td>"My thinking engine isn't running": start Ollama [56].</td><td><span class="auto">Automated tests</span><br><span class="tn">convoBrain</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; U6</td><td>Still offline: <span class="say">"who is Ada Lovelace"</span></td><td>Two sentences from the offline Wikipedia and the local model [71].</td><td>"I don't have that offline": the Library has no match. Check the Wikipedia book is in the Library [71].</td><td><span class="auto">Automated tests</span><br><span class="tn">mindFactOffline</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; U7</td><td>Offline mode off: <span class="say">"who is Ada Lovelace, look it up online"</span></td><td>A web answer <span class="net">uses the internet</span> [71].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">mindFactOffline</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; U8</td><td><span class="say">"what's 17 times 23?"</span>, then <span class="say">"why is the sky blue?"</span></td><td>A quick answer in about a second, then a strong answer that starts within a few seconds [14], [68].</td><td>Slow: Ollama was started by the tray app. Use the fast launcher [70].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusTalk</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; U9</td><td>Say <span class="say">"how are you?"</span> three times.</td><td>Calm, witty lines that do not repeat back to back [73].</td><td>Check Wit is "Lots of wit" [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisWit</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.6 "Wake up, daddy's home"</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; D1</td><td>Argus: talk &rarr; <b>Choose song...</b>, pick a song. Press <b>Test</b>. Move the volume slider.</td><td>The file name shows. The song plays; the button reads Stop. The slider changes the volume live [2].</td><td>An unsupported file type: use MP3, WAV, OGG, M4A, FLAC, AAC or Opus [2].</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeSongScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; D2</td><td>Clap twice, then <span class="say">"wake up, daddy's home"</span>.</td><td>"Welcome home, sir." first. Then the song, the ring celebration (about 3 s of bursts), the cyan light sweep and four cards [2].</td><td>He says "I'm up!" first: report it, it should be one command [72]. No lights: check SignalRGB's API [63].</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeHome</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; D3</td><td>During the song: <span class="say">"Hey Argus, what time is it?"</span></td><td>The song drops to about a quarter while you talk and he answers, then comes back up [2].</td><td>Note it. Ducking reads the speech meter [2].</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeHome</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; D4</td><td>Clap twice during the song.</td><td>No wake [2].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeHome</span></td></tr>
+<tr><td>&#9744; D5</td><td>Wait.</td><td>After about 30 s, a 3 s fade. Then "Here's what happened while you were away." in 4 sentences or fewer [2].</td><td>No briefing: it is skipped after "stop the song" [2].</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeHome</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; D6</td><td>Start it again, then <span class="say">"stop the song"</span>.</td><td>The song stops, the Now playing card goes, and no briefing follows [2], [64].</td><td>Use the card's Stop button [64].</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeHome</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; D7</td><td>Press Clear on the song, then say the phrase again.</td><td>Line, celebration and lights. The briefing comes 1.5 s later [2].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeHome</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; D8</td><td>Check SignalRGB after the sweep.</td><td>Your scene is back: effect, brightness, on or off [2].</td><td>Note which part did not come back [2].</td><td><span class="auto">Automated tests</span><br><span class="tn">welcomeHome</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.7 Popup cards</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; P1</td><td>Argus: talk &rarr; <b>Show sample cards</b>.</td><td>One card of each look beside his rings, on the side with room [64].</td><td>Check "HUD panels" is on [64].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusPopupsScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; P2</td><td><span class="say">"set a timer for 1 minute"</span></td><td>A live countdown card. After 1 minute a done card with a chime [64].</td><td>Check the timers switch [64].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusPopups</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; P3</td><td><span class="say">"what are you doing?"</span></td><td>The "What I'm doing" card for 15 s and a short spoken answer [64].</td><td>Small talk answers instead: note it [64].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusPopups</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; P4</td><td>Rest the mouse on a card.</td><td>It does not fade. It goes about 4 s after the mouse leaves [64].</td><td>Note it. The window is click-through [64].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusPopups</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; P5</td><td><span class="say">"what's the weather"</span>, then <span class="say">"clear the cards"</span>.</td><td>A weather card. Then every card goes [64].</td><td>No weather: set the city; check offline mode [64].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusPopupsScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.8 Camera and the gesture doctor</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; C1</td><td><span class="say">"turn off the camera"</span></td><td>"Camera off. It stays off until you tell me to turn it on." The webcam light goes off and stays off [72].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">cameraPower</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; C2</td><td><span class="say">"turn on the camera"</span></td><td>"Camera on. I'm tracking your movement, gestures and expressions." An alert card. Camera page: presence, gestures and expressions on "always" [72], [64].</td><td>Open the Camera page and check the three "when" settings [72].</td><td><span class="auto">Automated tests</span><br><span class="tn">cameraPower</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; C3</td><td><span class="say">"open the gesture doctor"</span>, then <b>Start the gesture doctor</b>.</td><td>The doctor tab opens. The practice runs about 3 minutes with a text progress bar, then shows before and after scores [83].</td><td>No hand seen: check the camera and the light [83].</td><td><span class="auto">Automated tests</span><br><span class="tn">gestureDoctor, gestureDoctorRun, gestureDoctorScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; C4</td><td>Do a swipe left that misses. Within 3 s say <span class="say">"that was a swipe left"</span>.</td><td>The doctor saves the example. The miss counter goes up [83].</td><td>Say it sooner. The ring keeps 6 s [83].</td><td><span class="auto">Automated tests</span><br><span class="tn">gestureDoctorRun</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.9 Hands on screen</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; H1</td><td><span class="say">"hands on"</span>, or hold both open palms up for 1 s.</td><td>Glowing cyan hand skeletons follow your hands across all four monitors [73].</td><td>Check the camera is on (C2). Run the finger-mouse corner calibration [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H2</td><td>Quick pinch over a button in Notepad.</td><td>It clicks [73].</td><td>Pinch shorter: under 280 ms, moving under 28 px [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H3</td><td>Pinch and hold over Notepad, move your hand to the next monitor.</td><td>Notepad follows your hand. A dashed outline shows the window under the hand, a solid glow the one held [73].</td><td>Administrator windows refuse: try a normal window [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H4</td><td>Pinch Notepad with both hands and pull apart.</td><td>It resizes with your hands [73].</td><td>Apps with a minimum size stop there [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H5</td><td>Hold Notepad and throw it down fast.</td><td>It minimizes. Restoring puts it back where it was [73].</td><td>Throw faster: 150 px within 160 ms [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H6</td><td>Type in Notepad. Hold a still fist over it 0.4 s. Then show an open hand.</td><td>He asks about the unsaved work. The open hand cancels. Repeat with a thumbs up: it saves and closes [73].</td><td>Hold the fist stiller [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H7</td><td>Pinch a browser tab at the top of the window and drag.</td><td>The tab tears off [73].</td><td>Pinch closer to the top edge: within 44 px [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H8</td><td>Make a fist over the taskbar and over Omnex.</td><td>Nothing happens. Both are protected [73].</td><td>Stop and report it [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; H9</td><td>Drop your hands for 4 s. Then try <span class="say">"hands on"</span> and <span class="say">"hide my hands"</span>.</td><td>It turns off by itself; the voice turns it on and off. Gestures and the mouse come back [73].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">handScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.10 The full HUD</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; HD1</td><td><span class="say">"Argus, HUD on"</span></td><td>A see-through display on all four monitors: time and rings on the main one, system to its left, tasks and calendar to its right, cards and weather beyond [73].</td><td>Check "Full HUD" is on in Argus: talk [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisHud, jarvisHudScreen, Rust hud</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; HD2</td><td>Click a program behind the HUD.</td><td>The click reaches the program [73].</td><td>Note which monitor. The HUD takes clicks only on its buttons [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisHudScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; HD3</td><td>Click into another program and press Esc.</td><td>The HUD hides [73].</td><td>Say "HUD off" [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisHud</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; HD4</td><td><span class="say">"suit up"</span>, then set HUD motion to Full, then <span class="say">"HUD off"</span>.</td><td>It shows; the rings turn faster with a scan sweep; it hides and the panels beside Argus clear [73].</td><td>Reduced motion in Settings keeps it still [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisHud</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.11 Protocols</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; R1</td><td><span class="say">"create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60"</span>, then <span class="say">"yes"</span>.</td><td>He reads back four steps (color, 30% brightness, Spotify, volume) and asks "Shall I save it?". Then saved [73].</td><td>A step he skipped is named: say it another way [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisProtocols</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; R2</td><td><span class="say">"House Party protocol"</span></td><td>"Initiating House Party protocol, sir.", a short power-up sound, a card ticking off steps, a light accent, then "House Party protocol complete, sir." [73].</td><td>No sound: do not disturb is on, or the sound switch is off [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisProtocolOps</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; R3</td><td><span class="say">"add juggle oranges to the House Party protocol"</span></td><td>"I didn't understand 'juggle oranges'. Shall I save it without that part?" Say "no" [73].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisProtocols</span></td></tr>
+<tr><td>&#9744; R4</td><td><span class="say">"rename the House Party protocol to Party Time"</span>, then <span class="say">"list my protocols"</span>.</td><td>Party Time is in the list [73].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisProtocols</span></td></tr>
+<tr><td>&#9744; R5</td><td><span class="say">"delete the Party Time protocol"</span>, then <span class="say">"yes"</span>.</td><td>He asks first, then deletes it [73].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisProtocols</span></td></tr>
+<tr><td>&#9744; R6</td><td><span class="say">"engage gaming protocol"</span>, then <span class="say">"stand down"</span>.</td><td>Gaming gets the full show. Stand down runs plainly [73].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">jarvisProtocolOps</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.12 Awareness and screen watching</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; A1</td><td>Companion page &rarr; <b>Argus: awareness</b>. Check the switches. Add a topic such as "space".</td><td>All switches are on by default [78].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAwareScreen</span></td></tr>
+<tr><td>&#9744; A2</td><td>Unplug the network cable (or turn off the adapter) for 2 minutes, then reconnect.</td><td>"The internet just dropped." Then "... is back, after 2 minutes." [73].</td><td>Check the PC switch and that offline mode is off [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAware</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; A3</td><td>In Windows Terminal, run a build you know fails.</td><td>Within about 15 s: "That build just failed, sir. Want me to look?" [73].</td><td>Argus must be out with screen watching on. Builds in a code editor count by exit code only [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAware</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; A4</td><td>Within 10 minutes: <span class="say">"take a look"</span>.</td><td>The local vision model reads the screen and explains [73].</td><td>Check the Eyes-slot vision model [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAwareVoice</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; A5</td><td>Hold a game case up to the camera: <span class="say">"what's this?"</span>, then <span class="say">"start it"</span>.</td><td>"That's ..., sir. Want me to start it?" Then the game starts [73].</td><td>A book offers the reading list; a product offers a search [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAware</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; A6</td><td>Put an event 35 minutes ahead in your calendar feed and wait.</td><td>At 30 minutes: "Sir, your ... is in 30 minutes." [73].</td><td>A calendar .ics address must be set in Argus mind [37].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAware</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.13 The day log</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; L1</td><td>Use two programs for 5 minutes each, then <span class="say">"what did I work on today?"</span></td><td>A total time and the programs and projects [73].</td><td>Check the pause switch on the awareness card [73].</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAwareVoice, Rust daylog</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; L2</td><td><span class="say">"when did I last use Notepad?"</span></td><td>Today and the time [78].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAwareVoice</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; L3</td><td><span class="say">"pause my day log"</span>, then <span class="say">"resume my day log"</span>.</td><td>The card's pause switch follows [78].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAwareVoice</span></td></tr>
+<tr><td>&#9744; L4</td><td><span class="say">"delete my whole day log"</span>, then <span class="say">"no"</span>.</td><td>He asks first. Nothing is deleted [78].</td><td>&mdash;</td><td><span class="auto">Automated tests</span><br><span class="tn">argusAwareVoice</span></td></tr>
+</table>
+
+<h3>30.14 Startup, close and local AI setup</h3>
+<table class="tst">
+<colgroup><col class="n"><col class="d"><col class="e"><col class="f"><col class="g"></colgroup>
+<thead><tr><th>#</th><th>Say or do</th><th>What should happen (how to tell)</th><th>If it didn't</th><th>Check</th></tr></thead>
+<tr><td>&#9744; O1</td><td>Settings &rarr; Startup &rarr; <b>Stop what Omnex started</b>, then <b>Start everything now</b>.</td><td>The servers Omnex started stop, then start again. The checklist shows [80].</td><td>Only what Omnex started is stopped [80].</td><td><span class="auto">Automated tests</span><br><span class="tn">startupCardScreen, Rust ready</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; O2</td><td>Press Test on the welcome song, then the window's X.</td><td>"... Close anyway?" with Close and Keep running. Keep running keeps Omnex open [80].</td><td>Check the busy-question switch [80].</td><td><span class="auto">Automated tests</span><br><span class="tn">Rust ready</span><br><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; O3</td><td>Full open and close with automatic start and shutdown.</td><td>Needs an installed build with tonight's code. A test copy never starts or stops your programs by itself [80].</td><td>Wait for the next release [80].</td><td><span class="nt">Untested on hardware</span></td></tr>
+<tr><td>&#9744; O4</td><td>Local AI Center &rarr; Best models for this PC &rarr; <b>Find the best models</b>.</td><td>Your hardware, one pick per feature with strengths and fit, and a total size. Nothing installs [82].</td><td>Offline: it uses the built-in list alone [82].</td><td><span class="auto">Automated tests</span><br><span class="tn">onePress, onePressScreen</span><br><span class="nt">Untested on hardware</span></td></tr>
+</table>
+
+<h3>30.15 Gloves</h3>
+<p>There is no glove support or glove simulator on the branch yet, so there is nothing to test (Chapter 24.5).</p>
+<div class="how"><b>After the session:</b> note every failed row number and what you saw. A builder can fix it from the row number and the chapter it points to.</div>
+</section>
+
+<section>
+<h2 id="cheat">31. Cheat sheet: the top 52 phrases</h2>
 <p class="grp-intro">Start each with "Hey Argus" unless he is already listening. The chapter number shows where the details are.</p>
 <div class="cheat">
 <h4>Talk (Ch. 6)</h4>
@@ -2070,12 +2987,25 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div><span class="p">"deep research on ..."</span><span class="w">Cited report</span></div>
 <h4>Gestures (Ch. 13)</h4>
 <div><span class="p">"open the gesture menu"</span><span class="w">Quick menu</span></div>
+<h4>New tonight (Ch. 17&ndash;24)</h4>
+<div><span class="p">Clap twice</span><span class="w">Wake him</span></div>
+<div><span class="p">"wake up, daddy's home"</span><span class="w">Welcome home + song</span></div>
+<div><span class="p">"stop the song"</span><span class="w">Stop the welcome song</span></div>
+<div><span class="p">"what are you doing"</span><span class="w">Activity card</span></div>
+<div><span class="p">"HUD on" / "HUD off"</span><span class="w">Full HUD; Esc hides</span></div>
+<div><span class="p">"create a protocol called ...: ..."</span><span class="w">Voice-built protocol</span></div>
+<div><span class="p">"House Party protocol"</span><span class="w">Dramatic run</span></div>
+<div><span class="p">"turn on the camera"</span><span class="w">Tracking on</span></div>
+<div><span class="p">"hands on" / "hide my hands"</span><span class="w">Hands on screen</span></div>
+<div><span class="p">"what's this?"</span><span class="w">Name + suggest</span></div>
+<div><span class="p">"what did I work on Tuesday?"</span><span class="w">Day log</span></div>
+<div><span class="p">"set up my local AI"</span><span class="w">Best models</span></div>
 </div>
-<div class="how"><b>Remember:</b> Esc stops speech and screen work. Right-click Argus for Talk, Gestures, Hide, Sleep and Settings. Ctrl+Alt+G opens the gesture menu [9], [14], [32], [43].</div>
+<div class="how"><b>Remember:</b> Esc stops speech and screen work, and hides the full HUD [73]. Right-click Argus for Talk, Gestures, Hide, Sleep and Settings. Ctrl+Alt+G opens the gesture menu [9], [14], [32], [43].</div>
 </section>
 
 <section>
-<h2 id="endgoal">23. Argus's end goal</h2>
+<h2 id="endgoal">32. Argus's end goal</h2>
 <p class="grp-intro">The owner set the end goal for Omnex and Argus on December 27, 2026, in 20 answers [57]. Every later choice is weighed against it. In ten lines:</p>
 <ol class="steps">
 <li><b>The vision:</b> a personal JARVIS, built for the owner first and polished enough to share later [57].</li>
@@ -2089,12 +3019,12 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li><b>Self-improvement:</b> nightly tuning of models, replies and speed. New skills or code changes need the owner's OK [57].</li>
 <li><b>Done means</b> the owner uses it all day, it matches Claude or ChatGPT side by side, others use it, and it has JARVIS moments. The next priority is smarts and speed, tracked by a goal scorecard page and the roadmap PDF [57].</li>
 </ol>
-<p class="small">Where Argus stands today against this goal: Chapter 17 (smarts and speed), Chapter 19 (privacy) and Chapter 20 (gaps). The scorecard page is planned, not built <span class="inf2">Inference</span> [57].</p>
+<p class="small">Where Argus stands today against this goal: Chapter 25 (smarts and speed), Chapter 27 (privacy) and Chapter 28 (gaps). The scorecard page is planned, not built <span class="inf2">Inference</span> [57]. Tonight's understanding test and quick-brain bench are the first measured steps toward the "smarts and speed" priority (Chapter 19) [66], [68].</p>
 </section>
 
 <section>
 <h2 id="refs">References</h2>
-<p class="small">All source files are in the Omnex repository, branch overhaul, commit a227470, read on December 27, 2026. Line numbers change as the code changes.</p>
+<p class="small">All source files are in the Omnex repository, branch overhaul, commit 13d75f3, read on December 27, 2026 (night update). Line numbers change as the code changes.</p>
 <div class="refs">
 <p>[1] Omnex project, "Hologram companion: owner decisions and as built," docs/superpowers/specs/2026-12-27-hologram-companion.md, Dec. 2026.</p>
 <p>[2] Omnex project, "Argus: a full JARVIS-like system (owner's 20 answers)," with the Control, Guardian, Hands, Talk and Mind "as built" sections, docs/superpowers/specs/2026-12-27-argus-jarvis.md, Dec. 2026.</p>
@@ -2155,6 +3085,32 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <p>[58] Omnex project, src/lib/convo/runtime.ts and learn.ts (camera thumbs ratings, nightly tune, weekly report), Dec. 2026.</p>
 <p>[59] Omnex project, src/lib/convo/selfhelp.ts (what can you do, how do I, settings FAQ), Dec. 2026.</p>
 <p>[60] Omnex project, src/components/argus/ConvoCard.tsx (Conversation settings and labels), Dec. 2026.</p>
+<p>[61] Omnex project, src/lib/voice/v3/clapWake.ts and src/components/VoiceControl.tsx (clap twice to wake, ClapDetector, clapWakeOn), Dec. 2026.</p>
+<p>[62] Omnex project, src/lib/argus/talk/welcome.ts, welcomePlan.ts, welcomeRun.ts, song.ts, src/components/argus/WelcomeSong.tsx and src-tauri/src/argus_talk/song.rs (welcome line, routine, song, ducking, song card), Dec. 2026.</p>
+<p>[63] Omnex project, src/lib/argus/control/welcomeSweep.ts and src/lib/companion/holo/celebrate.ts (cyan light sweep, ring celebration), Dec. 2026.</p>
+<p>[64] Omnex project, "Argus popup cards," with its "As built" section, docs/superpowers/specs/2026-12-27-argus-popups.md, Dec. 2026.</p>
+<p>[65] Omnex project, src/lib/argus/talk/cardModel.ts, cards.ts, cardsRt.ts, hud.ts and src/companion/HudPanels.tsx, HudCards.tsx (popup cards), Dec. 2026.</p>
+<p>[66] Omnex project, "Understand any wording, and the understanding test set," docs/superpowers/specs/2026-12-27-understanding.md, with docs/understanding-score.json and scripts/understanding-score.mjs, Dec. 2026.</p>
+<p>[67] Omnex project, src/lib/convo/intentHook.ts, src/lib/voice/intent/tools.ts, layer.ts, check.ts and src-tauri/src/argus_talk/intent.rs (the model step), Dec. 2026.</p>
+<p>[68] Omnex project, "Better hearing and a smarter quick brain," docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md, measured on the owner's PC, Dec. 27, 2026.</p>
+<p>[69] Omnex project, src/lib/voice/v3/hearGuard.ts, wake.ts, mic.ts and src/lib/voice/controller.ts (hearing guards, wake hints, soft limiter), commit 00bb102, Dec. 2026.</p>
+<p>[70] Omnex project, Ollama fast launcher start-ollama-fast.cmd beside ollama.exe on the owner's PC, with its measurement note (qwen3:4b at 12.6 tokens/s through the tray app, 70.9 with ollama serve), Dec. 27, 2026.</p>
+<p>[71] Omnex project, src/lib/argus/mind/factSource.ts, ops.ts and src/lib/convo/offlineWiki.ts (quick facts follow the knowledge setting), commit 8a5cd15, Dec. 2026.</p>
+<p>[72] Omnex project, src/lib/camera/powerPlan.ts, voiceOps.ts, src/lib/voice/cameraCommands.ts and src/lib/voice/smart.ts (camera on and off by voice, one-command sentences), commit 5b574e1, Dec. 2026.</p>
+<p>[73] Omnex project, "Argus JARVIS functionality: owner's 15 answers + hands-on-screen answers," with the "As built" sections for hands on screen, awareness, full HUD, protocols and wit, docs/superpowers/specs/2026-12-27-jarvis-next.md, Dec. 2026.</p>
+<p>[74] Omnex project, src/lib/camera/handscreen/*, src/components/camera/HandScreenPanel.tsx, src-tauri/src/camera/handscreen.rs and public/hand-screen-overlay.html, .js (hands on screen), Dec. 2026.</p>
+<p>[75] Omnex project, src/lib/voice/argusHudCommands.ts, src/lib/argus/hud/model.ts, hudRt.ts, src/components/argus/hud/HudWindow.tsx and src-tauri/src/argus_talk/hud.rs (full HUD), Dec. 2026.</p>
+<p>[76] Omnex project, src/lib/argus/control/protoOps.ts, protocolParse.ts, protocolShow.ts and src/components/argus/ControlCard.tsx (voice-built, dramatic protocols), Dec. 2026.</p>
+<p>[77] Omnex project, src/lib/convo/wit.ts, signature.ts, replies.ts and src/lib/argus/talk/personality.ts (JARVIS wit), Dec. 2026.</p>
+<p>[78] Omnex project, src/lib/argus/aware/*, src/lib/voice/argusAwareCommands.ts and src-tauri/src/argus/aware.rs, aware_sense.rs (awareness, screen watching, show and act), Dec. 2026.</p>
+<p>[79] Omnex project, src-tauri/src/argus/daylog.rs and src/lib/argus/aware/dayLog.ts (the private day log), Dec. 2026.</p>
+<p>[80] Omnex project, "Ready on open and Close," with its "As built" section, docs/superpowers/specs/2026-12-27-ready-on-open.md, Dec. 2026.</p>
+<p>[81] Omnex project, src-tauri/src/ready/plan.rs, run.rs, mod.rs, close.rs, src/lib/startup/plan.ts, ready.ts and src/components/startup/StartupCard.tsx (start and stop rules, defaults), Dec. 2026.</p>
+<p>[82] Omnex project, "One-press local AI setup," with its "As built" section, docs/superpowers/specs/2026-12-27-one-press-local-ai.md, and src-tauri/src/onepress/*, src/lib/voice/v3/onePressActions.ts, Dec. 2026.</p>
+<p>[83] Omnex project, "Gesture doctor: learn from misses," docs/superpowers/specs/2026-12-27-gesture-doctor.md, src/lib/camera/doctor/* and src/lib/voice/gestureCommands.ts, Dec. 2026.</p>
+<p>[84] Omnex project, tests/ui/*.test.mjs for each feature (clapWake, welcomeHome, welcomeSongScreen, argusPopups, argusPopupsScreen, understandingScore, hearGuard, argusTalk, mindFactOffline, cameraPower, handScreen, gestureDoctor*, jarvisHud*, jarvisProtocol*, jarvisWit, argusAware*, startupReady, startupCardScreen, onePress*), and the Rust unit tests in src-tauri, Dec. 2026.</p>
+<p>[85] Omnex project, the Library's English Wikipedia "mini" (article introductions) edition, downloaded on the owner's PC with the Library's own download, Dec. 27, 2026.</p>
+<p>[86] Omnex project, PROJECT_CONTEXT.md (the test copy on port 1440 in G:\OmnexWork\testcopies\voice; the installed 5.12.0), Dec. 2026.</p>
 <p>[48] IEEE Standards Association, <i>IEEE Editorial Style Manual for Authors</i>. Piscataway, NJ, USA: IEEE, 2021.</p>
 </div>
 </section>

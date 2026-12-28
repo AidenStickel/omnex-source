@@ -23,6 +23,8 @@ const parts = fs.readdirSync(path.join(here, "parts")).filter((f) => f.endsWith(
 let body = parts.map((f) => fs.readFileSync(path.join(here, "parts", f), "utf8")).join("\n");
 // Shorthand tags used in the parts.
 body = body
+  .replaceAll("{AUTO}", '<span class="auto">Automated tests</span>')
+  .replaceAll("{NTS}", '<span class="nt">Untested on hardware</span>')
   .replaceAll("{NT}", '<span class="nt">Not tested on real hardware yet</span>')
   .replaceAll("{INF}", '<span class="inf2">Inference</span>')
   .replaceAll("{ASSUME}", '<span class="inf2">Assumption</span>')

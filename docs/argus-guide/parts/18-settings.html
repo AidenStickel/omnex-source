@@ -1,14 +1,14 @@
 <section>
-<h2 id="settings">18. Every setting and its default</h2>
+<h2 id="settings">26. Every setting and its default</h2>
 <p class="grp-intro">All Argus settings live on the Companion page. Each card has a short view and an "All settings" drawer [11]. Some cards only appear while Argus is the companion [11].</p>
 
-<h3>18.1 The Companion page cards</h3>
+<h3>26.1 The Companion page cards</h3>
 <table class="sm">
 <thead><tr><th>Card</th><th>What it holds for Argus</th></tr></thead>
 <tr><td><b>Character</b></td><td>Pick Argus. Size (120&ndash;400 px, default 400). Its voice (default <code>clone:omnex-justin</code>) [11].</td></tr>
-<tr><td><b>Argus: talk</b></td><td>Only while Argus is out. Every Talk setting in 18.2, plus the voiceprint steps [2], [11].</td></tr>
+<tr><td><b>Argus: talk</b></td><td>Only while Argus is out. Every Talk setting in 26.2, plus the voiceprint steps [2], [11].</td></tr>
 <tr><td><b>Where and when</b></td><td>Where it lives and when it shows [11].</td></tr>
-<tr><td><b>Control</b></td><td>SignalRGB, performance, protocols, Home Assistant (18.3) [11], [26].</td></tr>
+<tr><td><b>Control</b></td><td>SignalRGB, performance, protocols, Home Assistant (26.3) [11], [26].</td></tr>
 <tr><td><b>Desktop and screen</b></td><td>Screen roaming and window play [11].</td></tr>
 <tr><td><b>Calling it</b></td><td>Wake word, push-to-talk, click, always listen, voice calibration [11].</td></tr>
 <tr><td><b>Speech bubble</b></td><td>Show what I said, show its answer, thinking dots, captions, hide after [11].</td></tr>
@@ -16,16 +16,18 @@
 <tr><td><b>Seeing</b></td><td>Screen vision, camera, gestures, Calibrate [11].</td></tr>
 <tr><td><b>Play</b>, <b>Behavior</b>, <b>Animation</b>, <b>Moods</b></td><td>Comments, reactions, liveliness and more. Much of it is for CRT Bot {INF} [11].</td></tr>
 <tr><td><b>Status and check-ins</b></td><td>Status card, check-ins, daily recap [11].</td></tr>
-<tr><td><b>Guardian</b></td><td>Every Guardian setting in 18.4, the log and Clear [11], [28].</td></tr>
+<tr><td><b>Guardian</b></td><td>Every Guardian setting in 26.4, the log and Clear [11], [28].</td></tr>
 <tr><td><b>Answers and names</b></td><td>Answer length, its name, what it calls you [11].</td></tr>
 <tr><td><b>Modes and updates</b></td><td>Confirm style, What's New behavior, current mode [11].</td></tr>
-<tr><td><b>Hands and games</b></td><td>Every Hands setting in 18.5 [11], [31].</td></tr>
+<tr><td><b>Hands and games</b></td><td>Every Hands setting in 26.5 [11], [31].</td></tr>
 <tr><td><b>Games</b>, <b>Lessons</b>, <b>Memory of you</b>, <b>Phone</b>, <b>Lyrics and captions</b></td><td>Shared companion features [11].</td></tr>
-<tr><td><b>Argus mind</b></td><td>Every Mind setting in 18.6, the Memory tab and the Inbox [11], [38].</td></tr>
+<tr><td><b>Argus mind</b></td><td>Every Mind setting in 26.6, the Memory tab and the Inbox [11], [38].</td></tr>
 <tr><td><b>Tune everything</b></td><td>Over a thousand fine-tuning values [11].</td></tr>
+<tr><td><b>Argus: awareness</b></td><td>New. Calendar, mail, PC, devices, weather, news, topics, screen watching, show and act, and the day log (26.8) [73].</td></tr>
+<tr><td><b>Elsewhere</b></td><td>Settings &rarr; Startup (ready on open and close); Camera &rarr; Gestures &rarr; Hands on screen; Gestures hub &rarr; Gesture doctor; Local AI Center &rarr; Best models for this PC [73], [80], [82], [83].</td></tr>
 </table>
 
-<h3>18.2 Talk settings</h3>
+<h3>26.2 Talk settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -45,9 +47,12 @@
 <tr><td>ownerMatch</td><td>0.30&ndash;0.80</td><td>0.5</td><td>How close a voice must match yours</td></tr>
 <tr><td>whisper</td><td>on / off</td><td>on</td><td>Whisper back and soften in quiet hours</td></tr>
 <tr><td>fastVoice</td><td>on / off</td><td>on</td><td>Fast local answers to spoken questions</td></tr>
-<tr><td>quickModel</td><td>any Ollama model</td><td>qwen3:1.7b</td><td>The fast model</td></tr>
+<tr><td>quickModel</td><td>any Ollama model</td><td>qwen3:4b</td><td>The fast model; falls back to qwen3.5:4b, then qwen3:1.7b (Ch. 19)</td></tr>
 <tr><td>hardModel</td><td>any Ollama model</td><td>qwen4:35b-a3b</td><td>The strong model</td></tr>
-<tr><td>panels</td><td>on / off</td><td>on</td><td>HUD panels beside him</td></tr>
+<tr><td>panels</td><td>on / off</td><td>on</td><td>HUD panels and popup cards beside him</td></tr>
+<tr><td>cardsWelcome, cardsTimers, cardsAnswers, cardsAlerts, cardsActivity</td><td>on / off</td><td>all on</td><td>Each popup card group (Ch. 18)</td></tr>
+<tr><td>hud</td><td>on / off</td><td>on</td><td>The full HUD (Ch. 20)</td></tr>
+<tr><td>hudMotion</td><td>subtle / full / still</td><td>subtle</td><td>HUD motion</td></tr>
 <tr><td>camLook</td><td>on / off</td><td>on</td><td>Look at a monitor and do the gesture to move him</td></tr>
 <tr><td>camLookGesture</td><td>Pinch, Rock on, Peace, Three fingers, Heart hands, OK, air check</td><td>Pinch</td><td>The look gesture</td></tr>
 <tr><td>camFingers</td><td>on / off</td><td>on</td><td>1&ndash;4 fingers pick the monitor</td></tr>
@@ -56,7 +61,7 @@
 </table>
 <p class="small">Source: [13], [50]. The card shows the cam settings under "Move with the camera", plus "Follow my eyes" (the monitors setting). Stored as <code>argus.&lt;key&gt;</code>. The voiceprint and "briefing done today" marks stay on this PC and never sync [13].</p>
 
-<h3>18.2b Conversation settings</h3>
+<h3>26.2b Conversation settings</h3>
 <p>These sit under <b>Conversation</b> inside the Argus: talk card. CRT Bot shows them as its own Conversation card [52], [60].</p>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
@@ -64,7 +69,7 @@
 <tr><td>smallTalk (Small talk)</td><td>on / off</td><td>on</td><td>Instant small-talk replies</td></tr>
 <tr><td>chat (Real conversation)</td><td>on / off</td><td>on</td><td>Chat with the local AI</td></tr>
 <tr><td>askBack (Asking back)</td><td>sometimes / often / never</td><td>sometimes</td><td>Questions back: one short one now and then, often, or none</td></tr>
-<tr><td>wit (Wit)</td><td>light / lots / neutral</td><td>light</td><td>Dry humor when it fits; opinions and teasing; or no jokes</td></tr>
+<tr><td>wit (Wit)</td><td>lots / light / neutral</td><td>lots</td><td>Film-style dry wit, calm and never mean (Ch. 21); light; or no jokes. The default changed from light on December 27 [73]</td></tr>
 <tr><td>knowledge (Knowledge questions)</td><td>offline / web</td><td>offline</td><td>Local AI and offline Wikipedia, or a web search when needed</td></tr>
 <tr><td>multi (Several asks)</td><td>all / each / first</td><td>all</td><td>Do them all with one confirm, ask before each, or only the first</td></tr>
 <tr><td>address (Calls you)</td><td>Sir / My first name / Nothing</td><td>Sir</td><td>Form of address</td></tr>
@@ -72,10 +77,12 @@
 <tr><td>signature (Signature touches)</td><td>on / off</td><td>on</td><td>Greetings, status quips, styled acknowledgements, good night</td></tr>
 <tr><td>mood (Notices your mood)</td><td>on / off</td><td>on</td><td>Gentle tone and rare offers</td></tr>
 <tr><td>rateReplies (Rate replies)</td><td>on / off</td><td>on</td><td>"good answer" / "bad answer" and camera thumbs are logged</td></tr>
+<tr><td>understand (Understand any wording)</td><td>on / off</td><td>on</td><td>The quick model maps new wordings to commands (Ch. 19)</td></tr>
+<tr><td>understandSmart (Ask the smart model when unsure)</td><td>on / off</td><td>off</td><td>An unconfirmed pick goes once to the hard model; 6&ndash;15 s per call on this PC</td></tr>
 </table>
 <p class="small">Source: [13], [60].</p>
 
-<h3>18.3 Control settings</h3>
+<h3>26.3 Control settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -96,7 +103,7 @@
 </section>
 
 <section>
-<h3>18.4 Guardian settings</h3>
+<h3>26.4 Guardian settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -120,7 +127,7 @@
 </table>
 <p class="small">Source: [28]. Saved per PC, never synced. Guardian's alert style follows Talk's proactivity [28].</p>
 
-<h3>18.5 Hands settings</h3>
+<h3>26.5 Hands settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Card label</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -137,7 +144,7 @@
 </table>
 <p class="small">Source: [31].</p>
 
-<h3>18.6 Mind settings</h3>
+<h3>26.6 Mind settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Card label</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -163,7 +170,7 @@
 </table>
 <p class="small">Source: [37], [38].</p>
 
-<h3>18.7 Companion settings that matter most for Argus</h3>
+<h3>26.7 Companion settings that matter most for Argus</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
 <thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
@@ -180,4 +187,38 @@
 <tr><td>show</td><td>hide in games / voice on / after wake / always</td><td>hide in games</td><td>When he shows</td></tr>
 </table>
 <p class="small">Source: [10], [11].</p>
+
+<h3>26.8 New settings from December 27, night</h3>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Where and meaning</th></tr></thead>
+<tr class="grp"><td colspan="4">Welcome home (Ch. 17) [61], [62]</td></tr>
+<tr><td>device.voice.clapWake</td><td>1 / 0 / empty</td><td>empty = on with Argus</td><td>Clap twice to wake. No on-screen switch yet {INF}</td></tr>
+<tr><td>device.argus.welcomeSong</td><td>an audio file</td><td>none</td><td>Argus: talk, Choose song...</td></tr>
+<tr><td>device.argus.welcomeVolume</td><td>0&ndash;100</td><td>60</td><td>Argus: talk, the song's volume</td></tr>
+<tr class="grp"><td colspan="4">Protocols (Ch. 21), Control card, stored in device.argus.control [73]</td></tr>
+<tr><td>dramatic</td><td>on / off</td><td>on</td><td>Announcement, HUD card, light accent</td></tr>
+<tr><td>protoSound</td><td>on / off</td><td>on</td><td>A short sound when a protocol starts</td></tr>
+<tr class="grp"><td colspan="4">Hearing (Ch. 19) [68]</td></tr>
+<tr><td>device.voice.hearingEngine</td><td>auto / whisper</td><td>auto</td><td>Voice page, Engine: "Parakeet, whisper.cpp as backup", or whisper.cpp only</td></tr>
+<tr class="grp"><td colspan="4">Awareness (Ch. 23), Argus: awareness card [78]</td></tr>
+<tr><td>argus.aware.calendar, mail, pc, devices, weather, news, screen, showAct</td><td>on / off</td><td>all on</td><td>Each awareness item</td></tr>
+<tr><td>argus.aware.topics</td><td>comma list</td><td>empty</td><td>Followed news topics; empty = no news alerts</td></tr>
+<tr><td>device.argus.daylog</td><td>"0" pauses</td><td>logging</td><td>The day log, this PC only</td></tr>
+<tr class="grp"><td colspan="4">Hands on screen (Ch. 22), Camera &rarr; Gestures [74]</td></tr>
+<tr><td>camera.handScreen.gesture</td><td>on / off</td><td>on</td><td>Both open palms turn it on</td></tr>
+<tr><td>camera.handScreen.autoOffSecs</td><td>2&ndash;30</td><td>4</td><td>Seconds without hands before it stops</td></tr>
+<tr><td>camera.handScreen.size</td><td>small / medium / large</td><td>medium</td><td>Hand size on screen</td></tr>
+<tr><td>camera.handScreen.tap, flick, crush, resize</td><td>on / off</td><td>all on</td><td>Each move</td></tr>
+<tr class="grp"><td colspan="4">Gesture doctor (Ch. 22), its own panel [83]</td></tr>
+<tr><td>model votes, adapted thresholds, near misses</td><td>on / off</td><td>all on</td><td>How the doctor helps the rules</td></tr>
+<tr class="grp"><td colspan="4">Ready on open (Ch. 24), Settings &rarr; Startup; device.startup.* [80], [81]</td></tr>
+<tr><td>on, speech, orpheus, ollama, preload, docker, tailscale, lights</td><td>on / off</td><td>all on</td><td>What starts when Omnex opens</td></tr>
+<tr><td>speechCmd, orpheusModelCmd, orpheusApiCmd, ollamaCmd, lightsCmd</td><td>a full path</td><td>empty = found automatically</td><td>Start commands; never synced</td></tr>
+<tr class="grp"><td colspan="4">Shut down on close (Ch. 24), Settings &rarr; Startup; device.shutdown.* [80], [81]</td></tr>
+<tr><td>on, quitOnClose, askBusy, ollama, lmstudio, voice, docker, tailscale, camera, testCopy, jobs</td><td>on / off</td><td>all on</td><td>What quitting stops; the busy question; the X quits</td></tr>
+<tr class="grp"><td colspan="4">One-press local AI (Ch. 24), device.onepress.settings [82]</td></tr>
+<tr><td>budget, drive, monthly</td><td>GB, a drive, on / off</td><td>60% of the drive's free space; the drive with the most free space; monthly on</td><td>Size budget, where models go, the monthly upgrade check</td></tr>
+</table>
+<p class="small">Source: as marked. Keys under <code>device.</code> stay on this PC and never sync [80], [82].</p>
 </section>

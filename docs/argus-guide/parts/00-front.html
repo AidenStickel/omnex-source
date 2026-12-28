@@ -1,13 +1,14 @@
 <section class="first">
-<div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (a227470) &middot; December 27, 2026</div></div>
+<div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (13d75f3) &middot; December 27, 2026, night update</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one complete reference for every Argus feature, phrase, setting and limit.<br>
-<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 230 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34]. His hard-question model, qwen4:35b-a3b, scored 10 of 10 on the logic test at 14.2 tokens per second on your PC [45]. He now holds real conversations, answering "thank you" with "You're welcome, sir" and knowledge questions offline by default, and he moves to any of your four monitors by voice or camera (Chapters 15 and 16); most December 27 features are still untested on real hardware (Chapter 20).</div>
+<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 255 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34], [78]. Tonight he gained a clap-to-wake welcome home routine, popup cards, a full HUD over all four monitors, voice-built dramatic protocols, hands on screen, live awareness with a private day log, and a ready-on-open boot checklist (Chapters 17&ndash;24). A quick local model now understands new wordings, raising the test score from 68.8% to 80.5%, and his quick brain qwen3:4b scored 10 of 10 on logic [66], [68]. Chapter 30 is a step-by-step test session; most of tonight's features are untested on real hardware (Chapter 28).</div>
 
 <div class="kpis">
 <div class="kpi"><b>5</b><span>Parts: Talk, Control, Guardian, Hands, Mind [2]</span></div>
-<div class="kpi"><b>~230</b><span>Argus phrase patterns, plus about 170 shared companion phrase groups [12], [22], [30], [34], [39] <span class="inf2">Inference</span></span></div>
-<div class="kpi"><b>10/10</b><span>Logic score of his hard-question model, qwen4:35b-a3b [45]</span></div>
+<div class="kpi"><b>~255</b><span>Argus phrase patterns, plus about 170 shared companion phrase groups [12], [22], [30], [34], [39], [78] <span class="inf2">Inference</span></span></div>
+<div class="kpi"><b>80.5%</b><span>Of 256 real phrasings understood, up from 68.8% with rules only [66]</span></div>
+<div class="kpi"><b>10/10</b><span>Logic score of both brains: qwen3:4b (quick) and qwen4:35b-a3b (hard) [45], [68]</span></div>
 <div class="kpi"><b>0</b><span>AI tokens used to match a phrase. Only real questions reach a model [12], [30]</span></div>
 </div>
 
@@ -22,6 +23,7 @@
 </ul>
 <p><b>Tags used in this guide:</b></p>
 <table class="sm">
+<tr><td class="nw">{AUTO}</td><td>Used in Chapter 30: automated tests cover the feature's logic, and they pass [84].</td></tr>
 <tr><td class="nw">{NT}</td><td>The feature is in the code and its tests pass. Nobody has tried it on the real PC, mic, camera or monitors yet [2].</td></tr>
 <tr><td class="nw">{INF}</td><td>The guide writer concluded this from the code. No line of code or test states it directly.</td></tr>
 <tr><td class="nw">{ASSUME}</td><td>The guide writer assumed this to explain something. Check it before you rely on it.</td></tr>
@@ -32,12 +34,13 @@
 <tr><td class="nw">{NET}</td><td>The feature reaches the internet. Offline mode blocks it.</td></tr>
 <tr><td class="nw">{ON}</td><td>The phrase only counts while the companion is on screen.</td></tr>
 </table>
-<p class="small">Inference note for the whole guide: the "~230 Argus phrase patterns" count is the guide writer's sum of the phrase rows in the Talk (20), Control (about 40), Guardian (7), Hands (about 30) and Mind (about 50) phrase files, with each spoken variant counted once. Sample spoken examples are paraphrases of the code patterns.</p>
+<p class="small">Inference note for the whole guide: the "~255 Argus phrase patterns" count is the guide writer's sum of the phrase rows in the Talk (about 23), Control (about 45), Guardian (7), Hands (about 30), Mind (about 50), HUD (3) and awareness (16) phrase files, with each spoken variant counted once. Sample spoken examples are paraphrases of the code patterns.</p>
 </section>
 
 <section>
 <h3>Contents</h3>
 <div class="toc">
+<div><span class="t">What's new tonight (December 27, 2026)</span><span class="dots"></span><span class="pg" data-pg="new"></span></div>
 <div><span class="t">1. Quick start: your first ten minutes</span><span class="dots"></span><span class="pg" data-pg="quick"></span></div>
 <div><span class="t">2. Meet Argus</span><span class="dots"></span><span class="pg" data-pg="meet"></span></div>
 <div><span class="t">3. How he looks and moves</span><span class="dots"></span><span class="pg" data-pg="look"></span></div>
@@ -54,13 +57,22 @@
 <div><span class="t">14. Lessons and show-me</span><span class="dots"></span><span class="pg" data-pg="lessons"></span></div>
 <div><span class="t">15. Moving Argus between monitors with the camera</span><span class="dots"></span><span class="pg" data-pg="moncam"></span></div>
 <div><span class="t">16. Conversation and small talk</span><span class="dots"></span><span class="pg" data-pg="smalltalk"></span></div>
-<div><span class="t">17. How smart and how fast</span><span class="dots"></span><span class="pg" data-pg="smart"></span></div>
-<div><span class="t">18. Every setting and its default</span><span class="dots"></span><span class="pg" data-pg="settings"></span></div>
-<div><span class="t">19. Privacy: what stays local and what uses the internet</span><span class="dots"></span><span class="pg" data-pg="privacy"></span></div>
-<div><span class="t">20. What Argus can't do yet</span><span class="dots"></span><span class="pg" data-pg="cant"></span></div>
-<div><span class="t">21. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
-<div><span class="t">22. Cheat sheet: the top 40 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat"></span></div>
-<div><span class="t">23. Argus's end goal</span><span class="dots"></span><span class="pg" data-pg="endgoal"></span></div>
+<div><span class="t">17. Welcome home: clap twice and "wake up, daddy's home"</span><span class="dots"></span><span class="pg" data-pg="welcome"></span></div>
+<div><span class="t">18. Popup cards</span><span class="dots"></span><span class="pg" data-pg="cards"></span></div>
+<div><span class="t">19. Hearing, understanding and the quick brain</span><span class="dots"></span><span class="pg" data-pg="understand"></span></div>
+<div><span class="t">20. The full HUD</span><span class="dots"></span><span class="pg" data-pg="hud"></span></div>
+<div><span class="t">21. Voice-built dramatic protocols and more JARVIS wit</span><span class="dots"></span><span class="pg" data-pg="dramatic"></span></div>
+<div><span class="t">22. Camera power, hands on screen and the gesture doctor</span><span class="dots"></span><span class="pg" data-pg="handscreen"></span></div>
+<div><span class="t">23. Awareness, screen watching, show and act, and the day log</span><span class="dots"></span><span class="pg" data-pg="aware"></span></div>
+<div><span class="t">24. Ready on open, shut down on close, and local AI setup</span><span class="dots"></span><span class="pg" data-pg="ready"></span></div>
+<div><span class="t">25. How smart and how fast</span><span class="dots"></span><span class="pg" data-pg="smart"></span></div>
+<div><span class="t">26. Every setting and its default</span><span class="dots"></span><span class="pg" data-pg="settings"></span></div>
+<div><span class="t">27. Privacy: what stays local and what uses the internet</span><span class="dots"></span><span class="pg" data-pg="privacy"></span></div>
+<div><span class="t">28. What Argus can't do yet</span><span class="dots"></span><span class="pg" data-pg="cant"></span></div>
+<div><span class="t">29. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
+<div><span class="t">30. How to test everything</span><span class="dots"></span><span class="pg" data-pg="test"></span></div>
+<div><span class="t">31. Cheat sheet: the top 52 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat"></span></div>
+<div><span class="t">32. Argus's end goal</span><span class="dots"></span><span class="pg" data-pg="endgoal"></span></div>
 <div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs"></span></div>
 </div>
 </section>

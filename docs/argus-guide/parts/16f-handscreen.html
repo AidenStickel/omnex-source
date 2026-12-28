@@ -1,0 +1,76 @@
+<section>
+<h2 id="handscreen">22. Camera power, hands on screen and the gesture doctor</h2>
+<p class="grp-intro">Three camera features landed on December 27. "Turn on the camera" now really starts tracking. Hands on screen lets your hands grab windows. The gesture doctor learns from gestures it missed [72], [73], [83].</p>
+
+<h3>22.1 "Turn on the camera" and "turn off the camera"</h3>
+<p>The owner said: "whenever I tell Argus to turn on camera it turns on my camera and tracks movement and everything" [72].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"turn on the camera"</span>, <span class="say">"switch the webcam on"</span>, <span class="say">"camera on"</span></td><td>Clears a force-off. Sets presence (movement), gestures and expressions to "always". Tracking starts now and whenever Omnex runs [72].</td><td><span class="reply">"Camera on. I'm tracking your movement, gestures and expressions."</span></td></tr>
+<tr><td><span class="say">"turn off the camera"</span>, <span class="say">"camera off"</span></td><td>Forces the camera off, tracking included, until you turn it on again [72].</td><td><span class="reply">"Camera off. It stays off until you tell me to turn it on."</span></td></tr>
+</table>
+<p class="small">Source: [72]. An alert card shows when the camera turns on or off by voice (Chapter 18) [64].</p>
+
+<h3>22.2 Hands on screen</h3>
+<p>Both hands show as glowing cyan skeletons on all four monitors. They can tap, move, resize, minimize and close windows [73], [74].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Turn it on or off</th><th>How</th><th>Notes</th></tr></thead>
+<tr><td>On</td><td><span class="say">"hands on"</span>, <span class="say">"show my hands"</span>, <span class="say">"turn on hands on screen"</span>, or hold <b>both open palms</b> up for 1 s [73].</td><td>"Hands on" also clears a camera force-off [73].</td></tr>
+<tr><td>Off</td><td><span class="say">"hide my hands"</span>, <span class="say">"turn off hands on screen"</span>, or no hands for 4 s [73].</td><td>A plain <span class="say">"hands off"</span> means this only while it is on. Otherwise Argus Hands answers it [73].</td></tr>
+<tr><td>Panel</td><td>Camera &rarr; Gestures &rarr; <b>Hands on screen</b>: on and off buttons and a how-to list [73].</td><td></td></tr>
+</table>
+<h4>The moves</h4>
+<table class="sm">
+<thead><tr><th style="width:20%">Move</th><th>How</th><th style="width:32%">What happens</th></tr></thead>
+<tr><td><b>Tap</b></td><td>Pinch thumb and index, and let go within 280 ms, moving under 28 px [73].</td><td>A real mouse click at the pinch point [73].</td></tr>
+<tr><td><b>Pinch-move</b></td><td>Pinch over a window and hold 280 ms, or move 28 px [73].</td><td>The window follows your hand across all four monitors. A maximized window is restored first [73].</td></tr>
+<tr><td><b>Tear off a tab</b></td><td>Pinch within 44 px of a browser window's top [73].</td><td>Drags with the real mouse, so a tab tears off as usual [73].</td></tr>
+<tr><td><b>Two-hand resize</b></td><td>Both hands pinch the same window [73].</td><td>The edges follow your hands. Size stays between 320 &times; 200 and the desk [73].</td></tr>
+<tr><td><b>Flick</b></td><td>Throw a held window down at least 150 px within 160 ms [73].</td><td>Minimizes it. It restores where it was before the grab [73].</td></tr>
+<tr><td><b>Fist-crush</b></td><td>Hold a closed fist still over a window for 400 ms [73].</td><td>Asks to close it. Unsaved work asks first {ASK} [73].</td></tr>
+</table>
+<h4>Fist-crush with unsaved work</h4>
+<ul class="tight">
+<li>Thumbs up saves and closes [73].</li>
+<li>A second fist closes like the X button. The app shows its own "Save?" [73].</li>
+<li>An open hand, or 8 s, cancels [73].</li>
+</ul>
+<h4>Safeguards</h4>
+<ul class="tight">
+<li>It never touches Omnex itself, the desktop, taskbars, Start, Task View, menus, borderless full-screen windows or anything with EverBetter in its name [73].</li>
+<li>Every action checks the window again. Windows that run as administrator report that instead [73].</li>
+<li>The real mouse moves only while armed. Turning off releases a held button [73].</li>
+<li>No tap while the other hand holds a window. A fist formed through a pinch never clicks. A 1.5 s cooldown follows a fist [73].</li>
+<li>A watchdog stops it when camera frames stop. Camera games and a camera force-off stop it too [73].</li>
+<li>While it runs, camera gestures, the finger mouse and the moves that carry Argus pause. They come back after [73].</li>
+</ul>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key (camera.handScreen.)</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>gesture</td><td>on / off</td><td>on</td><td>Both open palms turn it on</td></tr>
+<tr><td>autoOffSecs</td><td>2&ndash;30</td><td>4</td><td>Seconds without hands before it turns off</td></tr>
+<tr><td>size</td><td>small / medium / large</td><td>medium</td><td>Skeleton size (palm 70, 95 or 125 px)</td></tr>
+<tr><td>tap, flick, crush, resize</td><td>on / off</td><td>all on</td><td>Each move on its own switch</td></tr>
+</table>
+<p class="small">Source: [73], [74].</p>
+
+<h3>22.3 The gesture doctor</h3>
+<p>The gesture doctor learns from gestures the camera missed. It is local plain code with small models over your own examples. No AI tokens are used [83].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say or do</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"open the gesture doctor"</span>, <span class="say">"fix my gestures"</span>, <span class="say">"tune up my gestures"</span></td><td>Opens Camera &rarr; Gestures hub &rarr; <b>Gesture doctor</b> [83].</td><td></td></tr>
+<tr><td><span class="say">"that was a swipe left"</span>, <span class="say">"I did a thumbs up"</span>, <span class="say">"you missed my point right"</span>, <span class="say">"the swipe right didn't work"</span></td><td>Saves the best 2.5 s of the last 6 s of your hand as an example [83].</td><td>Only the 8 hand gestures. "That was a swipe" asks left or right [83].</td></tr>
+<tr><td><b>Start the gesture doctor</b> (the 3-minute practice)</td><td>55 short steps: swipes, wave and points 8 times each, thumbs and open palm 4 times each, 3 "no gesture" moves [83].</td><td>About 2 min 50 s, with a text progress bar [83].</td></tr>
+</table>
+<ul class="tight">
+<li>Near misses are noted by themselves: a gesture that got 65% of the way and then did not fire [83].</li>
+<li>The live "why" overlay shows the rules' progress, the model's confidence and why the last try failed [83].</li>
+<li>A new model is kept only when it scores better on held-out examples. The last six versions are kept, with roll back [83].</li>
+<li>The rules always win first. The personal model can never lose a gesture the rules caught [83].</li>
+<li>Settings in the doctor's panel: the model votes with the rules, use adapted thresholds, notice near misses. All on [83].</li>
+</ul>
+<div class="how"><b>Needs the real camera and desk:</b> corner calibration across four monitors; pinch thresholds on your hands; flick speed; the fist hold; tab tear-off in Chrome or Edge; the overlay at your scaling and its GPU cost; the doctor's thresholds on real MediaPipe jitter {NT} [73], [83].</div>
+</section>
