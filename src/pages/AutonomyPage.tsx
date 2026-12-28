@@ -1,12 +1,13 @@
 // Autonomy (System hub, owner 2026-12-28): Omnex and Argus improve themselves 24/7. This page shows the worker's
 // state and task, weekly usage (it pauses at 95%), the big Stop all work / Resume button (G:\OmnexWork\auto\STOP),
 // approvals waiting, the latest changes (one report per change), the backups on G: with Rollback and Back up now,
-// and Omnex Lab (runs only when you start it). Spec: docs/superpowers/specs/2026-12-28-autonomy.md.
+// Omnex Lab (runs only when you start it) and the Floating widget switch. Spec: docs/superpowers/specs/2026-12-28-autonomy.md.
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { HubActions } from "../components/pills/PillShell";
 import { ApprovalList } from "../components/auto/AutoApprovals";
 import { AutoBackups } from "../components/auto/AutoBackups";
+import { WidgetSwitch } from "../components/auto/WidgetSwitch";
 import { api, errorText } from "../lib/api";
 import { agoIso, auto, AUTO_EVENT, AUTO_KEYS, DEFAULT_ROOT, kindLabel, labRunning, stateLabel, stateTone, USAGE_CAP, usagePct, type AutoOverview, type AutoReport } from "../lib/auto/api";
 import "../pills-sysset.css";
@@ -159,6 +160,7 @@ export function AutonomyPage() {
           <Changes items={ov.reports} />
           <AutoBackups ov={ov} onChanged={load} />
           <Lab ov={ov} onChanged={load} />
+          <WidgetSwitch />
           <Folders ov={ov} onSaved={load} />
         </>
       )}

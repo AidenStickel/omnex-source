@@ -32,3 +32,8 @@
 .auto-chip { display: inline-flex; align-items: center; gap: 8px; margin: 6px auto 0; padding: 6px 8px 6px 14px; border-radius: 99px; background: var(--rd-surface, #16181b); font-size: 12.5px; }
 .auto-chip .btn { background: var(--rd-bad, #ff6b78); color: #fff; border: 0; }
 @media (max-width: 760px) { .auto-hero { flex-direction: column; align-items: stretch; } .auto-usage { grid-template-columns: 1fr auto; } }
+.auto-tog { position: relative; width: 40px; height: 22px; flex: none; border: 0; border-radius: 99px; padding: 0; cursor: pointer; background: var(--rd-surface2, #2a2d33); box-shadow: inset 0 0 0 1px var(--rd-line, #24272c); }
+.auto-tog > i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--rd-muted, #979ba3); }
+[data-motion="full"] .auto-tog > i { transition: left .15s ease; }
+.auto-tog.on { background: var(--rd-acc, #2fe6ff); }
+.auto-tog.on > i { left: 21px; background: var(--px-on, #00161b); }
