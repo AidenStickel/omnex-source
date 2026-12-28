@@ -448,7 +448,7 @@ export function InstallsPage() {
       <div className="ins-scroll" aria-hidden={!!sheet}>
         <div className="ins-col">
           <header className="ins-head">
-            <h1>Installs</h1>
+            <h1 className="ss-dup">Installs</h1>
             <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "pcsetup" }))}>New PC? Open the New PC setup checklist →</button>
             <p className="muted">{Object.keys(status).length ? homeSubtitle(items, status, services) : "Checking this computer…"}</p>
           </header>

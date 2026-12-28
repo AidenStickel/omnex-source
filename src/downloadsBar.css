@@ -36,3 +36,6 @@ body:has(.dl-bar) .app { height: calc(100% - 42px); }
 @media (prefers-reduced-motion: reduce) { .dl-bar-line > i { transition: none; } .dl-bar-line > i.unknown { animation: none; } }
 /* The voice pill and mic button sit above the bar, never over it. */
 body:has(.dl-bar) .vc-root { bottom: 60px; }
+/* Clean Slate (P2-E): like the example, the Installs side is just its icon and update checks stay in Settings. */
+html:root[data-look="slate"] .dl-bar-t, html:root[data-look="slate"] .dl-bar-plain, html:root[data-look="slate"] .ss-dup { display: none !important; }
+html:root[data-look="slate"] .dl-bar-side:first-child { width: 30px; justify-content: center; }

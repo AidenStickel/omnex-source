@@ -2,6 +2,7 @@
 // download running now, Up next (drag or ↑ to reorder), Failed and paused, and Finished. One download
 // runs at a time; the rest wait their turn. Plain logic: lib/downloads.ts. Live list: lib/useDownloads.ts.
 import "../downloadsPage.css";
+import "../pills-sysset.css";
 import { useState } from "react";
 import { askYes } from "../lib/ask";
 import {
@@ -208,7 +209,7 @@ export function DownloadsPage() {
     <div className="page dlp">
       <div className="dlp-head">
         <div className="grow">
-          <h1>Downloads</h1>
+          <h1 className="ss-dup">Downloads</h1>
           <p>{summaryLine(snap, now)}</p>
         </div>
         <div className="dlp-acts">

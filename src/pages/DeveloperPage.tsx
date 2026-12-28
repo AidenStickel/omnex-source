@@ -23,7 +23,7 @@ export function DeveloperPage({ updater, onReplayIntro }: { updater: UpdaterStat
 
   return (
     <div className="page">
-      <h1>Developer</h1>
+      <h1 className="ss-dup">Developer</h1>
       {err && <div className="alert alert-error">{err}</div>}
       <div className="grid">
         <div className="card">

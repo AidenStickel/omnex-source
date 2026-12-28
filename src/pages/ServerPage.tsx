@@ -5,6 +5,9 @@
 // 1. Tabbed Console. Every look shows the same sections (components/server/*Tab.tsx).
 import { useEffect, useState, type ReactNode } from "react";
 import "../server.css";
+import "../pills-sysset.css";
+import { isPillTheme } from "../lib/themes";
+import { SystemHealth } from "../components/sysset/SystemHealth";
 import { useSettings } from "../lib/settings";
 import { server, SERVER_TAB_EVENT, type Overview, type ServerTab } from "../lib/server";
 import { useServerLoad } from "../components/server/common";
@@ -56,8 +59,15 @@ export function ServerPage(props: { version: string }) {
   useServerLoad(reload, 30_000);
   const p: LookProps = { version: props.version, ov, reload, tab, setTab };
   const look = settings.serverLook;
+  // Clean Slate: System Health (the example's System hub) sits on top until it gets its own tab.
+  const pill = isPillTheme(settings.theme);
+  const openSection = (t: ServerTab) => {
+    setTab(t);
+    document.querySelector(".srv-page .sv-top")?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  };
   return (
     <div className={`page srv-page sv-look-${look}`}>
+      {pill && <SystemHealth ov={ov} onServer={openSection} />}
       {look === 2 ? <RailLook {...p} /> : look === 3 ? <OnePageLook {...p} /> : look === 4 ? <WallLook {...p} /> : look === 5 ? <ExplorerLook {...p} /> : <TabsLook {...p} />}
     </div>
   );
