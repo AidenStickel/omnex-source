@@ -97,7 +97,7 @@ function MindSettingsView({ s, set }: { s: MindSettings; set: MindSet }) {
       {text("localModel", "Local model", MIND_DEFAULTS.localModel)}
       {text("quickModel", "Quick model", MIND_DEFAULTS.quickModel)}
       {text("cloudModel", "Cloud model (plan sign-in)", MIND_DEFAULTS.cloudModel)}
-      <p className="muted small">Models are “provider::model”. Measured on this PC: qwen4:35b-a3b at 14.2 tokens a second with 10/10 logic for reasoning and reports; qwen3:1.7b at 131.8 tokens a second for quick sorting. The cloud uses your Claude or ChatGPT plan sign-in, never an API key.</p>
+      <p className="muted small">Models are “provider::model”. Measured on this PC: qwen4:35b-a3b at 14.2 tokens a second with 10/10 logic for reasoning and reports; qwen3:4b at 66.7 tokens a second with 10/10 logic for quick sorting (qwen3:1.7b: 131.8, 8/10). The cloud uses your Claude or ChatGPT plan sign-in, never an API key.</p>
       <h4>Memory</h4>
       <Row label="Remember conversations"><Toggle on={s.memory} onChange={(v) => set("memory", v)} label="Remember conversations" /></Row>
       <Row label="Search by meaning" sub="Uses the embedding model from Knowledge"><Sel label="Search by meaning" value={s.embed} onChange={(v) => set("embed", v)} options={[["auto", "When a model is set"], ["on", "On"], ["off", "Off"]]} /></Row>

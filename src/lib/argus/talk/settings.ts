@@ -132,7 +132,9 @@ export const TALK_DEFAULTS: TalkSettings = {
   ownerMatch: 0.5,
   whisper: true,
   fastVoice: true,
-  quickModel: "qwen3:1.7b",
+  // Quick brain bench 2026-12-27 (docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md): qwen3:4b 10/10 logic at
+  // 66.7 tok/s, first word in 0.10 s; qwen3:1.7b 8/10. route.ts QUICK_LADDER falls back to 1.7b when 4b isn't pulled yet.
+  quickModel: "qwen3:4b",
   hardModel: "qwen4:35b-a3b",
   panels: true,
   camLook: true,

@@ -26,7 +26,9 @@ pub const HEARING_ENGINE: &str = crate::voice3::hearing::ENGINE_SETTING;
 pub const ROUTER_RULE: &str = "Best for Coding";
 
 /// What the features use when nothing was saved (the code's own defaults).
-pub const DEFAULT_TALK_QUICK: &str = "qwen3:1.7b";
+/// Quick brain bench 2026-12-27: qwen3:4b, 10/10 logic at 66.7 tok/s next to the voice server (route.ts QUICK_LADDER
+/// falls back to qwen3:1.7b until it is pulled). Kept in step with src/lib/argus/talk/settings.ts.
+pub const DEFAULT_TALK_QUICK: &str = "qwen3:4b";
 pub const DEFAULT_TALK_HARD: &str = "qwen4:35b-a3b";
 pub const DEFAULT_EMBED: &str = crate::knowledge::DEFAULT_EMBED_MODEL;
 

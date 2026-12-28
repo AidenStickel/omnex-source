@@ -22,7 +22,7 @@ test("defaults follow the owner's answers and the measured models", () => {
   assert.equal(s.cloud, "hard", "answer 15: local first, cloud for hard ones");
   assert.equal(s.memory, true, "answer 9: remember everything");
   assert.equal(s.localModel, "ollama::qwen4:35b-a3b");
-  assert.equal(s.quickModel, "ollama::qwen3:1.7b");
+  assert.equal(s.quickModel, "ollama::qwen3:4b");
   assert.ok(!/qwen3\.5-4b/.test(JSON.stringify(MIND_DEFAULTS)), "LM Studio's thinking model stays off interactive paths");
   assert.equal(MIND_KEYS.selfImprove, "argus.selfImprove");
   const t = decodeMind({ "argus.selfImprove": "auto", "argus.mind.cloud": "never", "argus.mind.memory": "0", "argus.mind.localModel": "bad key", "argus.mind.remindMin": "999" });

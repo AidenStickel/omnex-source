@@ -7,8 +7,13 @@
 //!    when the text looks like a loop.
 //!
 //! Measured on this PC (64 Kokoro clips, 2026-12-24): Parakeet 154 ms median / 88.5% of clean commands exactly
-//! right; whisper base.en as the app sent it 494 ms / 78.8%. Both run on the processor: neither sherpa-onnx nor
-//! whisper.cpp has an official build for AMD graphics cards, so the RX 6600 stays free for Orpheus.
+//! right; whisper base.en as the app sent it 494 ms / 78.8%.
+//! Warm servers, 108 clips (two voices, clean and noisy, 2026-12-27, docs/superpowers/specs/
+//! 2026-12-27-hearing-and-quick-brain.md): Parakeet with hotwords 2.7% / 4.7% word errors (clean / noisy), 209 ms;
+//! whisper base.en on the processor 1.8% / 9.1%, 175 ms; whisper small.en q8 on a Vulkan build 2.1% / 5.3%, 175 ms
+//! (563 ms on the processor); large-v3-turbo was worse on names (5.3% / 7.4%) and slower. Parakeet plus a small.en
+//! second opinion: 0.9% / 2.7% when the right one is kept, 222 ms. Parakeet runs on the processor; whisper.cpp runs
+//! wherever its server was built for (the official Windows zip is processor-only; a Vulkan build uses the card).
 //! Audio never leaves the computer. sherpa-onnx's servers listen on every network card; Windows Firewall blocks
 //! them from other computers unless the owner allows it when Windows asks.
 
@@ -429,7 +434,7 @@ pub async fn status(app: &AppHandle) -> HearingStatus {
         },
         started,
         problem: with(|s| s.problem.clone()),
-        gpu: "Processor (no official AMD graphics build of sherpa-onnx or whisper.cpp; the graphics card stays free for Orpheus)".into(),
+        gpu: "Parakeet: processor. whisper.cpp: wherever its server was built for (a Vulkan build uses the graphics card).".into(),
     }
 }
 

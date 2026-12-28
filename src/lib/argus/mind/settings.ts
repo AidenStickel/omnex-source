@@ -1,7 +1,7 @@
 // Argus Mind settings (spec 2026-12-27-argus-jarvis.md, answers 9, 10, 12, 13, 14, 15, 19): raw `argus.*` keys in
 // Omnex's settings store, each with the owner's default. Measured on the owner's PC (2026-12-27): qwen4:35b-a3b
-// answers at 14.2 tok/s with 10/10 logic, so it reasons and summarizes; qwen3:1.7b runs at 131.8 tok/s for quick
-// sorting. LM Studio's qwen3.5-4b always thinks first, so it stays off the interactive paths.
+// answers at 14.2 tok/s with 10/10 logic, so it reasons and summarizes; qwen3:4b runs at 66.7 tok/s with 10/10 logic
+// for quick sorting (qwen3:1.7b: 131.8 tok/s, 8/10). LM Studio's qwen3.5-4b always thinks first, so it stays off the interactive paths.
 
 /** Answer 19: overnight with approval for big changes (default) / fully automatic / only when asked. */
 export type SelfImprove = "overnight" | "auto" | "asked";
@@ -52,7 +52,7 @@ export const MIND_DEFAULTS: MindSettings = {
   selfImprove: "overnight",
   cloud: "hard",
   localModel: "ollama::qwen4:35b-a3b",
-  quickModel: "ollama::qwen3:1.7b",
+  quickModel: "ollama::qwen3:4b",
   cloudModel: "claude-cli::sonnet",
   live: true,
   city: "",
