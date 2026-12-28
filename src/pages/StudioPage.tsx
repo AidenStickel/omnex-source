@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { HubActions } from "../components/pills/PillShell";
+import { useShown } from "../components/code/useShown";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, type Conversation } from "../lib/api";
 import { lineDiff, withContext } from "../lib/lineDiff";
@@ -9,6 +11,8 @@ type Review = { id: string; kind: string; preview: { before?: string; after?: st
 type Output = { stdout?: string; stderr?: string; code?: number; success?: boolean; truncated?: boolean; saved?: boolean; sha?: string };
 const panels = ["Files", "Git", "Terminal & tests", "Search", "AI review", "Preview", "Debugging"] as const;
 export function StudioPage() {
+  // Pill Tabs: the "Review every write" badge sits on the hub title row while this kept page is on screen.
+  const root = useRef<HTMLDivElement>(null), shown = useShown(root);
   const [folders, setFolders] = useState<string[]>([]), [folder, setFolder] = useState("");
   const [entries, setEntries] = useState<Entry[]>([]), [directory, setDirectory] = useState("");
   const [path, setPath] = useState(""), [text, setText] = useState(""), [original, setOriginal] = useState(""), [sha, setSha] = useState("");
@@ -51,8 +55,8 @@ export function StudioPage() {
     setAi(`${result.text}\n\n${result.costUsd === null ? "Cost unavailable" : `Cost: $${result.costUsd.toFixed(6)}`}`);
   };
   const selectedChat = chats.find(c => c.id === chat);
-  return <div className="page integration-page studio-page">
-    <div className="row"><h1 className="grow">Developer Studio</h1><span className="badge">Review every write</span></div>
+  return <div className="page integration-page studio-page pc-page" ref={root}>
+    <div className="row"><h1 className="grow">Developer Studio</h1>{shown && <HubActions><span className="badge">Review every write</span></HubActions>}</div>
     <p className="muted">Edit an approved repository, inspect changes, run commands and ask AI to review code.</p>
     {error && <div className="alert alert-error" role="alert">{error}</div>}
     <div className="card"><div className="row"><label className="grow">Approved folder<select disabled={busy || !!review || dirty} value={folder} onChange={e => { const next = e.target.value; setFolder(next); setPath(""); setText(""); setOriginal(""); setSha(""); setGitText(""); setHits([]); if (next) void run(() => list("", next)); }}><option value="">Choose a folder</option>{folders.map(f => <option key={f}>{f}</option>)}</select></label><button className="btn" disabled={busy || !!review} onClick={() => void run(async () => { setFolders(await invoke("action_grant_add")); })}>Grant folder access</button></div><p className="small muted">For Git operations, select the repository root. Folder access does not approve edits or commands.</p></div>

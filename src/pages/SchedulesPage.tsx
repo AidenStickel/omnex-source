@@ -54,7 +54,7 @@ export function SchedulesPage() {
   const openChat = (id: string | null) => { if (!id) return; window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "chat" })); window.setTimeout(() => requestOpenConversation(id), 150); };
 
   return (
-    <div className="page schedules-page">
+    <div className="page schedules-page pc-page">
       <h1>Schedules</h1>
       {msg && <p className="small muted">{msg}</p>}
       <div className="card">
