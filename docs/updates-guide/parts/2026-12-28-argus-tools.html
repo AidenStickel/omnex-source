@@ -1,0 +1,62 @@
+<!-- title: src/lib/argus/agent/tools.ts | Argus's tools and when they are used -->
+<!-- title: src/lib/argus/agent/loop.ts | Argus's tool loop -->
+<!-- title: src/lib/argus/agent/run.ts | Running Argus's tools safely -->
+<!-- title: src/lib/argus/agent/clauses.ts | Finding the command and the condition in a sentence -->
+<!-- title: src/lib/convo/correct.ts | Corrections and follow-ups -->
+<!-- title: docs/tool-score.json | Tool-use score on 30 requests -->
+<!-- title: scripts/tool-score.mjs | Scorer for Argus's tool use -->
+<!-- title: tests/ui/argusToolsApp.test.mjs | Tool tests on the real voice controller -->
+<h3>What it is and why</h3>
+<p>Argus can now look things up on this PC before he answers, and act on what he finds. Until now a spoken chat answer was one guess by a model with no access to anything {INF}. He could not check your calendar, notes or PC in the middle of a sentence.</p>
+<p>Everything runs on this PC with the local model. The weather and news lookups use the internet, as those voice commands already did {R:src/lib/argus/agent/tools.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Ask about your own things in normal words: "am I free tomorrow at 3", "is my computer running hot".</li>
+<li>Ask two things at once: "am I free on Friday and what's the weather in Boise".</li>
+<li>Give a condition: "if it rains tomorrow, remind me at 8 to take the bus".</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Say "Argus", then: "is my computer using a lot of memory".</li>
+<li>He checks the PC and answers with the real numbers. If it takes a moment, he says so first.</li>
+<li>Try a condition: "if my computer is using a lot of memory, open Task Manager". He checks first, and opens it only if it is true.</li>
+<li>Ask for something risky the same way. He asks "are you sure" as always.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Lookups</b></td><td>Calendar, weather, timers, PC status, open programs, music, day log, news, email, notes, files, memory, offline Wikipedia and Omnex's own help {R:src/lib/argus/agent/tools.ts}.</td><td>Ask about them.</td></tr>
+<tr><td><b>Doing</b></td><td>Runs your own voice commands, such as timers, reminders, notes, programs, music, volume and lights.</td><td>Ask for it in the same sentence.</td></tr>
+<tr><td><b>Conditions</b></td><td>Checks the "if" part against what was found. Without a clear yes, nothing happens {R:src/lib/argus/agent/loop.ts}.</td><td>"If &hellip;, &hellip;"</td></tr>
+<tr><td><b>Changing your mind</b></td><td>"Set a timer for five, no, ten minutes" sets ten {R:src/lib/convo/correct.ts}.</td><td>Just say it.</td></tr>
+<tr><td><b>Follow-ups</b></td><td>Asks the last thing again with the new words.</td><td>"What about Denver?", "and tomorrow?"</td></tr>
+<tr><td><b>Calendar days</b></td><td>"Am I free Friday" now looks at Friday. It used to answer with today.</td><td>Name a day.</td></tr>
+<tr><td><b>Honest reports</b></td><td>What was done is said in fixed words, not by the model, so he can't claim something he didn't do.</td><td>Automatic.</td></tr>
+</tbody></table>
+<p><b>Safety.</b> The model may only look things up. The command itself is taken from your own sentence by plain code {R:src/lib/argus/agent/clauses.ts}, so text in an email or a file can't make Argus do something. If the "if" was answered by an email, a file or a web page, he asks first. Anything that sends, deletes, installs, closes or restarts also asks first {R:src/lib/argus/agent/run.ts}. He takes at most four steps and stops after 12 seconds.</p>
+
+<h3>Settings and defaults</h3>
+<p>There are no new settings. It works while conversation is on in the Argus settings.</p>
+
+<h3>How to test it</h3>
+<p>{MEAS} {R:docs/tool-score.json} A separate reviewer wrote test requests the builder had not seen, with made-up lookups and the real local model. The first version got 23 of 40 right. After a redesign, a new set of 25 got 24 right. The middle answer takes about 0.7 seconds before speech.</p>
+<p>{AUTO} The same steps run on the real voice controller, including a false condition and a risky command {R:tests/ui/argusToolsApp.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Not tested by voice, or with your real calendar, notes and email.</li>
+<li>The last miss was fixed afterwards, so expect a little under the test score with real requests {INF}.</li>
+<li>"When", "once" and "after" are not waited for. He says so and does nothing.</li>
+<li>Questions that name no tool still go straight to the chat model.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Argus looks things up first", "\"Am I free tomorrow at 3\", \"is my computer running hot\""],
+["Do something only if", "\"If it rains tomorrow, remind me at 8 to take the bus\""]
+]</script>

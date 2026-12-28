@@ -1,0 +1,75 @@
+<!-- title: src/lib/camera/handscreen/engine.ts | Hands on screen: grabbing, dragging and holding -->
+<!-- title: src/lib/camera/handscreen/pinch.ts | Hands on screen: pinch confidence -->
+<!-- title: src/lib/camera/handscreen/setup.ts | Hands on screen: the 30-second personal setup -->
+<!-- title: src/lib/camera/handscreen/jump.ts | Hands on screen: throwing a window to the next monitor -->
+<!-- title: src/lib/camera/handscreen/sticky.ts | Hands on screen: kinder targets -->
+<!-- title: src/lib/camera/handscreen/undo.ts | Hands on screen: put it back -->
+<!-- title: src/lib/camera/handscreen/meter.ts | Hands on screen: the speed meter -->
+<!-- title: tests/ui/handsReplay.test.mjs | Hand control replays and their numbers -->
+<!-- title: tests/ui/handsPinch.test.mjs | Pinch tests on made-up hands -->
+<h3>What it is and why</h3>
+<p>Hands on screen lets you grab and move windows by pinching in the air. You called the old version "VERY laggy". This update makes it steadier, stops it from dropping windows, and adds a short setup that fits it to your hand.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Keep hold of a window when the camera loses your hand for a moment.</li>
+<li>Teach it your own pinch and reach in 30 seconds.</li>
+<li>Throw a window to the next monitor.</li>
+<li>Say "put it back" when a window went to the wrong place.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Say "set up my hands", or press <b>Set up my hands</b> on the Camera page under Hands on screen. Follow the three short steps.</li>
+<li>Pinch on a window's title bar and move your hand.</li>
+<li>To throw it, let go during a fast sideways sweep.</li>
+<li>Say "put it back" within two minutes to undo the last move.</li>
+<li>Turn on <b>Speed meter</b> and read the checks a second while you move. That number tells the worker what your camera really does.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Keeps holding</b></td><td>A hand that disappears keeps its window for 0.9 seconds and picks it up again {R:src/lib/camera/handscreen/engine.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Steadier when still</b></td><td>The pointer rests instead of shaking. Fast moves are not slowed.</td><td>Automatic in the Fast feel.</td></tr>
+<tr><td><b>Surer pinch</b></td><td>Uses several finger points and the last few pictures, so turning your hand doesn't drop the window {R:src/lib/camera/handscreen/pinch.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Personal setup</b></td><td>Learns your pinch, your open hand and how far you reach. Saved on this PC only {R:src/lib/camera/handscreen/setup.ts}.</td><td>"Set up my hands", "reset my hands"</td></tr>
+<tr><td><b>Throw</b></td><td>Moves a window one monitor over {R:src/lib/camera/handscreen/jump.ts}.</td><td>Let go during a fast sideways sweep.</td></tr>
+<tr><td><b>Kinder targets</b></td><td>A slow pointer sticks a little to title bars, edges and the minimize and maximize buttons. Never to Close {R:src/lib/camera/handscreen/sticky.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Put it back</b></td><td>Returns the last window you moved, resized or minimized. A closed window can't come back {R:src/lib/camera/handscreen/undo.ts}.</td><td>"Put it back"</td></tr>
+<tr><td><b>Labels</b></td><td>Shows Ready, Pinched, Holding or Hand lost.</td><td>Automatic.</td></tr>
+<tr><td><b>Speed meter</b></td><td>Checks a second and delays, at the bottom left of the main screen {R:src/lib/camera/handscreen/meter.ts}.</td><td>Camera page &rarr; Hands on screen</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th></tr></thead><tbody>
+<tr><td>Speed meter</td><td>Off</td></tr>
+<tr><td>Throw to the next monitor</td><td>On</td></tr>
+<tr><td>Pointer sticks to targets</td><td>On</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<p>{MEAS} All numbers come from made-up hand movements replayed through the real code {R:tests/ui/handsReplay.test.mjs} {R:tests/ui/handsPinch.test.mjs}:</p>
+<table class="set"><thead><tr><th>Test</th><th>Before</th><th>Now</th></tr></thead><tbody>
+<tr><td>Windows lost in 300 short dropouts</td><td>150</td><td>0</td></tr>
+<tr><td>False pinches with the hand turned far</td><td>71</td><td>2</td></tr>
+<tr><td>Shake with the hand still, in pixels</td><td>2.0</td><td>0.23</td></tr>
+</tbody></table>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Nothing here was tried on your camera, hands or monitors.</li>
+<li>Shake during a slow drag did not get better. The filters that fixed it added delay, so they were left out.</li>
+<li>A throw needs a very quick sweep, and short ones are often missed. That is the price of never throwing by accident.</li>
+<li>Two windows with the same title could be mixed up when a maximized one is put back.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Fit hand control to your hand", "\"Set up my hands\" (30 seconds)"],
+["Undo a hand move", "\"Put it back\""],
+["Throw a window to the next monitor", "Let go during a fast sideways sweep"],
+["See the real hand control speed", "Camera page, Hands on screen, Speed meter"]
+]</script>

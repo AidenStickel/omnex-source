@@ -13,6 +13,28 @@
       "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
     },
     {
+      "id": "2026-12-28-argus-tools",
+      "date": "2026-12-28",
+      "title": "Argus uses tools",
+      "summary": "Argus checks your calendar, the weather, your PC or your notes before he answers, and can do something only if it is true.",
+      "part": "2026-12-28-argus-tools.html",
+      "commits": [
+        "7777953"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
+      "id": "2026-12-28-hands-2",
+      "date": "2026-12-28",
+      "title": "Hands on screen 2: steadier, surer and fitted to you",
+      "summary": "Windows stay in your hand when the camera blinks, pinching is surer, and a 30-second setup fits it to you.",
+      "part": "2026-12-28-hands-2.html",
+      "commits": [
+        "034340e"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
       "id": "2026-12-28-live-conversation-1",
       "date": "2026-12-28",
       "title": "Live conversation, part 1: hears you the first time",
