@@ -294,6 +294,8 @@ function Get-FullscreenInfo {
     $name = ''
     if ($fpid -ne 0) { try { $name = (Get-Process -Id $fpid -ErrorAction Stop).ProcessName } catch { $name = '' } }
     $busy = ($state -eq 2) -or ($state -eq 3) -or ($state -eq 4)
+    # Claude, Omnex and the desktop being in front (maximized) is not a game or a presentation: don't block installs (2026-12-28).
+    if ($name -in @('claude', 'omnex', 'explorer', 'ShellExperienceHost', 'SearchHost')) { $busy = $false; $covers = $false }
     return [pscustomobject]@{ fullscreen = ($busy -or $covers); notificationState = $state; foregroundClass = $cls; foregroundProcess = $name }
 }
 
