@@ -666,6 +666,15 @@
   "async": true
  },
  {
+  "id": "tauri:argus_talk::intent::argus_intent",
+  "name": "argus_intent",
+  "module": "argus_talk::intent",
+  "file": "src-tauri/src/argus_talk/intent.rs",
+  "registered": true,
+  "doc": "One intent request to the local Ollama (8 s at most; the app gives up sooner and goes on as before).",
+  "async": true
+ },
+ {
   "id": "tauri:argus_talk::song::argus_song",
   "name": "argus_song",
   "module": "argus_talk::song",

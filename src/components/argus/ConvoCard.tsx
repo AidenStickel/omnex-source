@@ -50,6 +50,8 @@ export function ConvoFull(props: { argus?: boolean }) {
       <h4>Conversation</h4>
       <Row label="Small talk" sub="Thanks, hello, how are you, good night: instant replies, no AI needed"><Toggle on={s.smallTalk} onChange={(v) => set("smallTalk", v)} label="Instant small-talk replies" /></Row>
       <Row label="Real conversation" sub="Anything that isn't a command goes to the local AI: quick model for chat, strong model for hard questions"><Toggle on={s.chat} onChange={(v) => set("chat", v)} label="Chat with the local AI" /></Row>
+      <Row label="Understand any wording" sub="“Make it brighter in here” → brighten the lights: the quick local AI maps new wordings to commands; used twice, a wording becomes instant"><Toggle on={s.understand} onChange={(v) => set("understand", v)} label="Understand any wording" /></Row>
+      {s.understand && <Row label="Ask the smart model when unsure" sub="Much slower (10–30 s on a PC where both models don't fit in video memory); only when the quick model isn't sure"><Toggle on={s.understandSmart} onChange={(v) => set("understandSmart", v)} label="Ask the smart model when unsure" /></Row>}
       <h4>Asking back</h4>
       <Options label="Asking back" value={s.askBack} onChange={(v) => set("askBack", v)} options={ASK} />
       <h4>Wit and opinions</h4>
