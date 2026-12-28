@@ -54,6 +54,8 @@ let ask: { win: Win; a: UnsavedAsk } | null = null;
 let card: { text: string; at: Pt; until: number } | null = null;
 let view: HsView = { on: false, msg: "", left: 0, hands: 0 };
 const subs = new Set<(v: HsView) => void>();
+/** Spotify with your hands (pinch-and-turn volume, flick to skip): loaded when hands on screen starts. */
+let music: typeof import("../../spotify/handsRt") | null = null;
 
 export const handScreenOn = () => on;
 export const handScreenView = () => view;
@@ -248,6 +250,7 @@ export async function startHandScreen(source: HsSource): Promise<string> {
   if (on) return "Hands on screen is already on.";
   if (starting) return "";
   starting = true;
+  if (!music) void import("../../spotify/handsRt").then((m) => (music = m)).catch(() => {});
   try {
     const [stream, lp, gr, mc] = await Promise.all([import("../stream"), import("../loop"), import("../gestureRun"), import("../mouse/control")]);
     if (lp.loopSettings()?.f.game) return "Not during a camera game.";
@@ -329,6 +332,7 @@ export function handTick(i: TickIn) {
   lastTick = performance.now();
   if (i.game) return void stopHandScreen("game");
   const hands = i.blocked ? [] : i.hands.filter((h) => h.length >= 21).slice(0, 2);
+  music?.handsTick(hands, i.now);
   const offMs = cfg.autoOffSecs * 1000;
   if (auto.update(hands.length > 0, i.now, offMs)) return void stopHandScreen("auto");
   const box = boxFor(mouse, "finger");

@@ -4487,6 +4487,17 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.spotify",
+  "key": "device.argus.spotify",
+  "field": "SPOTIFY_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/spotify/settings.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.voiceprint",
   "key": "device.argus.voiceprint",
   "field": "VOICEPRINT_KEY",

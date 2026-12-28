@@ -281,7 +281,7 @@ macro_rules! omnex_handlers {
             dltrack::commands::downloads_settings_set, dltrack::commands::downloads_clear, dltrack::commands::downloads_open_folder,
             dltrack::commands::downloads_begin, dltrack::commands::downloads_report, dltrack::commands::downloads_end,
             // Companion: the desktop companion window.
-            lyrics::lyrics_now_playing, lyrics::lyrics_lookup, lyrics::lyrics_captions, // lyrics
+            lyrics::lyrics_now_playing, lyrics::lyrics_lookup, lyrics::lyrics_captions, spotify::spotify_call,
             companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
             companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
             // Companion Part 1d: windows, screens, overlays, photos, wiki.
@@ -301,7 +301,7 @@ macro_rules! omnex_handlers {
             // Smart gloves.
             gloves::gloves_status, gloves::gloves_set, gloves::gloves_pair, gloves::gloves_unpair, gloves::gloves_buzz,
             companion::phone::companion_phone_report, companion::phone::companion_phone_alert, companion::phone::companion_phone_status,
-            // Argus Hands: apps on screen and games by voice.
+            // Argus Hands: apps and games.
             argus::hands::argus_hands_begin, argus::hands::argus_hands_end, argus::hands::argus_hands_stop, argus::hands::argus_hands_state, argus::hands::argus_hands_observe, argus::hands::argus_hands_act, argus::hands::argus_hands_find,
             argus::hands_play::argus_games_list, argus::hands_play::argus_games_launch, argus::hands_play::argus_game_front, argus::hands_play::argus_game_hotkey, argus::hands_play::argus_game_fps,
             // Argus awareness, screen watching, day log.

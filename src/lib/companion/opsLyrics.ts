@@ -17,7 +17,9 @@ export async function runLyrics(arg: string): Promise<RunResult> {
   const p = planLyrics(arg, s);
   if (p.open) await openCompanion(s);
   // A new window needs a moment before it listens.
-  if (p.tell) tell(p.tell.op, p.tell.arg, p.open ? 2500 : 0);
+  // Spotify connected: its exact track (title, artist, album, length) goes along for the lookup.
+  const exact = p.tell?.arg === "show" ? await import("../spotify/runtime").then((m) => (m.spLive.started ? m.exactTrack() : null)).catch(() => null) : null;
+  if (p.tell) tell(p.tell.op, exact ? `exact:${JSON.stringify(exact)}` : p.tell.arg, p.open ? 2500 : 0);
   return { say: p.say, quiet: !p.say };
 }
 

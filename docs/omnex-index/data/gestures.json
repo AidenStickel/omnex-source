@@ -402,6 +402,26 @@
    "label": "Previous slide"
   },
   {
+   "id": "gesture-action:spotifyLike",
+   "action": "spotifyLike",
+   "label": "Spotify: like this song"
+  },
+  {
+   "id": "gesture-action:spotifyNext",
+   "action": "spotifyNext",
+   "label": "Spotify: next song"
+  },
+  {
+   "id": "gesture-action:spotifyPause",
+   "action": "spotifyPause",
+   "label": "Spotify: pause or play"
+  },
+  {
+   "id": "gesture-action:spotifyPrev",
+   "action": "spotifyPrev",
+   "label": "Spotify: previous song"
+  },
+  {
    "id": "gesture-action:stopTalking",
    "action": "stopTalking",
    "label": "Stop Omnex talking"

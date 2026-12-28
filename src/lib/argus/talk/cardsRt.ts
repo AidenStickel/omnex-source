@@ -62,6 +62,8 @@ async function onAction(action: string) {
   if (action === "stop") (await import("./welcomeRun")).stopWelcome();
   // Awareness cards: "Look" (what went wrong) and the show-and-act button (aware/actions.ts).
   else if (action.startsWith("act:")) await (await import("../aware/actions")).runAct(action.slice(4)).catch(() => {});
+  // Spotify's popup card: Like, Skip (spotify/runtime.ts).
+  else if (action.startsWith("sp:")) await (await import("../../spotify/runtime")).cardAction(action.slice(3)).catch(() => {});
 }
 
 // ---------------------------------------------------------------- "wake up, daddy's home"

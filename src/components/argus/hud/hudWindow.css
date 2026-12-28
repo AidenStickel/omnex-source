@@ -146,3 +146,9 @@ html.ah-doc #root,
 @keyframes ah-sweep { from { top: 14px; } to { top: calc(100% - 16px); } }
 @keyframes ah-fade { from { opacity: 0; } }
 @keyframes ah-rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* Spotify in the now-playing panel: album art and its buttons. */
+.ah-art { float: left; width: 64px; height: 64px; margin: 2px 12px 6px 0; border: 1px solid rgba(47, 230, 255, 0.4); object-fit: cover; }
+.ah-sp { display: flex; gap: 8px; margin-top: 8px; clear: both; }
+.ah-sp button { background: rgba(47, 230, 255, 0.06); border: 1px solid rgba(47, 230, 255, 0.45); color: #bff6ff; font-size: 15px; width: 34px; height: 28px; cursor: pointer; }
+.ah-sp button:hover { background: rgba(47, 230, 255, 0.18); }

@@ -34,6 +34,8 @@ export interface RichParts {
   level?: CardLevel;
   /** A status line under the meters ("All systems nominal."). */
   status?: string;
+  /** Album art (Spotify), as a data: picture (the windows only load local pictures). */
+  art?: string;
 }
 
 /** How long each kind stays before it fades (owner: 10–30 s by kind; 0 = until taken away: now playing while the
@@ -66,7 +68,9 @@ const LEVELS: readonly string[] = ["info", "warn", "urgent"];
 const lvl = (v: unknown): CardLevel | undefined => (LEVELS.includes(v as string) ? (v as CardLevel) : undefined);
 const PAGE = /^[a-z]{2,20}$/;
 // "act:<id>": an awareness card's own button (aware/actions.ts runAct: "look", "do"); it runs only when pressed.
-const ACTION = /^(stop|dismiss|open:[a-z]{2,20}|act:[a-z]{2,12})$/;
+// "sp:<op>": a Spotify card's Like / Skip (spotify/runtime.ts cardAction).
+const ACTION = /^(stop|dismiss|open:[a-z]{2,20}|act:[a-z]{2,12}|sp:[a-z]{2,12})$/;
+const ART = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 /** Tidies the rich parts a caller sent: a known kind, short strings, at most 6 rows, 6 meters and 3 buttons, sane
  *  numbers. Unknown actions and page names are dropped. */
@@ -104,6 +108,7 @@ export function cleanRich(p: Partial<RichParts> | null | undefined): RichParts {
   if (l) out.level = l;
   const status = str(p.status, 90);
   if (status) out.status = status;
+  if (typeof p.art === "string" && p.art.length < 600_000 && ART.test(p.art)) out.art = p.art;
   return out;
 }
 

@@ -77,13 +77,22 @@ function PanelView(props: { panel: HudPanel; s: HudSnapshot; now: number; cards:
       );
     case "song":
       return s.song ? (
-        <Box title="Now playing" wide>
+        <Box title={s.song.spotify ? "Now playing · Spotify" : "Now playing"} wide>
+          {s.song.art && <img className="ah-art" src={s.song.art} alt="" width={64} height={64} />}
           <div className="ah-big">{s.song.title}</div>
           {s.song.artist && <div className="ah-sub">{s.song.artist}</div>}
           <div className="ah-prog">
             <i className="ah-bar"><b style={{ width: `${s.song.len > 0 ? Math.min(100, (s.song.pos / s.song.len) * 100) : 0}%` }} /></i>
             <span className="ah-mono">{songTime(s.song.pos, s.song.len)}{s.song.playing ? "" : " · paused"}</span>
           </div>
+          {s.song.spotify && (
+            <div className="ah-sp" role="group" aria-label="Spotify controls">
+              <button type="button" data-hit aria-label="Previous song" onClick={() => props.act("sp:previous")}>⏮</button>
+              <button type="button" data-hit aria-label={s.song.playing ? "Pause" : "Play"} onClick={() => props.act(s.song?.playing ? "sp:pause" : "sp:resume")}>{s.song.playing ? "⏸" : "▶"}</button>
+              <button type="button" data-hit aria-label="Next song" onClick={() => props.act("sp:next")}>⏭</button>
+              <button type="button" data-hit aria-label={s.song.liked ? "Liked" : "Like"} aria-pressed={!!s.song.liked} onClick={() => props.act("sp:like")}>{s.song.liked ? "♥" : "♡"}</button>
+            </div>
+          )}
         </Box>
       ) : null;
     case "system":
@@ -192,7 +201,7 @@ export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapsh
   const reduce = typeof document !== "undefined" && document.documentElement.dataset.motion === "reduce";
   const motion = motionOf(snap.motion, reduce);
   const act = (a: string) => {
-    if (a === "off") return void emit(HUD_ASK_EVENT, { action: "off" }).catch(() => {});
+    if (a === "off" || a.startsWith("sp:")) return void emit(HUD_ASK_EVENT, { action: a }).catch(() => {});
     if (a.startsWith("open:")) void invoke("app_show_main", { page: a.slice(5) }).catch(() => {});
   };
   const at = (i: number, col: Placed["col"]) => placed.filter((p) => p.screen === i && p.col === col);

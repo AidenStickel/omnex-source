@@ -37,6 +37,7 @@ export function CardBody(props: { p: ShownPanel; now: number; act: (action: stri
   const left = p.endsAt ? p.endsAt - now : 0;
   return (
     <>
+      {p.art && <img className="hud-art" src={p.art} alt="" width={56} height={56} />}
       {p.big && <div className="hud-big">{p.big}</div>}
       {p.sub && <div className="hud-sub">{p.sub}</div>}
       {p.endsAt != null && (

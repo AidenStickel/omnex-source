@@ -235,6 +235,15 @@ export class HoloModel {
     celebrateStep(this, dt, i.awake);
   }
 
+  /** A music beat (Spotify, found on the PC's sound; strength 0..1): a small pop and flash on the rings, never while
+   *  it speaks or listens (those looks keep their own motion). */
+  beat(s: number) {
+    if (this.state === "speak" || this.state === "listen" || this.boot < 1) return;
+    const k = clamp(s);
+    this.pop = Math.max(this.pop, 1 + 0.035 * k);
+    this.flash = Math.max(this.flash, 0.45 * k);
+  }
+
   /** The pointer moved it to (x, y) on screen at (vx, vy) px per ms: tilt toward the move, leave a trail. */
   drag(x: number, y: number, vx: number, vy: number) {
     this.ty = clamp(vx * 0.55, -0.9, 0.9);

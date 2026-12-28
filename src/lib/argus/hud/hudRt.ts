@@ -42,6 +42,9 @@ async function songNowAny(): Promise<HudSong | null> {
   const own = await import("../talk/song");
   const n = own.songPlaying() ? own.songNow() : null;
   if (n) return { title: songTitle(n.path), artist: "", pos: n.pos, len: n.len, playing: true, app: "Omnex" };
+  // Spotify (spec 2026-12-27-spotify): art, liked and buttons when it's what plays.
+  const spot = await import("../../spotify/runtime").then((m) => (m.spLive.started ? m.hudSong() : null)).catch(() => null);
+  if (spot) return spot;
   const np = await invoke<{ track: Track | null }>("lyrics_now_playing").catch(() => null);
   const t = np?.track;
   return t && t.title ? { title: t.title, artist: t.artist, pos: t.positionMs / 1000, len: t.durationMs / 1000, playing: t.playing, app: t.app } : null;
@@ -126,6 +129,7 @@ export async function hudShow(on: boolean): Promise<boolean> {
     const ask = listen<{ action?: string }>(HUD_ASK_EVENT, (e) => {
       const act = e.payload?.action ?? "";
       if (act === "off") void hudShow(false);
+      else if (act.startsWith("sp:")) void import("../../spotify/runtime").then((m) => m.cardAction(act.slice(3))).then(() => push()).catch(() => {});
       else void push();
     });
     stops = [() => void closed.then((f) => f()), () => void ask.then((f) => f())];

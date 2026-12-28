@@ -6,9 +6,9 @@
 
 mod audio;
 mod captions;
-mod loopback;
+pub(crate) mod loopback; // also Spotify's beat finder
 mod lrclib;
-mod media;
+pub(crate) mod media; // also Spotify's track watcher
 mod text;
 
 use serde::Serialize;

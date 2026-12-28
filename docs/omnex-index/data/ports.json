@@ -307,6 +307,15 @@
   "sample": "pub const DEFAULT_PORT: u16 = 20140;"
  },
  {
+  "id": "port:43117",
+  "port": 43117,
+  "files": [
+   "src-tauri/src/spotify/pkce.rs",
+   "src/lib/spotify/settings.ts"
+  ],
+  "sample": "export const DEFAULT_PORT = 43117;"
+ },
+ {
   "id": "port:47318",
   "port": 47318,
   "files": [

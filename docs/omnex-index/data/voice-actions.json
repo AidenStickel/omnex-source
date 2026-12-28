@@ -1375,6 +1375,42 @@
   "source": "src/lib/voice/commands.ts"
  },
  {
+  "id": "action:spotify",
+  "action": "spotify",
+  "group": "Spotify",
+  "describe": "Spotify on this PC: pause, resume, skip, back, volume, shuffle, repeat, seek, queue, like, add to a playlist, make a playlist, who sings this, the listening log, DJ announcements.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "query?: text",
+   "name?: text"
+  ],
+  "examples": [
+   "shuffle on",
+   "queue bohemian rhapsody next",
+   "like this song"
+  ],
+  "source": "src/lib/voice/spotifyCommands.ts"
+ },
+ {
+  "id": "action:spotify_confirm",
+  "action": "spotify_confirm",
+  "group": "Spotify",
+  "describe": "Spotify: remove this song from a playlist, delete a playlist, or unlike this song (asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "op: text",
+   "name?: text"
+  ],
+  "examples": [
+   "remove this from my chill playlist",
+   "delete my gym playlist"
+  ],
+  "source": "src/lib/voice/spotifyCommands.ts"
+ },
+ {
   "id": "action:calibrate",
   "action": "calibrate",
   "group": "Voice",

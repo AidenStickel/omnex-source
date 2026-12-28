@@ -55,6 +55,8 @@ let seen: string | null = null;
 export async function startControl(raw: Record<string, string | undefined>) {
   const { installArgusControl } = await import("../../voice/argusControlCommands");
   installArgusControl();
+  // Spotify (spec 2026-12-27-spotify): its phrases, the track watcher, ducking, cards (its own lazy chunk).
+  if (typeof window !== "undefined") void import("../../spotify/runtime").then((m) => m.startSpotify(raw)).catch(() => {});
   // Settings load again after any change anywhere: restart the watchers only when Control's own settings changed.
   const sig = `${raw[CONTROL_KEY] ?? ""}|${raw[PROTOCOLS_KEY] ?? ""}`;
   if (sig !== seen) {

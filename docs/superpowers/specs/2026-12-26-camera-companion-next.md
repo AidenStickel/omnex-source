@@ -424,3 +424,9 @@ native folder picker; everything, exactly.
 ### Smart gloves (as built, 2026-12-27)
 - **What:** DIY ESP32 gloves send finger curl over UDP 9876 (JSON, ≤ 512 bytes); the camera keeps the hand's position. Pairing gates everything; localhost unless "Gloves over Wi-Fi". Calibration (open, fist, pinch ×4, spread), hysteresis, glove-or-camera arbitration (fresh < 150 ms), buzz on click / grab / drop.
 - **Where:** Rust `src-tauri/src/gloves/`; window `src/lib/gloves/` (public interface `hands.ts`: `handState`, `buzz`); camera hooks in `gestures.ts`, `mouse/clicks.ts`, `mouse/control.ts` through `gloves/hook.ts`; Settings → Gloves; voice "calibrate my gloves"; simulator `scripts/glove-sim.mjs`; firmware and guide under `docs/gloves*`. Full design: `docs/superpowers/specs/2026-12-27-gloves.md`.
+
+## Spotify for Argus (as built, 2026-12-27)
+
+Full Spotify support for Argus is in its own spec: `docs/superpowers/specs/2026-12-27-spotify.md` (official PKCE
+sign-in, playback on this PC only, library with ask-first removes, HUD panel, popup card, Spotify card, beat-reactive
+rings, ducking, camera / hands / glove controls, DJ lines, the listening log and exact-track lyrics).

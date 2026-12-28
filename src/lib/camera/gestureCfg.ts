@@ -46,6 +46,10 @@ export const ACTIONS = [
   "argusMon2",
   "argusMon3",
   "argusMon4",
+  "spotifyNext",
+  "spotifyPrev",
+  "spotifyPause",
+  "spotifyLike",
   "none",
 ] as const;
 export type BuiltInAction = (typeof ACTIONS)[number];
@@ -78,6 +82,10 @@ export const ACTION_LABEL: Record<BuiltInAction, string> = {
   argusMon2: "Move Argus to monitor 2",
   argusMon3: "Move Argus to monitor 3",
   argusMon4: "Move Argus to monitor 4",
+  spotifyNext: "Spotify: next song",
+  spotifyPrev: "Spotify: previous song",
+  spotifyPause: "Spotify: pause or play",
+  spotifyLike: "Spotify: like this song",
   none: "Nothing",
 };
 
