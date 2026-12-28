@@ -17,6 +17,9 @@ const op = (o: string, arg = ""): Step => ({ action: "companion", args: (arg ? {
 const E = (describe: string, example: string, phrases: string[], to: (s: Slots) => Step | null): CatalogEntry => ({ group: "Companion", describe: `Argus: ${describe}`, example, phrases: phrases.map((p) => N + p), to: (s) => (talkLive.argus ? to(s) : null) });
 
 export const ARGUS_TALK: CatalogEntry[] = [
+  // ---- just for fun (owner, 2026-12-27): "wake up, daddy's home" → "Welcome home, sir." and a song ----
+  E("welcome home", "wake up daddys home", ["wake up [its] (daddys|dads|daddy is|dad is) home", "(daddys|daddy is|dads) home"], () => op("atalkhome")),
+  E("stop the welcome song", "stop the song", ["(stop|pause|end) (the|that|your|my) song"], () => op("atalkhome", "stop")),
   // ---- briefings (answer 2) ----
   E("status report", "status report", ["[give me] [a|the|your] (status report|sitrep|situation report|status update)", "(brief me|catch me up|whats the situation|how are things looking)"], () => op("atalkbrief", "status")),
   E("morning briefing", "give me my morning briefing", ["[give me] [my|the] morning (briefing|brief|report|rundown)", "brief me for the (day|morning)"], () => op("atalkbrief", "morning")),

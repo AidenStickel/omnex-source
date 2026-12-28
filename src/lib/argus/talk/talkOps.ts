@@ -67,6 +67,14 @@ export async function talkVoice(op: string, arg: string): Promise<RunResult> {
       if (arg !== "very" && arg !== "asked" && arg !== "matters") return { say: "", quiet: true };
       await saveTalk({ proactivity: arg });
       return { say: PRO[arg] };
+    case "atalkhome": {
+      const song = await import("./song");
+      if (arg === "stop") return { say: song.stopSong() ? "Stopped." : "Nothing is playing." };
+      const path = ((await api.settingsAll().catch(() => ({}) as Record<string, string>))[song.SONG_KEY] ?? "").trim();
+      // The song starts once the welcome line has been said.
+      if (path) window.setTimeout(() => void song.playSong(path).then((err) => err && console.warn("[argus] welcome song:", err)), 1800);
+      return { say: song.welcomeLine(talk.s.address, talk.s.callName) };
+    }
     case "atalkmon":
       if (arg !== "follow" && arg !== "stay" && arg !== "home") return { say: "", quiet: true };
       // Home: the monitor it's on now (the companion window saves which one).
