@@ -50,6 +50,7 @@ import { SpeakerCore } from "./v3/speaker";
 import { UserTimers } from "./v3/timers";
 import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
 import { Held } from "./v3/held";
+import { clearMute, MUTED_SAY, muteMic, restoreMute, saysMute } from "./v3/mute";
 import { decidedPause } from "./v3/turn";
 import { anyWake, DEFAULT_SENSITIVITY, noteWakeTry, setWakeListener, wakeAllowed, wakePhrases, wakeText } from "./v3/wake";
 import { splitCues, takeCues } from "./v3/cues";
@@ -57,49 +58,8 @@ import { asksFirst, type AskRules } from "./v3/askFirst";
 import { pickHeard } from "./v3/pickHeard";
 import { macroOps } from "./v3/macroOps";
 
-export type Phase = "off" | "asleep" | "wake" | "command" | "working" | "confirm" | "slot" | "ask" | "speaking";
-
-export interface LogEntry {
-  id: number;
-  text: string;
-  undo?: Step;
-}
-
-export interface VoiceUi {
-  phase: Phase;
-  /** The microphone is open (the indicator is shown whenever this is true). */
-  micOn: boolean;
-  /** Words under the indicator: what Omnex is doing. */
-  status: string;
-  heard: string;
-  /** Live words while the owner is still talking. */
-  partial: string;
-  plan: string[];
-  reply: string;
-  error: string;
-  notes: string[];
-  level: number;
-  help: boolean;
-  panel: boolean;
-  /** Wake listening was paused ("stop listening" or Mic off) while the wake phrase is set up. */
-  wakePaused: boolean;
-  /** Built-in commands close to what was said, when nothing matched. */
-  suggestions: string[];
-  /** "heard 180 ms · understood 2 ms (built-in) · done 40 ms". */
-  times: string;
-  /** What voice control did on the computer and in Omnex, newest first, with Undo where possible. */
-  log: LogEntry[];
-  /** Seconds left before a power change runs ("say cancel"). */
-  countdown: number | null;
-  macros: Macro[];
-  /** Approved commands Omnex made for this computer (device.voice.learned), for help. */
-  learned: string[];
-  /** The question being asked, with buttons for its answers. */
-  ask: { question: string; options: { id: string; label: string }[] } | null;
-}
-
-/** What the page gives the controller each render. */
-export type HostCtx = Pick<RunCtx, "page" | "settings" | "setSetting">;
+import type { HostCtx, LogEntry, Phase, VoiceUi } from "./controllerTypes";
+export type { HostCtx, LogEntry, Phase, VoiceUi } from "./controllerTypes";
 
 /** A question waiting for a spoken (or clicked) answer. `answer` gets the option id, or "text" with free words. */
 interface Ask {
@@ -130,7 +90,7 @@ const later = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const opt = (ids: [string, string][]) => ids.map(([id, label]) => ({ id, label }));
 
 export class VoiceController {
-  ui: VoiceUi = { phase: "off", micOn: false, status: "", heard: "", partial: "", plan: [], reply: "", error: "", notes: [], level: 0, help: false, panel: false, wakePaused: false, suggestions: [], times: "", log: [], countdown: null, macros: [], learned: [], ask: null };
+  ui: VoiceUi = { phase: "off", micOn: false, status: "", heard: "", partial: "", plan: [], reply: "", error: "", notes: [], level: 0, help: false, panel: false, wakePaused: false, muted: false, suggestions: [], times: "", log: [], countdown: null, macros: [], learned: [], ask: null };
   prefs: VoicePrefs = DEFAULT_PREFS;
   engines: Engines = chooseEngines(DEFAULT_PREFS, { offline: false, localHearing: false, openaiKey: false, elevenlabsKey: false });
   host: HostCtx | null = null;
@@ -212,7 +172,7 @@ export class VoiceController {
     return () => this.listeners.delete(l);
   }
 
-  private set(patch: Partial<VoiceUi>) {
+  set(patch: Partial<VoiceUi>) {
     if (patch.reply) patch.reply = takeCues(patch.reply);
     this.ui = { ...this.ui, ...patch };
     this.listeners.forEach((l) => l(this.ui));
@@ -292,7 +252,7 @@ export class VoiceController {
     this.clearAsks();
     this.watchdog.disarm();
     Object.keys(this.timers).forEach((k) => this.timer(k, null));
-    this.set({ phase: "off", status: "", panel: false, help: false, plan: [], level: 0, wakePaused: false, countdown: null, partial: "" });
+    this.set({ phase: "off", status: "", panel: false, help: false, plan: [], level: 0, wakePaused: this.ui.muted, countdown: null, partial: "" });
   }
 
   hidePanel() {
@@ -317,6 +277,7 @@ export class VoiceController {
     if (this.noFollow) (this.noFollow = false), (followUp = false);
     if (this.sleepAfter) {
       this.sleepAfter = false;
+      if (saysMute(this.lastHeard)) this.mute();
       this.set({ wakePaused: this.engines.wake });
       followUp = false;
     }
@@ -352,17 +313,27 @@ export class VoiceController {
   /** The last pause came from "Mic off" / "stop listening" (not a mic error): "always listen" leaves it alone. */
   pausedByUser = false;
 
+  /** The real mute, unmute, and "listen now" (which unmutes first): v3/mute.ts. */
+  mute = () => void (muteMic(this) && ((this.seg = null), this.live?.cancel(), (this.live = null), this.closeMic(), (this.ui.phase === "wake" || this.ui.phase === "command") && void this.idle()));
+  unmute = () => (clearMute(this), void this.idle());
+  talk = () => (this.ui.muted && clearMute(this), void this.listen());
+  restoreMute = (raw: Record<string, string>) => restoreMute(this, raw);
+
   resumeWake() {
+    if (this.ui.muted) return;
     this.pausedByUser = false;
     this.set({ wakePaused: false });
     void this.idle();
   }
 
+  newMic = (): Mic => new Mic(); // replaced in tests
+
   private async openMic(): Promise<boolean> {
+    if (this.ui.muted) return false;
     if (this.mic) return true;
     if (this.opening) return this.opening;
     this.opening = (async () => {
-      const m = new Mic();
+      const m = this.newMic();
       try {
         await m.open((s) => this.onFrame(s));
       } catch (e) {
@@ -371,6 +342,7 @@ export class VoiceController {
         this.set({ error: micError(e), panel: true, phase: "asleep", status: "", wakePaused: this.engines.wake });
         return false;
       }
+      if (this.ui.muted) return m.close(), false; // muted while it was opening
       this.mic = m;
       this.vad = new Vad({ frameMs: m.frameMs, ...WAKE_TIMING, initialFloor: 0.004 });
       this.preroll = [];
@@ -398,6 +370,7 @@ export class VoiceController {
   /** Hotkey, mic button or the wake phrase: hear one command now. */
   async listen(beep = true, carry = false) {
     if (!this.prefs.enabled) return;
+    if (this.ui.muted) return this.set({ reply: MUTED_SAY });
     if (!this.engines.hearing) {
       this.set({ error: LOCAL_HEARING_HELP, panel: true });
       return;
@@ -430,7 +403,7 @@ export class VoiceController {
   hotkey() {
     if (this.seg) return void this.finishNow();
     if (this.ui.phase === "confirm" || this.ui.phase === "slot" || this.ui.phase === "ask") return;
-    void this.listen();
+    this.talk();
   }
 
   /** Push-to-talk: the mic button was let go, so what was said is sent now. */
@@ -1134,7 +1107,7 @@ export class VoiceController {
   captureNext(): Promise<{ heard: string; ms: number; decision: Decision }> {
     return new Promise((res) => {
       this.capture = res;
-      void this.listen();
+      this.talk();
     });
   }
 

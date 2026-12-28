@@ -128,6 +128,7 @@ export function VoiceControl(props: { page: string }) {
         if (raw["device.voice.autopilot"] === "1" || /"on":true/.test(raw["device.voice.practiceSchedule"] ?? "")) void import("../lib/voice/v3/autopilot").then((m) => m.startAutopilot()).catch(() => {});
         if (moved.micChanged) void reopenMics();
         if (moved.speakerChanged) rerouteMics();
+        ctl.restoreMute(raw); // a mute from before Omnex closed still counts, before the mic can open
         setPrefs(decodePrefs(raw));
         ctl.loadMacros(raw["device.voice.macros"]);
         // Voice control 3: wake sensitivity (1 strict … 10 easy) and live words while you speak.
@@ -262,7 +263,7 @@ export function VoiceControl(props: { page: string }) {
     };
     const focus = (e: FocusEvent) => rememberEditable(e.target);
     const go = () => {
-      if (prefsRef.current?.enabled) return void ctl.listen();
+      if (prefsRef.current?.enabled) return void ctl.talk();
       sessionStorage.setItem(VOICE_PAGE_SHEET_KEY, "listening");
       window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "voicecontrol" }));
     };
@@ -302,7 +303,7 @@ export function VoiceControl(props: { page: string }) {
           <span className="vc-pill-text">
             <b>Mic on</b> · {ui.partial ? <i className="vc-live">“{ui.partial}”</i> : ui.status || "Listening"}
           </span>
-          <button className="btn btn-sm btn-ghost" onClick={() => ctl.pauseWake()} title="Turn the microphone off (the hotkey or the mic button turns it on again)">
+          <button className="btn btn-sm btn-ghost" onClick={() => ctl.mute()} title="Turn the microphone off (the hotkey or the mic button turns it on again)">
             Mic off
           </button>
         </div>
@@ -310,12 +311,12 @@ export function VoiceControl(props: { page: string }) {
         prefs?.enabled && (
           <div className="vc-fab-wrap">
             {ui.wakePaused && ctl.engines.wake && (
-              <button className="btn btn-sm" onClick={() => ctl.resumeWake()}>
+              <button className="btn btn-sm" onClick={() => ctl.unmute()}>
                 Listen for “{prefs.wakePhrase}”
               </button>
             )}
             {switchOn("micButton") && (
-              <button className="vc-fab" onPointerDown={() => ((held.current = Date.now()), void ctl.listen())} onPointerUp={() => Date.now() - held.current > 400 && ctl.release()} onClick={(e) => e.detail === 0 && void ctl.listen()} title={`Voice control: click and speak, or hold to talk (or press ${hot})`} aria-label="Speak a command">
+              <button className="vc-fab" onPointerDown={() => ((held.current = Date.now()), ctl.talk())} onPointerUp={() => Date.now() - held.current > 400 && ctl.release()} onClick={(e) => e.detail === 0 && void ctl.listen()} title={`Voice control: click and speak, or hold to talk (or press ${hot})`} aria-label="Speak a command">
                 🎙
               </button>
             )}

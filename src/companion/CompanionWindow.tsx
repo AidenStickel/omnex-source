@@ -10,6 +10,7 @@ import { StatusCard } from "./StatusCard";
 import { PlayLayer } from "./PlayLayer";
 import { CameraDot } from "./CameraDot";
 import { ScreenEye } from "./ScreenEye";
+import { MicDock } from "./MicButton";
 import { LyricsBox, lyricsH, lyricsShown } from "./LyricsBox";
 import { GameCard } from "./GameCard";
 import { tune } from "../lib/companion/tune";
@@ -182,6 +183,7 @@ export function CompanionWindow() {
         onContextMenu={(e) => (e.preventDefault(), rt.current?.toys.openRadial())}
         aria-label={holo ? charName(who) : "Companion"}
       />
+      <MicDock w={dims.w} h={dims.h} stage={dims.stage} size={dims.size} holo={holo} />
       {rt.current && <PlayLayer rt={rt.current} w={dims.w} h={dims.h} stage={dims.stage} />}
       {holo && rt.current?.hd.talk && <Suspense fallback={null}><HudPanels rt={rt.current} w={dims.w} h={dims.h} stage={dims.stage} size={dims.size} /></Suspense>}
     </div>

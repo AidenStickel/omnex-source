@@ -11,6 +11,7 @@ const said = (k: TuneKey, name: string) => tuneLine(k).replace(/\{name\}/g, () =
 export interface RadialItem { id: string; label: string }
 export const RADIAL: RadialItem[] = [
   { id: "talk", label: "Talk" },
+  { id: "mute", label: "Mute mic" },
   { id: "pet", label: "Pet" },
   { id: "play", label: "Play" },
   { id: "games", label: "Games" },
@@ -20,8 +21,8 @@ export const RADIAL: RadialItem[] = [
   { id: "sleep", label: "Sleep" },
   { id: "settings", label: "Settings" },
 ];
-/** Argus's right-click menu: talk, gestures, hide, sleep, settings (no sprite play). */
-export const HOLO_RADIAL: RadialItem[] = RADIAL.filter((r) => ["talk", "gestures", "hide", "sleep", "settings"].includes(r.id));
+/** Argus's right-click menu: talk, mute, gestures, hide, sleep, settings (no sprite play). */
+export const HOLO_RADIAL: RadialItem[] = RADIAL.filter((r) => ["talk", "mute", "gestures", "hide", "sleep", "settings"].includes(r.id));
 /** Play's ring: the games and toys, and the photo. */
 export const PLAY_RING: RadialItem[] = [
   { id: "tag", label: "Tag" },
@@ -89,6 +90,8 @@ export interface RadialPlan {
 export function radialPlan(id: string): RadialPlan {
   switch (id) {
     case "talk": return { cmd: "listen" };
+    case "mute": return { cmd: "mute" };
+    case "unmute": return { cmd: "unmute" };
     case "pet": return { tell: { op: "pet" } };
     case "play": return { ring: "play" };
     case "games": return { ring: "games" };

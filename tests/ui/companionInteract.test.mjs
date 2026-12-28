@@ -11,7 +11,7 @@ import { SoundSense, clearPitch } from "../../src/lib/companion/micDetect.ts";
 import { TAG_REACH, climbPlan, napSpot, peekSpot, pushPick, smallWin, tagStep, tagTarget } from "../../src/lib/companion/deskPlay.ts";
 
 test("radial menu: Talk, Pet, Play, Feed, Hide, Sleep, Settings, and what each does", () => {
-  assert.deepEqual(RADIAL.map((i) => i.label), ["Talk", "Pet", "Play", "Games", "Gestures", "Feed", "Hide", "Sleep", "Settings"]);
+  assert.deepEqual(RADIAL.map((i) => i.label), ["Talk", "Mute mic", "Pet", "Play", "Games", "Gestures", "Feed", "Hide", "Sleep", "Settings"]);
   assert.deepEqual(radialPlan("games"), { ring: "games" });
   assert.deepEqual(radialPlan("cg:rps"), { cmd: "camgame", text: "rps" }, "camera games start in the main window");
   assert.deepEqual(radialPlan("talk"), { cmd: "listen" });

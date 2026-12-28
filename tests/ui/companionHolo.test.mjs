@@ -272,7 +272,7 @@ test("floating: stays on screen, glides to a commanded spot, come and corner spo
 test("sprite play is skipped for Argus; its right-click menu is talk, gestures, hide, sleep, settings", () => {
   for (const op of ["catch", "fetch", "dance", "toy", "peek", "climb", "toss", "snack", "perch"]) assert.ok(HOLO_SKIP_OPS.has(op), op);
   for (const op of ["show", "hide", "sleep", "wake", "come", "corner", "card", "sign", "reset"]) assert.ok(!HOLO_SKIP_OPS.has(op), op);
-  assert.deepEqual(HOLO_RADIAL.map((r) => r.id), ["talk", "gestures", "hide", "sleep", "settings"]);
+  assert.deepEqual(HOLO_RADIAL.map((r) => r.id), ["talk", "mute", "gestures", "hide", "sleep", "settings"]);
   assert.deepEqual(radialPlan("gestures"), { cmd: "gestures" }, "it opens the same gesture menu as CRT Bot's");
 });
 

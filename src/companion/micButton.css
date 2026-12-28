@@ -1,0 +1,4 @@
+/* Companion window: the mic button (MicButton.tsx). Quiet while the mic is on, plain red while it is muted. */
+.cw-mic { position: absolute; z-index: 6; transform: translate(-50%, -50%); display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--neon, #35d0e6); background: rgba(8, 12, 16, 0.82); color: var(--neon, #35d0e6); font: 600 12px/1 system-ui, sans-serif; cursor: pointer; opacity: 0.6; transition: opacity 0.15s; }
+.cw-mic:hover, .cw-mic:focus-visible { opacity: 1; }
+.cw-mic-off { background: #c62828; border-color: #c62828; color: #fff; opacity: 1; padding: 0 10px 0 8px; }

@@ -395,7 +395,7 @@ const END = "[.!?]*$";
 const BROWSER_RE = "(google chrome|chrome|microsoft edge|edge|firefox|brave|browser|web browser)";
 
 const RULES: Rule[] = [
-  on(/^(stop listening|go to sleep|sleep|mute yourself|turn off (the )?(voice control|voice|microphone|mic)|voice (control )?off|thats all|that is all|goodbye|good bye|bye)$/, () => step("voice_sleep")),
+  on(/^(stop listening|go to sleep|sleep|mute yourself|(turn off|switch off) (the |my |your )?(voice control|voice|microphone|mic)|mute (the |my |your )?(microphone|mic)|voice (control )?off|thats all|that is all|goodbye|good bye|bye)$/, () => step("voice_sleep")),
   on(/^(stop|cancel|never ?mind|be quiet|quiet|shut up|silence|stop talking|stop speaking|stop it|stop that|abort|halt|hush)( now)?$/, () => step("stop")),
   on(/^(help|what can (i|you) (say|do)|(list|show)( me)?( the| all)?( voice)? commands|voice commands|commands)$/, () => step("help")),
   on(/^read (this|the) (page|screen)( (out loud|aloud))?$/, () => step("read_page")),

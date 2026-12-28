@@ -21,6 +21,9 @@ export const COMPANION_SHOWING = "omnex:companion-showing";
 
 export interface VoicePayload {
   phase: VoiceUi["phase"];
+  /** The mic is muted by the owner (voice/v3/mute.ts), and voice control is on at all: the mic button beside it. */
+  muted: boolean;
+  voiceOn: boolean;
   level: number;
   heard: string;
   partial: string;

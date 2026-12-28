@@ -14,7 +14,9 @@ export function PlayLayer(props: { rt: CompanionRuntime; w: number; h: number; s
   const cx = w / 2;
   const cy = h - stage * (holo ? 0.5 : 0.42);
   // Argus's menu has no play, games, pet or feed (it is a serious assistant).
-  const items = holo ? HOLO_RADIAL : tv.radial === "play" ? PLAY_RING : tv.radial === "games" ? GAMES_RING : tv.radial === "words" ? WORDS_RING : tv.radial === "puzzles" ? PUZZLES_RING : RADIAL;
+  const base = holo ? HOLO_RADIAL : tv.radial === "play" ? PLAY_RING : tv.radial === "games" ? GAMES_RING : tv.radial === "words" ? WORDS_RING : tv.radial === "puzzles" ? PUZZLES_RING : RADIAL;
+  // The mic item says what a click does now.
+  const items = base.map((it) => (it.id === "mute" && rt.voice?.muted ? { id: "unmute", label: "Unmute mic" } : it));
   const gamesRing = tv.radial === "games" || tv.radial === "words" || tv.radial === "puzzles";
   const spots = radialLayout(items.length, Math.max(tune(gamesRing ? "toys.gamesRadiusPx" : "toys.menuRadiusPx"), stage * 0.5));
   return (

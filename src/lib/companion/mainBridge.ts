@@ -26,7 +26,7 @@ import { shouldResume } from "./listen";
 import { screenFlags } from "./screenHelp";
 
 export function payload(ui: VoiceUi, now = Date.now()): VoicePayload {
-  return { phase: ui.phase, level: ui.level, heard: ui.heard, partial: ui.partial, reply: ui.reply, error: ui.error, speaking: isSpeaking(), speakLevel: speechLevel(), speakBands: speechBands(), speakTone: speechTone(), quiet: quietNow(), at: now };
+  return { phase: ui.phase, muted: ui.muted, voiceOn: ui.phase !== "off", level: ui.level, heard: ui.heard, partial: ui.partial, reply: ui.reply, error: ui.error, speaking: isSpeaking(), speakLevel: speechLevel(), speakBands: speechBands(), speakTone: speechTone(), quiet: quietNow(), at: now };
 }
 
 let running: (() => void) | null = null;
@@ -36,7 +36,7 @@ let state: { moods: Moods; why: string; asleep: boolean } = { moods: { energy: 0
 /** The companion window's latest moods (for "how are you feeling?"). */
 export const companionState = () => state;
 
-type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null; resumeWake?: () => void; pausedByUser?: boolean; speak?: (text: string) => Promise<void> };
+type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null; resumeWake?: () => void; mute?: () => void; unmute?: () => void; pausedByUser?: boolean; speak?: (text: string) => Promise<void> };
 let alwaysListen = false;
 let ctlRef: Ctl | null = null;
 
@@ -119,6 +119,9 @@ export function startBridge(ctl: Ctl): () => void {
     listen<{ op: string; text?: string }>(CMD_EVENT, (e) => {
       const { op, text } = e.payload ?? { op: "" };
       if (op === "listen") void ctl.listen();
+      // The mic button beside it, and Mute / Unmute in the right-click menu.
+      else if (op === "mute") ctl.mute?.();
+      else if (op === "unmute") ctl.unmute?.();
       // Part 1d: the typed box goes to the companion chat's thread (its full agent) while that's on.
       else if (op === "typed" && text?.trim()) void link.then((m) => void (m.deskTyped(text.trim()) || ctl.handleTyped(text.trim())));
       else if (op === "stop") ctl.escape();
