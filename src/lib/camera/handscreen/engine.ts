@@ -8,7 +8,10 @@
 // - Fist-crush: a clear closed fist held `fistMs` over a window, the hand still, asks to close it (the runner checks
 //   unsaved work first).
 // Pinch hysteresis: closes under `closeAt`, opens over `openAt` hand sizes, and must stay open `releaseMs` before a
-// grab drops; a hand lost for under `lostMs` keeps its grab. A fist always wins over a pinch that just started.
+// grab drops. A fist always wins over a pinch that just started.
+// A hand that vanishes while holding keeps holding for `holdMs` (then lets go: a held real-mouse button gets its
+// up). It usually comes back under a new id: a pinching hand of the same side within `rejoinPx` takes the hold over
+// and the window glides to it over `rejoinMs` instead of jumping. Other hands are forgotten after `lostMs`.
 import type { HandPose } from "../gestures.ts";
 import type { Pt } from "../mouse/pointer.ts";
 import type { Rect } from "./geo.ts";
@@ -35,6 +38,10 @@ export interface HandIn {
   palm: Pt;
   /** The window under the hand now (null: none, or one it may not touch). */
   hover: Win | null;
+  /** Filled in by the tracker from the hand's speed (the camera didn't see it this check). */
+  predicted?: boolean;
+  /** Left or right, as the model says. */
+  side?: string;
 }
 
 export type Op =
@@ -56,6 +63,8 @@ export interface HandView {
   win: Rect | null;
   /** Just grabbed: the brief glow. */
   flash: boolean;
+  /** Out of view but still holding. */
+  lost?: boolean;
 }
 
 export interface EngineCfg {
@@ -65,6 +74,10 @@ export interface EngineCfg {
   tapMs: number;
   tapMovePx: number;
   lostMs: number;
+  holdMs: number;
+  rejoinMs: number;
+  /** 0: a hand back under a new id never takes a hold over. */
+  rejoinPx: number;
   flickSpeed: number;
   flickDist: number;
   flickMs: number;
@@ -89,6 +102,9 @@ export const DEFAULT_ENGINE: EngineCfg = {
   tapMs: 280,
   tapMovePx: 28,
   lostMs: 400,
+  holdMs: 900,
+  rejoinMs: 150,
+  rejoinPx: 1600,
   flickSpeed: 2600,
   flickDist: 150,
   flickMs: 160,
@@ -127,6 +143,9 @@ interface Rec {
   fired: boolean;
   cool: number;
   lastDrag: Pt;
+  side?: string;
+  /** Rejoining: how far the hand is from where it vanished, and since when it's being taken up. */
+  ease: { x: number; y: number; t0: number } | null;
 }
 
 interface Resize {
@@ -141,6 +160,9 @@ interface Resize {
 const dist = (p: Pt, q: Pt) => Math.hypot(p.x - q.x, p.y - q.y);
 const inside = (p: Pt, r: Rect) => p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
 const rectOf = (r: Rect): Rect => ({ x: r.x, y: r.y, w: r.w, h: r.h });
+const holds = (s: HState) => s === "grab" || s === "tab" || s === "resize";
+/** A gap this long (ms) without a real sight of a holding hand counts as lost: it is taken up again smoothly. */
+const GAP_MS = 100;
 
 /** A pinch on a browser's tab strip (the real mouse drags it: a tab tears off, the window moves). */
 export const onTabStrip = (w: Win, p: Pt, stripPx: number) => w.browser && !w.max && inside(p, w) && p.y - w.y <= stripPx;
@@ -191,7 +213,7 @@ export class HandScreenEngine {
   private rec(id: number, at: Pt, now: number): Rec {
     let r = this.recs.get(id);
     if (!r) {
-      r = { state: "idle", at, seen: now, t0: 0, p0: at, openSince: -1, win: null, rect0: null, grabAt: at, first: null, cur: null, grabbedAt: -Infinity, hist: [], fistSince: -1, fistPalm: { x: 0, y: 0 }, fistWin: null, fired: false, cool: -Infinity, lastDrag: at };
+      r = { state: "idle", at, seen: now, t0: 0, p0: at, openSince: -1, win: null, rect0: null, grabAt: at, first: null, cur: null, grabbedAt: -Infinity, hist: [], fistSince: -1, fistPalm: { x: 0, y: 0 }, fistWin: null, fired: false, cool: -Infinity, lastDrag: at, ease: null };
       this.recs.set(id, r);
     }
     return r;
@@ -200,7 +222,20 @@ export class HandScreenEngine {
   /** Something is grabbed or being dragged (the runner keeps hover lookups off meanwhile). */
   holding(id: number): boolean {
     const s = this.recs.get(id)?.state;
-    return s === "grab" || s === "tab" || s === "resize";
+    return !!s && holds(s);
+  }
+
+  /** Lets go of everything held, now (a guest, the camera stalled, a question on screen): a real-mouse drag gets its
+   *  button up. Other states stay (a fist's cooldown still counts). */
+  release(): Op[] {
+    const ops: Op[] = [];
+    for (const [id, r] of this.recs) {
+      if (!holds(r.state)) continue;
+      if (r.state === "tab") ops.push({ op: "up", at: r.at });
+      this.recs.delete(id);
+    }
+    this.rs = null;
+    return ops;
   }
 
   /** Rust answered a grab (a maximized window was restored first): carry on from its real rect. */
@@ -233,34 +268,85 @@ export class HandScreenEngine {
   step(hands: HandIn[], now: number): { ops: Op[]; views: HandView[] } {
     const c = this.cfg;
     const ops: Op[] = [];
-    const seenIds = new Set<number>();
-    for (const h of hands) {
-      seenIds.add(h.id);
-      const r = this.rec(h.id, h.at, now);
-      r.at = h.at;
-      r.seen = now;
-      this.hand(r, h, now, ops, hands);
-    }
-    // Hands out of view: a short gap keeps a grab, a longer one lets go (a real-mouse drag gets its button up).
+    // Out of view too long: let go (a real-mouse drag gets its button up). A filled-in hand is not a sighting.
+    const present = new Set(hands.filter((h) => !h.predicted).map((h) => h.id));
     for (const [id, r] of this.recs) {
-      if (seenIds.has(id) || now - r.seen < c.lostMs) continue;
+      if (present.has(id) || now - r.seen < (holds(r.state) ? c.holdMs : c.lostMs)) continue;
       if (r.state === "tab") ops.push({ op: "up", at: r.at });
       this.recs.delete(id);
     }
+    this.rejoin(hands, now);
+    const seenIds = new Set<number>();
+    for (const real of hands) {
+      seenIds.add(real.id);
+      let r = this.recs.get(real.id);
+      // A filled-in hand starts nothing; it only carries on a hold.
+      if (real.predicted && (!r || !holds(r.state))) continue;
+      r ??= this.rec(real.id, real.at, now);
+      if (!real.predicted && holds(r.state) && now - r.seen > GAP_MS && !r.ease) this.takeUp(r, real.at, now);
+      let h = real;
+      if (r.ease) {
+        const k = Math.min(1, (now - r.ease.t0) / Math.max(1, c.rejoinMs));
+        const left = 1 - k * k * (3 - 2 * k);
+        h = { ...real, at: { x: real.at.x - r.ease.x * left, y: real.at.y - r.ease.y * left } };
+        if (k >= 1) r.ease = null;
+      }
+      r.at = h.at;
+      if (!h.predicted) {
+        r.seen = now;
+        r.side = h.side ?? r.side;
+      }
+      this.hand(r, h, now, ops, hands);
+    }
     this.pairs(now, ops);
-    const views: HandView[] = hands.map((h) => {
-      const r = this.recs.get(h.id)!;
+    const views: HandView[] = hands.flatMap((h) => {
+      const r = this.recs.get(h.id);
+      if (!r) return [];
       const holding = r.state === "grab" || r.state === "resize";
       const prog = r.state === "fist" && r.fistSince >= 0 && !r.fired ? Math.min(1, (now - r.fistSince) / c.fistMs) : 0;
       const win = holding ? r.cur : r.state === "fist" ? r.fistWin : r.state === "tab" ? null : h.hover;
-      return { id: h.id, state: r.state, prog, win: win ? rectOf(win) : null, flash: holding && now - r.grabbedAt < c.flashMs };
+      return [{ id: h.id, state: r.state, prog, win: win ? rectOf(win) : null, flash: holding && now - r.grabbedAt < c.flashMs }];
     });
+    // Held windows of hands out of view stay outlined.
+    for (const [id, r] of this.recs)
+      if (!seenIds.has(id) && (r.state === "grab" || r.state === "resize") && r.cur) views.push({ id, state: r.state, prog: 0, win: rectOf(r.cur), flash: false, lost: true });
     return { ops, views };
+  }
+
+  /** A holding hand is back after a gap: what it did meanwhile is not a throw or a release, and the window glides. */
+  private takeUp(r: Rec, at: Pt, now: number) {
+    r.ease = { x: at.x - r.at.x, y: at.y - r.at.y, t0: now };
+    r.hist = [];
+    r.openSince = -1;
+  }
+
+  /** A new pinching hand near where a holding hand vanished takes its hold over. */
+  private rejoin(hands: HandIn[], now: number) {
+    const c = this.cfg;
+    if (!(c.rejoinPx > 0)) return;
+    const here = new Set(hands.filter((h) => !h.predicted).map((h) => h.id));
+    for (const h of hands) {
+      if (h.predicted || this.recs.has(h.id) || h.pose === "fist" || h.pinch >= c.openAt) continue;
+      let best: [number, Rec] | null = null;
+      for (const [id, r] of this.recs) {
+        if (here.has(id) || !holds(r.state) || (r.side && h.side && r.side !== h.side)) continue;
+        const d = dist(h.at, r.at);
+        if (d <= c.rejoinPx && (!best || d < dist(h.at, best[1].at))) best = [id, r];
+      }
+      if (!best) continue;
+      const [old, r] = best;
+      this.recs.delete(old);
+      this.recs.set(h.id, r);
+      if (this.rs?.a === old) this.rs.a = h.id;
+      if (this.rs?.b === old) this.rs.b = h.id;
+      this.takeUp(r, h.at, now);
+    }
   }
 
   /** Pinch open for long enough to count (the hysteresis and the grace). */
   private released(r: Rec, h: HandIn, now: number): boolean {
-    if (h.pinch < this.cfg.openAt) {
+    // A filled-in hand's shape is a guess: it never lets go.
+    if (h.predicted || h.pinch < this.cfg.openAt) {
       r.openSince = -1;
       return false;
     }
@@ -282,6 +368,8 @@ export class HandScreenEngine {
     r.grabAt = r.p0;
     r.grabbedAt = now;
     r.hist = [];
+    // Another hand grabbing what a vanished hand held takes it: no resizing with a hand that isn't there.
+    for (const [id, o] of this.recs) if (o !== r && o.state === "grab" && o.win?.id === win.id && now - o.seen > GAP_MS) this.recs.delete(id);
     // The second hand on a window already held (a resize starting) doesn't grab it again.
     const held = [...this.recs.values()].some((o) => o !== r && (o.state === "grab" || o.state === "resize") && o.win?.id === win.id);
     if (!held) ops.push({ op: "grab", id: win.id, at: r.p0 });
@@ -389,9 +477,9 @@ export class HandScreenEngine {
 
   private moveGrab(r: Rec, h: HandIn, now: number, ops: Op[]): void {
     if (!r.win || !r.rect0) return;
-    r.hist.push({ t: now, y: h.raw.y });
+    if (!h.predicted) r.hist.push({ t: now, y: h.raw.y });
     r.hist = r.hist.filter((s) => now - s.t <= this.cfg.flickMs * 2);
-    if (this.cfg.flick && isFlick(r.hist, now, this.cfg)) {
+    if (!h.predicted && this.cfg.flick && isFlick(r.hist, now, this.cfg)) {
       ops.push({ op: "minimize", id: r.win.id, back: rectOf(r.first ?? r.rect0) });
       r.state = "none";
       return;
@@ -434,7 +522,7 @@ export class HandScreenEngine {
       b.cur = next;
       return;
     }
-    const grabs = [...this.recs.entries()].filter(([, r]) => r.state === "grab" && r.win);
+    const grabs = [...this.recs.entries()].filter(([, r]) => r.state === "grab" && r.win && now - r.seen <= GAP_MS);
     for (let i = 0; i < grabs.length; i++)
       for (let j = i + 1; j < grabs.length; j++) {
         const [ia, a] = grabs[i];
