@@ -5092,6 +5092,17 @@
   "device": false
  },
  {
+  "id": "setting:omnex.codeColumn",
+  "key": "omnex.codeColumn",
+  "field": "VIEW_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/components/code/SessionsColumn.tsx",
+  "device": false
+ },
+ {
   "id": "setting:omnex.codeEnv",
   "key": "omnex.codeEnv",
   "field": "ENV_KEY",
@@ -5378,6 +5389,17 @@
   "device": false
  },
  {
+  "id": "setting:omnex.pdf.recent",
+  "key": "omnex.pdf.recent",
+  "field": "PDF_RECENT_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/libHome.ts",
+  "device": false
+ },
+ {
   "id": "setting:omnex.pinnedChats",
   "key": "omnex.pinnedChats",
   "field": "PIN_KEY",
@@ -5419,6 +5441,28 @@
   "default": "",
   "doc": "",
   "source": "src/components/server/Looks.tsx",
+  "device": false
+ },
+ {
+  "id": "setting:omnex.settingsCat",
+  "key": "omnex.settingsCat",
+  "field": "CAT_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/components/sysset/settingsGroups.ts",
+  "device": false
+ },
+ {
+  "id": "setting:omnex.settingsOpen",
+  "key": "omnex.settingsOpen",
+  "field": "OPEN_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/components/sysset/settingsGroups.ts",
   "device": false
  },
  {
@@ -7596,6 +7640,17 @@
   "type": "slider 0–1800000 ms",
   "default": "120000",
   "doc": "Awake after the mouse wakes him. How long he stays awake after the mouse wakes him.",
+  "source": "src/lib/companion/tune.ts",
+  "device": false
+ },
+ {
+  "id": "setting:companion.tune.win.voiceWakeMs",
+  "key": "companion.tune.win.voiceWakeMs",
+  "field": "win.voiceWakeMs",
+  "area": "Tune: Brain",
+  "type": "slider 0–600000 ms",
+  "default": "30000",
+  "doc": "Awake after talking. How long he stays awake after you stop talking with him, even in quiet hours. Stops him dozing off and booting up again between sentences.",
   "source": "src/lib/companion/tune.ts",
   "device": false
  },

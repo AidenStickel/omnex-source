@@ -499,6 +499,13 @@
    ]
   },
   {
+   "id": "storage:omnex.codeColumn",
+   "key": "omnex.codeColumn",
+   "files": [
+    "src/components/code/SessionsColumn.tsx"
+   ]
+  },
+  {
    "id": "storage:omnex.codeEnv",
    "key": "omnex.codeEnv",
    "files": [
@@ -782,6 +789,14 @@
    ]
   },
   {
+   "id": "storage:omnex.newNote",
+   "key": "omnex.newNote",
+   "files": [
+    "src/pages/NotesPage.tsx",
+    "src/pages/ProjectsPage.tsx"
+   ]
+  },
+  {
    "id": "storage:omnex.notifiedUpdate",
    "key": "omnex.notifiedUpdate",
    "files": [
@@ -804,11 +819,27 @@
    ]
   },
   {
+   "id": "storage:omnex.openDoc",
+   "key": "omnex.openDoc",
+   "files": [
+    "src/components/libai/LibraryHome.tsx",
+    "src/pages/DocumentsPage.tsx"
+   ]
+  },
+  {
    "id": "storage:omnex.openNote",
    "key": "omnex.openNote",
    "files": [
     "src/App.tsx",
+    "src/components/libai/LibraryHome.tsx",
     "src/pages/NotesPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.pdf.recent",
+   "key": "omnex.pdf.recent",
+   "files": [
+    "src/lib/libHome.ts"
    ]
   },
   {
@@ -855,9 +886,18 @@
    ]
   },
   {
+   "id": "storage:omnex.settingsCat",
+   "key": "omnex.settingsCat",
+   "files": [
+    "src/components/sysset/settingsGroups.ts"
+   ]
+  },
+  {
    "id": "storage:omnex.settingsOpen",
    "key": "omnex.settingsOpen",
    "files": [
+    "src/components/pills/useHoverMenu.ts",
+    "src/components/sysset/settingsGroups.ts",
     "src/devPreview.ts",
     "src/lib/gloves/voice.ts",
     "src/pages/SettingsPage.tsx"

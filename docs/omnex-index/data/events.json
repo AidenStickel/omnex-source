@@ -1186,7 +1186,8 @@
   "kind": "Window event (inside one window)",
   "files": [
    "src/App.tsx",
-   "src/components/chatpane/usePaneEffects.ts"
+   "src/components/chatpane/usePaneEffects.ts",
+   "src/components/pills/PillHome.tsx"
   ],
   "doc": ""
  },
