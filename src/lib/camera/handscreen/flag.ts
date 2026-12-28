@@ -1,3 +1,10 @@
 // Hands on screen: whether it's on, read synchronously by the voice phrases ("hands off" means this only while it's
 // on; otherwise Argus's own "hands off" answers). Tiny on purpose: the phrase catalog imports it.
-export const hsFlag = { on: false };
+/** `undo`: a hand changed a window that "put it back" can return; `handAt`: when it last did; `voiceAt`: when voice
+ *  control last did something it could undo. */
+export const hsFlag = { on: false, undo: false, handAt: 0, voiceAt: 0 };
+
+/** How long after a hand's change "put it back" still means it once hands on screen is off. */
+export const UNDO_MS = 120_000;
+/** "Put it back" means the hand's window: while hands on screen is on, or shortly after with nothing newer by voice. */
+export const meansHands = (now: number) => hsFlag.undo && (hsFlag.on || (now - hsFlag.handAt < UNDO_MS && hsFlag.voiceAt <= hsFlag.handAt));

@@ -12,7 +12,7 @@ import { answerOf, askFlag } from "../camera/track/active.ts";
 import { GAME_ANSWER, GAME_PHRASES } from "./gameCommands.ts";
 import { screenWins } from "../companion/screenHelp.ts";
 import { installGestureHubVoice } from "./gestureCommands.ts";
-import { hsFlag } from "../camera/handscreen/flag.ts";
+import { hsFlag, meansHands } from "../camera/handscreen/flag.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] ";
@@ -91,6 +91,9 @@ export const CAMERA_CATALOG: CatalogEntry[] = [
   E("hands on screen on", "hands on", [N + "hands on", N + "(show|put) my hands [on] [the|my] [screen|screens|monitors]", N + "[turn|switch] on (hand|hands) (on screen|control|mode)", N + "(start|use|enable) (hand|hands) (on screen|control|mode)", N + "(hand|hands) (on screen|control|mode) on"], () => st("hands", "on")),
   E("hands on screen off", "hide my hands", [N + "(hide|remove) my hands", N + "[turn|switch] off (hand|hands) (on screen|control|mode)", N + "(stop|end|disable) (hand|hands) (on screen|control|mode)", N + "(hand|hands) (on screen|control|mode) off"], () => st("hands", "off")),
   E("hands off (hands on screen)", "hands off", [N + "hands off"], () => (hsFlag.on ? st("hands", "off") : null)),
+  E("set up my hands", "set up my hands", [N + "(set up|setup) my (hand|hands) [again]", N + "(redo|run|start) [the|my] hand setup"], () => st("hands", "setup")),
+  E("reset my hands", "reset my hands", [N + "(reset|forget|clear) my (hand|hands) [setup]"], () => st("hands", "reset")),
+  E("put the window back", "put it back", [N + "put (it|that|the window) back [where it was]", N + "undo (the|that) window [move]"], () => (meansHands(Date.now()) ? st("hands", "undo") : null)),
   E("finger mouse", "finger mouse", [N + "[turn on|start|use] [the] finger mouse [on|mode]"], () => st("mouse", "finger")),
   E("head mouse", "head mouse", [N + "[turn on|start|use] [the] head mouse [on|mode]"], () => st("mouse", "head")),
   E("guest mode on", "guest mode on", [N + "[turn|switch] [on] guest mode [on]", N + "(start|use|enable) guest mode", N + "(we have|i have) (a guest|guests|company)"], () => st("people", "guest")),

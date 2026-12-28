@@ -125,6 +125,28 @@ export function parseWhen(text: string, now = Date.now()): { at: number; allDay:
 
 const clock = (t: number) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
+const WEEK = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+/** The days someone means: today, tomorrow, "friday" (the next one, or today), "this weekend", "this week". Times left
+ *  today only, unless `wholeDay`. */
+export function dayRange(when: string, now = Date.now(), wholeDay = false): { from: number; to: number; label: string } {
+  const at = (days: number) => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + days); return d.getTime(); };
+  const today = new Date(now).getDay();
+  const w = when.toLowerCase();
+  if (/tomorrow/.test(w)) return { from: at(1), to: at(2), label: "tomorrow" };
+  if (/weekend/.test(w)) { const sat = today === 0 ? -1 : 6 - today; return { from: Math.max(at(sat), wholeDay ? 0 : now), to: at(sat + 2), label: "this weekend" }; }
+  if (/week/.test(w)) return { from: wholeDay ? at(0) : now, to: at(7), label: "this week" };
+  const i = WEEK.findIndex((d) => w.includes(d));
+  const gap = i < 0 ? 0 : (i - today + 7) % 7;
+  if (gap) return { from: at(gap), to: at(gap + 1), label: `${WEEK[i][0].toUpperCase()}${WEEK[i].slice(1)}` };
+  return { from: wholeDay ? at(0) : now, to: at(1), label: "today" };
+}
+
+/** For answering "am I free at 4": every event with when it ends, also ones going on now. */
+export function busyLine(events: CalEvent[], label: string): string {
+  if (!events.length) return `Nothing on your calendar ${label}.`;
+  return `${label[0].toUpperCase()}${label.slice(1)}: ${events.slice(0, 12).map((e) => `${e.allDay ? "all day" : `${clock(e.start)} to ${clock(Math.max(e.end, e.start + 60_000))}`}, ${e.title}`).join("; ")}${events.length > 12 ? "; and more" : ""}.`;
+}
+
 export function agendaLine(events: CalEvent[], label: string): string {
   if (!events.length) return `Nothing on your calendar ${label}.`;
   const parts = events.slice(0, 5).map((e) => `${e.allDay ? "all day" : clock(e.start)}, ${e.title}${e.where ? ` at ${e.where}` : ""}`);

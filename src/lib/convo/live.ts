@@ -26,6 +26,7 @@ export interface ConvoHost {
   askFor: (question: string, options: typeof YES_NO, labels: { id: string; label: string }[], answer: (id: string, text: string) => Promise<void> | void) => Promise<void>;
   store: { brain: Brain; update: (f: (b: Brain) => Brain) => void };
   sayAll: boolean;
+  ui?: { heard: string };
   /** Program names on this PC (empty until read). */
   apps?: string[];
   convo: VoiceController["convo"];

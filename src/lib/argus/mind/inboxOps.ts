@@ -4,7 +4,7 @@
 import { loadMind, mindApi, rawGet, rawSet } from "./api.ts";
 import { DRAFT_SYSTEM, draftPrompt, inboxLine, parseMail, pickMail, replySubject, SUMMARY_SYSTEM, summaryPrompt } from "./mail.ts";
 import { messages, messagesLine, MSG_DRAFT_SYSTEM, msgDraftPrompt, openTarget, pickMsg } from "./toasts.ts";
-import { agendaLine, dueReminders, keepLocal, parseIcs, parseWhen, reminderLine, type CalEvent } from "./calendar.ts";
+import { agendaLine, dayRange, dueReminders, keepLocal, parseIcs, parseWhen, reminderLine, type CalEvent } from "./calendar.ts";
 import { changed, mind } from "./state.ts";
 import type { Said } from "./ops.ts";
 
@@ -108,11 +108,8 @@ export async function calendarRange(from: number, to: number): Promise<CalEvent[
 }
 
 export async function agenda(when: string): Promise<Said> {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  const t0 = d.getTime();
-  const span = /tomorrow/.test(when) ? [t0 + DAY, t0 + 2 * DAY, "tomorrow"] as const : /week/.test(when) ? [Date.now(), t0 + 7 * DAY, "this week"] as const : [Date.now(), t0 + DAY, "today"] as const;
-  return { say: agendaLine(await calendarRange(span[0], span[1]), span[2]) };
+  const r = dayRange(when);
+  return { say: agendaLine(await calendarRange(r.from, r.to), /^[A-Z]/.test(r.label) ? `on ${r.label}` : r.label) };
 }
 
 export async function addEvent(text: string): Promise<Said> {

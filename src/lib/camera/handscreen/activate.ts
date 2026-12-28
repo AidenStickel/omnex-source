@@ -114,13 +114,19 @@ export interface HandScreenCfg {
   flick: boolean;
   crush: boolean;
   resize: boolean;
+  /** A sideways throw moves a held window to the next monitor. */
+  jump: boolean;
+  /** The pointer sticks gently to title bars, edges and buttons when slow. */
+  sticky: boolean;
   /** How hands follow: "fast" (no acceleration, light smoothing, a small look-ahead) or "steady" (the finger
    *  mouse's own smoothing and acceleration). */
   feel: "fast" | "steady";
+  /** Show the speed meter on screen while it's on. */
+  meter: boolean;
 }
 
-export const DEFAULT_HANDSCREEN: HandScreenCfg = { gesture: true, autoOffSecs: 4, size: "medium", tap: true, flick: true, crush: true, resize: true, feel: "fast" };
-export const HS_KEYS = ["gesture", "autoOffSecs", "size", "tap", "flick", "crush", "resize", "feel"] as const;
+export const DEFAULT_HANDSCREEN: HandScreenCfg = { gesture: true, autoOffSecs: 4, size: "medium", tap: true, flick: true, crush: true, resize: true, jump: true, sticky: true, feel: "fast", meter: false };
+export const HS_KEYS = ["gesture", "autoOffSecs", "size", "tap", "flick", "crush", "resize", "jump", "sticky", "feel", "meter"] as const;
 
 const flag = (v: string | undefined, d: boolean) => (v === "1" || v === "true" ? true : v === "0" || v === "false" ? false : d);
 
@@ -138,7 +144,10 @@ export function decodeHandScreen(raw: Record<string, string | undefined>): HandS
     flick: flag(r("flick"), d.flick),
     crush: flag(r("crush"), d.crush),
     resize: flag(r("resize"), d.resize),
+    jump: flag(r("jump"), d.jump),
+    sticky: flag(r("sticky"), d.sticky),
     feel: feel === "fast" || feel === "steady" ? feel : d.feel,
+    meter: flag(r("meter"), d.meter),
   };
 }
 
