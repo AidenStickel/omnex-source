@@ -6,6 +6,7 @@ import { errorText } from "../../api";
 import { routeOutput } from "./devices";
 import { playEarcon, type Earcon } from "./sounds";
 import { audioSetup, micConstraints, switchOn } from "./switches";
+import { softClipCurve } from "./hearGuard";
 
 export function micError(e: unknown): string {
   const name = (e as { name?: string })?.name ?? "";
@@ -74,8 +75,16 @@ export class Mic {
     };
     const mute = ctx.createGain();
     mute.gain.value = 0;
+    // Limiter (2026-12-27: the owner's 1.5x boost peaked at 1.5 and clipped): half the level into a soft-clip curve
+    // drawn for ±2, so loud words bend smoothly under 1 instead of being cut off.
+    const half = ctx.createGain();
+    half.gain.value = 0.5;
+    const limit = ctx.createWaveShaper();
+    limit.curve = softClipCurve() as Float32Array<ArrayBuffer>;
     src.connect(boost);
-    boost.connect(node);
+    boost.connect(half);
+    half.connect(limit);
+    limit.connect(node);
     node.connect(mute);
     mute.connect(ctx.destination);
     this.node = node;

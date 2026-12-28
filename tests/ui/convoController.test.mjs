@@ -43,10 +43,12 @@ function make(raw = {}) {
   c.limits = { slow: 30, giveUp: 150, hear: 500, watchdog: 600, followUp: 400 };
   c.store.loaded = true;
   installConvo(c, raw);
+  const VOICED = Float32Array.from({ length: 48000 }, (_, i) => 0.2 * Math.sin(i / 7));
   const say = async (text, wait = 60) => {
     heard.push(text);
     const p = c.ui.phase;
-    await c.onSegment(new Float32Array(4800), p === "wake" ? "wake" : p === "working" || p === "speaking" ? "command" : p);
+    // A voiced clip (a tone): the hearing guard drops "thank you" from pure silence as a whisper invention.
+    await c.onSegment(VOICED, p === "wake" ? "wake" : p === "working" || p === "speaking" ? "command" : p);
     await settle(wait);
   };
   const sent = (cmd) => calls.filter((x) => x.cmd === cmd);

@@ -4,6 +4,7 @@
 // command" is only for clear actions nothing matched (the voice ladder then offers its best guess: "I believe you
 // meant … Shall I?"). Pure: tests in tests/ui/convoRoute.test.mjs.
 import { normalize } from "../voice/text.ts";
+import { chattable } from "../voice/v3/hearGuard.ts";
 import { smallTalkLead, smallTalkOf, type Intent } from "./smalltalk.ts";
 import type { Address } from "../argus/talk/settings.ts";
 
@@ -150,8 +151,9 @@ export function routeOf(text: string, d: Decided, c: RouteCtx): ConvoRoute {
   const q = runs && acts.length === 1 && acts[0] === "send_message" ? plainAsk(text) : null;
   if (q && c.chat && c.brain) return { kind: "chat", more: false, text: q };
   if (runs) return d.via === "built-in, several" ? { kind: "multi" } : { kind: "command" };
-  if (d.kind === "ask" || d.kind === "partial") return isAction(text) || !c.chat || !c.brain ? { kind: "command" } : { kind: "chat", more: false };
+  if (d.kind === "ask" || d.kind === "partial") return isAction(text) || !c.chat || !c.brain || !chattable(text) ? { kind: "command" } : { kind: "chat", more: false };
   if (isAction(text)) return { kind: "unclear" };
-  if (c.chat && c.brain) return { kind: "chat", more: false };
+  // Only real sentences go to the brain: one stray word ("and") or letter soup is not a conversation.
+  if (c.chat && c.brain && chattable(text)) return { kind: "chat", more: false };
   return { kind: "unclear" };
 }

@@ -17,6 +17,7 @@ import { fallbackNotice, mainVoiceLabel, replyEngine } from "./library";
 import { chatStatus, previewPress, runStep, type RunCtx, type RunResult } from "./registry";
 import { emptyStore, learnedPhrases, type LearnedStore, parseLearned } from "./learned";
 import { fillSlot, isEcho, parseMacros, remember, type Macro, type VoiceMemory } from "./smart";
+import { HearGuard } from "./v3/hearGuard";
 import { cleanTranscript, normalize } from "./text";
 import { formatTimes, Timings, type StageTimes } from "./timing";
 import { logFail, logOk, noteClip, speakStart } from "./v3/turnLog";
@@ -46,7 +47,7 @@ import { resolve, type Decision } from "./v3/resolve";
 import { SpeakerCore } from "./v3/speaker";
 import { UserTimers } from "./v3/timers";
 import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
-import { anyWake, DEFAULT_SENSITIVITY, wakeAllowed, wakeText } from "./v3/wake";
+import { anyWake, DEFAULT_SENSITIVITY, setWakeListener, wakeAllowed, wakePhrases, wakeText } from "./v3/wake";
 import { splitCues, takeCues } from "./v3/cues";
 import { asksFirst, type AskRules } from "./v3/askFirst";
 import { pickHeard } from "./v3/pickHeard";
@@ -173,6 +174,7 @@ export class VoiceController {
   private sp = new SpeakerCore(() => ({ prefs: this.prefs, env: this.env, quickSid: quickSidOf(this) }));
   private speaking = false;
   private lastSpoken = { text: "", until: 0 };
+  private guard = new HearGuard();
   /** "The speech server isn't running" is said once (again after it was back). */
   private fallback = { told: false };
   private pendingNotice: string | null = null;
@@ -260,12 +262,14 @@ export class VoiceController {
   /** "Know my words": command words, app names, learned phrases and facts bias the recognizer. */
   private vocab() {
     const facts = this.store.brain.facts.map((f) => f.value);
-    const words = [...this.promptWords, ...learnedPhrases(this.learnedStore), ...this.ui.macros.map((m) => m.phrase), ...facts, ...this.apps];
+    // Wake phrases first ("Hey Argus" was heard as "Eddie, Argus" without the hint).
+    const words = [...wakePhrases(this.prefs.wakePhrase), ...this.promptWords, ...learnedPhrases(this.learnedStore), ...this.ui.macros.map((m) => m.phrase), ...facts, ...this.apps];
     if (words.length) void hearingVocab(words.slice(0, 3000)).catch(() => {});
   }
 
   /** New settings or a change on this computer (offline mode, speech server started or stopped). */
   configure(prefs: VoicePrefs, env: EngineEnv) {
+    setWakeListener(() => this.vocab());
     const phrase = this.prefs.wakePhrase;
     this.prefs = prefs;
     this.env = env;
@@ -580,6 +584,7 @@ export class VoiceController {
       if (this.prefs.saveAudio) void invoke<string | null>("voice_save_clip", { wavBase64 }).then(noteClip).catch(() => {});
       const quick = live?.finish().catch(() => "");
       const owner = this.onUtterance?.(samples, this.mic?.rate ?? 48000, wavBase64) ?? null;
+      this.guard.clip(samples, this.mic?.rate ?? 48000);
       const text = await this.transcribe(wavBase64, "command").catch(async (e) => (await quick) || Promise.reject(e));
       this.timings.mark("heard");
       if (token !== this.token) return;
@@ -643,6 +648,8 @@ export class VoiceController {
     }
     // Our own voice coming back through the speakers is not a command.
     if (performance.now() < this.lastSpoken.until && isEcho(text, this.lastSpoken.text)) return void this.idle(true);
+    // Older echoes, whisper's inventions on silence, letter soup (v3/hearGuard.ts).
+    if (this.guard.blocks(text, mode !== "ask" && mode !== "confirm" && mode !== "slot", performance.now())) return void this.idle(true);
     // An answer ("yes", a detail) isn't the command: the run log and Repeat keep the words of the command.
     if (mode !== "ask" && mode !== "confirm" && mode !== "slot") (this.prevHeard = this.lastHeard), (this.lastHeard = text);
     this.set({ heard: text, panel: true });
@@ -1250,6 +1257,7 @@ export class VoiceController {
     } finally {
       if (my === this.sp.token) this.speaking = false;
       this.lastSpoken = { text: t, until: performance.now() + 2500 };
+      this.guard.spoke(t, performance.now());
       this.echoUntil = performance.now() + 600;
       if (long && this.ui.phase === "speaking") this.set({ phase: prevPhase === "speaking" ? "working" : prevPhase, status: "" });
       if (long && this.ui.phase === "working" && this.pending === null && this.slot === null && this.askState === null) void this.idle(true);

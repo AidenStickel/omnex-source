@@ -49,7 +49,14 @@ function learnedAlike(text: string, phrase: string): string {
 
 let extra: string[] = [];
 /** Companion: its name is another wake phrase ("Hey Bot"), set while the companion is on. */
-export const setExtraWakes = (p: string[]) => void (extra = p);
+let onWakes: (() => void) | null = null;
+/** Called when the extra wake phrases change (voice control re-sends its hearing hints). */
+export const setWakeListener = (f: (() => void) | null) => void (onWakes = f);
+export const setExtraWakes = (p: string[]) => {
+  const changed = p.join("|") !== extra.join("|");
+  extra = p;
+  if (changed) onWakes?.();
+};
 export const wakePhrases = (main: string) => [main, ...extra.filter((p) => p && normalize(p) !== normalize(main))];
 /** strictWake for the wake phrase or any extra one. */
 export function anyWake(transcript: string, phrase: string, sensitivity = DEFAULT_SENSITIVITY, lastSpoken = ""): WakeMatch {
