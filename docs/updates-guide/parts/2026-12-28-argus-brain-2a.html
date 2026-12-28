@@ -1,0 +1,80 @@
+<!-- title: src/lib/convo/exact.ts | Exact answers without a model (sums, units) -->
+<!-- title: src/lib/convo/exactDates.ts | Exact answers about dates, times and time zones -->
+<!-- title: src/lib/voice/intent/plainer.ts | Everyday wordings turned into built-in phrases -->
+<!-- title: docs/answer-score.json | Spoken-answer score on 160 questions -->
+<!-- title: docs/understanding-score.json | Understanding score on 256 phrases -->
+<!-- title: scripts/answer-score.mjs | Scorer for spoken answers -->
+<!-- title: src/lib/convo/intentHook.ts | "Understand any wording" in the conversation layer -->
+<!-- title: src/lib/voice/v3/hearGuard.ts | Hearing guards (noise, echoes, garbled lines) -->
+<!-- title: tests/ui/exactAnswers.test.mjs | Tests for exact answers -->
+<!-- title: tests/ui/plainer.test.mjs | Tests for everyday wordings -->
+<!-- title: src/lib/convo/chatBrain.ts | What the local chat model is told -->
+<!-- title: src/lib/argus/talk/talkCommands.ts | Argus Talk voice phrases -->
+<h3>What it is and why</h3>
+<p>This is the first part of Argus Brain 2, the plan to make Argus's local answers smarter, more correct and faster. Three things are new, and two hidden bugs are fixed.</p>
+<ul class="tight">
+<li><b>Exact answers.</b> Sums, tips, units, dates and times are worked out in plain code, with no AI {R:src/lib/convo/exact.ts}. Before, a local model guessed them. {MEAS} It said the year was 2023, and got 4 of 22 date questions right.</li>
+<li><b>Everyday wordings.</b> "It's too dark in here" or "got the time?" now reach the right command {R:src/lib/voice/intent/plainer.ts}. Before, they often went to chat.</li>
+<li><b>An answer score.</b> 160 test questions, graded by plain code, show whether a change helps {R:scripts/answer-score.mjs}.</li>
+<li><b>Fixed: "Understand any wording" never ran a rewritten command in the app.</b> A mistake in the code stopped it every time, and nothing showed the error. The test scores missed it because they used their own copy of that step {R:src/lib/convo/intentHook.ts}.</li>
+<li><b>Fixed: spoken sums were thrown away as noise.</b> The microphone's noise guard took short numbers for garbled sound, so "what's 18% of 64" was ignored {R:src/lib/voice/v3/hearGuard.ts}.</li>
+</ul>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Ask for math, tips, splits, conversions, dates, holidays and the time in other cities. The answer is exact and starts at once.</li>
+<li>Go on from a sum: "what's 6 times 7", then "and times 3".</li>
+<li>Talk normally: "could you just close Chrome for me", "is it gonna rain", "what did I miss", "time for movie night".</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Say "Argus", then ask. EX: "what's an 18 percent tip on 62 dollars and 40 cents".</li>
+<li>Argus says "That's 11.23 dollars, or 73.63 dollars in all."</li>
+<li>Try a date: "how many days until Halloween" or "what day is July 4th 2027".</li>
+<li>Try another city: "what time is it in Tokyo".</li>
+<li>Try a loose wording: "the lights are way too bright". Argus dims them.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Math</b></td><td>Sums, percent of, percent off, tax, tips, splits, fractions, averages, roots and factorials {R:src/lib/convo/exact.ts}.</td><td>"What's 20 percent off 85 dollars"</td></tr>
+<tr><td><b>Units</b></td><td>Length, weight, kitchen measures, temperature, speed, area, data and time. US measures.</td><td>"How many tablespoons in a cup"</td></tr>
+<tr><td><b>Dates</b></td><td>Days until or since a date, weekdays, US holidays, leap years and days left in the year {R:src/lib/convo/exactDates.ts}.</td><td>"When is Thanksgiving"</td></tr>
+<tr><td><b>Times</b></td><td>The time in other cities, time differences and clock sums. Daylight time is included.</td><td>"What time will it be in 45 minutes"</td></tr>
+<tr><td><b>Going on</b></td><td>Keeps working with the last exact answer.</td><td>"Divide that by 2"</td></tr>
+<tr><td><b>Everyday wordings</b></td><td>Turns a loose sentence into the built-in phrase it means. It runs only if that phrase is a real command {R:src/lib/voice/intent/plainer.ts}. Risky commands still ask first.</td><td>Just talk.</td></tr>
+<tr><td><b>Knows the date</b></td><td>The chat model is told the date and time, and told to say "I don't know" instead of guessing about things it can't see {R:src/lib/convo/chatBrain.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Pause the song</b></td><td>Now pauses your music. It used to look only for Argus's welcome song and say "Nothing is playing" {R:src/lib/argus/talk/talkCommands.ts}.</td><td>"Pause the song"</td></tr>
+<tr><td><b>Understand any wording</b></td><td>When no phrase or wording rule fits, the quick local model turns the sentence into a command. This now works in the app.</td><td>Just talk.</td></tr>
+<tr><td><b>Noise guard</b></td><td>Garbled sounds such as "OX-O-D-2" never reach the AI that picks commands.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>There are no new settings. The quick model stays <code>qwen3:4b</code>. {MEAS} It runs at 71 tokens a second with the voice model loaded, and its first word comes after 0.1 seconds.</p>
+
+<h3>How to test it</h3>
+<p>{AUTO} The tests cover the math, dates, zones, wordings and the sentences that must stay conversation {R:tests/ui/exactAnswers.test.mjs} {R:tests/ui/plainer.test.mjs}. {MEAS} Scores on this PC:</p>
+<table class="set"><thead><tr><th>Test</th><th>Before</th><th>Now</th></tr></thead><tbody>
+<tr><td>Understanding, 256 phrases {R:docs/understanding-score.json}</td><td>78.1%</td><td>95.3%</td></tr>
+<tr><td>Spoken answers, 160 questions {R:docs/answer-score.json}</td><td>85.0%</td><td>98.8%</td></tr>
+<tr><td>Math, dates and units in that set</td><td>40 of 60</td><td>60 of 60</td></tr>
+</tbody></table>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Not tested by voice on your mic yet. The scores use typed sentences.</li>
+<li>The wording rules were written with the test phrases in view, so real speech will score lower than the test {INF}.</li>
+<li>Holidays are US holidays. "Pints", "gallons" and "cups" are US sizes.</li>
+<li>The smart model is still slow. {MEAS} It took about 13 seconds for a typical answer, and Argus says "One moment" first.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Exact math, units, dates and times", "Ask, for example \"what's 18 percent of 64\" or \"what time is it in Tokyo\""],
+["Go on from a sum", "\"And times 3\" or \"divide that by 2\""],
+["Everyday wordings", "Talk normally: \"it's too dark in here\", \"got the time\", \"what did I miss\""]
+]</script>

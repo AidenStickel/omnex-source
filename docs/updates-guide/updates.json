@@ -2,6 +2,17 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-28-argus-brain-2a",
+      "date": "2026-12-28",
+      "title": "Argus Brain 2, part 1: exact answers and everyday wordings",
+      "summary": "Math, units, dates and times are always right and instant, loose wordings reach the right command, and two hidden voice bugs are fixed.",
+      "part": "2026-12-28-argus-brain-2a.html",
+      "commits": [
+        "824cd1a"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
       "id": "2026-12-28-build-lock-repair",
       "date": "2026-12-28",
       "title": "Updates recover from a cut-off build",
