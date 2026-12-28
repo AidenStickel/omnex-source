@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Overhaul: 10 Whole-App Looks (clickable preview)</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="looks-a.css">
+<link rel="stylesheet" href="looks-b.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body class="viewer">
+<main class="ix" id="ix"></main>
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="parts.js"></script>
+<script src="hubs.js"></script>
+<script src="render.js"></script>
+<script src="looks-a.js"></script>
+<script src="looks-b.js"></script>
+<script>
+  // The clickable preview's start page: one card per look with its Home, and links to every hub and the light sample.
+  const OX = window.OX;
+  const link = (l, h, extra = {}) => "look.html?" + new URLSearchParams({ l, h, ...extra });
+  document.getElementById("ix").innerHTML = `<h1>Omnex Overhaul: 10 Whole-App Looks</h1>
+    <p><b>Purpose:</b> Let the owner click through 10 complete, organized looks for the new Omnex and pick one.<br>
+    <b>EX:</b> Nine hubs replace 23 menu entries. Each look below has its own navigation, Home and style, drawn on every hub. Inside a screen, the hub links, gears, Settings categories and the Simple / Advanced switch all work. The PDF is docs/Omnex_Overhaul_10_Looks.pdf.</p>
+    <div class="ix-grid">${OX.LOOKS.map((L) => `<div class="ix-card">
+      <div class="ix-th"><div>${OX.screen({ l: L.n, h: "home" })}</div><a class="ix-a" href="${link(L.n, "home")}" title="Open Look ${L.n}"></a></div>
+      <h2>${L.n} · ${L.name}</h2><div class="meta">${L.idea}</div><div class="meta">${L.nav} · ${L.homeName} · ${L.dir}</div>
+      <div class="ix-links">${OX.HUBS.map((h) => `<a href="${link(L.n, h.id)}">${h.label}</a>`).join("")}<a href="${link(L.n, L.light, { t: "light", ...(L.lightQ || {}) })}">Light sample</a></div>
+    </div>`).join("")}</div>`;
+</script>
+</body>
+</html>

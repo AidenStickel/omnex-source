@@ -27,3 +27,12 @@ Owner (verbatim): "cleanup the look of the entirety of omnex app. With every pag
 Standing rules:
 - Concepts are **real Omnex screens** with real nav items, the real logo and real content, in the style of `docs/Omnex_50_Layout_Designs.pdf`. No metaphors (owner rejected those, 2026-11-29).
 - Professional, calm and readable.
+
+## As built: the 10 looks deliverable (2026-12-27)
+
+- **PDF:** `docs/Omnex_Overhaul_10_Looks.pdf`, 118 landscape pages (1500 x 1040 px), vector screens with in-document links between hubs.
+- **Clickable preview:** `docs/overhaul-looks/preview/index.html` (opens from disk). `look.html?l=1-10&h=<hub>[&t=light][&m=adv][&c=<category>]` draws one screen; hub links, gears, Settings categories, Simple / Advanced and the Look 10 Menu all work.
+- **Generator:** `docs/overhaul-looks/build.mjs` (`--png DIR` renders every screen and checks for overflow and cut text; `--pages DIR` renders PDF pages). The PDF and the preview share the same HTML/CSS.
+- **Hub map (9 hubs):** Home, Chat, Argus, Camera, Code, Library, AI, System, Settings. Every page id in `src/components/Sidebar.tsx` (46) plus 5 helper screens is mapped to a hub and tab in the PDF's first chapter.
+- **The 10 looks:** 1 Argus HUD (icon rail, Argus-first Home, JARVIS HUD), 2 Command (Ctrl K first, palette Home, Raycast-like), 3 Workbench (sectioned sidebar, status dashboard, Linear-like), 4 Clean Slate (centered pill tabs, chat-first, Apple-like), 5 Launcher (bottom dock, launcher grid, calm gaming), 6 Briefing (numbered index, front-page Home, editorial), 7 Orbit (Argus ring launcher, calm sci-fi), 8 Split (top tabs plus an Argus pane, IDE-like), 9 Blocks (top bar plus tab rail, bento board, flat), 10 Focus (Menu button and mega menu, centered column, warm large type).
+- **Calls made:** Settings counts as one of the 9 hubs; sample data are realistic examples, not live values; only each hub's first tab is drawn.
