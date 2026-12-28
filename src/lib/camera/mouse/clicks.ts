@@ -5,6 +5,7 @@
 // doesn't jump. Pure: tests/ui/cameraMouse.test.mjs.
 import { fingerIn, fingerOut, handSize, type P3 } from "../gestures.ts";
 import type { ClickTrigger } from "./mouseCfg.ts";
+import { gloveFingers } from "../../gloves/hook.ts";
 import type { Pt } from "./pointer.ts";
 
 export type MouseEv = { kind: "click" | "rightClick" | "down" | "up" } | { kind: "scroll"; lines: number };
@@ -32,6 +33,13 @@ const d = (a: P3, b: P3) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function handInput(h: P3[]): HandIn {
   const s = handSize(h);
+  // Smart gloves: a fresh paired glove decides pinched or not (its own hysteresis; 0.1 and 0.5 sit either side of
+  // closeAt / openAt below). The camera still gives the scroll height and how close the two fingertips are.
+  const g = gloveFingers(h);
+  if (g) {
+    const two = g.curl[1] < 0.35 && g.curl[2] < 0.35 && g.curl[3] > 0.6 && g.curl[4] > 0.6 && d(h[8], h[12]) < s * 0.6;
+    return { pinch: g.pinch[0] ? 0.1 : 0.5, midPinch: g.pinch[1] ? 0.1 : 0.5, two, twoY: (h[8].y + h[12].y) / 2 };
+  }
   const two = fingerOut(h, 1) && fingerOut(h, 2) && fingerIn(h, 3) && fingerIn(h, 4) && d(h[8], h[12]) < s * 0.6;
   return { pinch: d(h[4], h[8]) / s, midPinch: d(h[4], h[12]) / s, two, twoY: (h[8].y + h[12].y) / 2 };
 }

@@ -297,6 +297,8 @@ macro_rules! omnex_handlers {
             camera::mouse::mouse_info, camera::mouse::mouse_arm, camera::mouse::mouse_move, camera::mouse::mouse_button, camera::mouse::mouse_scroll, camera::mouse::mouse_ring,
             // Phone: the phone as a second camera, and CRT Bot's check-in, alerts and hand-off for the phone.
             camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
+            // Smart gloves: status, on / Wi-Fi / simulate, pairing and the buzz back.
+            gloves::gloves_status, gloves::gloves_set, gloves::gloves_pair, gloves::gloves_unpair, gloves::gloves_buzz,
             companion::phone::companion_phone_report, companion::phone::companion_phone_alert, companion::phone::companion_phone_status,
             // Argus Hands: operating apps on screen (UI Automation + local vision + SendInput) and games by voice.
             argus::hands::argus_hands_begin, argus::hands::argus_hands_end, argus::hands::argus_hands_stop, argus::hands::argus_hands_state, argus::hands::argus_hands_observe, argus::hands::argus_hands_act, argus::hands::argus_hands_find,

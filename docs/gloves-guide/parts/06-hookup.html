@@ -1,0 +1,48 @@
+<section>
+<h2 id="hookup">6. Hooking it up to Omnex</h2>
+<p>Everything happens in <b>Settings &rarr; Gloves</b> [11]. You can also say <span class="say">"glove settings"</span>.</p>
+<h3>1. Turn on Gloves over Wi-Fi</h3>
+<ul class="tight">
+<li><b>Use smart gloves</b> is on by default. Omnex then listens on this PC only (port 9876). That serves the simulators [9].</li>
+<li>Turn on <b>Gloves over Wi-Fi</b>. Omnex now listens on your home network.</li>
+<li>Windows may ask once whether Omnex may use the network. Allow <b>Private networks</b> only. Leave Public unchecked [6].</li>
+<li>The card then says "Listening on your network (port 9876)."</li>
+</ul>
+<h3>2. Pair the glove</h3>
+<ol class="steps">
+<li>Switch the glove on. Within 2 seconds it appears under <b>Gloves</b> as "Found, not paired", with its battery and signal.</li>
+<li>Press <b>Pair</b>. The glove buzzes once. Its LED turns solid. The card shows live finger bars (T I M R P).</li>
+<li>Only paired gloves can control the PC or receive a buzz. Unpaired gloves are only listed [6], [9].</li>
+<li><b>Unpair</b> removes it. Pairing is stored on this PC only.</li>
+</ol>
+<h3>3. Calibrate</h3>
+<p>Press <b>Calibrate</b> on the glove, or say <span class="say">"calibrate my gloves"</span> (or <span class="say">"calibrate the left glove"</span>). Each step gives you one second to get ready, then records [10], [11]:</p>
+<table class="sm"><thead><tr><th>Step</th><th>Do this</th><th>Hold</th><th>What Omnex learns</th></tr></thead><tbody>
+<tr><td>1. Open hand</td><td>Open your hand flat, fingers straight.</td><td>2 s</td><td>Each finger's straight value</td></tr>
+<tr><td>2. Fist</td><td>Make a tight fist.</td><td>2 s</td><td>Each finger's curled value</td></tr>
+<tr><td>3&ndash;6. Pinches</td><td>Pinch index, middle, ring, then pinky to the thumb.</td><td>1.5 s each</td><td>Each pinch's shape and its tolerance</td></tr>
+<tr><td>7. Spread</td><td>Spread your fingers wide.</td><td>2 s</td><td>The widest spread (gloves with splay sensors)</td></tr>
+</tbody></table>
+<ul class="tight">
+<li>When a sensor barely moved, the card says which finger. Check that sensor's wiring.</li>
+<li>When a pinch looks almost like a fist, the card suggests touching lightly or adding touch pads.</li>
+<li>Press <b>Save calibration</b>. The glove plays the "ok" buzz. A sensor wired backwards still works: calibration flips it.</li>
+</ul>
+<h3>4. Test the buzz</h3>
+<p>Press <b>Test buzz</b>. The motor runs for 0.2 s at 90 % [11]. The card says "Buzz sent" when it reached the glove.</p>
+<h3>5. The other switches</h3>
+<table class="sm"><thead><tr><th>Switch</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Use glove fingers for gestures and the mouse</td><td>On</td><td>Gestures, the finger mouse and hands on screen use the glove's fingers while it is fresh.</td></tr>
+<tr><td>Buzz on grab, click and drop</td><td>On</td><td>Buzz patterns: click 25 ms; grab 60 ms; drop two short buzzes [6].</td></tr>
+<tr><td>Swap left and right</td><td>Off</td><td>Turn on if your left glove moves your right hand on screen.</td></tr>
+<tr><td>Simulate a glove</td><td>Off</td><td>Two pretend gloves for testing (Chapter 7).</td></tr>
+</tbody></table>
+<h3>6. Using it with hands on screen</h3>
+<ul class="tight">
+<li>The camera still finds where each hand is. Keep your hands in view.</li>
+<li>For each hand, Omnex asks: is that hand's glove paired and fresh (a packet in the last 150 ms)? If so, pinch, fist and open come from the glove. If not, they come from the camera [10].</li>
+<li>Hands on screen is meant to buzz "grab" when you grab a window, "drop" when you let go and "click" on a click. It does so once it calls the glove interface below; that hookup belongs to the hands-on-screen feature {INF}.</li>
+<li>The finger mouse does the same: a pinch-click buzzes, a pinch-and-hold drag buzzes on grab and on drop.</li>
+<li>Developers: other features call <code>handState("L" | "R")</code> and <code>buzz(hand, kind)</code> from <code>src/lib/gloves/hands.ts</code> [10].</li>
+</ul>
+</section>

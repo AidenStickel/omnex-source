@@ -1,0 +1,49 @@
+<section>
+<h2 id="check">10. One-page checklist</h2>
+<div class="two">
+<div>
+<h4>Before you buy</h4>
+<ul class="check">
+<li>Try <b>Simulate a glove</b> in Settings &rarr; Gloves.</li>
+<li>Pick spools (recommended) or flex sensors.</li>
+<li>Order the parts (Chapter 2) and the tools.</li>
+</ul>
+<h4>Build one glove</h4>
+<ul class="check">
+<li>Mount 5 sensors on the back of the hand.</li>
+<li>Wire thumb 36, index 39, middle 34, ring 35, pinky 32.</li>
+<li>Flex only: 47 k&Omega; from each pin to GND.</li>
+<li>Motor: GPIO 23 &rarr; 1 k&Omega; &rarr; 2N2222; diode across the motor.</li>
+<li>Battery: protected charger, switch, 3.3 V regulator.</li>
+<li>Battery sense: 100 k&Omega; / 100 k&Omega; to GPIO 33.</li>
+<li>Optional IMU on GPIO 21 / 22; touch pads on 26, 27, 14, 13.</li>
+<li>Heat-shrink every joint. Slack at knuckles. Glue at the board.</li>
+<li>Multimeter: 3.3 V rail; pins change when fingers bend.</li>
+</ul>
+</div>
+<div>
+<h4>Flash</h4>
+<ul class="check">
+<li>Arduino IDE + "esp32 by Espressif Systems".</li>
+<li>Set <code>SENSOR_FLEX</code>, <code>TOUCH_PADS</code>, <code>USE_BNO085</code>.</li>
+<li>Upload. Serial monitor shows the glove id.</li>
+<li>Join Omnex-Glove-XXXX (omnexglove), open 192.168.4.1.</li>
+<li>Enter Wi-Fi, Hand, name. Save.</li>
+</ul>
+<h4>Connect</h4>
+<ul class="check">
+<li>Settings &rarr; Gloves: turn on Gloves over Wi-Fi.</li>
+<li>Allow Private networks at the firewall prompt.</li>
+<li>Press Pair. Feel one buzz. LED solid.</li>
+<li>Calibrate: open, fist, 4 pinches, spread. Save.</li>
+<li>Test buzz.</li>
+<li>Check left and right on screen; Swap if needed.</li>
+</ul>
+<h4>Then</h4>
+<ul class="check">
+<li>Build the second glove (Hand = the other side).</li>
+<li>Charge off the hand, on a hard surface.</li>
+</ul>
+</div>
+</div>
+</section>

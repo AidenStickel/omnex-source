@@ -338,6 +338,27 @@
   "doc": "elevenlabs-connected\";"
  },
  {
+  "id": "event:omnex://glove",
+  "name": "omnex://glove",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/gloves/mod.rs",
+   "src/lib/gloves/protocol.ts",
+   "src/lib/gloves/runtime.ts"
+  ],
+  "doc": "glove\";"
+ },
+ {
+  "id": "event:omnex://glove-list",
+  "name": "omnex://glove-list",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/gloves/mod.rs",
+   "src/lib/gloves/protocol.ts"
+  ],
+  "doc": "glove-list\";"
+ },
+ {
   "id": "event:omnex://guardian-settings",
   "name": "omnex://guardian-settings",
   "kind": "Tauri event (between windows and the backend)",
@@ -876,6 +897,15 @@
   "doc": "The hub listens for new counts."
  },
  {
+  "id": "event:omnex:gloves-calibrate",
+  "name": "omnex:gloves-calibrate",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/gloves/protocol.ts"
+  ],
+  "doc": "The voice command and the Settings card's Calibrate button meet here."
+ },
+ {
   "id": "event:omnex:lightbox",
   "name": "omnex:lightbox",
   "kind": "Window event (inside one window)",
@@ -926,6 +956,7 @@
    "src/lib/code.ts",
    "src/lib/companion/chat/hub.ts",
    "src/lib/companion/ops1c.ts",
+   "src/lib/gloves/voice.ts",
    "src/lib/modelSlotsApi.ts",
    "src/lib/onepress/api.ts",
    "src/pages/CodePage.tsx",

@@ -1,0 +1,38 @@
+<section class="first">
+<div class="hero"><h1>The Omnex Smart Glove Guide</h1><div class="meta">Build a pair of DIY smart gloves, flash them, and hook them up to Omnex: what to buy, how to wire it, how to calibrate and test it &middot; matches firmware 1.0.0, protocol version 1 and Settings &rarr; Gloves on branch <i>overhaul</i> &middot; December 27, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one complete, step-by-step guide to buying, building, flashing and connecting DIY smart gloves.<br>
+<b>EX:</b> Each glove is an ESP32 board, five finger sensors, a small vibration motor and a LiPo battery, for an estimated $30&ndash;55 per glove in the recommended build; published builds of this kind report about $20&ndash;30 per hand [1]&ndash;[3]. The glove sends finger curl to Omnex over Wi-Fi 100 times a second; the camera keeps tracking where your hands are [6], [9], [10]. You can test everything today with the built-in simulated glove, before you buy a single part (Chapter 7).</div>
+
+<div class="kpis">
+<div class="kpi"><b>5</b><span>Finger sensors per glove, thumb to pinky [6]</span></div>
+<div class="kpi"><b>100 Hz</b><span>Packets a second from the reference firmware [8]</span></div>
+<div class="kpi"><b>$60&ndash;105</b><span>A pair in the recommended build {EST} [1]&ndash;[3]</span></div>
+<div class="kpi"><b>0</b><span>AI tokens used: plain code reads the gloves [9], [10]</span></div>
+</div>
+
+<h3>How to read this guide</h3>
+<ul class="tight">
+<li>Numbers in brackets, like [8], point to the References at the end. Citations follow IEEE style [21].</li>
+<li>Prices are estimates in US dollars from late 2026. They are not verified quotes. They carry the tag {EST}.</li>
+<li>{INF} marks a conclusion drawn from the design, not from a test. {ASSUME} marks an assumption.</li>
+<li>{HW} marks anything not yet tried on a real glove. The firmware and protocol were tested with the simulator only.</li>
+<li>"Left" and "right" always mean your own hands.</li>
+</ul>
+
+<h3>Contents</h3>
+<div class="toc">
+<div><span class="t">1. What you are building, and how good it gets</span><span class="dots"></span><span class="pg" data-pg="what"></span></div>
+<div><span class="t">2. Shopping list</span><span class="dots"></span><span class="pg" data-pg="shop"></span></div>
+<div><span class="t">3. Safety</span><span class="dots"></span><span class="pg" data-pg="safety"></span></div>
+<div><span class="t">4. Step-by-step build</span><span class="dots"></span><span class="pg" data-pg="build"></span></div>
+<div class="sub"><span class="t">Pinout and full wiring per glove</span><span class="dots"></span><span class="pg" data-pg="pinout"></span></div>
+<div><span class="t">5. Flashing the firmware</span><span class="dots"></span><span class="pg" data-pg="flash"></span></div>
+<div><span class="t">6. Hooking it up to Omnex</span><span class="dots"></span><span class="pg" data-pg="hookup"></span></div>
+<div><span class="t">7. Testing without hardware</span><span class="dots"></span><span class="pg" data-pg="sim"></span></div>
+<div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
+<div><span class="t">9. Upgrades</span><span class="dots"></span><span class="pg" data-pg="upgrades"></span></div>
+<div><span class="t">10. One-page checklist</span><span class="dots"></span><span class="pg" data-pg="check"></span></div>
+<div><span class="t">IEEE references</span><span class="dots"></span><span class="pg" data-pg="refs"></span></div>
+</div>
+</section>

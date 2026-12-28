@@ -3,6 +3,7 @@
 // camera picture (y down). The picture mirrors you, so "right" below is your right (the picture's left).
 // Indices: 0 wrist · thumb 1–4 · index 5–8 · middle 9–12 · ring 13–16 · pinky 17–20 (knuckle, joint, joint, tip).
 import { holdMs } from "./settings.ts";
+import { gloveFingers } from "../gloves/hook.ts";
 
 export interface P3 {
   x: number;
@@ -48,11 +49,15 @@ export const thumbOut = (h: P3[]) => d(h[4], h[5]) > handSize(h) * 0.55;
 export function handPose(h: P3[]): HandPose {
   if (!h || h.length < 21) return "other";
   const s = handSize(h);
-  const out = ([1, 2, 3, 4] as const).map((f) => fingerOut(h, f));
-  const curled = ([1, 2, 3, 4] as const).map((f) => fingerIn(h, f));
+  // Smart gloves: a fresh paired glove says which fingers are straight or curled (the camera still gives where the
+  // hand is and which way it points). Without a glove this is the camera's own reading, as before.
+  const g = gloveFingers(h);
+  const out = ([1, 2, 3, 4] as const).map((f) => (g ? g.curl[f] < 0.35 : fingerOut(h, f)));
+  const curled = ([1, 2, 3, 4] as const).map((f) => (g ? g.fist || g.curl[f] > 0.6 : fingerIn(h, f)));
+  const tOut = g ? g.curl[0] < 0.4 : thumbOut(h);
   const fourCurled = curled.every(Boolean);
-  if (out.every(Boolean) && thumbOut(h) && h[12].y < h[0].y - 0.6 * s) return "palm";
-  if (fourCurled && thumbOut(h)) {
+  if (out.every(Boolean) && tOut && h[12].y < h[0].y - 0.6 * s) return "palm";
+  if (fourCurled && tOut) {
     const top = Math.min(h[5].y, h[9].y, h[13].y, h[17].y);
     const bottom = Math.max(h[5].y, h[9].y, h[13].y, h[17].y);
     if (h[4].y < top - 0.35 * s) return "thumbsUp";
