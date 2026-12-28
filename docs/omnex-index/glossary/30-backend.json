@@ -87,5 +87,6 @@
  {"id": "mod-voice-scan", "term": "voice_scan (backend)", "area": "Backend modules", "def": "Update voice commands: scan apps, the background AI job, the review, learned and custom commands, history and hotkeys.", "see": ["learned-commands", "custom-command"], "covers": ["tauri:voice_scan::*"]},
  {"id": "mod-voice-studio", "term": "voice_studio (backend)", "area": "Backend modules", "def": "Voice Studio: projects, characters, scripts, takes, export, new voices and effects, on the local engines.", "see": ["voice-studio"], "covers": ["tauri:voice_studio::*"]},
  {"id": "mod-workbench", "term": "workbench (backend)", "area": "Backend modules", "def": "The AI Chat workbench: folder, terminal, changes, file preview and the side browser.", "see": ["workbench"], "covers": ["tauri:workbench::*"]},
- {"id": "mod-workflows", "term": "workflows (backend)", "area": "Backend modules", "def": "The workflow engine: an AI team as a graph.", "see": ["workflow"], "covers": ["tauri:workflows::*"]}
+ {"id": "mod-workflows", "term": "workflows (backend)", "area": "Backend modules", "def": "The workflow engine: an AI team as a graph.", "see": ["workflow"], "covers": ["tauri:workflows::*"]},
+ {"id": "mod-onepress", "term": "onepress (backend)", "area": "Backend modules", "def": "One-press local AI setup: the curated list, spec reading, fit math, per-feature picks, the online check, the install run, the real test and the monthly check, all behind one command, onepress_call.", "see": ["one-press-local-ai"], "covers": ["tauri:onepress::*"]}
 ]

@@ -19,6 +19,7 @@ import { applyContext, type PcContext } from "./context.ts";
 import "./actions3.ts";
 import "./teachActions.ts";
 import "./calibrateActions.ts";
+import "./onePressActions.ts";
 import "../../argus/guardian/voiceActions.ts";
 
 export type Decision =

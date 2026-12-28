@@ -111,6 +111,7 @@ mod argus_control; // Argus Control: SignalRGB, wallpaper, game watcher
 mod argus_control_ha; // Argus Control: Home Assistant
 mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
 mod model_slots; // a model per voice task
+mod onepress; // one-press local AI setup: best models for this PC, installed and tested
 mod voice3; // Voice control 3
 mod workflows;
 mod research;

@@ -24,6 +24,8 @@ pub const KINDS: &[&str] = &[
     // 5.12: kinds that were pushed but missing here, so they were dropped (USE-01).
     "usage_fast", "scheduled", "report", "heat", "chrome", "chrome_wait", "chrome_watch",
     "handoff", "files", "reimport", "budget",
+    // One-press local AI setup: the run finished, or the monthly check found better models (asks first).
+    "models",
 ];
 /// 5.12: tells open windows (bell, Inbox) to reload after mark-read or clear.
 pub const CHANGED_EVENT: &str = "omnex://notifications-changed";

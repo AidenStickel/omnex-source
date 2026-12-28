@@ -37,6 +37,7 @@ import { lastContext, noteCommand, refreshContext } from "./v3/context";
 import { endWatchTyped, watchFailure, type Link } from "./v3/watch";
 import { bindTeach, type TeachHost } from "./v3/teach";
 import "./v3/calibrateRun";
+import "./v3/onePressRun";
 import { speechPause } from "./v3/ladderPrefs";
 import { BLOCKED, hooks3 } from "./v3/handlers3";
 import { switchOn } from "./v3/switches";

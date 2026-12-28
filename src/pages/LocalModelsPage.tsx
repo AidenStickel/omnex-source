@@ -9,6 +9,10 @@ import { GradedBenchmark } from "../components/GradedBenchmark";
 const SetupWizard = lazy(() => import("../components/SetupWizard"));
 // The portable brain: a small card; its panel loads only when opened.
 const BrainCard = lazy(() => import("../components/brain/BrainCard"));
+// One-press local AI setup: the panel (and the curated list behind it) loads only when the button is pressed.
+const OnePressPanel = lazy(() => import("../components/onepress/OnePressPanel"));
+const ONEPRESS_OPEN = "omnex:onepress-open";
+const ONEPRESS_FLAG = "omnex.onepress.open";
 type Model = { id: string; label: string; bytes: number; quantization: string; parameters: string; instances: string[]; gpuBytes: number | null; context: number | null; modelType: string };
 type Hardware = { cpu: string; cores: number; totalRam: number; availableRam: number; architecture: string };
 type Download = { id: string; provider: string; model: string; status: string; completed: number; total: number; detail: string };
@@ -73,6 +77,19 @@ export function LocalModelsPage() {
   const [bits, setBits] = useState("4");
   const generation = useRef(0);
   const [wizard, setWizard] = useState(false);
+  const [onePress, setOnePress] = useState<{ from: string } | null>(null);
+  // "Set up my local AI" by voice (or a notice) opens the panel here.
+  useEffect(() => {
+    const open = (from: string) => setOnePress({ from });
+    const flag = sessionStorage.getItem(ONEPRESS_FLAG);
+    if (flag) {
+      sessionStorage.removeItem(ONEPRESS_FLAG);
+      try { open(String(JSON.parse(flag).from || "button")); } catch { open("button"); }
+    }
+    const on = (e: Event) => { sessionStorage.removeItem(ONEPRESS_FLAG); open(String((e as CustomEvent).detail?.from || "button")); };
+    window.addEventListener(ONEPRESS_OPEN, on);
+    return () => window.removeEventListener(ONEPRESS_OPEN, on);
+  }, []);
   const refresh = async () => {
     const g = generation.current;
     const result = await invoke<Model[]>("local_models", { provider });
@@ -109,6 +126,9 @@ export function LocalModelsPage() {
   const estimate = Math.max(0, Number(params) || 0) * 1e9 * Number(bits) / 8 * 1.2;
   return <div className="page integration-page"><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
     <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p>
+    {/* One press: the best model for every local AI feature on this PC, installed, wired up and tested. */}
+    <section className="card row"><div className="grow"><h2>Best models for this PC</h2><p className="muted small">One press reads this PC, finds the best, smartest and fastest local models for every feature, explains how each fits, and sets them all up when you say yes.</p></div><button className="btn btn-primary" onClick={() => setOnePress({ from: "button" })}>Find the best models</button></section>
+    {onePress && <Suspense fallback={<p role="status" className="muted small">Loading…</p>}><OnePressPanel key={onePress.from} from={onePress.from} onClose={() => setOnePress(null)} /></Suspense>}
     {/* N197: a new user gets a working home AI in one evening. */}
     <section className="card row"><div className="grow"><h2>New to home AI?</h2><p className="muted small">The setup wizard reads this computer, picks one model, downloads and checks it, starts it and sends a test message.</p></div><button className="btn btn-primary" onClick={() => setWizard(true)}>Set up home AI</button></section>
     {wizard && <Suspense fallback={null}><SetupWizard onClose={() => setWizard(false)} /></Suspense>}

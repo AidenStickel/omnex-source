@@ -762,6 +762,21 @@
   "source": "src/lib/voice/commands.ts"
  },
  {
+  "id": "action:local_ai_setup",
+  "action": "local_ai_setup",
+  "group": "Omnex pages and chat",
+  "describe": "Find the best local AI models for this PC and offer to install and set them all up.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "set up my local AI",
+   "find the best models for my PC",
+   "check for better local models"
+  ],
+  "source": "src/lib/voice/v3/onePressActions.ts"
+ },
+ {
   "id": "action:mini_mode",
   "action": "mini_mode",
   "group": "Omnex pages and chat",

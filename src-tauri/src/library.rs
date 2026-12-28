@@ -231,6 +231,23 @@ pub async fn library_browse(db: State<'_, Db>, query: String, lang: String, cate
     parse_page(&feed(u.as_str(), MAX_FEED).await?, &u)
 }
 
+/// One-press setup: the catalog's newest archive with this name and flavour ("wikipedia_en_all", "maxi").
+pub fn pick_book(page: &Page, name: &str, flavour: &str) -> Option<Book> {
+    page.items.iter().filter(|b| b.name == name && b.flavour == flavour).max_by(|a, b| a.issued.cmp(&b.issued)).cloned()
+}
+
+/// One-press setup: finds an archive in the catalog by name and flavour.
+pub async fn find_book(db: &Db, name: &str, flavour: &str) -> AppResult<Option<Book>> {
+    online(db)?;
+    let u = browse_url(name, "", "", 0)?;
+    Ok(pick_book(&parse_page(&feed(u.as_str(), MAX_FEED).await?, &u)?, name, flavour))
+}
+
+/// One-press setup: a download's status ("downloading", "checking", "done", "paused", "failed") and its detail.
+pub fn job_status(file: &str) -> Option<(String, String)> {
+    JOBS.lock().ok()?.get(file).map(|l| (l.job.status.clone(), l.job.detail.clone()))
+}
+
 #[derive(Serialize)]
 pub struct Filters {
     categories: Vec<Choice>,

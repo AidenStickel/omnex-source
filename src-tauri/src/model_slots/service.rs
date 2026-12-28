@@ -379,3 +379,57 @@ async fn apply_preset(app: &AppHandle, name: &str) -> AppResult<Value> {
     });
     Ok(json!({ "preset": p.name, "changed": count, "missing": missing }))
 }
+
+/// One-press setup (onepress/real.rs): puts `model` in a slot and waits. Downloads it through the verified
+/// downloads when it isn't on this PC, tests it on this PC and switches only when it passes (the same steps as the
+/// Models sheet). Ok(message) when the slot uses it.
+pub(crate) async fn setup_slot(app: &AppHandle, slot: Slot, model: &str) -> Result<String, String> {
+    probe::forget();
+    let (c, b, mut st) = board_now(app, true).await;
+    let to = model_in(&b, slot, model).ok_or_else(|| format!("{model} isn't a choice for {}", slot.label()))?;
+    if st.active(slot).as_deref() == Some(to.id.as_str()) && to.installed {
+        return Ok(format!("{} already uses {}.", slot.label(), to.name));
+    }
+    if let Some(p) = needs_server(&b, &to) {
+        return Err(format!("{} isn't running", if p == "ollama" { "Ollama" } else { "LM Studio" }));
+    }
+    let from = current_in(&b, slot);
+    let t = tester(app, &b, slot);
+    let db = app.state::<Db>();
+    let report = if to.installed {
+        let _busy = BUSY.lock().await;
+        switch_with(&mut st, slot, from.as_ref(), &to, &t, false, now_ms()).await
+    } else {
+        if crate::gateway::offline(&db) {
+            return Err("downloads need internet (Offline mode is on)".into());
+        }
+        let _busy = BUSY.lock().await;
+        let fetcher = RealFetcher { app: app.clone(), base: probe::models_base(app, &db) };
+        let job = Job { id: format!("{}-{}", now_ms(), slot.key()), slot: Some(slot), model: to.id.clone(), ..Default::default() };
+        let done = download::run(job, &mut st, from.as_ref(), &to, &fetcher, &t, &now_ms, &|_| {}).await;
+        probe::forget();
+        match done.report {
+            Some(r) => r,
+            None => {
+                let _ = state::save(&db, &st);
+                return Err(done.line);
+            }
+        }
+    };
+    if report.applied {
+        save_apply(&db, &st, &c, slot).map_err(|e| e.to_string())?;
+        let _ = db.audit("modelSlots.onepress", &format!("{} → {}", slot.key(), to.id));
+        Ok(report.message)
+    } else {
+        let _ = state::save(&db, &st);
+        Err(if report.message.is_empty() { format!("{} didn't pass its test here", to.name) } else { report.message })
+    }
+}
+
+/// One-press setup: this PC's reading, the slot models on this PC (ids) and each slot's active model.
+pub(crate) async fn onepress_view(app: &AppHandle, fresh: bool) -> (super::detect::System, Vec<String>, std::collections::BTreeMap<String, String>) {
+    let (_, b, st) = board_now(app, fresh).await;
+    let installed = b.slots.iter().flat_map(|v| v.recs.iter()).filter(|r| r.model.installed).map(|r| r.model.id.clone()).collect();
+    let active = Slot::ALL.into_iter().filter_map(|s| st.active(s).map(|id| (s.key().to_string(), id))).collect();
+    (b.system, installed, active)
+}

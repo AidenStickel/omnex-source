@@ -252,6 +252,7 @@
    "src-tauri/src/gateway.rs",
    "src-tauri/src/insights.rs",
    "src-tauri/src/providers/mod.rs",
+   "src-tauri/src/voice3/embed.rs",
    "src/lib/installCatalog.ts"
   ],
   "sample": "steps: [\"Install Ollama.\", \"It starts in the background on localhost:11434.\", \"Open Local AI Center → Browse models and download one that fi"
