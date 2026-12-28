@@ -5,13 +5,16 @@
 //!   every-change notes are quiet ("auto"), approvals and problems pop up ("auto_needs");
 //! - writes the owner's Approve / Decline to `answers\<id>.json`;
 //! - makes and removes `STOP` (the Stop button, "Argus, stop all work");
-//! - lists the snapshots in `G:\OmnexBackups` and starts the backup, rollback and Omnex Lab scripts detached.
+//! - lists the snapshots in `G:\OmnexBackups` and starts the backup, rollback and Omnex Lab scripts detached;
+//! - opens the floating "Automation" widget (`widget.rs`, its reading in `glance.rs`).
 //!
 //! Spec and file contract: docs/superpowers/specs/2026-12-28-autonomy.md.
 
 pub mod files;
+pub mod glance;
 pub mod paths;
 pub mod report;
+pub mod widget;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -48,6 +51,7 @@ fn changed(app: &AppHandle) {
 /// their own data folder: only the main Omnex answers the worker).
 pub fn start(app: &AppHandle) {
     if std::env::var_os(crate::versions::DATA_ENV).is_some_and(|v| !v.is_empty()) { return; }
+    widget::start(app);
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(5));

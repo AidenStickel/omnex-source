@@ -963,6 +963,15 @@
   "async": true
  },
  {
+  "id": "tauri:auto::widget::auto_widget",
+  "name": "auto_widget",
+  "module": "auto::widget",
+  "file": "src-tauri/src/auto/widget.rs",
+  "registered": true,
+  "doc": "The widget's one command (handlers.rs is at its size cap). `op`: \"glance\" (the reading, every ~3 s while it is open), \"show\" / \"hide\" (saves the switch: the Autonomy page, voice, the widget's Hide button), \"fit\" (`w`, `h`) and \"drag\". Fit and drag work only from the widget's own window.",
+  "async": true
+ },
+ {
   "id": "tauri:automation::automation_emergency_stop",
   "name": "automation_emergency_stop",
   "module": "automation",
