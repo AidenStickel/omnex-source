@@ -22,7 +22,7 @@ First time, no soldering: `docs/Omnex_Beginner_Glove_Guide.pdf` (sources in `doc
 | Status LED | GPIO 2 | On-board LED on most boards. |
 | IMU SDA / SCL | GPIO 21 / GPIO 22 | 3.3 V I²C. MPU-6050 at 0x68 or BNO085 at 0x4A. |
 | Touch pads (optional) | GPIO 26, 27, 14, 13 | Index, middle, ring, pinky pads. Thumb pad to GND. |
-| Setup reset | GPIO 0 (BOOT) | Hold 3 s at power-up to reopen the setup network. |
+| Setup reset | GPIO 0 (BOOT) | Press and release EN, then within about half a second hold BOOT for 4 s to reopen the setup network. Do not hold BOOT while the board starts: the chip then waits for an upload instead. |
 
 Use only ADC1 pins (32–39) for sensors. ADC2 stops working while Wi-Fi runs [1].
 
