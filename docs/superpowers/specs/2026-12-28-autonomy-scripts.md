@@ -128,7 +128,7 @@ before the app was touched, or after the app was restored, it starts Omnex again
 ### update-pipeline.ps1 `[-Commit <sha>] [-Branch auto] [-RepoPath N:\CodingStuff\Omnex] [-Force] [-NoInstall]`
 Other options: `-BuildRoot G:\OmnexWork\omnex-build`, `-TargetDir G:\OmnexWork\target-auto`,
 `-CargoLock G:\OmnexWork\cargo-lock` (env `OMNEX_CARGO_LOCK`), `-LiveCheckPort 9345`, `-BenchTolerance 0.5`,
-`-AwayMinutes 20`, `-MaxWaitHours 24`, `-HealthDelaySec 60`, `-MinFreeGB 15`.
+`-AwayMinutes 20`, `-MaxWaitHours 24`, `-LockQuietMin 15`, `-HealthDelaySec 60`, `-MinFreeGB 15`.
 One run at a time (`pipeline.lock`, taken over when its owner pid is gone). Steps, each with status + change log +
 STOP check:
 1. **prepare**: resolve the commit; exit quietly when it is already installed or already failed (unless `-Force`);
@@ -139,7 +139,8 @@ STOP check:
 3. **checks**: `npx --no-install tsc`; `run-ui-tests.mjs` (all `tests/ui`, concurrency at most 8; when the only
    failures are known flaky files, each is re-run alone once: companionChatScreen, voice3Controller,
    voiceCustomScreen, voiceBrainViewScreen, cameraAirScreen, cameraGestureScreen); `npm run build`.
-4. **cargo** under the shared lock (mkdir, left empty like the builders' own): `cargo test -q`,
+4. **cargo** under the shared lock (mkdir, left empty like the builders' own; a lock left by a killed run is removed
+   once no build program ran for `-LockQuietMin` minutes in a row, and only while the folder is empty): `cargo test -q`,
    `cargo clippy -q --all-targets -- -D warnings`, then `npx tauri build --config <auto>\tauri-auto.json`
    (`{"bundle":{"createUpdaterArtifacts":false}}`: no signing key needed). `CARGO_TARGET_DIR=G:\OmnexWork\target-auto`,
    `CARGO_BUILD_JOBS=3`. The live check needs the built exe, so the build moved before it (the task list had it after).

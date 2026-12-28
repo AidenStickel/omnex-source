@@ -46,6 +46,7 @@ param(
     [double]$BenchTolerance = 0.5,
     [double]$AwayMinutes = 20,
     [double]$MaxWaitHours = 24,
+    [double]$LockQuietMin = 15,
     [int]$HealthDelaySec = 60,
     [int]$MinFreeGB = 15
 )
@@ -154,7 +155,7 @@ try {
     # ---------- cargo (shared lock) ----------
     Enter-Step 'cargo' 'building'
     Write-AutoStatus -State 'building' -Task "waiting for the cargo lock ($sha7)"
-    if (-not (Enter-DirLock -Path $CargoLock -TimeoutMin 240 -Source $src)) { throw "The cargo lock $CargoLock stayed busy for 4 hours" }
+    if (-not (Enter-DirLock -Path $CargoLock -TimeoutMin 240 -Source $src -StaleQuietMin $LockQuietMin)) { throw "The cargo lock $CargoLock stayed busy for 4 hours" }
     $cargoHeld = $true
     Write-AutoStatus -State 'building' -Task "cargo $sha7"
     $cargoEnv = @{ CARGO_TARGET_DIR = $TargetDir; CARGO_BUILD_JOBS = '3' }
@@ -339,7 +340,7 @@ try {
         try {
             $acts = @((New-AutoAction 'open' 'Open log' $log))
             if ($snapshot -and $step -in @('install', 'health')) { $acts += (New-AutoAction 'rollback' 'Roll back' $snapshot) }
-            $body = ("The update pipeline stopped at **{0}** for {1}.`n`n{2}`n`nLast lines of the log:`n``````n{3}`n``````" -f $step, $sha7, $msg, (Get-LogTail $log 25))
+            $body = ("The update pipeline stopped at **{0}** for {1}.`n`n{2}`n`nLast lines of the log:`n{3}" -f $step, $sha7, $msg, (Format-LogBlock (Get-LogTail $log 25)))
             [void](Write-AutoReport -Kind 'problem' -Title ("Update {0} stopped at {1}" -f $sha7, $step) -Body $body -Commit $sha -Version $version -Source $src -Actions $acts)
             if ($sha) { Write-JsonAtomic (Join-Path $root 'failed.json') ([ordered]@{ commit = $sha; step = $step; at = (Get-IsoNow); error = $msg }) }
             Write-AutoStatus -State 'failed' -Task ("{0} failed at {1}" -f $sha7, $step)

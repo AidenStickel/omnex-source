@@ -432,12 +432,44 @@ function Get-LogTail([string]$Path, [int]$Lines = 30) {
     return ((Get-Content -LiteralPath $Path -Tail $Lines -Encoding UTF8) -join "`n")
 }
 
+# A Markdown code block. Built from a literal so no escape sequence can end up on the fence line.
+function Format-LogBlock([string]$Text) {
+    $fence = '```'
+    return ($fence + "`n" + $Text + "`n" + $fence)
+}
+
 # ---------- mutex folders ----------
 
+# Programs that run while someone really holds the cargo lock (tests, clippy, the installer build).
+$script:BuildProcesses = @('cargo', 'rustc', 'clippy-driver', 'cargo-clippy', 'cargo-tauri', 'rustdoc', 'link', 'lld-link', 'makensis', 'candle', 'light')
+
+# Tracks how long a lock has gone without any build program running.
+function New-LockWatch { return @{ stamp = $null; since = $null } }
+
+# True when the same lock ($Stamp) stayed idle for $QuietMin minutes. A new holder or a running build starts over.
+function Test-LockAbandoned {
+    param([hashtable]$Watch, $Stamp, [bool]$Busy, [datetime]$Now, [double]$QuietMin)
+    if ($Busy) { $Watch.stamp = $Stamp; $Watch.since = $null; return $false }
+    if ($null -eq $Watch.since -or $Watch.stamp -ne $Stamp) { $Watch.stamp = $Stamp; $Watch.since = $Now; return $false }
+    return (($Now - $Watch.since).TotalMinutes -ge $QuietMin)
+}
+
+function Get-DirStamp([string]$Path) {
+    try { return (Get-Item -LiteralPath $Path -Force -ErrorAction Stop).LastWriteTimeUtc.Ticks } catch { return $null }
+}
+
+function Test-ProgramRunning([string[]]$Names) {
+    return (@(Get-Process -Name $Names -ErrorAction SilentlyContinue).Count -gt 0)
+}
+
 # mkdir as a mutex (the shared cargo lock is G:\OmnexWork\cargo-lock). Re-checks STOP while waiting.
+# The lock is an empty folder, so it cannot say who holds it. With -StaleQuietMin, a lock left by a killed run is taken
+# over once none of -BusyProcesses ran for that many minutes in a row. Without it, a held lock is only waited for.
 function Enter-DirLock {
-    param([string]$Path, [int]$TimeoutMin = 180, [string]$Source = 'auto', [int]$PollSec = 10)
+    param([string]$Path, [double]$TimeoutMin = 180, [string]$Source = 'auto', [int]$PollSec = 10,
+        [double]$StaleQuietMin = 0, [string[]]$BusyProcesses = $script:BuildProcesses)
     $until = (Get-Date).AddMinutes($TimeoutMin)
+    $watch = New-LockWatch
     while ($true) {
         try {
             # Left empty, like the builders' own 'mkdir G:/OmnexWork/cargo-lock' (their 'rmdir' needs an empty folder).
@@ -446,6 +478,19 @@ function Enter-DirLock {
         } catch {
             if ((Get-Date) -gt $until) { return $false }
             Assert-NotStopped $Source ('waiting for ' + $Path)
+            if ($StaleQuietMin -gt 0) {
+                $stamp = Get-DirStamp $Path
+                if ($stamp -and (Test-LockAbandoned -Watch $watch -Stamp $stamp -Busy (Test-ProgramRunning $BusyProcesses) -Now (Get-Date) -QuietMin $StaleQuietMin)) {
+                    # Directory.Delete without recursion refuses a folder with files in it, so nothing else can be lost.
+                    $removed = $false
+                    if ((Get-DirStamp $Path) -eq $stamp) { try { [IO.Directory]::Delete($Path, $false); $removed = $true } catch { } }
+                    $watch = New-LockWatch
+                    if ($removed) {
+                        Add-AutoChangelog $Source ("Removed an abandoned lock {0} (nothing was building for {1} min)" -f $Path, $StaleQuietMin)
+                        continue
+                    }
+                }
+            }
             Start-Sleep -Seconds $PollSec
         }
     }
