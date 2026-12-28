@@ -7,6 +7,7 @@ import { modelLabel } from "./settings.ts";
 import { NEWS_FEEDS, ddgUrl, factFromDdg, factFromWiki, forecastUrl, geoUrl, headlines, leagueOf, newsLine, parsePlace, parseScores, scoreUrl, scoresLine, weatherLine, wikiUrl } from "./live.ts";
 import { gameName, mergeSources, REPORT_SYSTEM, reportDoc, reportPrompt, researchQueries, spokenSummary, TIPS_SYSTEM, tipsQuery } from "./research.ts";
 import { changed, mind } from "./state.ts";
+import { factSource } from "./factSource.ts";
 
 export interface Said { say: string; quiet?: boolean }
 const errText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "something went wrong");
@@ -85,7 +86,18 @@ export async function scores(text: string, team: string): Promise<Said> {
 }
 
 export async function fact(q: string): Promise<Said> {
-  const topic = q.trim().replace(/[?.!]+$/, "");
+  const { s, raw } = await loadMind();
+  const src = factSource(raw["argus.knowledge"], q);
+  const topic = src.topic;
+  if (!src.web) {
+    const { wikiFacts } = await import("../../convo/offlineWiki.ts");
+    const notes = await wikiFacts(topic);
+    const prompt = notes ? `Using these notes, answer in two sentences: ${topic}\n\nNotes: ${notes}` : `In two sentences: ${topic}`;
+    const local = await mindApi.ask(s.localModel, "local", ANSWER_SYSTEM, prompt, 300).catch(() => "");
+    if (local.trim()) return { say: local.trim() };
+    if (notes) return { say: notes.split(/(?<=[.!?])\s+/).slice(0, 2).join(" ") };
+    return { say: "I don't have that offline. Say “look it up online” and I'll check the web." };
+  }
   const ddg = factFromDdg(await mindApi.feed(ddgUrl(topic)).catch(() => ""));
   if (ddg) return { say: ddg };
   const wiki = factFromWiki(await mindApi.feed(wikiUrl(topic.replace(/^(who|what) (is|was|are) (a |an |the )?/i, ""))).catch(() => ""));

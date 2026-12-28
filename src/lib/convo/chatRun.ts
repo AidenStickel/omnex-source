@@ -9,6 +9,7 @@ import { talk, whispering } from "../argus/talk/state";
 import { inHours, quietHours } from "../voice/v3/quiet";
 import { chatRoute, chatSystem, chatTokens, isKnowledge, isLive, lookupQuery, snippetsBlock, stripWeb, wantsWeb } from "./chatBrain";
 import { historyBlock } from "./context";
+import { wikiFacts, within } from "./offlineWiki";
 import { avoided, preferHard } from "./learn";
 import { momentLine } from "./replies";
 import { meName, nowMood, ownerName, persona, rt, sayLine, serious } from "./live";
@@ -28,23 +29,11 @@ export function ensureModels(): Promise<void> {
 const pick = (route: Route) => modelFor(route, talk.models.length ? talk.models : models, rt.s.quickModel, rt.s.hardModel);
 export const haveBrain = () => !!pick("quick");
 
-const within = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p.catch(() => null), new Promise<null>((r) => window.setTimeout(() => r(null), ms))]);
 
 /** Web results (Argus Mind's search) for the question, as prompt text. */
 async function webFacts(q: string): Promise<string> {
   const hits = await within(invoke<{ title: string; url: string; snippet: string }[]>("argus_search", { query: lookupQuery(q) }), 4500);
   return hits?.length ? snippetsBlock(hits) : "";
-}
-
-/** The offline Wikipedia's best article for the question (the Library), first paragraphs. */
-async function wikiFacts(q: string): Promise<string> {
-  const r = await within(invoke<{ hits: { kind: string; title: string; refId?: string; ref_id?: string }[] }>("search_everything", { query: lookupQuery(q), kinds: ["library"], limit: 4 }), 2500);
-  const hit = (r?.hits ?? []).find((h) => h.kind === "library" && (h.refId ?? h.ref_id ?? "").includes("#"));
-  if (!hit) return "";
-  const ref = hit.refId ?? hit.ref_id ?? "";
-  const cut = ref.indexOf("#");
-  const a = await within(invoke<{ title: string; paragraphs: string[] }>("library_article", { file: ref.slice(0, cut), path: ref.slice(cut + 1) }), 2500);
-  return a?.paragraphs?.length ? `${a.title}: ${a.paragraphs.filter((p) => p.length > 60).slice(0, 3).join(" ").slice(0, 1600)}` : "";
 }
 
 /** Answers a sentence out loud with the local brain. `more`: "tell me more" about the last question. */
