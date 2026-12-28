@@ -179,7 +179,7 @@ test("Part 1d voice phrases; sorry and treats only while it's on", () => {
     "lets play toss": ["toss", "on"], "stop playing toss": ["toss", "off"], "whats my best toss": ["toss", "best"],
     "how many times did i throw you today": ["roughcount", ""], "lets play tag": ["cursorgame", "tag"], "hide and seek": ["cursorgame", "seek"],
     "chase the laser": ["cursorgame", "laser"], "take a picture of you": ["photo", ""], "play with your yarn": ["toy", "yarn"], "play with your ball": ["toy", "ball"],
-    "build your tower": ["blocks", ""], "show me your menu": ["radial", ""], "come to this screen": ["toscreen", ""], "stop commenting": ["comments", "off"],
+    "build your tower": ["blocks", ""], "knock down your tower": ["blocksclear", ""], "get rid of the blocks": ["blocksclear", ""], "show me your menu": ["radial", ""], "come to this screen": ["toscreen", ""], "stop commenting": ["comments", "off"],
     "comment more": ["comments", "more"], "peekaboo": ["peek", ""], "climb that window": ["climb", ""],
   };
   for (const [said, want] of Object.entries(cases)) assert.deepEqual(op(said), want, said);

@@ -15,6 +15,7 @@ import type { Edge } from "../lib/companion/roam";
 import { crossHow, crossing, followScreen, hopY, landingSpot, nearestScreen, screenAt, screenMove, visitPick, type ScreenArea } from "../lib/companion/screens";
 import { Perch } from "./perch";
 import { companionKey } from "../lib/companion/settings";
+import { isHolo } from "../lib/companion/holo/id";
 import type { StateId } from "../lib/companion/types";
 import type { CompanionRuntime } from "./runtime";
 import { commentsAt } from "../lib/companion/talk";
@@ -156,6 +157,9 @@ export class Desk {
         return true;
       case "blocks":
         this.addBlock(true);
+        return true;
+      case "blocksclear":
+        this.clearBlocks();
         return true;
       case "gameend":
       case "halt":
@@ -472,10 +476,19 @@ export class Desk {
     this.showBlocks();
   }
 
-  /** The block tower: a small click-through window standing on the taskbar at the left of its screen. */
+  /** "Knock down your tower": back to no blocks (owner, 2026-12-27). */
+  private clearBlocks() {
+    const rt = this.rt;
+    rt.s = { ...rt.s, blocks: 0 };
+    void api.settingsSet(companionKey("blocks"), "0").catch(() => {});
+    this.showBlocks();
+  }
+
+  /** The block tower: a small click-through window standing on the taskbar at the left of its screen. Argus has
+   *  no sprite toys, so his window never shows CRT Bot's saved tower. */
   showBlocks() {
     const rt = this.rt;
-    const n = rt.s.toys ? rt.s.blocks : 0;
+    const n = rt.s.toys && !isHolo(rt.s.character) ? rt.s.blocks : 0;
     if (n === this.blocksShown) return;
     this.blocksShown = n;
     const a = this.screens[0] ?? rt.area;

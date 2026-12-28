@@ -11,7 +11,7 @@ export interface Plan1d {
   tell: { op: string; arg?: string } | null;
 }
 
-export const PART1D_OPS = ["makeup", "toss", "roughcount", "cursorgame", "photo", "toy", "blocks", "radial", "toscreen", "comments", "peek", "climb"];
+export const PART1D_OPS = ["makeup", "toss", "roughcount", "cursorgame", "photo", "toy", "blocks", "blocksclear", "radial", "toscreen", "comments", "peek", "climb"];
 
 const px = (n: number) => `${Math.round(n).toLocaleString("en-US")} px`;
 
@@ -35,6 +35,7 @@ export function plan1d(op: string, arg: string, s: CompanionSettings, now = new 
     case "photo": return p("Say cheese!", { op });
     case "toy": return p(arg === "yarn" ? "Yarn time!" : "Ooh, my ball!", { op, arg: arg === "yarn" ? "yarn" : "ball" });
     case "blocks": return p("Adding a block to my tower!", { op });
+    case "blocksclear": return p("Tower cleared!", { op });
     case "radial": return p("Here's my menu.", { op });
     case "toscreen": return p("Coming to this screen!", { op });
     case "comments": {

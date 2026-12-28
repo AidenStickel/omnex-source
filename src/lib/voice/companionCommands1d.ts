@@ -29,6 +29,7 @@ export const COMPANION_1D: CatalogEntry[] = [
   E("take a photo of it", "take a picture of you", ["take a (picture|photo|selfie) of (you|yourself)", "(selfie|photo) (time|mode)", "pose for a (picture|photo)"], () => op("photo")),
   E("play with a toy", "play with your ball", ["play with your {toy}", "(get|grab) your {toy}"], (s) => (/^(ball|yarn|toys?)$/.test(s.toy) ? op("toy", s.toy === "yarn" ? "yarn" : "ball") : null)),
   E("build the block tower", "build your tower", ["(build|stack) [your|a] (tower|blocks)", "add a block [to your tower]"], () => op("blocks")),
+  E("clear the block tower", "knock down your tower", ["(knock down|clear|remove|get rid of|put away) [your|the] (tower|blocks|block tower)", "no more blocks"], () => op("blocksclear")),
   // ---- menu, screens, comments, windows ----
   E("open its menu", "show me your menu", ["(show me|open) your menu", "companion menu"], () => op("radial")),
   E("come to this screen", "come to this screen", ["come to (this|my) (screen|monitor)", "come over to this (screen|monitor)"], () => op("toscreen")),
