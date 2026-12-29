@@ -6,13 +6,13 @@
 
 import { EXT_VERSION, uuid, errText, browserName, browserVersion } from './util.js';
 import { getOne, setLocal, cacheOmnexSettings } from './store.js';
+import { retryDelay, waitLeft, loadRetry, saveRetry, clearRetry } from './retry.js';
 
 export const NATIVE_HOST = 'com.omnex.bridge';
 export const WS_URL = 'ws://127.0.0.1:47319/ext';
 const CALL_TIMEOUT = 60_000;
 const HANDSHAKE_TIMEOUT = 10_000;
 const PING_EVERY = 20_000;
-const BACKOFF_MAX = 30_000;
 const PART_MAX_BYTES = 64 * 1024 * 1024;
 
 class Connection {
@@ -28,6 +28,7 @@ class Connection {
     this.pending = new Map();
     this.parts = new Map();
     this.backoff = 1000;
+    this.offlineSince = 0; // when Omnex was first unreachable (0 = reachable)
     this.retryTimer = null;
     this.gen = 0; // bumps on every (re)connect so stale callbacks are ignored
     this.started = false;
@@ -53,13 +54,23 @@ class Connection {
     if (this.started) return;
     this.started = true;
     this.mode = (await getOne('mode')) === 'ws' ? 'ws' : 'native';
-    this.connect();
+    this.connectWhenDue();
+  }
+
+  /** After a wake-up, keep the saved wait instead of trying Omnex again at once. */
+  async connectWhenDue() {
+    const saved = await loadRetry();
+    if (saved) { this.offlineSince = saved.since || 0; this.backoff = saved.backoff || this.backoff; }
+    const left = waitLeft(saved, Date.now());
+    if (!left) return this.connect();
+    clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => { this.retryTimer = null; this.connect(); }, left);
   }
 
   /** Called by the keepalive alarm: reconnect if the link is down and no retry is queued. */
   wake() {
     if (!this.started) return this.start();
-    if (this.state === 'off' && !this.retryTimer) this.connect();
+    if (this.state === 'off' && !this.retryTimer) this.connectWhenDue();
   }
 
   async setMode(mode) {
@@ -70,6 +81,8 @@ class Connection {
 
   reconnect() {
     this.backoff = 1000;
+    this.offlineSince = 0;
+    clearRetry();
     this.close('Reconnecting.');
     this.connect();
   }
@@ -147,8 +160,11 @@ class Connection {
     this.rejectAll(err);
     this.setState('off', err);
     clearTimeout(this.retryTimer);
-    const wait = this.backoff;
-    this.backoff = Math.min(this.backoff * 2, BACKOFF_MAX);
+    const now = Date.now();
+    if (!this.offlineSince) this.offlineSince = now;
+    const wait = retryDelay(now - this.offlineSince, this.backoff);
+    this.backoff = Math.min(this.backoff * 2, 30_000);
+    saveRetry({ since: this.offlineSince, backoff: this.backoff, next: now + wait });
     this.retryTimer = setTimeout(() => { this.retryTimer = null; this.connect(); }, wait);
   }
 
@@ -200,6 +216,8 @@ class Connection {
     if (w.omnex) this.omnex = String(w.omnex);
     if (w.settings) cacheOmnexSettings(w.settings);
     this.backoff = 1000;
+    this.offlineSince = 0;
+    clearRetry();
     if (this.state !== 'connected') this.setState('connected');
     else this.onStatus(this.status);
     try { this.onWelcome(w); } catch { /* ignore */ }
