@@ -107,3 +107,38 @@ Owner: "it understands the words i say pretty well but it falls short on actuall
 | First word, fast-brain questions (median / 90%) | | |
 | First word, smart-brain questions (median / 90%) | | |
 | Commands (median) | 0.1–0.9 s hearing (2026-12-28 log) | |
+
+## As built (2026-12-28, builder on a worktree branch from overhaul 4a27d80)
+Built: Tasks 0, 1, 2, 3, 4, 6, 7, 5 and the extra Task 9 (HUD panels + narration). Skipped: Task 8 (needs a model
+download the owner hasn't approved). The Results table stays empty: no microphone run was possible here.
+
+- **Task 0.** `v3/address.ts` `stripAddress` runs in `controller.handle` on every utterance (wake path and while
+  listening); the controller tracks `addressed` (wake phrase, a stripped name, or typed). Wake default "Hey Argus";
+  `v3/wakeMove.ts` + `v3/fastBoot.ts` move a saved "Hey Pal" once through `api.settingsSet` (marker
+  `device.voice.wakeMigrated`). "What's new" family = `argus_fast`/`whatsnew` (`fastBrainCommands.ts`, spliced ahead of
+  the page names; "what's new in Omnex" still opens the page) → `v3/whatsNew.ts` (pure) + `v3/whatsNewRun.ts`
+  (sources, 0.9 s each; `device.argus.newsSeenAt`). Never silent: `SLOW_MS` 700 with "Let me check."; watchdog rescue
+  and every not-found reply are spoken; `v3/offer.ts` asks "I heard “…”. Did you mean A, B, or C?" when 2+ real
+  suggestions exist; the meaning index waits 0.8 s at most (`ladderDeps.ts`). Best guess then ask was already the
+  ladder's default (guess mode, sureness 6). Root cause found: with "Hey Pal" set, "hey argus" stayed in the text; the
+  home AI step on Ollama now goes to `argus_talk::intent::ask_once` (num_ctx 4096) instead of the 32k path.
+  `think.ts` and two rare controller helpers (`routineOffer.ts`, `wrongAsk.ts`) load lazily; phone voice too (start-up room).
+- **Task 1.** `timing.ts` notes speech end; `turnLog.firstAudio` saves `firstWordMs` on the command's run-log line,
+  else in `localStorage["omnex.voice.firstWords"]` (answers). `v3/speedMeter.ts`; Analytics card; "speed check".
+- **Task 2.** `chat_body(.., fast)`: fast = `keep_alive: -1` + `num_ctx: 4096`; smart keeps "30m". `intent_body` and
+  Ollama nomic embeddings keep -1. New `argus_loaded` (/api/ps). `v3/stallWatch.ts`: mic stall 6 s → reopen; fast
+  model missing from /api/ps → `warmNow()`.
+- **Task 3.** `v3/twoBrains.ts` `pickBrain` + `[[SMART]]` handover; wired in `convo/chatRun.ts` (the real spoken
+  answer path, not think.ts) and `talkAnswer.streamReply` (`handoff`, `before`, `fast`).
+- **Task 4.** `v3/firstSentence.ts` `nextSpeakable` + `Speakable`, replacing route.ts `Sentences` in `streamReply`.
+- **Task 6 + echo (owner's #1).** `v3/bargeIn.ts`: `BargeWatch` (8 dB over `echoDb`, 180 ms) now decides barge-in
+  instead of the first VAD frame; a segment that ends while he still speaks is dropped; `ownWords` (60%, near
+  spellings) drops speech that began while he spoke or ≤ 400 ms after; an echo during a question keeps it open.
+  "Stay in conversation" default 30 s.
+- **Task 7.** `v3/stopGuard.ts`: mute words without an address ask "Stop listening?" first.
+- **Task 5.** `v3/replyVoice.ts` (`device.voice.replyVoice`, default "clone") + `components/voice/ReplyVoiceRow.tsx`.
+- **Task 9.** `argus/talk/morePanels.ts` (pure models + narration) and `morePanelsRun.ts` (data, gating, events);
+  switches in `components/argus/MorePanelsRows.tsx` (`device.argus.panelsOff`). Not done: Music+ "up next" and lyric
+  line (no queue/lyrics source in the main window yet).
+- **Needs the owner's live test:** barge-in and echo levels, the stall watch, the 1 s goal, the wake move on this PC,
+  panel looks, and the speed baseline for the Results table.

@@ -1,0 +1,84 @@
+<!-- title: src/lib/voice/v3/address.ts | Address stripping ("Hey Argus, ...") -->
+<!-- title: src/lib/voice/v3/whatsNew.ts | "What's new" briefing -->
+<!-- title: src/lib/voice/v3/offer.ts | Never silent: what was heard and 2-3 choices -->
+<!-- title: src/lib/voice/v3/bargeIn.ts | Talk over Argus; his own echo ignored -->
+<!-- title: src/lib/voice/v3/stopGuard.ts | No accidental "stop listening" -->
+<!-- title: src/lib/voice/v3/twoBrains.ts | Fast brain first, smart brain when needed -->
+<!-- title: src/lib/voice/v3/firstSentence.ts | Speak while the answer is written -->
+<!-- title: src/lib/argus/talk/morePanels.ts | More HUD panels and their narration -->
+<h3>What it is and why</h3>
+<p>Argus understands what you mean more often and answers sooner. You said on December 28 that he "understands the words" but "falls short on actually understanding it" {R:docs/superpowers/plans/2026-12-28-argus-fast-brain-step1.md}. Two examples failed: "Hey Argus, what's new" ended on "Understanding…", and "Hey Argus" plus a task said while he already listened was not understood.</p>
+<p>The cause of the second one: the wake phrase was "Hey Pal", so "hey argus" stayed inside the command text {INF}. Now a leading "Hey Argus", "Argus" or "Hey Pal" comes off every sentence before matching {R:src/lib/voice/v3/address.ts}. Everything here runs on this PC. The matching uses no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say "Hey Argus, open Spotify" at any time, also while he is already listening.</li>
+<li>Say "what's new" for a short spoken briefing with panels beside him.</li>
+<li>Talk over Argus to stop him at once. His own voice through the speakers no longer counts as you.</li>
+<li>Hear something within 1 second, even when the answer takes longer.</li>
+<li>Choose between his cloned voice and the fast voice for replies.</li>
+<li>Ask "show PC details", "show my reminders" or "show messages" for a panel and a one-line summary.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Start Omnex. A wake phrase of "Hey Pal" changes to "Hey Argus" once, by itself {R:src/lib/voice/v3/wakeMove.ts}. "Argus" alone also wakes him.</li>
+<li>Say <span class="say">"Hey Argus, what's new?"</span> He gives the time, the weather (when Argus talk has your city), your next reminders, what happened while you were away, Omnex changes and messages and alerts, in about 20 seconds at most {R:src/lib/voice/v3/whatsNew.ts}.</li>
+<li>Ask something he can't match, for example <span class="say">"arrange my windows nicely"</span>. He says <span class="reply">"Let me check."</span> within 0.7 seconds. If nothing understood it, he says what he heard and offers 2 or 3 commands. Answer with the words, "the first one", or "no" {R:src/lib/voice/v3/offer.ts}.</li>
+<li>While he talks, speak over him clearly. He stops and listens.</li>
+<li>Say <span class="say">"Argus, speed check"</span> to hear his time to first word. The Analytics sheet on the Voice page shows it too {R:src/lib/voice/v3/speedMeter.ts}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Address stripping</b></td><td>Takes "Hey Argus", "Argus", "ok Argus", "Hey Pal" and the wake phrase's name off the start of a sentence. "I like Argus" stays as it is {R:src/lib/voice/v3/address.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>What's new</b></td><td>A briefing from plain code. Each part gets 0.9 seconds; a slow part is left out {R:src/lib/voice/v3/whatsNew.ts}. "What's new in Omnex" still opens the page.</td><td>"What's new", "what's up", "anything new", "what did I miss", "catch me up".</td></tr>
+<tr><td><b>Never silent</b></td><td>"Let me check." at 0.7 s; a spoken "That took too long" when the watchdog steps in; what was heard and 2–3 choices when nothing understood it {R:src/lib/voice/v3/think.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Small context for voice</b></td><td>The understanding step and the fast brain send their own 4096-token context. They stay loaded in Ollama for good {R:src-tauri/src/argus_talk/mod.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Stall watch</b></td><td>Reopens a microphone that sent no sound for 6 seconds. Loads the fast brain again after Ollama restarts {R:src/lib/voice/v3/stallWatch.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Fast brain first</b></td><td>Short questions go to the fast model. If it is not sure, it hands over: Argus says "Let me think about that." and the smart model answers {R:src/lib/voice/v3/twoBrains.ts}.</td><td>Ask any question.</td></tr>
+<tr><td><b>Speak while writing</b></td><td>The first clause of 4 or more words is spoken as soon as it is written {R:src/lib/voice/v3/firstSentence.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Talk over Argus</b></td><td>Speech 8 dB louder than his own echo for 180 ms stops him. Speech that starts while he talks and is mostly his own words is ignored {R:src/lib/voice/v3/bargeIn.ts}.</td><td>Speak while he talks.</td></tr>
+<tr><td><b>No accidental mute</b></td><td>"Stop listening" mutes only after "Hey Argus", with his name, or typed. Otherwise he asks "Stop listening?" {R:src/lib/voice/v3/stopGuard.ts}.</td><td>"Argus, stop listening."</td></tr>
+<tr><td><b>More HUD panels</b></td><td>Reminders &amp; timers, Messages &amp; reports, What's new in Omnex, PC details, Music+, Camera view, Answers &amp; lookups. He says one short highlight per panel {R:src/lib/argus/talk/morePanels.ts}.</td><td>"Show PC details", "show my reminders", "show messages", "hide messages".</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Wake phrase</td><td>"Hey Argus" for new installs; a saved "Hey Pal" changes once</td><td>Voice page, Listening</td></tr>
+<tr><td>Reply voice</td><td>Cloned voice for everything (choices: Auto, Fast voice for everything)</td><td>Voice page, Speaking (with a speech server voice)</td></tr>
+<tr><td>Stay in conversation</td><td>30 seconds (was 8)</td><td>Companion, Argus: talk</td></tr>
+<tr><td>Each new HUD panel</td><td>On</td><td>Companion, Argus: talk, HUD panels</td></tr>
+</tbody></table>
+<p>The reply voice is saved as <code>device.voice.replyVoice</code>; the panels turned off as <code>device.argus.panelsOff</code> {R:src/lib/voice/v3/replyVoice.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Say "Hey Argus, what's new?" Check that he starts within about a second and that panels appear beside him.</li>
+<li>While he answers a question, say "Hey Argus, open Notepad". Notepad should open.</li>
+<li>Let him read a long answer through the speakers. He should not react to his own words.</li>
+<li>Say "stop listening" without his name. He should ask "Stop listening?" first.</li>
+<li>Say "Argus, speed check" after a few questions.</li>
+</ol>
+<p>{AUTO} 16 new or changed test files cover these rules, including the controller with a fake recognizer {R:tests/ui/voice3Controller.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Nothing here was tried with a real microphone yet: barge-in levels, the echo test, the stall watch and the 1-second goal need your live test.</li>
+<li>{NT} The speed baseline (20 questions before and after) is not measured yet.</li>
+<li>Music+ shows no "up next" list and no lyric line yet. The Spotify queue is not wired in Omnex {INF}.</li>
+<li>The camera thumbnail is small (56 pixels) and refreshes every 2 seconds.</li>
+<li>"Highlight the pumpkin" camera boxes (plan task 8) wait for your OK to download a detection model.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["What's new briefing", "Say “Hey Argus, what's new?”"],
+["Speed check", "Say “Argus, speed check”, or Voice page, Analytics"],
+["Reply voice", "Voice page, Speaking, Reply voice"],
+["HUD panels", "Say “show PC details”; switches in Companion, Argus: talk"]
+]</script>

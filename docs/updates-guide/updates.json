@@ -2,6 +2,15 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-28-argus-fast-brain",
+      "date": "2026-12-28",
+      "title": "Argus Fast Brain, step 1",
+      "summary": "Argus understands \"Hey Argus, ...\" any time, gives a \"what's new\" briefing, always says something within a second, stops when you talk over him, ignores his own echo and shows more HUD panels.",
+      "part": "2026-12-28-argus-fast-brain.html",
+      "commits": ["b10df0d", "0822078", "c14f36d", "1d9c18f", "b36596b", "a160a19"],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
       "id": "2026-12-28-mute-button",
       "date": "2026-12-28",
       "title": "Mute button beside Argus",
