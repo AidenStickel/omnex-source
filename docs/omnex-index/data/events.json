@@ -79,6 +79,16 @@
   "doc": "Main → HUD window: the snapshot."
  },
  {
+  "id": "event:omnex://argus-hud-edit",
+  "name": "omnex://argus-hud-edit",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/argus_talk/hud.rs",
+   "src/components/argus/hud/HudWindow.tsx"
+  ],
+  "doc": "argus-hud-edit\";"
+ },
+ {
   "id": "event:omnex://argus-move",
   "name": "omnex://argus-move",
   "kind": "Tauri event (between windows and the backend)",

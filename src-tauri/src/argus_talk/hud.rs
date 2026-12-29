@@ -17,6 +17,9 @@ pub const LABEL: &str = "omnex-hud";
 pub const CLOSED_EVENT: &str = "omnex://argus-hud-closed";
 
 static WATCHING: AtomicBool = AtomicBool::new(false);
+static EDITING: AtomicBool = AtomicBool::new(false);
+/// Sent to the HUD page when edit mode starts or ends ({ on }).
+pub const EDIT_EVENT: &str = "omnex://argus-hud-edit";
 
 fn err(e: impl std::fmt::Display) -> AppError {
     AppError::Invalid(e.to_string())
@@ -80,9 +83,10 @@ fn window(app: &AppHandle) -> AppResult<WebviewWindow> {
         .decorations(false)
         .transparent(true)
         .shadow(false)
-        .always_on_top(true)
+        .always_on_top(false)
         .skip_taskbar(true)
         .focused(false)
+        .focusable(false)
         .visible(false)
         .build()
         .map_err(err)
@@ -114,10 +118,23 @@ pub async fn argus_hud_show(app: AppHandle, on: bool) -> AppResult<HudScreens> {
     win.set_size(tauri::PhysicalSize::new(w, h)).map_err(err)?;
     let _ = win.set_ignore_cursor_events(true);
     win.show().map_err(err)?;
-    let _ = win.set_always_on_top(true);
+    // Behind every app window, like a live wallpaper (owner, 2026-12-28); "edit the HUD" brings it forward.
+    let _ = if EDITING.load(Ordering::SeqCst) { super::hud_layer::to_front(&win, (x, y), (w, h)) } else { super::hud_layer::to_background(&win, (x, y), (w, h)) };
     watch_esc(app.clone());
     let scale = win.scale_factor().unwrap_or(1.0);
     Ok(HudScreens { screens: relative(&rects, (x, y), scale), main: main_of(&rects) })
+}
+
+/// "Edit the HUD" (on): in front and taking clicks so its pieces can be moved, added and removed; "done" (off): back
+/// behind the app windows. Returns the layer it went to.
+#[tauri::command]
+pub async fn argus_hud_edit(app: AppHandle, on: bool) -> AppResult<String> {
+    EDITING.store(on, Ordering::SeqCst);
+    let _ = app.emit(EDIT_EVENT, serde_json::json!({ "on": on }));
+    let Some(win) = app.get_webview_window(LABEL).filter(|w| w.is_visible().unwrap_or(false)) else { return Ok("hidden".into()) };
+    let (x, y, w, h) = union(&monitors(&app)).ok_or_else(|| err("No monitors found."))?;
+    let layer = if on { super::hud_layer::to_front(&win, (x, y), (w, h))? } else { super::hud_layer::to_background(&win, (x, y), (w, h))? };
+    Ok(layer.into())
 }
 
 /// The monitors again (the page asks when it loads), in its pixels.

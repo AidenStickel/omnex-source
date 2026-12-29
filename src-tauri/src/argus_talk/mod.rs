@@ -19,6 +19,7 @@ use crate::error::{AppError, AppResult};
 use crate::storage::Db;
 
 pub mod hud;
+pub mod hud_layer;
 pub mod intent;
 pub mod know;
 pub mod song;
