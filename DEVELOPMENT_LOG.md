@@ -1,3 +1,12 @@
+## 2026-12-28 18:55 — Mac hand control, Code progress card, 32k context; handoff (Claude, account 1)
+
+- Merged auto, auto-mute, auto-voice into overhaul (25 worker commits, no conflicts). `auto` fast-forwarded to f6a76e9.
+- Mac: hands on screen + hands-free mouse + voice close via Accessibility/Quartz (camera/mac.rs, macmap.rs + 6 tests); macOS private API for see-through windows; macos.yml gained an Intel/Apple Silicon/both choice. Intel build 7b5b974 compiled on GitHub, in Versions with a showcase PDF. Not run on a Mac yet.
+- Code page: Home sessions show the model name (b33fe8f); live progress card with phase, bar, steps, elapsed time and Done summary, plus a thinking counter from the agent stream (f6a76e9).
+- Ollama: 32k context (owner approved) so Claude Code at Home fits; Ollama 0.40.26 speaks the Anthropic format on :11434.
+- CI: Spotify card test flake fixed (0931494). f6a76e9 installed on the PC at 18:46 with a backup first; voice hearing resumed after the restart.
+- Checks: npm build (start-up JS 1500/1500 KB), cargo test 1,580, clippy clean, related UI tests pass.
+
 ## 2026-12-28 05:20 — Pipeline unblocked (Claude, account 2)
 
 - glovesScreen passed 3 of 3 outside the full suite, so it joined the flaky re-run list (scripts/auto/run-ui-tests.mjs). Cleared the empty cargo-lock left by the stopped b3062fd run and restarted the pipeline. 05:15 handoff archived.

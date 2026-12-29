@@ -2,11 +2,13 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-28 05:20: main Omnex = 61fcce8; pipeline restarted for the newest auto)
+## Resume here (updated 2026-12-28 18:55: main Omnex = f6a76e9; handoff written)
 
-1. **No action unless it fails:** the pipeline checks and installs `auto` (adds the floating Automation button) when the owner is away or 3-6 AM, then takes the golden baseline, which releases the 24/7 worker. See `status.json`, `changelog.md` and `reports` in `G:/OmnexWork/auto`. If a pipeline run is killed, check for an empty leftover `G:/OmnexWork/cargo-lock` (nothing compiling) and rmdir it, or the next run waits up to 4 hours.
-2. **Owner:** how does 30 fps hand mode feel, and what does Tracking health show (checks a second)? Tune `track.hands.frameW`, drag smoothing or pinch thresholds from that. Also set the worker permission mode, and try dragging the Automation button across all monitors after it installs.
-3. **Rules and gotchas:** `docs/handoffs/HANDOFF_2026-12-28_0515.md` and `HANDOFF_2026-12-28.md`.
+1. **Read `HANDOFF_NOW.md` first** (or type `/handoff resume`). Four owner questions are open there: Argus hearing test result, wake phrase "Hey Argus", the cut-off Code menu, pocketing the Mark-LVIII ideas.
+2. **New today:** Mac hand control (Intel Mac build in Versions, untested on hardware), Code page progress card + home-model label, Ollama 32k context, worker branches merged, `auto` fast-forwarded to f6a76e9.
+3. **Rules and gotchas:** `HANDOFF_NOW.md`; earlier ones in `docs/handoffs/`.
+
+### Older (2026-12-28 05:20): main Omnex = 61fcce8, pipeline restarted
 
 ### Older (2026-12-27): Argus, the JARVIS-like companion, all five parts; Gestures hub; 64 GB RAM
 
