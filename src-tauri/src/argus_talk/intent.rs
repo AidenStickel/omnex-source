@@ -30,7 +30,7 @@ pub struct IntentReply {
     pub tool_calls: Vec<Value>,
 }
 
-/// Ollama's /api/chat body for one intent request: not streamed, thinking off, temperature 0, a 4096 context, and
+/// Ollama's /api/chat body for one intent request: not streamed, thinking off, temperature 0, the fast context (8192), and
 /// kept loaded for good (Fast Brain step 1: the voice models never go cold).
 pub fn intent_body(model: &str, system: &str, text: &str, format: Option<&Value>, tools: Option<&Value>, max_tokens: u32) -> Value {
     let mut b = json!({
@@ -97,7 +97,7 @@ pub async fn argus_intent(app: AppHandle, model: String, system: String, text: S
 }
 
 /// Fast Brain step 1 (2026-12-28): voice control's "understand this" step on a local Ollama model goes straight to
-/// Ollama with its own small context (4096), so the 32k context set for the Code page never slows or reloads it.
+/// Ollama with its own small context (FAST_CTX), so the 32k context set for the Code page never slows or reloads it.
 /// The answer is the model's text (the app parses the plan).
 pub async fn ask_once(app: &AppHandle, model: &str, system: &str, text: &str, max_tokens: u32) -> AppResult<String> {
     if !model_ok(model) {
@@ -130,7 +130,7 @@ mod tests {
         assert_eq!(b["options"]["num_predict"], 256);
         assert_eq!(b["format"]["type"], "object");
         assert_eq!(b["keep_alive"], -1);
-        assert_eq!(b["options"]["num_ctx"], 4096);
+        assert_eq!(b["options"]["num_ctx"], 8192);
         assert!(b.get("tools").is_none());
         assert_eq!(b["messages"][1]["content"], "make it brighter");
         let t = json!([{ "type": "function" }]);

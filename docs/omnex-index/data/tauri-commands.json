@@ -801,6 +801,15 @@
   "async": true
  },
  {
+  "id": "tauri:argus_talk::tools::argus_brain_turn",
+  "name": "argus_brain_turn",
+  "module": "argus_talk::tools",
+  "file": "src-tauri/src/argus_talk/tools.rs",
+  "registered": true,
+  "doc": "One brain turn on the local Ollama: text streams to `on_event`; the whole text and the tool calls are returned.",
+  "async": true
+ },
+ {
   "id": "tauri:argus_talk::voiceprint::argus_voiceprint",
   "name": "argus_voiceprint",
   "module": "argus_talk::voiceprint",

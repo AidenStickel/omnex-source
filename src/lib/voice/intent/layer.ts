@@ -140,7 +140,7 @@ export function ollamaBody(r: IntentRequest) {
     keep_alive: "30m",
     ...(r.format ? { format: r.format } : {}),
     ...(r.tools ? { tools: r.tools } : {}),
-    options: { temperature: 0, num_predict: r.maxTokens, num_ctx: 4096 },
+    options: { temperature: 0, num_predict: r.maxTokens, num_ctx: 8192 },
   };
 }
 

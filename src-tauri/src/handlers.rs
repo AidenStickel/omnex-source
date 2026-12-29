@@ -316,7 +316,7 @@ macro_rules! omnex_handlers {
             auto::auto_overview, auto::auto_status, auto::auto_stop, auto::auto_resume, auto::auto_answer, auto::auto_run, auto::widget::auto_widget, // Autonomy
             // Ready on open + close.
             ready::ready_status, ready::ready_run, ready::ready_stop, ready::close::ready_close, ready::close::ready_close_reply,
-            argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::argus_models, argus_talk::argus_loaded, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, argus_talk::hud::argus_hud_show, argus_talk::hud::argus_hud_screens, // Argus: talk + full HUD
+            argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::tools::argus_brain_turn, argus_talk::argus_models, argus_talk::argus_loaded, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, argus_talk::hud::argus_hud_show, argus_talk::hud::argus_hud_screens, // Argus: talk + full HUD
         ]
     };
 }

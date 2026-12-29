@@ -21,6 +21,7 @@ use crate::storage::Db;
 pub mod hud;
 pub mod intent;
 pub mod song;
+pub mod tools;
 pub mod voiceprint;
 
 fn bad(m: &str) -> AppError {
@@ -36,7 +37,7 @@ pub fn model_ok(m: &str) -> bool {
 }
 
 /// Ollama's /api/chat request: streamed, thinking off. Fast Brain step 1: the fast brain (a small voice model) stays
-/// loaded for good (`keep_alive: -1`) with its own 4096 context, so the 32k context set for the Code page never slows
+/// loaded for good (`keep_alive: -1`) with its own 8192 context, so the 32k context set for the Code page never slows
 /// or reloads it; the smart brain stays loaded for half an hour with Ollama's own context.
 pub fn chat_body(model: &str, system: &str, text: &str, max_tokens: u32, fast: bool) -> Value {
     let mut b = json!({
@@ -54,8 +55,10 @@ pub fn chat_body(model: &str, system: &str, text: &str, max_tokens: u32, fast: b
     b
 }
 
-/// The fast brain's context (tokens): enough for a spoken question, small enough to load and answer at once.
-pub const FAST_CTX: u32 = 4096;
+/// The fast brain's context (tokens): enough for a spoken question and the JARVIS brain's ability list (tools.rs),
+/// small enough to load and answer at once. One size for talking, understanding and acting, so Ollama never reloads
+/// the model between them (JARVIS brain part 1 raised it from 4096).
+pub const FAST_CTX: u32 = 8192;
 
 /// The model names in Ollama's /api/ps answer (what is loaded now).
 pub fn loaded_names(v: &Value) -> Vec<String> {
@@ -223,7 +226,7 @@ mod tests {
     fn the_fast_brain_stays_loaded_with_a_small_context() {
         let b = chat_body("qwen3:4b", "sys", "hi", 160, true);
         assert_eq!(b["keep_alive"], -1);
-        assert_eq!(b["options"]["num_ctx"], 4096);
+        assert_eq!(b["options"]["num_ctx"], 8192);
         assert_eq!(b["options"]["num_predict"], 160);
     }
 
