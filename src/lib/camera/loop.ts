@@ -51,6 +51,7 @@ import { ring } from "./doctor/ring";
 import type { DoctorLive } from "./doctor/run";
 import { hsPlan } from "./handscreen/speed";
 import { camFpsOf, learnedPose, noseOf, smallFrame, srcSize, voiceBusy } from "./loopFrame";
+import { hsFpsCap } from "./handscreen/fps60";
 
 export interface Live {
   faces: Face[];
@@ -224,7 +225,7 @@ function setRate(r: number) {
 
 function rateFor(st: CameraSettings, px: CameraPlus, f: ReturnType<typeof features>, vb: boolean): number {
   // Hands on screen: as fast as a check allows, up to the camera's frame rate.
-  if (hsOn() && !f.game) return handRate(trackSettings(), tickMs, vb, camFps());
+  if (hsOn() && !f.game) return handRate(trackSettings(), tickMs, vb, Math.min(camFps(), hsFpsCap()));
   // Hand games and drawing: the tracking speed setting; other games keep their camera speed setting.
   if (f.game && f.gameHands) return handRate(trackSettings(), tickMs, vb, camFps());
   if (f.game) return px.gameSpeed === "full" ? 15 : px.gameSpeed === "balanced" ? 8 : 4;

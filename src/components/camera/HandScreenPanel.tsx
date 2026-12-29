@@ -1,7 +1,7 @@
 // Camera page → Gestures → Hands on screen: glowing hands on every monitor that grab, move, resize, minimize and close
 // windows (spec 2026-12-27-jarvis-next.md, "Hands on screen"). Turn it on or off, see how each action works, and
 // choose what's allowed (tap, flick, fist-crush, resize), the hand size, the both-hands gesture and auto-off.
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../../lib/api";
 import { CAMERA_SETTINGS_EVENT } from "../../lib/camera/settings";
@@ -11,6 +11,8 @@ import { loadPersonal } from "../../lib/camera/handscreen/setup";
 import type { Summary } from "../../lib/camera/handscreen/meter";
 import { Check, Panel, Row, Seg } from "./CamParts";
 import { setCamera } from "./useCamera";
+
+const HandsFpsRow = lazy(() => import("./HandsFpsRow"));
 
 const HOW = [
   "Pinch (thumb + index) over a window and move: it follows your hand across all your monitors. Let go to drop it.",
@@ -43,7 +45,7 @@ function useCfg(): [HandScreenCfg, <K extends keyof HandScreenCfg>(k: K, v: Hand
 }
 
 function useView(): HsView {
-  const [v, setV] = useState<HsView>({ on: false, msg: "", left: 0, hands: 0 });
+  const [v, setV] = useState<HsView>({ on: false, msg: "", left: 0, hands: 0, fps: "" });
   useEffect(() => {
     let un: (() => void) | null = null;
     let alive = true;
@@ -110,6 +112,10 @@ export function HandScreenPanel() {
         <button className="btn" disabled={busy} title="Returns the last window a hand moved, resized or minimized. Closed windows can't be undone." onClick={() => void undo()}>Put it back</button>
       </div>
       <p className="cam-muted" role="status">{v.on ? v.msg || msg : msg || v.msg}</p>
+      {v.on && v.fps && <p className="cam-muted">{v.fps}</p>}
+      <Suspense fallback={null}>
+        <HandsFpsRow />
+      </Suspense>
       <Row label="Set up for your hands" sub={own ? `Done ${new Date(own.at).toLocaleDateString()}. Or say “reset my hands”.` : "Half a minute: your pinch and how far you reach. Or say “set up my hands”."}>
         <span className="cam-row">
           <button className="btn" disabled={busy} onClick={() => void hands("setup")}>{own ? "Set up again" : "Set up my hands"}</button>

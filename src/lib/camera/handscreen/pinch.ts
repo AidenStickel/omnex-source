@@ -4,13 +4,16 @@
 // - Turning the hand: distances are measured in 3D (MediaPipe's world points; without them the picture's points with
 //   their depth), and the hand's size is the longest of several palm spans, so a palm seen edge-on doesn't shrink
 //   the yardstick and open the pinch by itself.
-// - Recent checks: the middle of the last three readings, so one bad frame neither grabs nor drops. That is at most
-//   one check of delay. A gap over `STALE_MS` starts fresh (at a slow rate nothing is filtered).
+// - Recent checks: the middle of the readings of about the last 70 ms (at least the last three), so one bad frame
+//   neither grabs nor drops: three readings at 30 fps, five at 60 fps (two bad frames in a row at 60 are the same
+//   time as one at 30). That is about 33 ms of delay at either rate. A gap over `STALE_MS` starts fresh.
 import type { P3 } from "../gestures.ts";
 import { gloveFingers } from "../../gloves/hook.ts";
 import { handInput } from "../mouse/clicks.ts";
 
 const STALE_MS = 100;
+/** The readings the middle is taken from: those of the last `WINDOW_MS`, at least 3, at most 7. */
+export const WINDOW_MS = 70;
 
 type V = { x: number; y: number; z: number };
 const sub = (a: V, b: V): V => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
@@ -39,21 +42,25 @@ export function readPinch(h: P3[] & { world?: P3[] | null }, aspect: number): nu
   return gapOf(h.world && h.world.length >= 21 ? h.world.map((p) => ({ x: p.x, y: p.y, z: p.z ?? 0 })) : h.map((p) => ({ x: p.x * aspect, y: p.y, z: (p.z ?? 0) * aspect })));
 }
 
-const mid = (v: number[]) => (v.length < 3 ? v[v.length - 1] : [...v].sort((a, b) => a - b)[1]);
+const mid = (v: number[]) => (v.length < 3 ? v[v.length - 1] : [...v].sort((a, b) => a - b)[v.length >> 1]);
 
 /** The readings of each tracked hand over its last checks. */
 export class PinchFilter {
-  private seen = new Map<number, { at: number; last: number[] }>();
+  private seen = new Map<number, { at: number; last: number[]; ts: number[] }>();
 
   /** An unreadable check (NaN) is passed on and not remembered: the engine holds on through it, and lets go if it
    *  lasts past the release grace. */
   update(id: number, r: number, now: number): number {
     if (!Number.isFinite(r)) return NaN;
     let e = this.seen.get(id);
-    if (!e || now - e.at > STALE_MS) this.seen.set(id, (e = { at: now, last: [] }));
+    if (!e || now - e.at > STALE_MS) this.seen.set(id, (e = { at: now, last: [], ts: [] }));
     e.at = now;
     e.last.push(r);
-    if (e.last.length > 3) e.last.shift();
+    e.ts.push(now);
+    while (e.last.length > 7 || (e.last.length > 3 && now - e.ts[0] > WINDOW_MS)) {
+      e.last.shift();
+      e.ts.shift();
+    }
     return mid(e.last);
   }
 

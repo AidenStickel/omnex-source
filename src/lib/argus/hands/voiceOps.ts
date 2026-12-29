@@ -130,6 +130,12 @@ export async function handsVoice(op: string, arg: string, ctx?: RunCtx): Promise
       return { say: said[op], quiet: op === "screenshot" };
     }
     case "fps": {
+      // Hands on screen on: its camera and tracking rates (60 fps hands, 2026-12-29); else the game's frame rate.
+      const { hsFlag } = await import("../../camera/handscreen/flag");
+      if (hsFlag.on) {
+        const line = (await import("../../camera/handscreen/run")).handScreenView().fps;
+        return { say: line ? `Hands on screen: ${line}.` : "Hands on screen is measuring its frame rate. Ask again in a second." };
+      }
       const r = await invoke<{ fps: number | null; note: string }>("argus_game_fps").catch((e) => ({ fps: null, note: String(e?.message ?? e) }));
       return { say: r.note };
     }

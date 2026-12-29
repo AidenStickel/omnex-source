@@ -4,7 +4,7 @@
 // face (a watchdog also catches the camera stopping). While it's on, the cursor ring follows the cursor, every other
 // gesture pauses (a gate in gestureRun.ts) and camera games ignore it. Rust (camera/mouse.rs) moves and clicks.
 import { invoke } from "@tauri-apps/api/core";
-import { boxFor, decodeMouse, DEFAULT_MOUSE, MODE_LABEL, CLICK_LABEL, type MouseCfg, type MouseMode } from "./mouseCfg";
+import { boxFor, decodeMouse, DEFAULT_MOUSE, MODE_LABEL, CLICK_LABEL, snapPayload, type MouseCfg, type MouseMode } from "./mouseCfg";
 import { Pointer, type Pt } from "./pointer";
 import { FingerClicks, fingerPoint, handInput, HeadClicks, type MouseEv } from "./clicks";
 import { cantStart, HoldToggle, MouseSafety, undoPause, type OffReason, type Source } from "./safety";
@@ -57,6 +57,7 @@ let pinchOff: Pt | null = null;
 let ringLook = "\u0000";
 let cal: { mode: MouseMode; cb: (p: Pt | null) => void } | null = null;
 let toggling = false;
+let snapSent = "";
 
 export const mouseView = () => view;
 export function onMouse(f: (v: MouseView) => void): () => void {
@@ -77,7 +78,15 @@ export function applyMouse(raw: Record<string, string | undefined>) {
   head.trigger = cfg.click;
   finger.scrollSpeed = cfg.scrollSpeed;
   if (!safety.on) publish({ mode: cfg.mode });
+  // Snap to buttons runs in Rust (camera/snap_live.rs): send its settings when they change.
+  const snap = JSON.stringify(snapPayload(cfg));
+  if (snap !== snapSent) {
+    snapSent = snap;
+    void invoke("mouse_snap", { cfg: JSON.parse(snap) }).catch(() => (snapSent = ""));
+  }
 }
+/** Snapping eases the cursor over a few frames: a still hand (inside the dead zone) re-sends its place so it gets there. */
+const easing = () => cfg.snap && cfg.snapPull !== "off";
 export const mouseCfg = () => cfg;
 export const mouseOn = () => safety.on;
 /** What the loop must run for a mode: hands for the finger mouse (and the hold gesture that turns it off), the face
@@ -269,7 +278,7 @@ export function mouseTick(i: MouseIn) {
     const out = finger.update(handInput(i.hand), i.now);
     const at = fingerSteer(i.hand);
     if (!out.freeze && !holding) {
-      const p = pointer.update(at, boxFor(cfg, "finger"), i.now);
+      const p = pointer.update(at, boxFor(cfg, "finger"), i.now) ?? (easing() ? pointer.pos : null);
       if (p) move(p);
     }
     sendEvs(out.evs);
@@ -283,7 +292,7 @@ export function mouseTick(i: MouseIn) {
   }
   const out = head.update(i.eyes === null || i.mouth === null ? null : { eyes: i.eyes, mouth: i.mouth }, pointer.pos, i.now);
   if (!out.freeze) {
-    const p = pointer.update({ x: i.nose.x, y: i.nose.y }, boxFor(cfg, "head"), i.now);
+    const p = pointer.update({ x: i.nose.x, y: i.nose.y }, boxFor(cfg, "head"), i.now) ?? (easing() ? pointer.pos : null);
     if (p) move(p);
   }
   sendEvs(out.evs);

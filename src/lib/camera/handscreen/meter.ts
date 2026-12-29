@@ -61,6 +61,8 @@ export class Meter {
   private hist = new Uint32Array(501);
   private recent: number[] = [];
   private frames: { t: number }[] = [];
+  /** When each camera picture of the last two seconds was taken (the camera's real rate). */
+  private camTimes: number[] = [];
   private first = -1;
   private presented = -1;
   private gpu = false;
@@ -77,6 +79,8 @@ export class Meter {
     this.presented = presented;
     this.frames.push({ t: takenAt });
     if (this.frames.length > 12) this.frames.shift();
+    this.camTimes.push(takenAt);
+    while (this.camTimes.length > 2 && takenAt - this.camTimes[0] > 2000) this.camTimes.shift();
   }
 
   check(c: Check, gpu: boolean) {
@@ -107,6 +111,12 @@ export class Meter {
   perSecNow(): number {
     const n = this.recent.length;
     return n < 2 ? 0 : r1(((n - 1) * 1000) / Math.max(1, this.recent[n - 1] - this.recent[0]));
+  }
+
+  /** Pictures the camera delivered a second over the last two seconds (0 = not known: the browser doesn't say). */
+  camFpsNow(): number {
+    const n = this.camTimes.length;
+    return n < 5 ? 0 : r1(((n - 1) * 1000) / Math.max(1, this.camTimes[n - 1] - this.camTimes[0]));
   }
 
   private p95(): number {

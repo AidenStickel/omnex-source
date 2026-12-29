@@ -8,6 +8,7 @@
 //! - models.rs: the vision models (face detector, hand landmarker, face landmarker for expressions, pose).
 //! - handscreen.rs: hands on screen (glowing hands over every monitor that move, resize, minimize and close windows).
 //! - mouse.rs: the hands-free mouse (moves and clicks the real cursor on Windows, only while armed).
+//! - snap.rs, snap_live.rs, snap_uia.rs: snap to buttons (the cursor eased onto the control it is near; Windows).
 //! - phone_cam.rs: the phone as a second camera (JPEG pictures over the live link, kept in memory only).
 //! - cloud.rs: a cloud vision model looks at a camera picture only when that feature's setting allows it.
 
@@ -20,6 +21,10 @@ pub mod macmap;
 pub mod models;
 pub mod mouse;
 pub mod phone_cam;
+pub mod snap;
+pub mod snap_live;
+#[cfg(windows)]
+pub mod snap_uia;
 
 use std::path::{Path, PathBuf};
 

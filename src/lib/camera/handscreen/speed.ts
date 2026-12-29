@@ -6,14 +6,18 @@
 //   the picture (about 640 px wide; the hand points are 0..1 of the picture, so nothing else changes);
 // - "is someone there" (the face detector) about once a second, so presence keeps working;
 // - no face mesh, body, hand-sign model, zoomed re-check, gesture doctor or learning (gestures pause anyway).
-// The rate follows how long a check takes, up to the camera's real frame rate (at most 30).
+// The rate follows how long a check takes, up to the camera's real frame rate (at most 60 since 2026-12-29, with a
+// 1080p60 webcam; fps60.ts drops it to 30 by itself when tracking can't keep up or the camera gives about 30).
 // Dragging uses its own follow settings: no acceleration, light smoothing, a tiny dead zone and a small look-ahead
 // (at most one frame), so a held window stays under the hand instead of trailing behind it.
 // Pure: tests/ui/handScreenSpeed.test.mjs.
 import type { PointerCfg, Pt } from "../mouse/pointer.ts";
 
-/** The most checks a second hand tracking aims for (owner, 2026-12-28: 30). */
-export const HAND_FPS_MAX = 30;
+/** The most checks a second hand tracking aims for (owner, 2026-12-28: 30; 2026-12-29: 60 with a 60 fps camera). */
+export const HAND_FPS_MAX = 60;
+/** The camera mode suggested for hands on screen: 1280 × 720 at 60 fps (enough detail for the hand model, half the
+ *  pixels of 1080p, so the camera keeps its full rate). */
+export const HANDS_MODE = { width: 1280, height: 720, fps: 60 } as const;
 /** The face detector's pace while hands on screen runs, ms (presence keeps working). */
 export const HS_FACE_MS = 1000;
 /** Width of the picture copy the hand model gets, px (0 = the full picture). */

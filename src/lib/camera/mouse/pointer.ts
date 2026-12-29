@@ -2,7 +2,8 @@
 // becomes a place on the screens (0..1 across every screen): the calibration box maps the picture to the screens,
 // speed stretches it around the middle, the One-Euro filter (track/euro.ts) takes out the jitter, a dead zone makes
 // holding still really still, and an acceleration curve makes slow moves extra precise while fast moves still go
-// far. Pure: tests/ui/cameraMouse.test.mjs.
+// far. Every step is timed (60 fps feels like 30 fps, only smoother): the acceleration curve is tuned for one 30 fps
+// frame and scaled to the real time between checks. Pure: tests/ui/cameraMouse.test.mjs, tests/ui/hands60.test.mjs.
 import { OneEuro, type EuroParams } from "../track/euro.ts";
 import type { Box } from "./mouseCfg.ts";
 
@@ -43,11 +44,23 @@ export function accelGain(step: number, accel: number, full = 0.02, floor = 0.15
   return Math.max(floor, Math.min(1, Math.pow(step / full, accel)));
 }
 
+/** The frame the acceleration curve was tuned for (30 fps), ms. */
+export const REF_FRAME_MS = 1000 / 30;
+
+/** `accelGain` for a step taken over `dtMs`: the step is read as if it took one 30 fps frame, and the part of the
+ *  way covered is spread over the real time, so two 60 fps steps go as far as one 30 fps step. */
+export function timedGain(step: number, accel: number, dtMs: number): number {
+  const k = Math.max(0.05, Math.min(6, dtMs / REF_FRAME_MS));
+  const g = accelGain(step / k, accel);
+  return g >= 1 ? 1 : 1 - Math.pow(1 - g, k);
+}
+
 export class Pointer {
   cfg: PointerCfg;
   private fx: OneEuro;
   private fy: OneEuro;
   private out: Pt | null = null;
+  private t = -1;
 
   constructor(cfg: PointerCfg) {
     this.cfg = cfg;
@@ -68,6 +81,7 @@ export class Pointer {
     this.fx.reset();
     this.fy.reset();
     this.out = null;
+    this.t = -1;
   }
 
   get pos(): Pt | null {
@@ -79,6 +93,8 @@ export class Pointer {
   update(raw: Pt, box: Box, tMs: number): Pt | null {
     const u = applySpeed(mapBox(raw, box), this.cfg.speed);
     const f = { x: this.fx.filter(u.x, tMs), y: this.fy.filter(u.y, tMs) };
+    const dt = this.t >= 0 && tMs > this.t ? Math.min(200, tMs - this.t) : REF_FRAME_MS;
+    this.t = tMs;
     if (!this.out) {
       this.out = f;
       return { ...f };
@@ -87,7 +103,7 @@ export class Pointer {
     const dy = f.y - this.out.y;
     const step = Math.hypot(dx, dy);
     if (step <= this.cfg.deadZone) return null;
-    const g = accelGain(step, this.cfg.accel);
+    const g = timedGain(step, this.cfg.accel, dt);
     this.out = { x: clamp01(this.out.x + dx * g), y: clamp01(this.out.y + dy * g) };
     return { ...this.out };
   }
