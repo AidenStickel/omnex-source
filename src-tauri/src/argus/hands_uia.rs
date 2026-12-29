@@ -130,8 +130,14 @@ mod os {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId};
 
     pub fn front() -> (isize, String, String, [i32; 4]) {
+        // SAFETY: reads the foreground window's handle; no pointers.
+        info(unsafe { GetForegroundWindow() } as isize)
+    }
+
+    /// Any top-level window's handle, title, program path and box.
+    pub fn info(hwnd: isize) -> (isize, String, String, [i32; 4]) {
         unsafe {
-            let h = GetForegroundWindow();
+            let h = hwnd as windows_sys::Win32::Foundation::HWND;
             let mut buf = [0u16; 512];
             let n = GetWindowTextW(h, buf.as_mut_ptr(), buf.len() as i32);
             let title = String::from_utf16_lossy(&buf[..n.max(0) as usize]);
@@ -215,7 +221,12 @@ mod os {
     }
 
     pub fn observe() -> Result<Observation, String> {
-        let (hwnd, title, exe, rect) = front();
+        observe_window(front().0)
+    }
+
+    /// The controls of any top-level window (Argus brain part 2: "read the Downloads window"), in front or not.
+    pub fn observe_window(hwnd: isize) -> Result<Observation, String> {
+        let (hwnd, title, exe, rect) = info(hwnd);
         let uac = is_uac(&exe, &title);
         let elements = if uac { vec![] } else { tidy(walk(hwnd)?.into_iter().map(|(e, _)| e).collect(), rect) };
         Ok(Observation { hwnd, title, exe, rect, uac, elements })
@@ -238,12 +249,18 @@ mod os {
 }
 
 #[cfg(windows)]
-pub use os::{front, observe, set_value};
+pub use os::{front, observe, observe_window, set_value};
 
 #[cfg(not(windows))]
 pub fn observe() -> Result<Observation, String> {
     Err("Argus can operate apps on Windows for now.".into())
 }
+
+#[cfg(not(windows))]
+pub fn observe_window(_hwnd: isize) -> Result<Observation, String> {
+    Err("Argus can operate apps on Windows for now.".into())
+}
+
 
 #[cfg(not(windows))]
 pub fn set_value(_target: &Element, _text: &str) -> Result<(), String> {

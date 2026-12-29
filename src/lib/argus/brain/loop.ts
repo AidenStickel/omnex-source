@@ -31,6 +31,9 @@ export interface StepRecord {
   ok: boolean;
   result: string;
   label: string;
+  /** What to say if this step ends the request, and whether the model must see the result first. */
+  spoken?: string;
+  more?: boolean;
 }
 export type BrainEvent =
   | { kind: "say"; text: string }
@@ -192,7 +195,7 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
       yield { kind: "step", n, name: a.name, label, state: "start" };
       const res = (await inTime(a.run(args, ctx.run).catch((e): AbilityResult => ({ ok: false, say: `It failed: ${e instanceof Error ? e.message : String(e)}` })), ctx.stepMs ?? STEP_MS)) ?? { ok: false, say: "It took too long." };
       const said2 = (res.say ?? "").replace(/\s+/g, " ").trim();
-      steps.push({ name: a.name, args, ok: res.ok, result: said2 || (res.ok ? "Done." : "It didn't work."), label });
+      steps.push({ name: a.name, args, ok: res.ok, result: said2 || (res.ok ? "Done." : "It didn't work."), label, spoken: res.spoken, more: res.more });
       if (res.undo) undo.push(res.undo);
       seen.set(key, resultText(res));
       yield { kind: "step", n, name: a.name, label, state: res.ok ? "done" : "failed", result: said2 };
@@ -204,7 +207,7 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
     // One clear request, done and reported by the ability itself: say that, without a second pass through the model
     // (each pass costs seconds on a small card).
     const mine = steps.slice(before);
-    if (ctx.quickDone && invalid === badBefore && mine.length && mine.every((s) => s.ok && s.result && s.result !== "Done.") && !manyAsks(said)) return yield done(mine.map((s) => s.result).join(" "));
+    if (ctx.quickDone && invalid === badBefore && mine.length && mine.every((s) => s.ok && s.result && s.result !== "Done." && !s.more) && !manyAsks(said)) return yield done(mine.map((s) => s.spoken ?? s.result).join(" "));
     // A made-up ability or bad arguments twice: ask rather than guess.
     if (invalid >= 2 && !steps.some((s) => s.ok)) return yield done(`I'm not quite sure how to do that${sir}. Could you put it another way?`, { asking: true });
     if (brain === "fast" && ctx.smart && (failed >= 2 || steps.length > 3)) brain = "smart";

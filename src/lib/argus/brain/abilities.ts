@@ -39,6 +39,10 @@ export interface AbilityResult {
   panel?: PanelSpec;
   data?: unknown;
   undo?: () => Promise<void>;
+  /** The short line to say when this step ends the request ("Clicked Save."; `say` keeps the details for the model). */
+  spoken?: string;
+  /** The model must read this before answering (a list of controls): never the last word by itself. */
+  more?: boolean;
 }
 
 /** What a voice action said back. */
@@ -82,6 +86,8 @@ export interface Ability {
   covers?: string[];
   /** The step in plain words, for the HUD and the yes/no question. */
   label?: (args: Args) => string;
+  /** Work on screen or on a website: such a request may take more steps (part 2, Task 3). */
+  long?: boolean;
   run: (args: Args, ctx: AbilityCtx) => Promise<AbilityResult>;
 }
 

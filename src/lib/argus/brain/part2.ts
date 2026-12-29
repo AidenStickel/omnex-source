@@ -1,0 +1,62 @@
+// Argus brain part 2: the running part (plan 2026-12-29-argus-brain-part2.md). Hands the part 2 abilities their
+// Omnex code (`ctx.ext` handlers): the screen (Rust argus_do + Argus Hands), and what later tasks add. Loaded with the
+// brain (take.ts, itself lazy), never at start-up. The Hands banner (Esc / corner / "stop" stop it) shows while
+// Argus works on screen and goes away a few seconds after the last step.
+import { invoke } from "@tauri-apps/api/core";
+import type { AbilityResult, Args } from "./abilities";
+import type { Obs } from "../hands/plan";
+import { handsLive } from "../hands/live";
+import { screenOps, type ScreenDeps, type ScreenOps } from "./screen";
+import { decodeBrain } from "./settings";
+
+type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
+export interface Part2Host {
+  /** A spoken yes or no. */
+  confirm: (question: string) => Promise<boolean>;
+  raw: Record<string, string>;
+}
+
+const IDLE_MS = 6000;
+let idle = 0;
+let live: ScreenOps | null = null;
+const errText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
+
+function screenDeps(h: Part2Host): ScreenDeps {
+  return {
+    observe: (window) => invoke<Obs>("argus_do", { op: "observe", args: { window: window ?? "" } }),
+    act: (act) => invoke<string>("argus_hands_act", { act }),
+    begin: async (label) => {
+      handsLive.working = true;
+      await invoke("argus_hands_begin", { label });
+    },
+    end: async () => {
+      handsLive.working = false;
+      await invoke("argus_hands_end").catch(() => {});
+    },
+    focus: (name) => invoke<{ title: string }>("argus_do", { op: "focus", args: { name } }),
+    confirm: h.confirm,
+    sleep: (ms) => new Promise((r) => window.setTimeout(r, ms)),
+    touched: () => {
+      window.clearTimeout(idle);
+      idle = window.setTimeout(() => void live?.close(), IDLE_MS);
+    },
+  };
+}
+
+/** An ext handler that turns a thrown error (Rust said no, Hands stopped) into a failed step in words. */
+const safe = (f: (a: Args) => Promise<AbilityResult>) => (a: Args) => f(a).catch((e): AbilityResult => ({ ok: false, say: errText(e) }));
+
+/** The part 2 ability handlers for one request. */
+export function part2Ext(h: Part2Host): Ext {
+  const s = decodeBrain(h.raw);
+  const out: Ext = {};
+  if (s.screen) {
+    void live?.close();
+    live = screenOps(screenDeps(h));
+    for (const k of ["screen_elements", "click_element", "type_text", "press_keys", "scroll_screen", "focus_window"] as const) out[k] = safe(live[k]);
+  } else {
+    const off = async (): Promise<AbilityResult> => ({ ok: false, say: "Using the screen is off (Companion → Argus → talk → Use my screen)." });
+    for (const k of ["screen_elements", "click_element", "type_text", "press_keys", "scroll_screen", "focus_window"]) out[k] = off;
+  }
+  return out;
+}

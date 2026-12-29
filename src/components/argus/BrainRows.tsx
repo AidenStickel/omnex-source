@@ -35,6 +35,7 @@ export function BrainRows() {
         <Row label="Cloud help" sub="When the AI on this PC can't manage"><Sel label="Cloud help" value={s.cloud} onChange={(v) => set("cloud", v)} options={[["never", "Never"], ["ask", "Ask each time"], ["auto", "Automatic"]]} /></Row>
         <Row label="Real-world tasks" sub="Orders and shopping, like “order me a pizza”"><Sel label="Real-world tasks" value={s.realWorld} onChange={(v) => set("realWorld", v)} options={[["open", "Open the site"], ["checkout", "Up to checkout"], ["all", "All the way, with a yes"]]} /></Row>
         <Row label="Show the steps" sub="Multi-step work: live steps on a HUD panel, or also said out loud"><Sel label="Show the steps" value={s.narrate} onChange={(v) => set("narrate", v)} options={[["panel", "On a panel"], ["voice", "Panel and voice"]]} /></Row>
+        <Row label="Use my screen" sub="For anything without an ability: read windows, click, type and press keys (never buys, sends or deletes by itself). Esc or “stop” stops it"><Toggle on={s.screen} onChange={(v) => set("screen", v)} label="Use my screen" /></Row>
         <Row label="Learn about me" sub="Keep useful facts you mention (likes, people, projects), on this PC"><Toggle on={s.learn} onChange={(v) => set("learn", v)} label="Learn about me" /></Row>
         <Row label="Memories" sub={mems.length ? `${mems.length} kept. Say “forget that” to drop the newest.` : "None yet"}>
           <button className="btn btn-sm btn-ghost" disabled={!mems.length} onClick={forgetAll}>Forget all</button>

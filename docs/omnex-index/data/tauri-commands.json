@@ -189,6 +189,15 @@
   "async": false
  },
  {
+  "id": "tauri:argus::brain2::argus_do",
+  "name": "argus_do",
+  "module": "argus::brain2",
+  "file": "src-tauri/src/argus/brain2.rs",
+  "registered": true,
+  "doc": "The brain's senses and hands (Argus brain part 2). `op` picks what to do; `args` carries its inputs.",
+  "async": true
+ },
+ {
   "id": "tauri:argus::daylog::argus_daylog_clear",
   "name": "argus_daylog_clear",
   "module": "argus::daylog",

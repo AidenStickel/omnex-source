@@ -31,6 +31,7 @@ import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
 import { ollamaModel, ollamaName } from "./model";
 import { brainNote, brainSystem, progressLine } from "./persona";
 import { knowledgeExt } from "./knowledge";
+import { part2Ext } from "./part2";
 import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
 import { forgetFact } from "../../voice/v3/learning";
 import { loadTries, noteNow, scoreLine } from "./firstTry";
@@ -228,7 +229,7 @@ export async function makeCtx(text: string, h: Host, s: BrainSettings, fast: str
   const system = brainSystem({ ...po, split: true });
   const note = brainNote(po);
   const md = memoryDeps(h, mems);
-  const ctx: BrainCtx = { abilities, all, system, note, quickDone: true, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...memoryExt(md), ...moreExt(h, md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still: o.still };
+  const ctx: BrainCtx = { abilities, all, system, note, quickDone: true, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...part2Ext({ confirm: confirmOf(h), raw }), ...memoryExt(md), ...moreExt(h, md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still: o.still };
   return { ctx, md, persona: p };
 }
 

@@ -9,6 +9,7 @@ import { PC_ABILITIES } from "./abilities/pc.ts";
 import { OMNEX_ABILITIES } from "./abilities/omnex.ts";
 import { MIND_ABILITIES } from "./abilities/mind.ts";
 import { HOME_ABILITIES } from "./abilities/home.ts";
+import { SCREEN_ABILITIES } from "./abilities/screen.ts";
 
 /** Voice actions that aren't abilities: voice control's own controls (the reflex layer has them), the owner's command
  *  lists (never part of using Argus), and what the model already knows (the time and date are in its instructions). */
@@ -78,7 +79,7 @@ export function generateAbilities(actions: ActionDef[], made: Ability[]): Abilit
 }
 
 /** The hand-made abilities, in order. */
-export const HAND_MADE: Ability[] = [...PC_ABILITIES, ...OMNEX_ABILITIES, ...MIND_ABILITIES, ...HOME_ABILITIES];
+export const HAND_MADE: Ability[] = [...PC_ABILITIES, ...OMNEX_ABILITIES, ...MIND_ABILITIES, ...HOME_ABILITIES, ...SCREEN_ABILITIES];
 
 /** Every ability now: the hand-made ones, then one for each other voice action Omnex knows. */
 export function allAbilities(actions: ActionDef[] = ACTIONS): Ability[] {
