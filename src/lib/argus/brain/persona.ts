@@ -24,6 +24,8 @@ export interface PersonaOpts {
   fast: boolean;
   /** A skill that worked before, or a background job's plan. */
   hint?: string;
+  /** Leave the changing note (brainNote) out of the system prompt; it goes next to the owner's words instead. */
+  split?: boolean;
   /** What's on the PC now (the window in front, open apps, what's playing). */
   context?: string;
   /** Speaks up by himself (owner answer 6, default often). */
@@ -67,12 +69,20 @@ export function brainSystem(o: PersonaOpts): string {
     "Never ask the owner to create commands or to use a command list.",
     REAL[o.realWorld],
     INITIATIVE[o.proactive ?? "often"],
-    `Now: ${o.clock}.`,
   ];
+  if (o.fast) lines.push(`If it's a question you don't know or that needs careful thinking (not something to do), reply with exactly ${HANDOFF} and nothing else.`);
+  const note = brainNote(o);
+  return o.split ? lines.join("\n") : `${lines.join("\n")}\n${note}`;
+}
+
+/** What changes from request to request (time, what's on the PC, memories, a hint). It goes next to the owner's words,
+ *  not in the system prompt: Ollama reuses what it already read only while the start of the prompt stays the same, and
+ *  re-reading the rules and the ability list costs ~18 s on the owner's 8 GB card (measured 2026-12-28; 0.3 s when cached). */
+export function brainNote(o: PersonaOpts): string {
+  const lines = [`Now: ${o.clock}.`];
   if (o.context) lines.push(`On the PC now: ${o.context.slice(0, 400)}. "This", "that" and "it" usually mean these.`);
   if (o.memories?.length) lines.push(`What you know about the owner:\n${o.memories.slice(0, 5).map((m) => `- ${m.slice(0, 160)}`).join("\n")}`);
   if (o.hint) lines.push(o.hint.slice(0, 600));
-  if (o.fast) lines.push(`If it's a question you don't know or that needs careful thinking (not something to do), reply with exactly ${HANDOFF} and nothing else.`);
   return lines.join("\n");
 }
 

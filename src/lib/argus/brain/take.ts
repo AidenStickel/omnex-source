@@ -24,12 +24,12 @@ import { showPanel } from "../talk/panels";
 import { talk } from "../talk/state";
 import { ensureModels, ollamaModels, quickBrain, smartBrain } from "../../convo/chatRun";
 import { addr, ownerName, persona, rt, type ConvoHost } from "../../convo/live";
-import type { AbilityCtx, Args, StepOut } from "./abilities";
+import { toOllamaTools, type AbilityCtx, type Args, type StepOut } from "./abilities";
 import { allAbilities } from "./generated";
-import { abilityText, pickAbilities } from "./pick";
+import { abilityText, likelyNote, stableAbilities } from "./pick";
 import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
 import { ollamaModel, ollamaName } from "./model";
-import { brainSystem, progressLine } from "./persona";
+import { brainNote, brainSystem, progressLine } from "./persona";
 import { knowledgeExt } from "./knowledge";
 import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
 import { forgetFact } from "../../voice/v3/learning";
@@ -158,6 +158,22 @@ function stepsPanel(lines: string[]) {
 }
 
 /** Takes a sentence (true) or leaves it to the older path (false). */
+/** Reads the brain's fixed prompt (rules + ability list) once, so the first request after a start or an Ollama
+ *  restart is quick: later requests reuse it while the start of the prompt stays the same (persona.ts brainNote). */
+export async function warmBrain(): Promise<void> {
+  const h = rt.host as Host | null;
+  if (!h) return;
+  const raw = await settingsNow();
+  const s: BrainSettings = decodeBrain(raw);
+  if (!s.on) return;
+  await within(ensureModels(), 1500);
+  const want = ollamaName(raw[FAST_MODEL_KEY] ?? "");
+  const fast = want && ollamaModels().includes(want) ? want : quickBrain();
+  if (!fast) return;
+  const { ctx } = await makeCtx("hello", h, s, fast, smartBrain(), raw);
+  await ollamaModel({ fast, smart: "" })({ brain: "fast", messages: [{ role: "system", content: ctx.system }, { role: "user", content: "Reply with one word: ready." }], tools: toOllamaTools(ctx.abilities) }).catch(() => {});
+}
+
 export async function brainTake(text: string, d: Decision): Promise<boolean> {
   const h = rt.host as Host | null;
   // "Use the cloud, …" / "think hard, …" is the owner choosing the cloud path himself.
@@ -201,14 +217,18 @@ export async function makeCtx(text: string, h: Host, s: BrainSettings, fast: str
   // Web lookups only when knowledge is "web" or the owner asked for it online.
   const web = rt.s.knowledge === "web" || /\b(?:online|internet|web|google)\b/i.test(text);
   const query = vectors.size ? await within(embed([text]).then((v) => v[0]), 400) : null;
-  const abilities = pickAbilities(text, all, { query: query ?? undefined, vectors, without: web ? undefined : new Set(["web_lookup", "read_web_page"]) });
+  const without = web ? undefined : new Set(["web_lookup", "read_web_page"]);
+  const abilities = stableAbilities(all, without);
+  const likely = likelyNote(text, all, abilities, { query: query ?? undefined, vectors, without });
   const p = persona();
   const smart = !!smartModel && smartModel !== fast;
   const startSmart = smart && pickBrain(text, { followUp: false }) === "smart";
   const facts = h.store.brain.facts ?? [];
-  const system = brainSystem({ memories: relevant(text, mems, facts), context: awareLine(), proactive: proactiveOf(raw[PROACTIVITY_KEY]), hint: o.hint, persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart });
+  const po = { memories: relevant(text, mems, facts), context: awareLine(), proactive: proactiveOf(raw[PROACTIVITY_KEY]), hint: [o.hint, likely].filter(Boolean).join("\n") || undefined, persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart };
+  const system = brainSystem({ ...po, split: true });
+  const note = brainNote(po);
   const md = memoryDeps(h, mems);
-  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...memoryExt(md), ...moreExt(h, md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still: o.still };
+  const ctx: BrainCtx = { abilities, all, system, note, quickDone: true, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...memoryExt(md), ...moreExt(h, md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still: o.still };
   return { ctx, md, persona: p };
 }
 

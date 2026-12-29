@@ -8,6 +8,28 @@ import type { Ability } from "./abilities.ts";
 export const CORE = ["open_app", "close_app", "change_volume", "set_volume", "media_control", "play_music", "set_timer", "set_reminder", "open_website", "web_search", "remember", "recall", "search_my_stuff", "wiki_lookup", "ask_owner", "undo_last", "whats_new", "pc_status", "weather", "open_omnex_page"];
 export const PICK_MAX = 30;
 
+/** The same abilities, in the same order, for every request: the core set, then the rest of the registry in its own
+ *  order, up to `max`. A list that changes per request makes Ollama re-read it: ~18 s on the owner's 8 GB card,
+ *  against 0.3 s when it stays the same (measured 2026-12-28). Other abilities are offered in the note (likelyNote). */
+export function stableAbilities(all: Ability[], without?: Set<string>, max = PICK_MAX): Ability[] {
+  const core = CORE.map((n) => all.find((a) => a.name === n)).filter((a): a is Ability => !!a && !without?.has(a.name));
+  const have = new Set(core.map((a) => a.name));
+  return [...core, ...all.filter((a) => !have.has(a.name) && !without?.has(a.name))].slice(0, max);
+}
+
+/** A short note naming the best-matching abilities that aren't in the fixed list, with their inputs, so the model can
+ *  still call them by name (the loop finds any real ability in the whole registry). */
+export function likelyNote(said: string, all: Ability[], offered: Ability[], o: PickOpts = {}, n = 6): string {
+  const have = new Set(offered.map((a) => a.name));
+  const extra = pickAbilities(said, all, { ...o, core: [] }).filter((a) => !have.has(a.name)).slice(0, n);
+  if (!extra.length) return "";
+  const sig = (a: Ability) => {
+    const p = (a.params as { properties?: Record<string, { type?: string }> }).properties ?? {};
+    return `${a.name}(${Object.entries(p).map(([k, v]) => `${k}: ${v.type ?? "any"}`).join(", ")})`;
+  };
+  return `Other abilities you can call by name for this request: ${extra.map((a) => `${sig(a)}: ${a.description}`).join("; ")}`;
+}
+
 /** Lowercase words, apostrophes dropped ("what's" → "whats"). */
 export const norm = (t: string) => t.toLowerCase().replace(/['\u2019]/g, "").replace(/[^a-z0-9%.]+/g, " ").replace(/\s+/g, " ").trim();
 const SMALL = new Set("a an the to of in on at for and or is are be it its this that my me i you your please can could would will just do does some any with from up down".split(" "));

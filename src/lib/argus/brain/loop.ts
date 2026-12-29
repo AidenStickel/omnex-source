@@ -46,6 +46,11 @@ export interface BrainCtx {
   /** The whole registry: a real ability that wasn't offered still runs. */
   all?: Ability[];
   system: string;
+  /** What changes per request (time, PC, memories, likely abilities), put next to the owner's words so the system
+   *  prompt and the ability list stay the same and Ollama can reuse them (persona.ts brainNote). */
+  note?: string;
+  /** End right after a single, successful action that already said what it did (no second model pass). */
+  quickDone?: boolean;
   history?: ChatMsg[];
   run: AbilityCtx;
   /** Asks the owner yes or no out loud; true only for a clear yes. */
@@ -89,6 +94,9 @@ export function textCalls(content: string): ToolCall[] {
   return out;
 }
 
+/** Several things asked at once ("open X and Y", "A, then B"): the model must see the results before it stops. */
+export const manyAsks = (said: string) => /\b(?:and|then|also|after that|plus)\b|,|;/i.test(said);
+
 /** "I can't do that yet": an honest no with nothing done (logged as a wish, Task 7). */
 const CANT = /\b(?:i can(?:no|')t|i(?:'m| am) (?:not able|unable)|i don'?t have (?:a way|access|the ability)|not something i can|beyond (?:what i can|my)|i have no way)\b/i;
 
@@ -97,7 +105,7 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
   const sir = ctx.sir ?? "";
   const max = ctx.maxSteps ?? MAX_STEPS;
   let brain: BrainKind = ctx.startSmart && ctx.smart ? "smart" : "fast";
-  const msgs: ChatMsg[] = [{ role: "system", content: ctx.system }, ...(ctx.history ?? []), { role: "user", content: said }];
+  const msgs: ChatMsg[] = [{ role: "system", content: ctx.system }, ...(ctx.history ?? []), { role: "user", content: ctx.note ? `${ctx.note}\n\nThe owner said: ${said}` : said }];
   const tools = toOllamaTools(ctx.abilities);
   const steps: StepRecord[] = [];
   const undo: (() => Promise<void>)[] = [];
@@ -148,6 +156,7 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
       return yield done(text, { spoken: streamed && !!content && (gate as string) === "no", unmet: !steps.length && CANT.test(content) });
     }
     msgs.push({ role: "assistant", content: r.content ?? "", tool_calls: calls });
+    const before = steps.length, badBefore = invalid;
     for (const call of calls) {
       if (ctx.still && !ctx.still()) return yield done("");
       const name = String(call.function?.name ?? "");
@@ -192,6 +201,10 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
       if (!res.ok) failed++;
       if (steps.length >= max) return yield done(`I've stopped after ${max} steps${sir}. ${steps[steps.length - 1].result}`);
     }
+    // One clear request, done and reported by the ability itself: say that, without a second pass through the model
+    // (each pass costs seconds on a small card).
+    const mine = steps.slice(before);
+    if (ctx.quickDone && invalid === badBefore && mine.length && mine.every((s) => s.ok && s.result && s.result !== "Done.") && !manyAsks(said)) return yield done(mine.map((s) => s.result).join(" "));
     // A made-up ability or bad arguments twice: ask rather than guess.
     if (invalid >= 2 && !steps.some((s) => s.ok)) return yield done(`I'm not quite sure how to do that${sir}. Could you put it another way?`, { asking: true });
     if (brain === "fast" && ctx.smart && (failed >= 2 || steps.length > 3)) brain = "smart";

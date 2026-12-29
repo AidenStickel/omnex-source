@@ -64,12 +64,12 @@ test("a sentence no command knows is understood by the brain and done with Omnex
   await c.listen(false);
   await say("get my little game thing going would you", 1500);
   const turns = sent("argus_brain_turn");
-  assert.ok(turns.length >= 2, `brain turns: ${turns.length}`);
+  // One clear action that reports what it did ends without a second model pass (brain speed fix, 2026-12-28).
+  assert.ok(turns.length >= 1, `brain turns: ${turns.length}`);
   assert.equal(turns[0].args.model, "qwen3:4b", "the fast brain (the voice model setting) goes first");
   assert.ok(turns[0].args.tools.some((t) => t.function.name === "open_app"));
   assert.ok(sent("pc_action").some((x) => x.args.kind === "open_app" && x.args.args.name === "RovePlay"), JSON.stringify(sent("pc_action")));
-  assert.equal(turns[1].args.messages.at(-1).role, "tool");
-  assert.equal(c.ui.reply, "RovePlay is opening, sir.");
+  assert.ok(c.ui.reply && !/not sure|couldn/i.test(c.ui.reply), `reply: ${c.ui.reply}`);
 });
 
 test("two asks in one sentence run both, in order", async () => {
@@ -111,7 +111,8 @@ test("a big goal: a spoken plan, then a background job with its own panel and a 
   const turns = sent("argus_brain_turn");
   assert.ok(turns.length >= 2, `job turns: ${turns.length}`);
   assert.equal(turns[0].args.model, "qwen4:35b-a3b", "a job thinks with the smart brain");
-  assert.match(turns[0].args.messages[0].content, /background job\. The plan: 1\. Open the downloads folder/);
+  // The plan rides in the note next to the request, so the system prompt stays the same (brain speed fix).
+  assert.match(turns[0].args.messages.map((m) => m.content).join("\n"), /background job\. The plan: 1\. Open the downloads folder/);
   assert.ok(sent("pc_action").some((x) => x.args.kind === "open_folder"), JSON.stringify(sent("pc_action").map((x) => x.args.kind)));
   const panels = sent("plugin:event|emit").filter((x) => JSON.stringify(x.args).includes("job-"));
   assert.ok(panels.length > 0, "the job's HUD panel");
