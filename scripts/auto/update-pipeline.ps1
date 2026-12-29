@@ -128,6 +128,17 @@ try {
         Write-AutoStatus -State 'idle' -Task "up to date ($sha7)"
         exit 0
     }
+    # Never downgrade (2026-12-28): the build must contain what is installed now (installed by hand or by an earlier run).
+    if (-not $Force -and $installed -and [string]$installed.commit) {
+        & git.exe -C $RepoPath merge-base --is-ancestor ([string]$installed.commit) $sha 2>$null
+        if ($LASTEXITCODE -ne 0) {
+            $msg = "Skipped $sha7 because it doesn't contain the installed $([string]$installed.commit) (it would undo newer work). Bring the branch up to date first."
+            Add-AutoChangelog $src $msg
+            [void](Write-AutoReport -Kind 'info' -Title "Update $sha7 skipped: older than what's installed" -Body $msg -Commit $sha)
+            Write-AutoStatus -State 'idle' -Task "skipped $sha7 (older than installed)"
+            exit 0
+        }
+    }
     $failed = Read-JsonFile (Join-Path $root 'failed.json')
     if (-not $Force -and $failed -and [string]$failed.commit -eq $sha) {
         Add-AutoChangelog $src "$sha7 failed before at '$($failed.step)'; waiting for a new commit (or -Force)"
