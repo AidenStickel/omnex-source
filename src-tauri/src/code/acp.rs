@@ -905,6 +905,7 @@ mod tests {
         match o {
             Out::Event(v) => v,
             Out::Delta(d) => json!({"delta": d}),
+            Out::Thinking(n) => json!({"thinking": n}),
             Out::AgentSession(s) => json!({"session": s}),
             Out::Turn { ok, cost } => json!({"turn": ok, "cost": cost}),
             Out::Usage { context, output } => json!({"ctx": context, "out": output}),

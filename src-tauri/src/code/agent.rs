@@ -146,6 +146,8 @@ pub fn apply_env(c: &mut Command, spec: &Spec) {
 pub enum Out {
     Event(Value),
     Delta(String),
+    /// Characters of the model's thinking (the Code page's progress card counts them; never stored).
+    Thinking(usize),
     /// The agent's own session id (Claude) or thread id (Codex).
     AgentSession(String),
     /// A turn ended (ok = no error).
@@ -630,10 +632,21 @@ impl Proc {
             }
             "stream_event" => {
                 let e = &v["event"];
-                if e.get("type").and_then(Value::as_str) == Some("content_block_delta") && e["delta"].get("type").and_then(Value::as_str) == Some("text_delta")
-                    && let Some(t) = e["delta"].get("text").and_then(Value::as_str) {
-                        on(Out::Delta(t.to_string()));
+                if e.get("type").and_then(Value::as_str) == Some("content_block_delta") {
+                    match e["delta"].get("type").and_then(Value::as_str) {
+                        Some("text_delta") => {
+                            if let Some(t) = e["delta"].get("text").and_then(Value::as_str) {
+                                on(Out::Delta(t.to_string()));
+                            }
+                        }
+                        Some("thinking_delta") => {
+                            if let Some(t) = e["delta"].get("thinking").and_then(Value::as_str) {
+                                on(Out::Thinking(t.chars().count()));
+                            }
+                        }
+                        _ => {}
                     }
+                }
             }
             "assistant" => {
                 let m = &v["message"];
@@ -1169,6 +1182,7 @@ mod tests {
             let v = match o {
                 Out::Event(v) => v,
                 Out::Delta(d) => json!({"delta": d}),
+                Out::Thinking(n) => json!({"thinking": n}),
                 Out::AgentSession(s) => json!({"session": s}),
                 Out::Turn { ok, .. } => json!({"turn": ok}),
                 Out::Usage { context, .. } => json!({"ctx": context}),
@@ -1193,6 +1207,7 @@ mod tests {
         for l in [
             r#"{"type":"system","subtype":"init","session_id":"s-1","model":"claude-opus-5-5"}"#,
             r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hel"}}}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"Let me plan"}}}"#,
             r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"npm test"}}],"usage":{"input_tokens":2,"cache_read_input_tokens":1000,"output_tokens":5}}}"#,
             r#"{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"ok","is_error":false}]}}"#,
             r#"{"type":"control_request","request_id":"r9","request":{"subtype":"can_use_tool","tool_name":"Write","input":{"file_path":"a.txt","content":"hi"}}}"#,
@@ -1204,14 +1219,15 @@ mod tests {
         let g = got.lock().unwrap();
         assert_eq!(g[0]["session"], "s-1");
         assert_eq!(g[1]["delta"], "Hel");
-        assert_eq!(g[2]["summary"], "Bash: npm test");
-        assert_eq!(g[3]["ctx"], 1002);
-        assert_eq!(g[4]["t"], "toolResult");
-        assert_eq!(g[5]["kind"], "permission");
-        assert_eq!(g[6]["kind"], "plan");
-        assert_eq!(g[6]["plan"], "1. Do it");
-        assert_eq!(g[7]["cost"], 0.25);
-        assert_eq!(g[8]["turn"], true);
+        assert_eq!(g[2]["thinking"], 11, "thinking is counted for the progress card");
+        assert_eq!(g[3]["summary"], "Bash: npm test");
+        assert_eq!(g[4]["ctx"], 1002);
+        assert_eq!(g[5]["t"], "toolResult");
+        assert_eq!(g[6]["kind"], "permission");
+        assert_eq!(g[7]["kind"], "plan");
+        assert_eq!(g[7]["plan"], "1. Do it");
+        assert_eq!(g[8]["cost"], 0.25);
+        assert_eq!(g[9]["turn"], true);
         assert_eq!(p.waiting(), 2);
     }
 

@@ -479,6 +479,7 @@ pub(super) fn on_out(id: &str, o: agent::Out) {
             c.push(id, ev);
         }
         agent::Out::Delta(d) => c.delta(id, &d),
+        agent::Out::Thinking(n) => c.think(id, n),
         agent::Out::AgentSession(a) => {
             c.update(id, |x| {
                 x.agent_session = Some(a);

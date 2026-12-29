@@ -320,6 +320,9 @@ pub fn setting(key: &str) -> Option<String> {
     APP.get().and_then(|a| a.state::<Db>().setting_get(key).ok().flatten())
 }
 
+/// Thinking characters per session for the current turn (see `think`).
+static THINK: std::sync::LazyLock<Mutex<HashMap<String, usize>>> = std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
+
 impl Code {
     fn state_path(&self) -> PathBuf {
         self.dir.join("state.json")
@@ -494,12 +497,28 @@ impl Code {
         emit(json!({"kind": "delta", "id": id, "text": text}));
     }
 
+    /// The model's thinking so far this turn (characters), for the Code page's progress card.
+    pub fn think(&self, id: &str, n: usize) {
+        let total = {
+            let mut g = THINK.lock().unwrap_or_else(|e| e.into_inner());
+            let t = g.entry(id.to_string()).or_default();
+            *t += n;
+            *t
+        };
+        emit(json!({"kind": "think", "id": id, "chars": total}));
+    }
+
+    pub fn thinking(&self, id: &str) -> usize {
+        THINK.lock().unwrap_or_else(|e| e.into_inner()).get(id).copied().unwrap_or(0)
+    }
+
     pub fn live_text(&self, id: &str) -> String {
         self.deltas.lock().unwrap_or_else(|e| e.into_inner()).get(id).cloned().unwrap_or_default()
     }
 
     pub fn clear_delta(&self, id: &str) {
         self.deltas.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+        THINK.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
     }
 
     pub fn forget_log(&self, id: &str) {
@@ -1191,7 +1210,7 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
             // 5.12: indexes are absolute (they keep growing when old events are trimmed).
             let (base, log) = c.log_window(&id);
             let from = after.saturating_sub(base).min(log.len());
-            Ok(json!({"events": &log[from..], "next": base + log.len(), "live": c.live_text(&id), "session": c.session(&id)?}))
+            Ok(json!({"events": &log[from..], "next": base + log.len(), "live": c.live_text(&id), "thinking": c.thinking(&id), "session": c.session(&id)?}))
         }
         "rename" => {
             let t = s(&a, "title").trim().chars().take(120).collect::<String>();

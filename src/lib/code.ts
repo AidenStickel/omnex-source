@@ -162,10 +162,11 @@ export function useCodeCounts() {
 export function useSessionLog(id: string | null, host: Host = "local") {
   const [events, setEvents] = useState<CodeEvent[]>([]);
   const [live, setLive] = useState("");
+  const [thinking, setThinking] = useState(0);
   const [session, setSession] = useState<Session | null>(null);
   const next = useRef(0);
   useEffect(() => {
-    setEvents([]); setLive(""); setSession(null); next.current = 0;
+    setEvents([]); setLive(""); setThinking(0); setSession(null); next.current = 0;
     if (!id) return;
     let alive = true;
     let busy = false;
@@ -173,12 +174,13 @@ export function useSessionLog(id: string | null, host: Host = "local") {
       if (busy) return;
       busy = true;
       try {
-        const r = await codeCall<{ events: CodeEvent[]; next: number; live: string; session: Session }>({ type: "events", id, after: next.current }, host);
+        const r = await codeCall<{ events: CodeEvent[]; next: number; live: string; thinking?: number; session: Session }>({ type: "events", id, after: next.current }, host);
         if (!alive) return;
         const fresh = r.events.slice(Math.max(0, next.current - (r.next - r.events.length)));
         if (fresh.length) setEvents((ev) => [...ev, ...fresh]);
         next.current = Math.max(next.current, r.next);
         setLive(r.live);
+        setThinking(r.thinking ?? 0);
         setSession(r.session);
       } catch {
         /* the next event or poll retries */
@@ -191,21 +193,23 @@ export function useSessionLog(id: string | null, host: Host = "local") {
       const t = window.setInterval(() => void pull(), 1500);
       return () => { alive = false; window.clearInterval(t); };
     }
-    const un = listen<{ kind: string; id: string; index?: number; event?: CodeEvent; text?: string; session?: Session }>(CODE_EVENT, (e) => {
+    const un = listen<{ kind: string; id: string; index?: number; event?: CodeEvent; text?: string; chars?: number; session?: Session }>(CODE_EVENT, (e) => {
       const p = e.payload;
       if (p.kind === "session" && p.session?.id === id) setSession(p.session);
       if (p.id !== id) return;
       if (p.kind === "events") void pull(); // 5.11: many at once (history or outside activity)
       if (p.kind === "delta") setLive((l) => l + (p.text ?? ""));
+      if (p.kind === "think") setThinking(p.chars ?? 0);
       if (p.kind === "event" && p.event && p.index !== undefined) {
         if (p.index === next.current) {
           next.current = p.index + 1;
           setEvents((ev) => [...ev, p.event!]);
         } else if (p.index > next.current) void pull(); // missed some: catch up from the log
         if (p.event.t === "text") setLive("");
+        if (p.event.t === "result") setThinking(0);
       }
     });
     return () => { alive = false; void un.then((f) => f()); };
   }, [id, host]);
-  return { events, live, session };
+  return { events, live, thinking, session };
 }

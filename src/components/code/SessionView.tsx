@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, EFFORTS, sessionAgent, sessionAgentTitle, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
+import { RunProgress } from "./RunProgress";
 import { isAcp } from "../../lib/acp";
 import { MiniMarkdown } from "../../lib/miniMarkdown";
 import { api, errorText } from "../../lib/api";
@@ -427,7 +428,7 @@ function ToolRow({ ev, result, cwd }: { ev: CodeEvent; result?: CodeEvent; cwd: 
 
 /** The session's log, newest at the bottom. */
 export function Transcript(props: { session: Session; host: Host; snap: Snapshot; onKeepGoing: () => void }) {
-  const { events, live } = useSessionLog(props.session.id, props.host);
+  const { events, live, thinking } = useSessionLog(props.session.id, props.host);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const pending = new Set(props.session.pending.map((p) => p.rid));
@@ -501,7 +502,9 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
         }
       })}
       {live && (s.status === "running" || s.status === "starting") && <div className="cx-msg cx-a cx-live-text">{md(live)}</div>}
-      {(s.status === "running" || s.status === "starting") && !live && <div className="cx-note cx-working"><span className="cx-spin" /> {sessionAgent(s)} is working…</div>}
+      {(s.status === "running" || s.status === "starting" || (events.length > 0 && events[events.length - 1].t === "result")) && (
+        <RunProgress events={events} live={live} thinking={thinking} status={s.status} home={s.place === "home"} model={sessionAgent(s)} filesChanged={s.filesChanged} adds={s.adds} dels={s.dels} />
+      )}
       {s.status === "queued" && <div className="cx-note">Queued until another session finishes.</div>}
       {s.error && s.status === "failed" && <div className="cx-msg cx-a"><p className="cx-err">{s.error}</p></div>}
       <div ref={end} />
