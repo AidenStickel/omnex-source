@@ -62,6 +62,8 @@ export interface BrainCtx {
   smart?: boolean;
   startSmart?: boolean;
   maxSteps?: number;
+  /** The step cap once work on screen or a website starts (part 2, Task 3: the owner's "most steps" setting). */
+  longSteps?: number;
   stepMs?: number;
   /** ", sir" (or ""). */
   sir?: string;
@@ -72,6 +74,8 @@ export interface BrainCtx {
 }
 
 export const MAX_STEPS = 8;
+/** Work on screen takes more, smaller steps (read, click, read again). */
+export const LONG_STEPS = 16;
 export const STEP_MS = 15_000;
 const RESULT_MAX = 1200;
 
@@ -106,7 +110,7 @@ const CANT = /\b(?:i can(?:no|')t|i(?:'m| am) (?:not able|unable)|i don'?t have 
 /** Runs one request: think, act, check, until a spoken answer (events in order; the last is "done" or "error"). */
 export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): AsyncGenerator<BrainEvent> {
   const sir = ctx.sir ?? "";
-  const max = ctx.maxSteps ?? MAX_STEPS;
+  let max = ctx.maxSteps ?? MAX_STEPS;
   let brain: BrainKind = ctx.startSmart && ctx.smart ? "smart" : "fast";
   const msgs: ChatMsg[] = [{ role: "system", content: ctx.system }, ...(ctx.history ?? []), { role: "user", content: ctx.note ? `${ctx.note}\n\nThe owner said: ${said}` : said }];
   const tools = toOllamaTools(ctx.abilities);
@@ -169,6 +173,8 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
         msgs.push(toolMsg(name || "unknown", `Error: there is no ability called "${name}". Use one from the list, or answer in words.`));
         continue;
       }
+      // Part 2, Task 3: on-screen and website work reads, acts and reads again, so it gets more steps.
+      if (a.long) max = Math.max(max, ctx.longSteps ?? LONG_STEPS);
       const args = coerceArgs(a, call.function.arguments);
       const bad = validateArgs(a, args);
       if (bad) {

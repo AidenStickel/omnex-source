@@ -32,7 +32,12 @@ export interface ScreenDeps {
   sleep: (ms: number) => Promise<void>;
   /** Called after each step that changes something (the runtime ends the Hands banner when idle). */
   touched?: () => void;
+  /** The owner's "Real-world tasks" setting: "open" = open the site only, never work in a cart or checkout. */
+  realWorld?: string;
 }
+
+/** A cart, checkout or payment window (the "open the site only" setting leaves those to the owner). */
+export const SHOP = /\b(cart|checkout|check out|basket|place (?:your )?order|payment|pay now)\b/i;
 
 const s = (a: Args, k: string) => String(a[k] ?? "").trim();
 const app = (o: Obs) => (o.exe.split(/[\\/]/).pop() ?? "").replace(/\.exe$/i, "");
@@ -95,6 +100,8 @@ export function keysOf(said: string): string | null {
   return spokenKeys(k);
 }
 
+const OPEN_ONLY = "Real-world tasks are set to open the site only, so the cart and checkout are yours.";
+
 /** The brain's screen abilities, run with Omnex's code (`ctx.ext` handlers by ability name). */
 export function screenOps(d: ScreenDeps) {
   let open = false;
@@ -143,6 +150,7 @@ export function screenOps(d: ScreenDeps) {
       if (!at) return refuse(`I can't find "${name}" in "${short(o.title, 50)}". ${elementsText(o, 14)}`);
       const v = checkStep({ op: "click", name: el?.name ?? name, kind: el?.kind }, o);
       if (v.level === "never") return refuse(v.why);
+      if (d.realWorld === "open" && SHOP.test(o.title)) return refuse(OPEN_ONLY);
       await start(`click ${name}`);
       await d.act({ op: "click", x: at[0], y: at[1], double: a.double === true, right: a.right === true, el: el ?? { id: 0, name, kind: "", x: at[0], y: at[1], w: 1, h: 1, enabled: true, password: false, aid: "" } });
       stepDone();
@@ -158,6 +166,7 @@ export function screenOps(d: ScreenDeps) {
       if (into && !el) return refuse(`I can't find a box called "${into}". ${elementsText(o, 14)}`);
       const v = checkStep({ op: "type", name: el?.name ?? "", kind: el?.kind, password: el?.password, text }, o);
       if (v.level === "never") return refuse(v.why);
+      if (d.realWorld === "open" && SHOP.test(o.title)) return refuse(OPEN_ONLY);
       await start(`type in ${into || app(o)}`);
       if (el) {
         const filled = await d.act({ op: "set", el, text }).then(() => true, () => false);

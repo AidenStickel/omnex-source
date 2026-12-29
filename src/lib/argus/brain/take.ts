@@ -31,7 +31,7 @@ import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
 import { ollamaModel, ollamaName } from "./model";
 import { brainNote, brainSystem, progressLine } from "./persona";
 import { knowledgeExt } from "./knowledge";
-import { part2Ext } from "./part2";
+import { part2Ext, startPart2, stoppedSince, STOP_ACTION } from "./part2";
 import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
 import { forgetFact } from "../../voice/v3/learning";
 import { loadTries, noteNow, scoreLine } from "./firstTry";
@@ -155,7 +155,7 @@ const clock = () => new Date().toLocaleString("en-US", { weekday: "long", month:
 
 /** The steps panel beside Argus. */
 function stepsPanel(lines: string[]) {
-  if (lines.length) showPanel({ id: "brain-steps", title: "Working on it", lines: lines.slice(-6), ttlMs: 20_000 });
+  if (lines.length) showPanel({ id: "brain-steps", title: "Working on it", lines: lines.slice(-6), ttlMs: 20_000, buttons: [{ label: "Stop", action: STOP_ACTION }] });
 }
 
 /** Takes a sentence (true) or leaves it to the older path (false). */
@@ -229,7 +229,7 @@ export async function makeCtx(text: string, h: Host, s: BrainSettings, fast: str
   const system = brainSystem({ ...po, split: true });
   const note = brainNote(po);
   const md = memoryDeps(h, mems);
-  const ctx: BrainCtx = { abilities, all, system, note, quickDone: true, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...part2Ext({ confirm: confirmOf(h), raw }), ...memoryExt(md), ...moreExt(h, md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still: o.still };
+  const ctx: BrainCtx = { abilities, all, system, note, quickDone: true, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...part2Ext({ confirm: confirmOf(h), raw }), ...memoryExt(md), ...moreExt(h, md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still: o.still, longSteps: s.steps };
   return { ctx, md, persona: p };
 }
 
@@ -237,7 +237,9 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   noteNow(text);
   const c = h as unknown as VoiceController;
   const heard = h.ui?.heard;
-  const still = () => h.ui?.heard === heard;
+  const t0 = Date.now();
+  startPart2();
+  const still = () => h.ui?.heard === heard && !stoppedSince(t0);
   const sir = addr();
   const { ctx, md, persona: p } = await makeCtx(text, h, s, fast, smartModel, raw, { still });
 

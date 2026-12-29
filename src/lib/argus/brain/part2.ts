@@ -3,6 +3,8 @@
 // brain (take.ts, itself lazy), never at start-up. The Hands banner (Esc / corner / "stop" stop it) shows while
 // Argus works on screen and goes away a few seconds after the last step.
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { HUD_ACTION_EVENT } from "../talk/hud";
 import type { AbilityResult, Args } from "./abilities";
 import type { Obs } from "../hands/plan";
 import { handsLive } from "../hands/live";
@@ -48,6 +50,24 @@ function screenDeps(h: Part2Host, vision: boolean): ScreenDeps {
   };
 }
 
+// ---------- the Stop button on the steps panel (Task 3) ----------
+let stopAt = 0;
+let listening = false;
+/** The steps panel's Stop button: the action it sends. */
+export const STOP_ACTION = "act:brainstop";
+/** Listens for the steps panel's Stop button (once). */
+export function startPart2(): void {
+  if (listening) return;
+  listening = true;
+  void listen<{ action?: string }>(HUD_ACTION_EVENT, (e) => {
+    if (e.payload?.action !== STOP_ACTION) return;
+    stopAt = Date.now();
+    void invoke("argus_hands_stop", { reason: "button" }).catch(() => {});
+  }).catch(() => (listening = false));
+}
+/** True when Stop was pressed after `since` (the request started then). */
+export const stoppedSince = (since: number) => stopAt >= since;
+
 /** An ext handler that turns a thrown error (Rust said no, Hands stopped) into a failed step in words. */
 const safe = (f: (a: Args) => Promise<AbilityResult>) => (a: Args) => f(a).catch((e): AbilityResult => ({ ok: false, say: errText(e) }));
 
@@ -57,7 +77,7 @@ export function part2Ext(h: Part2Host): Ext {
   const out: Ext = {};
   if (s.screen) {
     void live?.close();
-    live = screenOps(screenDeps(h, s.vision));
+    live = screenOps({ ...screenDeps(h, s.vision), realWorld: s.realWorld });
     for (const k of ["screen_elements", "click_element", "type_text", "press_keys", "scroll_screen", "focus_window"] as const) out[k] = safe(live[k]);
   } else {
     const off = async (): Promise<AbilityResult> => ({ ok: false, say: "Using the screen is off (Companion → Argus → talk → Use my screen)." });
