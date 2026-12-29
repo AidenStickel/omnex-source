@@ -142,11 +142,11 @@ const GLANCE_MS = 8000;
 let glance: Glance | null = null;
 let glancing = 0;
 async function glanceTick() {
-  const front = await invoke<{ title: string }>("argus_do", { op: "aware.front" }).catch(() => null);
-  if (!front?.title) return void (glance = null);
+  const front = await invoke<{ title?: string } | null>("argus_do", { op: "aware.front" }).catch(() => null);
+  if (typeof front?.title !== "string" || !front.title) return void (glance = null);
   if (!glanceDue(glance, front.title, Date.now())) return;
-  const g = await invoke<Glance & { skipped?: boolean }>("argus_do", { op: "aware.glance" }).catch(() => null);
-  glance = g && !g.skipped ? { ...g, at: Date.now() } : null;
+  const g = await invoke<(Partial<Glance> & { skipped?: boolean }) | null>("argus_do", { op: "aware.glance" }).catch(() => null);
+  glance = g && !g.skipped && typeof g.title === "string" ? { title: g.title, exe: String(g.exe ?? ""), names: Array.isArray(g.names) ? g.names : [], uac: !!g.uac, at: Date.now() } : null;
 }
 /** Starts (or stops) the summary: every 8 s, a new window title or a 30 s old reading is read again. */
 export function glanceOn(on: boolean): void {
@@ -161,7 +161,9 @@ let apps: string[] | null = null;
 function installed(): string[] {
   if (!apps) {
     apps = [];
-    void invoke<string[]>("argus_do", { op: "apps" }).then((n) => void (apps = tidyApps(n)), () => void (apps = null));
+    void invoke<string[]>("argus_do", { op: "apps" })
+      .then((n) => void (apps = tidyApps(Array.isArray(n) ? n : [])))
+      .catch(() => void (apps = null));
   }
   return apps;
 }
@@ -172,8 +174,8 @@ export async function part2Note(raw: Record<string, string>, said: string): Prom
   const s = decodeBrain(raw);
   glanceOn(s.glance);
   const hints = [installedHint(said, installed())];
-  if (s.screen) hints.push(keysHint(glance?.exe ?? (await invoke<{ exe: string }>("argus_do", { op: "aware.front" }).then((r) => r.exe, () => ""))));
+  if (s.screen) hints.push(keysHint(glance?.exe ?? (await invoke<{ exe?: string } | null>("argus_do", { op: "aware.front" }).then((r) => r?.exe ?? "", () => ""))));
   if (!s.glance) return hints.filter(Boolean).join("\n");
-  const clip = await invoke<{ text: string }>("argus_do", { op: "aware.clipboard" }).then((r) => r.text, () => "");
+  const clip = await invoke<{ text?: string } | null>("argus_do", { op: "aware.clipboard" }).then((r) => r?.text ?? "", () => "");
   return [awareNote(glance, clip, Date.now()), ...hints].filter(Boolean).join("\n");
 }
