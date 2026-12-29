@@ -15,7 +15,9 @@ export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Can
   // Conversation (2026-12-27): the commonest small-talk replies, instant on the quick voice.
   "You're welcome.", "You're welcome, sir.", "My pleasure, sir.", "One moment, sir.", "Good night, sir.", "At your service, sir.", "All systems nominal, sir.", "You're welcome!", "Anytime!",
   // 2026-12-28: the short lines the main voice failed most often ("Okay.", "Opened.") now go to the quick voice.
-  "Okay.", "Opened.", "Got it.", "Sure."];
+  "Okay.", "Opened.", "Got it.", "Sure.",
+  // Fast Brain step 1: said within a second while a harder answer is on its way.
+  "Let me check.", "Let me think about that.", "Here's what's new."];
 
 /** Replies up to this many characters are made whole (checked, retried, cached); longer ones stream. Was 200:
  *  live 2026-12-26 a 150-character PC-status reply waited for two whole takes (the first failed the gate's

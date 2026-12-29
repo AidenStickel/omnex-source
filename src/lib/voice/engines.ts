@@ -39,7 +39,7 @@ export interface VoicePrefs {
   fastQuick: boolean;
 }
 
-export const DEFAULT_WAKE = "Hey Omnex";
+export const DEFAULT_WAKE = "Hey Argus";
 export const DEFAULT_HOTKEY = "Ctrl+Shift+Space";
 
 export const DEFAULT_PREFS: VoicePrefs = {

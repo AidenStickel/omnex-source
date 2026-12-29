@@ -958,6 +958,13 @@
    ]
   },
   {
+   "id": "storage:omnex.voice.firstWords",
+   "key": "omnex.voice.firstWords",
+   "files": [
+    "src/lib/voice/v3/turnLog.ts"
+   ]
+  },
+  {
    "id": "storage:omnex.voice.muteUntil",
    "key": "omnex.voice.muteUntil",
    "files": [

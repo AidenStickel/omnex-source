@@ -23,6 +23,8 @@ let triedAt = -Infinity;
 let quiz: Example[] = [];
 
 export const RETRY_MS = 60_000;
+/** The longest a turn waits for the meaning index to load. */
+export const INDEX_WAIT_MS = 800;
 
 /** Loads the index and the small model from the voice store once. */
 function load(): Promise<void> {
@@ -81,7 +83,9 @@ export const riskyWith = (rules: AskRules) => (steps: Step[]) => steps.some((s) 
 
 export async function ladderDeps(s: ExampleSources & { ask: AskRules }, extra: Pick<LadderDeps, "askAi" | "giveUpMs" | "slowMs" | "onSlow" | "alive">): Promise<LadderDeps> {
   const p = ladderPrefs();
-  return { index: await meaningIndex(s), embed: embedTexts, model, pc: lastContext() ?? contextFrom(null), mode: p.mode, sureness: p.sureness, risky: riskyWith(s.ask), ...extra };
+  // A slow voice store never holds the turn (Fast Brain step 1: never silent): without the index in time, skip the rung.
+  const ix = await Promise.race([meaningIndex(s), new Promise<null>((r) => setTimeout(() => r(null), INDEX_WAIT_MS))]);
+  return { index: ix, embed: embedTexts, model, pc: lastContext() ?? contextFrom(null), mode: p.mode, sureness: p.sureness, risky: riskyWith(s.ask), ...extra };
 }
 
 /** The index as stored, without starting a rebuild (the brain view only looks). */

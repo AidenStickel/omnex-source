@@ -1,7 +1,8 @@
 // Voice control: what happens when the built-in rules miss. Moved out of controller.ts (at its size cap) for
 // the meaning ladder; the controller calls `think(this, …)` and keeps the state.
-// Meaning-match (embeddings), then the home AI (1 s, then "Still thinking…"; at 5 s it gives up), then
-// "Did you mean …?" or "I don't have that command". Tests: tests/ui/voice3Controller.test.mjs, tests/ui/voiceLadder.test.mjs.
+// Meaning-match (embeddings), then the home AI ("Let me check." at 0.7 s; at 5 s it gives up), then "Did you mean …?",
+// or (Fast Brain step 1: never silent) what was heard and 2–3 likely commands to pick from, or "I don't have that
+// command". Lazy (the controller imports it on first use). Tests: tests/ui/voice3Controller.test.mjs, tests/ui/voiceLadder.test.mjs.
 import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../../api";
 import { buildUnderstandSystem, buildUnderstandUser, describeStep, parseAiActions, type Step } from "../commands";
@@ -15,7 +16,9 @@ import type { Timings } from "../timing";
 import type { BrainStore } from "./brainStore";
 import { withBudget } from "./flow";
 import { learnFromAi } from "./learning";
-import { noteSure } from "./turnLog";
+import { logFail, noteSure } from "./turnLog";
+import { offerOptions, offerQuestion, worthOffering } from "./offer";
+import type { ChoiceOption } from "./choice";
 import { chatWithoutAsking, commandPhrases, grounded, nearMiss, refersBack, suggestions, type Decision } from "./resolve";
 
 /** The parts of the controller that understanding needs (private there; passed as `this`). */
@@ -40,6 +43,9 @@ export interface ThinkHost {
   plan: (steps: Step[], say: string) => Promise<void>;
   didYouMean: (heard: string, candidate: string, steps: Step[], question: string) => Promise<void>;
   notFound: (text: string, sugg: string[], why: string) => void;
+  askFor: (q: string, o: ChoiceOption[], l: { id: string; label: string }[], answer: (id: string) => void) => Promise<void>;
+  command: (text: string) => Promise<void>;
+  idle: (followUp?: boolean, status?: string) => Promise<void>;
 }
 
 /** The home AI's answer for `text`: grounded steps (and what it wants said), or null. Rejects "NO_LOCAL_AI". */
@@ -65,18 +71,28 @@ async function askHomeAi(h: ThinkHost, text: string, harder: boolean): Promise<{
 const slowHook = (h: ThinkHost) => () => {
   h.set({ status: "Still thinking… (you can talk again)" });
   h.sound("thinking");
-  // Said from the voice lab's reply cache, so it plays at once while the AI keeps going.
-  h.say("Still thinking.");
+  // Said from the voice lab's reply cache, so it plays at once (within 1 s of the question) while the AI keeps going.
+  h.say("Let me check.");
 };
 
-/** No sure answer: "Did you mean …?" about the closest command, else "I don't have that command". */
+/** No sure answer: "Did you mean …?" about the closest command, else what was heard and 2–3 commands to pick from,
+ *  else "I don't have that command". Never silent. */
 function fallback(h: ThinkHost, text: string, sugg: string[], why: string) {
   const near = nearMiss(text, commandPhrases(learnedPhrases(h.learnedStore)));
   if (near) {
     const d = h.decide(near.phrase);
     if (d.kind === "run") return void h.didYouMean(text, near.phrase, d.steps, `Did you mean “${near.phrase}”?`);
   }
-  return void h.notFound(text, sugg.length ? sugg : suggestions(text, { learned: h.learnedStore }), why);
+  const list = (sugg.length ? sugg : suggestions(text, { learned: h.learnedStore })).filter((s) => h.decide(s).kind === "run").slice(0, 3);
+  if (!worthOffering(text, list)) return void h.notFound(text, list, why);
+  h.store.update((b) => logFail(b, text, "unsure", h.timings.summary()).brain);
+  const opts = offerOptions(list);
+  return void h.askFor(offerQuestion(text, list), opts, list.map((c, i) => ({ id: `c${i}`, label: c })), (id) => {
+    const pick = /^c\d$/.test(id) ? list[Number(id.slice(1))] : "";
+    if (pick) return void h.command(pick);
+    h.say("Okay.");
+    void h.idle(true);
+  });
 }
 
 /** "Think harder": one request to the cloud AI, up to 30 s. */

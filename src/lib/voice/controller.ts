@@ -31,7 +31,8 @@ import { CLOSE_MANY, correctionOf, isWrong, matchChoice, pickFromList, SAVE_CHOI
 import { appLabel, choose, closedSay, listQuestion, planClose, unsavedQuestion } from "./v3/closeFlow";
 import { closeWindows, windowsOf, type OpenWin } from "./v3/backend";
 import { FOLLOW_UP_MS, GIVE_UP_MS, HEAR_LIMIT_MS, SLOW_MS, WATCHDOG_MS, Watchdog, withBudget } from "./v3/flow";
-import { think, type ThinkHost } from "./v3/think";
+import type { ThinkHost } from "./v3/think";
+import { addressNames, stripAddress } from "./v3/address";
 import { lastContext, noteCommand, refreshContext } from "./v3/context";
 import { endWatchTyped, watchFailure, type Link } from "./v3/watch";
 import { bindTeach, type TeachHost } from "./v3/teach";
@@ -42,7 +43,8 @@ import { BLOCKED } from "./v3/handlers3";
 import { bindFactHooks } from "./v3/factHooks";
 import { warmHomeAi } from "./v3/warmAi";
 import { switchOn } from "./v3/switches";
-import { addCorrection, learnLink, markOffered, markWrong, noticedRoutine, recordEvent } from "./v3/learning";
+import { addCorrection, learnLink, markWrong, recordEvent } from "./v3/learning";
+import { offerRoutine } from "./v3/routineOffer";
 import { LiveWords } from "./v3/live";
 import { Mic, micError } from "./v3/mic";
 import { resolve, type Decision } from "./v3/resolve";
@@ -110,6 +112,8 @@ export class VoiceController {
   /** Several asks: results said as one confirm. */
   sayAll = false;
   barges = 0;
+  /** This command was said to Argus: after the wake phrase, with his name, or typed (v3/stopGuard.ts). */
+  addressed = false;
   private noFollow = false;
   endConversation = () => void (this.noFollow = true);
 
@@ -531,7 +535,7 @@ export class VoiceController {
         if (normalize(said).length > 1) {
           this.sound("listen");
           this.set({ heard: said, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
-          await this.handle(said, "command");
+          await this.handle(said, "command", true);
         } else await this.listen(true, true);
       } catch (e) {
         if (Date.now() - this.lastWakeError > 30000) {
@@ -578,7 +582,7 @@ export class VoiceController {
       () => {
         this.token++;
         this.store.update((b) => recordEvent(b, "rescued"));
-        this.set({ reply: "That took too long, so I stopped waiting. Say it again?", status: "" });
+        this.set({ reply: "That took too long, so I stopped waiting. Say it again?", status: "" }), this.say(this.ui.reply);
         void this.idle(true, "Say it again…");
       },
       this.limits.watchdog,
@@ -595,7 +599,7 @@ export class VoiceController {
     const mode = this.ui.phase === "confirm" || this.ui.phase === "slot" || this.ui.phase === "ask" ? this.ui.phase : "command";
     this.set({ heard: text, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
     this.link(endWatchTyped(this.decide(text)));
-    await this.handle(text, mode);
+    await this.handle(text, mode, true);
   }
 
   /** A clicked answer button. */
@@ -611,8 +615,10 @@ export class VoiceController {
     return resolve(text, { brain: this.store.brain, memory: this.memory, macros: this.ui.macros, learned: this.learnedStore, apps: this.apps, pc: lastContext() });
   }
 
-  private async handle(raw: string, mode: Phase) {
-    const text = cleanTranscript(raw);
+  /** `woke`: after the wake phrase (or typed). A leading "Hey Argus" comes off first (v3/address.ts). */
+  private async handle(raw: string, mode: Phase, woke = false) {
+    const said = cleanTranscript(raw), text = stripAddress(said, addressNames(this.prefs.wakePhrase));
+    this.addressed = woke || text !== said;
     this.set({ partial: "" });
     if (!text) {
       if (mode === "confirm" || mode === "slot" || mode === "ask") return void this.reask(mode);
@@ -796,7 +802,7 @@ export class VoiceController {
 
   /** The home AI for what the built-ins don't know (v3/think.ts). */
   private think(text: string, sugg: string[], harder = false) {
-    return think(this as unknown as ThinkHost, text, sugg, harder);
+    return import("./v3/think").then((m) => m.think(this as unknown as ThinkHost, text, sugg, harder));
   }
 
   /** Never a dead end: say it, show the closest commands, and listen again without the wake phrase. */
@@ -808,12 +814,9 @@ export class VoiceController {
     this.set({ reply: msg, error: why, suggestions: sugg, plan: [] });
     watchFailure(text, () => this.host?.page ?? "", (l) => this.link(l));
     void import("./v3/propose").then((m) => m.proposeIfUnmet(text)).catch(() => {});
-    this.againCount++;
-    if (this.againCount > 2 || !switchOn("askAgain")) {
-      this.againCount = 0;
-      return void this.idle(false);
-    }
+    // Never silent (owner, 2026-12-28): it always says something; after 3 misses it stops asking again.
     this.say(msg, "apologetic");
+    if (++this.againCount > 2 || !switchOn("askAgain")) return void ((this.againCount = 0), this.idle(false));
     void this.idle(true, "Say it again…");
   }
 
@@ -1074,7 +1077,7 @@ export class VoiceController {
     if (reply && (speakAnyway || (this.prefs.replies !== "silent" && !steps.every((s) => actionDef(s.action)?.pc || s.action === "open_page")))) this.say(reply);
     else this.sound("ok");
     if (follow && this.engines.speaking !== "off" && token === this.token) void this.followAnswer(before?.lastId ?? null, token);
-    if (finish && !(await this.offerRoutine())) void this.idle(true);
+    if (finish && !(await offerRoutine(this as never))) void this.idle(true);
   }
 
   /** The readout, the mistake log, favorites and routines. */
@@ -1089,20 +1092,6 @@ export class VoiceController {
   }
 
   /** A morning routine noticed on 3 days: offered once ("start my morning"). */
-  private async offerRoutine(): Promise<boolean> {
-    const apps = noticedRoutine(this.store.brain);
-    if (!apps) return false;
-    this.store.update((b) => markOffered(b, apps));
-    await this.askFor(`You often open ${apps.join(" and ")} in the morning. Want a “start my morning” command for that?`, YES_NO, opt([["yes", "Yes"], ["no", "No"]]), (id) => {
-      if (id === "yes") this.saveMacros([...this.ui.macros.filter((m) => m.phrase !== "start my morning"), { phrase: "start my morning", commands: apps.map((a) => `open ${a}`) }]);
-      const msg = id === "yes" ? "Done. Say “start my morning” any time." : "Okay, I won't ask again.";
-      this.set({ reply: msg });
-      this.say(msg);
-      void this.idle(true);
-    });
-    return true;
-  }
-
   /** "Test with my voice": hears the next utterance, decides, and reports it without running anything. */
   captureNext(): Promise<{ heard: string; ms: number; decision: Decision }> {
     return new Promise((res) => {

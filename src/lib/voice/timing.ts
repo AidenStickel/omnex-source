@@ -14,6 +14,14 @@ export interface StageTimes {
   via: string;
 }
 
+let endAt = 0;
+/** When the last utterance ended (performance ms), taken once by the reply's first sound (turnLog.firstAudio). */
+export const takeSpeechEnd = () => {
+  const t = endAt;
+  endAt = 0;
+  return t;
+};
+
 export class Timings {
   private marks: Record<string, number> = {};
   via = "";
@@ -24,6 +32,7 @@ export class Timings {
 
   mark(name: "speechEnd" | "heard" | "understood" | "done") {
     this.marks[name] = this.now();
+    if (name === "speechEnd") endAt = this.marks[name];
   }
 
   summary(): StageTimes {

@@ -3,7 +3,7 @@
 // acting, speaking), failures, and the recording when "Keep recordings" is on. In the start-up bundle (the
 // controller calls it), so it stays small; the math is in analytics.ts (lazy). Tests: tests/ui/voiceAnalytics.test.mjs.
 import { describeStep, type Step } from "../commands.ts";
-import type { StageTimes } from "../timing.ts";
+import { takeSpeechEnd, type StageTimes } from "../timing.ts";
 import { logRun, recordOutcome, recordUse, type Brain } from "./learning.ts";
 
 export interface Turn { id: number; heard: string; steps: Step[]; via: string; sure: number | null; ok: boolean; at: number }
@@ -64,11 +64,25 @@ export function logFail(b: Brain, heard: string, kind: "unsure" | "notFound", t:
 /** The reply starts being made (controller.speak). */
 export const speakStart = () => void (speakAt = perf());
 
+/** Fast Brain step 1: time to first word (speech end → this sound) for the command it belongs to, else kept as an
+ *  answer's on this computer (speedMeter.ts reads both). */
+function firstWord(now: number, tn: typeof turn) {
+  const end = takeSpeechEnd();
+  const fw = Math.round(now - end);
+  if (!end || fw < 0 || fw > 15000) return;
+  if (tn && tn.t >= end) return store?.update((b) => ({ ...b, mistakes: b.mistakes.map((m) => (m.id === tn.id && m.firstWordMs === undefined ? { ...m, firstWordMs: fw } : m)) }));
+  try {
+    const k = "omnex.voice.firstWords";
+    localStorage.setItem(k, JSON.stringify([...(JSON.parse(localStorage.getItem(k) || "[]") as unknown[]), { at: Date.now(), firstWordMs: fw }].slice(-200)));
+  } catch { /* no storage */ }
+}
+
 /** The reply's first sound (speaker.ts): saved as the last command's speaking time when it belongs to it. */
 export function firstAudio(now = perf()) {
   const at = speakAt;
   speakAt = 0;
   const tn = turn;
+  firstWord(now, tn);
   if (!at || !tn || tn.spoke || at < tn.t - 50 || at - tn.t > 5000) return;
   tn.spoke = true;
   const ms = Math.round(now - at);

@@ -19,7 +19,7 @@ export interface Correction { heard: string; meant: string; n: number; at: numbe
 export interface Phrasing { said: string; steps: Step[]; n: number; at: number; source?: "ai" | "watch"; blocked?: boolean }
 /** One command in the run log. `via`: the ladder step that answered; `sure`: 0–100; `ms`: hearing, understanding,
  *  acting, speaking; `failed`: not understood; `clip`: its recording's file name ("Keep recordings"). */
-export interface Mistake { id: number; at: number; heard: string; ran: string; fixed?: string; via?: string; sure?: number; ms?: (number | null)[]; failed?: "unsure" | "notFound"; clip?: string }
+export interface Mistake { id: number; at: number; heard: string; ran: string; fixed?: string; via?: string; sure?: number; ms?: (number | null)[]; firstWordMs?: number; failed?: "unsure" | "notFound"; clip?: string }
 export interface DayStats { total: number; ok: number; wrong: number; unsure: number; notFound: number; ms: number[]; rescued?: number; yes?: number; no?: number; wakeMiss?: number }
 export interface Fact { key: string; value: string; at: number }
 export interface Use { n: number; at: number; action: string; value: string }

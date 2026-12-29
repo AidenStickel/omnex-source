@@ -5,7 +5,8 @@
 // - Newer speech supersedes an older pending understanding (each request has a number; old answers are dropped).
 // Timers are injected, so tests run with a fake clock. Tests: tests/ui/voice3Flow.test.mjs.
 
-export const SLOW_MS = 1000;
+/** 0.7 s: "Let me check." is playing before 1 s has passed (owner, 2026-12-28: always say something within 1 s). */
+export const SLOW_MS = 700;
 /** The home AI is dropped after this (then "Did you mean …?" or "Sorry, say that again?"). */
 export const GIVE_UP_MS = 5000;
 /** Hearing (speech to text) never takes longer than this. */

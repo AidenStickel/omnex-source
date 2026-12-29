@@ -10,7 +10,7 @@ const prefs = (o = {}) => ({ ...DEFAULT_PREFS, enabled: true, ...o });
 test("voice control is off by default and every default is free and on this PC", () => {
   const p = decodePrefs({});
   assert.equal(p.enabled, false);
-  assert.equal(p.wakePhrase, "Hey Omnex");
+  assert.equal(p.wakePhrase, "Hey Argus");
   assert.equal(p.hearing, "local");
   assert.equal(p.understanding, "local");
   // Owner's pick: the British Assistant on the local Orpheus server (free, on this PC); Kokoro stays the fast voice.
@@ -70,7 +70,7 @@ test("settings are stored per device (never synced) and decode back", () => {
   const q = decodePrefs({ [PREF_KEYS.hearing]: "satellite", [PREF_KEYS.speaking]: "loud", [PREF_KEYS.wakePhrase]: "   " });
   assert.equal(q.hearing, "local");
   assert.equal(q.speaking, "server", "unknown values fall back to the free default (the local speech server)");
-  assert.equal(q.wakePhrase, "Hey Omnex");
+  assert.equal(q.wakePhrase, "Hey Argus");
 });
 
 test("offline mode forces every stage local", () => {

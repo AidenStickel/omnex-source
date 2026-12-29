@@ -95,6 +95,26 @@ pub async fn argus_intent(app: AppHandle, model: String, system: String, text: S
     reply_of(&v)
 }
 
+/// Fast Brain step 1 (2026-12-28): voice control's "understand this" step on a local Ollama model goes straight to
+/// Ollama with its own small context (4096), so the 32k context set for the Code page never slows or reloads it.
+/// The answer is the model's text (the app parses the plan).
+pub async fn ask_once(app: &AppHandle, model: &str, system: &str, text: &str, max_tokens: u32) -> AppResult<String> {
+    if !model_ok(model) {
+        return Err(bad("That isn't an Ollama model name."));
+    }
+    let base = {
+        let db = app.state::<Db>();
+        crate::local_center::base(&db, "ollama")?
+    };
+    let body = intent_body(model, system, text, None, None, max_tokens);
+    let r = crate::providers::http().post(format!("{base}/api/chat")).json(&body).timeout(Duration::from_secs(8)).send().await.map_err(|e| bad(&format!("Ollama isn't answering: {e}")))?;
+    if !r.status().is_success() {
+        return Err(bad(&format!("Ollama answered {}.", r.status())));
+    }
+    let v: Value = r.json().await.map_err(|_| bad("Ollama sent something odd."))?;
+    Ok(reply_of(&v)?.content)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

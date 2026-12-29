@@ -288,7 +288,7 @@ test("the controller: a stale plan is cleared when the answer is “none”, and
   assert.match(src, /suggestions: sugg, plan: \[\] \}/);
   const { GIVE_UP_MS, SLOW_MS } = await import("../../src/lib/voice/v3/flow.ts");
   assert.equal(GIVE_UP_MS, 5000);
-  assert.equal(SLOW_MS, 1000);
+  assert.equal(SLOW_MS, 700, "Fast Brain step 1: something is said within 1 s");
 });
 
 test("the owner's small model, when used, decides the meaning-match rung", async () => {

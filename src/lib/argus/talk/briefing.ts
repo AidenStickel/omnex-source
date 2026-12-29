@@ -32,6 +32,9 @@ export function registerBriefingSource(name: string, fn: BriefSource, opts: { or
   sources.sort((a, b) => a.order - b.order);
 }
 
+/** One source by name (the "what's new" briefing reuses the weather), or null. */
+export const sourceOf = (name: string): BriefSource | null => sources.find((s) => s.name === name)?.fn ?? null;
+
 export const briefingSources = (kind?: BriefKind) => sources.filter((s) => !kind || s.kinds.includes(kind)).map((s) => s.name);
 
 /** Every source for the kind, each with a time limit; a slow or failing one is left out. */

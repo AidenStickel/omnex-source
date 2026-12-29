@@ -8,6 +8,7 @@ import {
   DEFAULT_GOALS, entriesIn, firstTryChart, firstTryPct, goalProgress, GOALS_KEY, mostFailed, parseGoals, RANGES, SOURCE_LABEL, sources, STEPS, stepSpeed, topCommands,
   type Goals, type Range, type Source,
 } from "../../../lib/voice/v3/analytics";
+import { answerSamples, speedSummary } from "../../../lib/voice/v3/speedMeter";
 import { voiceController } from "../../VoiceControl";
 import { BarChart, BarList } from "./Chart";
 import { HistoryCard } from "./HistoryCard";
@@ -36,6 +37,7 @@ export function AnalyticsSheet() {
   const pct = firstTryPct(b, range);
   const speed = stepSpeed(entries);
   const src = sources(entries);
+  const fw = speedSummary([...entries, ...answerSamples()]);
   const save = () => {
     if (!edit) return;
     const g = parseGoals(JSON.stringify(edit));
@@ -85,6 +87,11 @@ export function AnalyticsSheet() {
               <thead><tr><th>Step</th><th>Median</th><th>Slowest</th><th>Commands</th></tr></thead>
               <tbody>{STEPS.map((st) => <tr key={st.key}><td>{st.label}</td><td>{ms(speed[st.key].median)}</td><td>{ms(speed[st.key].slowest)}</td><td>{speed[st.key].n}</td></tr>)}</tbody>
             </table>
+          </div>
+          <div className="card" aria-label="Time to first word">
+            <h4>Time to first word: {ms(fw.p50)} median / {ms(fw.p90)} 90%</h4>
+            <p className="small muted">From the end of what you said to Argus's first sound ({fw.n} {fw.n === 1 ? "reply" : "replies"}; the goal is 1 s median). Say “Argus, speed check” to hear it.</p>
+            {Object.entries(fw.byVia).map(([k, v]) => <div key={k} className="small">{k}: {ms(v.p50)} median · {v.n}</div>)}
           </div>
         </div>
         <div className="vp-stack">

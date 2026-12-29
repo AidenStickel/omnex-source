@@ -121,6 +121,10 @@ pub async fn voice_understand(app: AppHandle, model_key: String, engine: String,
         // Which engine and AI, never what was said.
         let _ = db.audit("voice.understand", &format!("{engine} {pid}"));
     }
+    // Fast Brain step 1: a local Ollama model gets its own 4096 context (argus_talk::intent::ask_once).
+    if pid == "ollama" {
+        return crate::argus_talk::intent::ask_once(&app, model, &system, &text, 256).await;
+    }
     // Thinking off and a short answer: a plan is a few lines of JSON, and local models answer in about a second.
     crate::gateway::one_shot_fast(&app, pid, model, &system, &text, 300).await
 }

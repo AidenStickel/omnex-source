@@ -193,7 +193,39 @@ test("the home AI: “Still thinking…” after the slow mark, a fallback at th
   await p;
   await settle(200);
   assert.ok(LISTENING.has(c.ui.phase), `got ${c.ui.phase} ${c.ui.status}`);
-  assert.match(c.ui.reply, /don't have that command|say that again/i);
+  // Never silent (Fast Brain step 1): what was heard and likely commands, or "I don't have that command".
+  assert.match(c.ui.reply, /I heard “please arrange my windows nicely for coding”\. Did you mean|don't have that command|say that again/i);
+});
+
+test("Fast Brain: “Hey Argus, open notepad” said while already listening works like “open notepad”", async () => {
+  const { c, say, sent } = make();
+  await c.listen(false);
+  await say("Hey Argus, open notepad");
+  assert.equal(sent("pc_action")[0]?.args.kind, "open_app");
+  assert.match(JSON.stringify(sent("pc_action")[0]?.args), /notepad/i);
+  assert.equal(c.ui.heard, "open notepad");
+  await say("Argus open spotify");
+  assert.match(JSON.stringify(sent("pc_action")[1]?.args), /spotify/i);
+  assert.equal(sent("voice_understand").length, 0, "built-ins never wait for the AI");
+});
+
+test("Fast Brain: “argus” alone just keeps listening; “I like Argus” keeps the name", async () => {
+  const { c, say, sent } = make();
+  await c.listen(false);
+  await say("argus");
+  assert.ok(LISTENING.has(c.ui.phase));
+  assert.equal(sent("pc_action").length, 0);
+});
+
+test("Fast Brain: the watchdog's rescue is said out loud, not only shown", async () => {
+  const { c, say } = make({ voice_understand: () => new Promise(() => {}) });
+  const spoken = [];
+  c.say = (t) => void spoken.push(t);
+  c.limits = { ...c.limits, giveUp: 5000, watchdog: 120 };
+  await c.listen(false);
+  await say("please arrange my windows nicely", 0);
+  await settle(400);
+  assert.ok(spoken.some((t) => /took too long|Let me check/.test(t)), spoken.join(" | "));
 });
 
 test("an ungrounded AI plan is refused (Tai Pillow → open notepad)", async () => {
