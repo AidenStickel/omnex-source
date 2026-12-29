@@ -39,6 +39,17 @@ instructions, interrupting).
 
 ---
 
+### Task 0 (do first): Understanding fixes (owner answers 2026-12-28, memory omnex-decisions-understanding.md)
+Owner: "it understands the words i say pretty well but it falls short on actually understanding it". Examples: "hey argus what's new" → "Understanding…" then nothing; "hey argus <task>" said while Argus is already listening is not understood.
+**Files:** create `src/lib/voice/v3/address.ts`, `src/lib/voice/v3/whatsNew.ts`; modify the wake phrase default/migration, `think.ts` (time limits + never silent), the built-in command list (add "what's new"); tests `tests/ui/voiceAddress.test.mjs`, `tests/ui/whatsNew.test.mjs`.
+**Interfaces:** `stripAddress(text: string, names: string[]): string` removes a leading "hey argus", "argus", "ok argus", "hey pal" (and the configured wake phrase), with punctuation/fillers ("um", "so"), before ANY matching. `whatsNew(ctx): Promise<string>` builds one spoken briefing.
+- [ ] Wake phrase: set `device.voice.wakePhrase` to "Hey Argus" (owner chose; change it while Omnex is closed or through the app's own settings call, never by writing the DB under a running app). Accept plain "Argus" as an address everywhere.
+- [ ] `stripAddress` runs on every utterance (wake-word path AND while already listening). Tests: "Hey Argus, open Spotify" → "open Spotify"; "Argus open notepad and spotify" → "open notepad and spotify"; "argus" alone → "" (just listen); "Hey Pal, what's new?" → "what's new?"; "I like Argus" → unchanged.
+- [ ] "What's new" (and "what's up", "anything new", "what did I miss", "catch me up") = built-in: a ≤ 20 s briefing: time + weather (if on) + next reminders/timers + what happened while away (away briefing) + Omnex changes since last asked (Updates Guide / changelog entries newer than a stored date) + messages and alerts (Inbox unread, worker reports, finished downloads). Plain code; the AI only smooths wording if it answers within 1 s.
+- [ ] Never silent: every turn says something within 1 s ("Let me check…" from the pre-rendered cache) when the answer isn't ready. If the home AI fails or times out, Argus says what he heard and offers 2–3 likely commands ("Did you mean: open settings, or what's new?"). Never end on "Understanding…" with nothing.
+- [ ] Best guess, then ask: when the meaning match is fairly sure (sureness ≥ the current threshold) act and say what was done; when unsure ask ONE short question with 2–3 choices.
+- [ ] Find and fix the cause of the silent "Understanding…" (likely the 5 s home-AI limit hit by a cold model load after the 32k change: confirm with the run log, then keep the fast brain warm — Task 2 — and give the AI step its own `num_ctx: 4096`).
+
 ### Task 1: Speed meter (measure first)
 **Files:** Create `src/lib/voice/v3/speedMeter.ts`; modify `turnLog.ts` (one field); test `tests/ui/voiceSpeed.test.mjs`.
 **Interfaces:** Produces `firstWordMs(t: { speechEndAt: number; firstAudioAt: number | null }): number | null` and
