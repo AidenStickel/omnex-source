@@ -65,3 +65,23 @@ test("the briefing's own HUD panel is “while you were away” (the rest have r
   const p = newsPanels([item("time", "noon"), item("away", "a download finished"), item("messages", "2 unread")]);
   assert.deepEqual(p.map((x) => [x.id, x.title]), [["news-away", "While you were away"]]);
 });
+
+// Owner, 2026-12-28: the panel and the briefing showed "Omnex 5.13.0 / Companion"; the newest Updates Guide entries
+// come first now.
+test("what's new in Omnex: the Updates Guide's newest entries first, then releases, by date", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { newestNotes, noteName } = await import("../../src/lib/newsNotes.ts");
+  const { CHANGELOG } = await import("../../src/lib/changelog.ts");
+  const { omnexPanel, omnexHighlight } = await import("../../src/lib/argus/talk/morePanels.ts");
+  const guide = JSON.parse(readFileSync(new URL("../../docs/updates-guide/updates.json", import.meta.url), "utf8")).updates;
+  const notes = newestNotes(CHANGELOG, guide);
+  assert.equal(notes[0].title, guide[0].title, "the newest guide entry leads");
+  assert.ok(notes[0].date >= CHANGELOG[0].date);
+  for (let i = 1; i < notes.length; i++) assert.ok(notes[i - 1].date >= notes[i].date, "newest first");
+  assert.equal(omnexPanel(notes).big, guide[0].title);
+  assert.equal(omnexHighlight(notes), `New in Omnex: ${guide[0].title}.`);
+  assert.equal(omnexChanges(notes, "").lines[0], guide[0].title);
+  assert.equal(noteName({ version: "5.12.0", title: "x" }), "Omnex 5.12.0");
+  const same = newestNotes([{ version: "9.0.0", date: "2027-01-02", title: "R", highlights: [] }], [{ date: "2027-01-02", title: "G1" }, { date: "2027-01-02", title: "G2" }]);
+  assert.deepEqual(same.map((n) => n.title), ["G1", "G2", "R"], "on the same day the guide's order, then the release");
+});

@@ -61,7 +61,7 @@ async function build(id: MoreId, answer?: { q: string; a: string }): Promise<{ p
       return { panel: messagesPanel(m), say: messagesHighlight(m) };
     }
     case "omnex": {
-      const notes = (await import("../../changelog")).CHANGELOG;
+      const notes = await (await import("../../newsNotes")).loadNotes();
       return { panel: omnexPanel(notes), say: omnexHighlight(notes) };
     }
     case "pc": {

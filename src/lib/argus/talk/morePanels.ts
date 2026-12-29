@@ -56,15 +56,15 @@ export function messagesHighlight(m: MessagesIn): string | null {
   return null;
 }
 
-export interface ReleaseIn { version: string; title: string; highlights: string[] }
+export interface ReleaseIn { version: string; title: string; highlights: string[]; date?: string }
 
 export function omnexPanel(notes: ReleaseIn[]): Panel | null {
   const top = notes[0];
   if (!top) return null;
-  return { id: pid("omnex"), title: MORE_TITLES.omnex, lines: [], kind: "text", big: `Omnex ${top.version}`, sub: top.title, rows: top.highlights.slice(0, 3).map((h) => ({ text: cut(h, 88), open: "whatsnew" })), ttlMs: 25_000 };
+  return { id: pid("omnex"), title: MORE_TITLES.omnex, lines: [], kind: "text", big: top.version ? `Omnex ${top.version}` : top.title, sub: top.version ? top.title : (top.date ?? ""), rows: top.highlights.slice(0, 3).map((h) => ({ text: cut(h, 88), open: "whatsnew" })), ttlMs: 25_000 };
 }
 
-export const omnexHighlight = (notes: ReleaseIn[]): string | null => (notes[0] ? `Omnex ${notes[0].version}, ${notes[0].title}, is new.` : null);
+export const omnexHighlight = (notes: ReleaseIn[]): string | null => (notes[0] ? (notes[0].version ? `Omnex ${notes[0].version}, ${notes[0].title}, is new.` : `New in Omnex: ${notes[0].title}.`) : null);
 
 export interface PcIn {
   cpu: number | null;

@@ -39,7 +39,7 @@ function sources(ctx: RunCtx, seenAt: number): NewsSources {
       const two = (body.match(/[^.!?]+[.!?]+/g) ?? [body]).slice(0, 2).join(" ").trim();
       return { id: "away", say: `While you were away: ${two}`, lines: [two.length > 80 ? `${two.slice(0, 79)}…` : two] };
     },
-    omnex: async () => omnexChanges((await import("../../changelog")).CHANGELOG, seenAt ? isoDay(seenAt) : ""),
+    omnex: async () => omnexChanges(await (await import("../../newsNotes")).loadNotes(), seenAt ? isoDay(seenAt) : ""),
     messages: async () => messagesItem(await messagesNow(seenAt)),
   };
 }

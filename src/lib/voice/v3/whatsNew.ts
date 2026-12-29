@@ -71,7 +71,8 @@ export function omnexChanges(notes: ReleaseLike[], since: string): NewsItem | nu
   if (!fresh.length) return null;
   const top = fresh[0];
   const more = fresh.length > 1 ? ` and ${fresh.length - 1} earlier update${fresh.length > 2 ? "s" : ""}` : "";
-  return { id: "omnex", say: `Omnex ${top.version}, ${top.title}${more}.`, lines: [`Omnex ${top.version}: ${top.title}`, ...top.highlights.slice(0, 2).map((h) => cut(h))] };
+  const name = top.version ? `Omnex ${top.version}, ${top.title}` : `New in Omnex: ${top.title}`;
+  return { id: "omnex", say: `${name}${more}.`, lines: [top.version ? `Omnex ${top.version}: ${top.title}` : top.title, ...top.highlights.slice(0, 2).map((h) => cut(h))] };
 }
 
 export interface MessagesIn { unread: string[]; approvals: string[]; reports: string[]; downloads: string[] }
