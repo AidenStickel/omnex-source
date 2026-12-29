@@ -7,7 +7,7 @@ import type { Ability } from "./abilities.ts";
 /** Always offered: the everyday things, the ways to ask, remember, look up and undo, and the screen. */
 export const CORE = ["open_app", "close_app", "change_volume", "set_volume", "media_control", "play_music", "set_timer", "set_reminder", "open_website", "web_search", "remember", "recall", "search_my_stuff", "wiki_lookup", "ask_owner", "undo_last", "whats_new", "pc_status", "weather", "open_omnex_page",
   // Part 2: the screen, for anything no other ability covers (always in the fixed list, in this order).
-  "screen_elements", "click_element", "type_text", "press_keys"];
+  "screen_elements", "click_element", "type_text", "press_keys", "look_at_screen"];
 export const PICK_MAX = 35;
 
 /** The same abilities, in the same order, for every request: the core set, then the rest of the registry in its own

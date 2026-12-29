@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { BRAIN_KEYS, decodeBrain, encodeBrain, type BrainSettings } from "../../lib/argus/brain/settings";
 import { MEMORY_KEY, parseMemories } from "../../lib/argus/brain/memory";
+import { VISION_MODEL_KEY } from "../../lib/argus/brain/vision";
 import { Row, Toggle } from "../companion/HomeParts";
 import { Sel } from "../companion/p2/P2Parts";
 
@@ -36,6 +37,8 @@ export function BrainRows() {
         <Row label="Real-world tasks" sub="Orders and shopping, like “order me a pizza”"><Sel label="Real-world tasks" value={s.realWorld} onChange={(v) => set("realWorld", v)} options={[["open", "Open the site"], ["checkout", "Up to checkout"], ["all", "All the way, with a yes"]]} /></Row>
         <Row label="Show the steps" sub="Multi-step work: live steps on a HUD panel, or also said out loud"><Sel label="Show the steps" value={s.narrate} onChange={(v) => set("narrate", v)} options={[["panel", "On a panel"], ["voice", "Panel and voice"]]} /></Row>
         <Row label="Use my screen" sub="For anything without an ability: read windows, click, type and press keys (never buys, sends or deletes by itself). Esc or “stop” stops it"><Toggle on={s.screen} onChange={(v) => set("screen", v)} label="Use my screen" /></Row>
+        <Row label="See my screen" sub="When names aren't enough, look with the vision model on this PC (qwen2.5vl:3b). Never during a full-screen game; nothing saved"><Toggle on={s.vision} onChange={(v) => set("vision", v)} label="See my screen" /></Row>
+        {s.vision && <Row label="Vision model" sub="Ollama name; it loads only when needed and runs on the processor when the graphics card is full"><input className="input cp-in p2-sel" value={raw[VISION_MODEL_KEY] ?? "qwen2.5vl:3b"} onChange={(e) => setText(VISION_MODEL_KEY, e.target.value)} aria-label="Vision model" /></Row>}
         <Row label="Learn about me" sub="Keep useful facts you mention (likes, people, projects), on this PC"><Toggle on={s.learn} onChange={(v) => set("learn", v)} label="Learn about me" /></Row>
         <Row label="Memories" sub={mems.length ? `${mems.length} kept. Say “forget that” to drop the newest.` : "None yet"}>
           <button className="btn btn-sm btn-ghost" disabled={!mems.length} onClick={forgetAll}>Forget all</button>

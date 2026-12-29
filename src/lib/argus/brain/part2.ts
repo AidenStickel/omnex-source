@@ -7,6 +7,7 @@ import type { AbilityResult, Args } from "./abilities";
 import type { Obs } from "../hands/plan";
 import { handsLive } from "../hands/live";
 import { screenOps, type ScreenDeps, type ScreenOps } from "./screen";
+import { visionOps, type FoundPoint, type LookAnswer } from "./vision";
 import { decodeBrain } from "./settings";
 
 type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
@@ -21,8 +22,12 @@ let idle = 0;
 let live: ScreenOps | null = null;
 const errText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
 
-function screenDeps(h: Part2Host): ScreenDeps {
+const look = (question: string, whole: boolean) => invoke<LookAnswer>("argus_do", { op: "look", args: { question, area: whole ? "screen" : "window" } });
+const find = (what: string) => invoke<FoundPoint>("argus_do", { op: "find", args: { what } });
+
+function screenDeps(h: Part2Host, vision: boolean): ScreenDeps {
   return {
+    find: vision ? (what) => find(what).catch(() => null) : undefined,
     observe: (window) => invoke<Obs>("argus_do", { op: "observe", args: { window: window ?? "" } }),
     act: (act) => invoke<string>("argus_hands_act", { act }),
     begin: async (label) => {
@@ -52,11 +57,14 @@ export function part2Ext(h: Part2Host): Ext {
   const out: Ext = {};
   if (s.screen) {
     void live?.close();
-    live = screenOps(screenDeps(h));
+    live = screenOps(screenDeps(h, s.vision));
     for (const k of ["screen_elements", "click_element", "type_text", "press_keys", "scroll_screen", "focus_window"] as const) out[k] = safe(live[k]);
   } else {
     const off = async (): Promise<AbilityResult> => ({ ok: false, say: "Using the screen is off (Companion → Argus → talk → Use my screen)." });
     for (const k of ["screen_elements", "click_element", "type_text", "press_keys", "scroll_screen", "focus_window"]) out[k] = off;
   }
+  const v = visionOps({ look, find }, s.vision);
+  out.look_at_screen = safe(v.look_at_screen);
+  out.find_on_screen = safe(v.find_on_screen);
   return out;
 }

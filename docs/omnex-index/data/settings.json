@@ -1555,6 +1555,17 @@
   "device": false
  },
  {
+  "id": "setting:device.argus.brain.visionPlace",
+  "key": "device.argus.brain.visionPlace",
+  "field": "PLACE_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/argus/vision.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.auto.backups",
   "key": "device.auto.backups",
   "field": "BACKUPS_KEY",
@@ -4528,6 +4539,17 @@
   "default": "",
   "doc": "",
   "source": "src/lib/argus/brain/skills.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.argus.brain.visionModel",
+  "key": "device.argus.brain.visionModel",
+  "field": "VISION_MODEL_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "The vision model setting (Rust argus/vision.rs reads it too).",
+  "source": "src/lib/argus/brain/vision.ts",
   "device": true
  },
  {

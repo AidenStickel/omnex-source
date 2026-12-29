@@ -4,6 +4,7 @@
 //! - windows / focus / observe: the open windows, bringing one to the front by title or program, and reading any
 //!   window's controls with UI Automation (hands_uia.rs). Clicking and typing go through Argus Hands
 //!   (`argus_hands_act`: its banner, its stop keys and its hard limits apply).
+//! - look / find: the local vision model on a picture of the window in front (vision.rs), only when names can't help.
 //!
 //! Windows only where it touches the desktop; elsewhere the ops say so. Anything named EverBetter is never listed.
 
@@ -101,7 +102,6 @@ fn find(want: &str) -> Result<Win, String> {
 #[tauri::command]
 pub async fn argus_do(app: AppHandle, op: String, args: Option<Value>) -> AppResult<Value> {
     let a = args.unwrap_or_else(|| json!({}));
-    let _ = &app;
     match op.as_str() {
         "windows" => blocking(|| Ok(json!(windows_now()))).await,
         "focus" => {
@@ -122,6 +122,8 @@ pub async fn argus_do(app: AppHandle, op: String, args: Option<Value>) -> AppRes
             })
             .await
         }
+        "look" => super::vision::look(&app, &arg(&a, "question", 300), false, arg(&a, "area", 10) == "screen").await.map_err(err),
+        "find" => super::vision::look(&app, &arg(&a, "what", 120), true, false).await.map_err(err),
         _ => Err(err("Unknown request.")),
     }
 }

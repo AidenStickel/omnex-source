@@ -27,6 +27,8 @@ export interface BrainSettings {
   learn: boolean;
   /** Part 2: read windows and click, type and press keys on screen for things no ability covers. */
   screen: boolean;
+  /** Part 2: look at the screen with the local vision model when control names can't answer. */
+  vision: boolean;
 }
 
 export const BRAIN_KEYS = {
@@ -39,13 +41,14 @@ export const BRAIN_KEYS = {
   folders: "device.argus.brain.folders",
   learn: "device.argus.brain.learn",
   screen: "device.argus.brain.screen",
+  vision: "device.argus.brain.vision",
 } as const;
 
 export const DEFAULT_ZIM = "G:\\Apps\\library\\wikipedia_en_all_mini_2026-09.zim";
 /** "Documents" is the owner's Documents folder wherever it is. */
 export const DEFAULT_FOLDERS = ["Documents", "N:\\CodingStuff"];
 
-export const BRAIN_DEFAULTS: BrainSettings = { on: true, shortcuts: true, cloud: "ask", realWorld: "checkout", narrate: "panel", zim: DEFAULT_ZIM, folders: DEFAULT_FOLDERS, learn: true, screen: true };
+export const BRAIN_DEFAULTS: BrainSettings = { on: true, shortcuts: true, cloud: "ask", realWorld: "checkout", narrate: "panel", zim: DEFAULT_ZIM, folders: DEFAULT_FOLDERS, learn: true, screen: true, vision: true };
 
 const pick = <T extends string>(v: string | undefined, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
 const flag = (v: string | undefined, d: boolean) => (v === "1" || v === "true" ? true : v === "0" || v === "false" ? false : d);
@@ -64,6 +67,7 @@ export function decodeBrain(raw: Record<string, string>): BrainSettings {
     folders: folders === undefined ? d.folders : splitFolders(folders),
     learn: flag(raw[BRAIN_KEYS.learn], d.learn),
     screen: flag(raw[BRAIN_KEYS.screen], d.screen),
+    vision: flag(raw[BRAIN_KEYS.vision], d.vision),
   };
 }
 

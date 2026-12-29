@@ -27,4 +27,9 @@ export const SCREEN_ABILITIES: Ability[] = [
     ["scroll", "scroll down", "scroll up", "further down", "page down"]), { label: (a) => `Scroll ${s(a, "direction")}`, long: true }),
   made(ext("focus_window", "Bring a window to the front by its title or program (a certain folder, a Chrome window, a document).", schema([["name", str("words from its title, or the program")]]), "undoable",
     ["bring up the", "switch to the window", "the window called", "go to the folder window"]), { label: (a) => `Bring ${s(a, "name")} to the front`, long: true }),
+  // Task 2: the local vision model, only when names can't answer.
+  made(ext("look_at_screen", "Look at the screen with the local vision model and answer a question about it (text in pictures, errors, what's shown).", schema([["question", str("what to find out, like what does the error say")], ["area", str("the window in front (default) or the whole screen", ["window", "screen"]), false]]), "safe",
+    ["whats on my screen", "look at my screen", "what does it say", "can you see", "what am i looking at", "read the error"]), { label: () => "Look at the screen", long: true }),
+  made(ext("find_on_screen", "Find something on screen by how it looks (an icon with no name) with the local vision model; says where.", schema([["description", str("what it looks like, like the gear icon")]]), "safe",
+    ["where is the", "find the icon", "where on the screen"]), { label: (a) => `Find ${s(a, "description")} on screen`, long: true }),
 ];
