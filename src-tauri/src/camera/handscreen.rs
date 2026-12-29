@@ -28,6 +28,11 @@ pub const NOT_SUPPORTED: &str = "Hands on screen works on Windows and Mac for no
 static ARMED: AtomicBool = AtomicBool::new(false);
 static LEFT_DOWN: AtomicBool = AtomicBool::new(false);
 
+/// Hands on screen is on (the hands on update's extra steps check it: handkeys.rs).
+pub(super) fn armed() -> bool {
+    ARMED.load(Ordering::SeqCst)
+}
+
 /// A window under a hand.
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
@@ -224,10 +229,14 @@ pub async fn handscreen_minimize(app: AppHandle, id: i64, back: Option<[i32; 4]>
     tauri::async_runtime::spawn_blocking(move || platform::minimize(id, back, &sc)).await.map_err(|e| err(e.to_string()))?
 }
 
-/// The real mouse at (x, y): "click", "down", "move" or "up" (only while armed). A tap ("click") snaps to the
-/// control it is near (snap to buttons, Windows), read off the main thread.
+/// The real mouse at (x, y): "click", "down", "sdown", "move" or "up" (only while armed). A tap ("click") and a drag
+/// start that snaps ("sdown") land on the control they are near (snap to buttons, Windows), read off the main thread.
+/// Right-clicks, the wheel, zoom and keys go to handkeys.rs (also while mouse mode is on).
 #[tauri::command]
 pub async fn handscreen_input(app: AppHandle, op: String, x: i32, y: i32) -> AppResult<()> {
+    if super::handkeys::owns(&op) {
+        return super::handkeys::input(&app, &op, x, y).await;
+    }
     if !platform::SUPPORTED {
         return Err(err(NOT_SUPPORTED));
     }
@@ -235,7 +244,7 @@ pub async fn handscreen_input(app: AppHandle, op: String, x: i32, y: i32) -> App
         return Err(err("Hands on screen is off."));
     }
     let d = desk(&app)?;
-    let (x, y) = if op == "click" {
+    let (x, y) = if op == "click" || op == "sdown" {
         let sc = screens(&app);
         tauri::async_runtime::spawn_blocking(move || super::snap_live::tap(x, y, &sc, Some(d))).await.unwrap_or((x, y))
     } else {
@@ -244,7 +253,7 @@ pub async fn handscreen_input(app: AppHandle, op: String, x: i32, y: i32) -> App
     let (ax, ay) = to_absolute(d, x, y);
     match op.as_str() {
         "move" => platform::move_abs(ax, ay),
-        "down" => {
+        "down" | "sdown" => {
             platform::move_abs(ax, ay);
             LEFT_DOWN.store(true, Ordering::SeqCst);
             platform::button(true);

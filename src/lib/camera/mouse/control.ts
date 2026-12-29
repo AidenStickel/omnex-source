@@ -11,6 +11,11 @@ import { cantStart, HoldToggle, MouseSafety, undoPause, type OffReason, type Sou
 import { lastRan, setGate, tryOn } from "../gestureRun";
 import type { HandPose, P3 } from "../gestures";
 import { buzzForMouse } from "../../gloves/hook";
+import { palmFistOn } from "../handscreen/activate";
+import { hsFlag } from "../handscreen/flag";
+
+/** The hands on update for the finger mouse (../handsplus/mouseGlue.ts), loaded when mouse mode starts. */
+let px: typeof import("../handsplus/mouseGlue") | null = null;
 
 export interface MouseView {
   on: boolean;
@@ -117,7 +122,7 @@ function ring(show: boolean, look = "") {
 /** How to use the mode now, in a line. */
 export function howTo(m: MouseMode, c: MouseCfg = cfg): string {
   const off = c.activate === "none" ? "say “mouse mode off”" : `hold ${c.activate === "palm" ? "an open palm" : "a fist"} 2 seconds or say “mouse mode off”`;
-  if (m === "finger") return `Point to move, pinch to click, pinch and hold to drag, pinch your middle finger to right-click, two fingers up to scroll. To stop, ${off}.`;
+  if (m === "finger") return `Point to move, pinch or air tap to click, pinch and hold to drag, thumb to middle finger to right-click, two fingers up to scroll. To stop, ${palmFistOn() ? "hold a fist for a second or say “mouse mode off”" : off}.`;
   const click = c.click === "dwell" ? "hold still to click" : `${CLICK_LABEL[c.click].toLowerCase()} to click, a little longer to right-click`;
   return `Move your head to move the cursor; ${click}. To stop, ${off}.`;
 }
@@ -146,6 +151,11 @@ export async function startMouse(mode: MouseMode | undefined, source: Source): P
   finger.reset();
   head.reset();
   lastTick = Date.now();
+  hsFlag.mouse = true;
+  // The hands on update: the finger mouse reads the pinch like hands on screen (the same points).
+  px = m === "finger" ? await import("../handsplus/mouseGlue").catch(() => null) : null;
+  await px?.startMousePlus();
+  if (px) [finger.closeAt, finger.openAt] = [0.24, 0.4];
   setGate("mouse", (_id, action) => action === "mouseMode");
   await lp.want("mouse", true, needsFor(m));
   ring(true, "");
@@ -164,6 +174,9 @@ export async function startMouse(mode: MouseMode | undefined, source: Source): P
 export async function stopMouse(reason: OffReason, quiet = false): Promise<string> {
   const was = safety.turnOff();
   window.clearInterval(watchdog);
+  hsFlag.mouse = false;
+  px?.stopMousePlus();
+  px = null;
   sendEvs(finger.reset());
   setGate("mouse", null);
   ring(false);
@@ -248,7 +261,8 @@ export function mouseTick(i: MouseIn) {
     return;
   }
   // The hold gesture (on and off): only while gestures may run, not in games, Try-it, or for a guest / stranger.
-  if (cfg.activate !== "none" && i.gesturesOn && !i.game && !i.blocked && !tryOn()) {
+  // (Not with the hands on update's palm on / fist off: activate.ts and the finger mouse's own step do that.)
+  if (cfg.activate !== "none" && !palmFistOn() && i.gesturesOn && !i.game && !i.blocked && !tryOn()) {
     const want: HandPose = cfg.activate === "palm" ? "palm" : "fist";
     if (hold.update(want, i.pose, i.hand, i.now)) {
       const turningOn = !safety.on;
@@ -267,6 +281,7 @@ export function mouseTick(i: MouseIn) {
     sendEvs(finger.reset());
     return ring(true, "");
   }
+  if (mode === "finger" && px) return fingerPlus(i, px);
   if (mode === "finger") {
     if (!i.hand) {
       sendEvs(finger.update(null, i.now).evs);
@@ -297,6 +312,27 @@ export function mouseTick(i: MouseIn) {
   }
   sendEvs(out.evs);
   ring(true, out.look);
+}
+
+/** The finger mouse with the hands on update: a short loss held, the new gestures, guarded clicks, the stop fist. */
+function fingerPlus(i: MouseIn, g: NonNullable<typeof px>) {
+  const r = g.mouseStep(i.hand, i.hand ? fingerSteer(i.hand) : null, finger.state === "drag", i.now);
+  g.mouseOverlay(i.now);
+  if (r.off) return void stopMouse("gesture");
+  if (r.fin === null) {
+    sendEvs(finger.update(null, i.now).evs);
+    pointer.reset();
+    return ring(true, "");
+  }
+  const out = r.fin === "skip" ? { evs: [], freeze: false, look: finger.state === "drag" ? "drag" : "" } : finger.update(r.fin, i.now);
+  if (r.steer && !out.freeze && !r.freeze) {
+    const p = pointer.update(r.steer, boxFor(cfg, "finger"), i.now) ?? (easing() ? pointer.pos : null);
+    if (p) (move(p), g.notePos(p, i.now));
+  }
+  const evs = out.evs.filter((e) => e.kind !== "click" || g.clickOk(i.now));
+  sendEvs(evs);
+  if (i.hand) buzzForMouse(evs, i.hand);
+  return ring(true, out.look);
 }
 
 // Force camera off: mouse mode stops at once.

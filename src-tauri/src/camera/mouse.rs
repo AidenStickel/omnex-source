@@ -106,6 +106,11 @@ fn st() -> std::sync::MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Mouse mode is on (the hands on update's extra steps check it: handkeys.rs).
+pub(super) fn is_armed() -> bool {
+    st().armed
+}
+
 const RING: &str = "omnex-companion-mouse";
 
 #[derive(Serialize)]

@@ -84,3 +84,27 @@ for (const fps of [30, 60]) {
     assert.equal(n, 0, "a shaky still hand draws nothing");
   });
 }
+
+import { MoveRecorder } from "../../src/lib/camera/handsplus/recorder.ts";
+test("recording: takes, then a check that must be recognized before saving", () => {
+  const r = new MoveRecorder();
+  let t = 0;
+  // One stroke: still 300 ms, a V drawn over 600 ms (as you see it), still 400 ms; the picture mirrors x.
+  const stroke = (shift = 0) => {
+    for (let ms = 0; ms <= 1300; ms += 33, t += 33) {
+      const k = Math.max(0, Math.min(1, (ms - 300) / 600));
+      r.update("rock", { x: 0.65 - 0.3 * k + shift, y: 0.4 + 0.25 * (k < 0.5 ? k * 2 : 2 - k * 2) }, 0.15, t);
+    }
+  };
+  stroke();
+  stroke(0.02);
+  assert.equal(r.takes.length, 2);
+  assert.equal(r.startCheck(), false, "two takes are not enough");
+  stroke(-0.02);
+  assert.equal(r.problem, "");
+  assert.equal(r.pose, "rock");
+  assert.ok(r.startCheck());
+  stroke(0.01);
+  assert.equal(r.phase, "passed");
+  assert.equal(r.draft("v", "V").takes.length, 3);
+});

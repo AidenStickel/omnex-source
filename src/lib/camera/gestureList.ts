@@ -2,11 +2,12 @@
 // "What your hands do" summary. Pure: tests/ui/cameraGestureManager.test.mjs.
 import { GESTURE_LABEL, type Gesture } from "./gestures.ts";
 import { MAPPABLE } from "./moveCmds.ts";
-import { ACTION_LABEL, customKey, isCustom, itemOf, type BuiltInAction, type GCtx, type GestureCfg } from "./gestureCfg.ts";
+import { ACTION_LABEL, customKey, isCustom, itemOf, macroSteps, type BuiltInAction, type GCtx, type GestureCfg } from "./gestureCfg.ts";
 import { camNow } from "../argus/talk/camMove.ts";
+import { HANDS_DEFS, handsDefault, moveKey } from "./handsplus/catalog.ts";
 
-export type GKind = "hand" | "sign" | "count" | "head" | "body" | "draw" | "custom" | "face";
-export const KIND_LABEL: Record<GKind, string> = { hand: "Hand gesture", sign: "Hand sign", count: "Fingers", head: "Head", body: "Body", draw: "Air drawing", custom: "Taught", face: "Face" };
+export type GKind = "hand" | "sign" | "count" | "head" | "body" | "draw" | "custom" | "face" | "hands";
+export const KIND_LABEL: Record<GKind, string> = { hand: "Hand gesture", sign: "Hand sign", count: "Fingers", head: "Head", body: "Body", draw: "Air drawing", custom: "Taught", face: "Face", hands: "Hands on" };
 
 export interface GDef {
   id: string;
@@ -25,8 +26,10 @@ export const SIGN_IDS = [...MAPPABLE.map((m) => m.id), ...COUNT_IDS];
 
 const kindOf = (id: string): GKind => (id.startsWith("sign:") ? "sign" : id.startsWith("head:") ? "head" : id.startsWith("pose:") ? "body" : id.startsWith("draw:") ? "draw" : "sign");
 
-/** Every gesture, in list order: hand gestures, signs and moves, finger counts, then your taught ones. */
-export function catalog(customs: { id: string; name: string }[] = []): GDef[] {
+/** Every gesture, in list order: hand gestures, signs and moves, finger counts, your taught ones, then (when `moves` is
+ *  given: the gesture manager) the hands on gestures (handsplus/catalog.ts: they run while hands on or mouse mode is
+ *  on) and your hand moves. */
+export function catalog(customs: { id: string; name: string }[] = [], moves: { id: string; name: string }[] | null = null): GDef[] {
   return [
     ...HAND_IDS.map((g) => ({ id: g, label: g === "stop" ? "Open palm" : GESTURE_LABEL[g], kind: "hand" as const, sensable: true })),
     ...MAPPABLE.map((m) => {
@@ -35,6 +38,8 @@ export function catalog(customs: { id: string; name: string }[] = []): GDef[] {
     }),
     ...COUNT_IDS.map((id, i) => ({ id, label: i ? `${i + 1} fingers` : "1 finger", kind: "count" as const, sensable: true })),
     ...customs.map((c) => ({ id: customKey(c.id), label: c.name, kind: "custom" as const, sensable: true })),
+    ...(moves ? HANDS_DEFS : []).map((d) => ({ id: d.id, label: d.label, kind: "hands" as const, sensable: false })),
+    ...(moves ?? []).map((m) => ({ id: moveKey(m.id), label: `Move: ${m.name}`, kind: "hands" as const, sensable: false })),
   ];
 }
 
@@ -72,6 +77,8 @@ export function defaultText(id: string, customCmd = ""): string {
   if (/^count:[1-4]$/.test(id)) return `picks option ${id.slice(6)} when Omnex asks; with Argus out, moves Argus to monitor ${id.slice(6)}`;
   if (id.startsWith("count:")) return `picks option ${id.slice(6)} when Omnex asks`;
   if (isCustom(id) && customCmd) return `runs “${customCmd}”`;
+  const h = handsDefault(id);
+  if (h) return `with hands on: ${h.text}`;
   return "";
 }
 
@@ -80,6 +87,8 @@ const CONTEXT_TEXT: Record<string, string> = { tourNext: "next step in the tour"
 export function actionText(action: string): string {
   if (action.startsWith("say:")) return `says “${action.slice(4)}”`;
   if (action.startsWith("key:")) return `presses ${action.slice(4).toUpperCase()}`;
+  if (action.startsWith("app:")) return `opens ${action.slice(4)}`;
+  if (action.startsWith("macro:")) return `runs ${macroSteps(action).length} steps (${macroSteps(action).filter((x) => !x.startsWith("wait:")).map(actionText).join(", then ")})`;
   if (CONTEXT_TEXT[action]) return CONTEXT_TEXT[action];
   const l = ACTION_LABEL[action as BuiltInAction];
   return l ? l.charAt(0).toLowerCase() + l.slice(1) : action;

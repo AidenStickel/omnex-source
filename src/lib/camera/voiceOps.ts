@@ -122,6 +122,8 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       // "Maximize", "half left"… for the window a hand holds (voice/handsWindowCommands.ts).
       if (arg.startsWith("snap:")) return { say: await r.snapHeldWindow(arg.slice(5) as "max" | "left" | "right" | "restore") };
       if (arg === "setup") return { say: await r.setupHands("voice") };
+      // The hands on update: point and talk ("pt:click"…), gesture hints and coaching on / off.
+      if (/^(pt|hints|coach):/.test(arg)) return { say: await (await import("./handsplus/voice")).handsPlusVoice(arg) };
       if (arg === "reset") return { say: r.resetHands() };
       return { say: arg === "off" ? await r.stopHandScreen("voice") : await r.startHandScreen("voice") };
     }

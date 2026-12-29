@@ -63,7 +63,7 @@ export type Op =
   | { op: "minimize"; id: number; back: Rect; from?: Rect; max?: Rect }
   | { op: "snap"; id: number; kind: SnapKind | "restore"; area: Rect; why: "flick" | "edge" | "place" | "title"; from?: Rect }
   | { op: "crush"; win: Win }
-  | { op: "click"; at: Pt }
+  | { op: "click"; at: Pt; hand?: number }
   | { op: "down" | "drag" | "up"; at: Pt };
 
 export type HState = "idle" | "pinch" | "grab" | "tab" | "resize" | "fist" | "none";
@@ -309,6 +309,12 @@ export class HandScreenEngine {
     if (this.rs?.win.id === winId) this.rs = null;
   }
 
+  /** A hand the hands on layer took over (a two-hand zoom, Alt-Tab, a right-click): what it was doing is forgotten,
+   *  so it can't click or grab when it comes back (the layer hands it back only once it has opened). */
+  forget(id: number) {
+    if (!holds(this.recs.get(id)?.state ?? "idle")) this.recs.delete(id);
+  }
+
   /** Everything let go (hands off): a real-mouse drag gets its button up. */
   end(): Op[] {
     const ops: Op[] = [];
@@ -517,7 +523,7 @@ export class HandScreenEngine {
           const o = this.other(h.id, hands);
           const busy = !!o && (o.state === "grab" || o.state === "resize");
           // An unreadable pinch lets go, but never clicks.
-          if (c.tap && !busy && r.win && Number.isFinite(h.pinch) && now - r.t0 <= c.tapMs + Math.max(c.releaseMs, this.every) && dist(h.at, r.p0) <= c.tapMovePx) ops.push(this.tapOp(r.win, r.aim, now));
+          if (c.tap && !busy && r.win && Number.isFinite(h.pinch) && now - r.t0 <= c.tapMs + Math.max(c.releaseMs, this.every) && dist(h.at, r.p0) <= c.tapMovePx) ops.push(this.tapOp(r.win, r.aim, now, h.id));
           r.state = "idle";
           return;
         }
@@ -614,11 +620,11 @@ export class HandScreenEngine {
   }
 
   /** A tap clicks; a second quick one on the same title bar toggles full screen instead. */
-  private tapOp(w: Win, at: Pt, now: number): Op {
+  private tapOp(w: Win, at: Pt, now: number, hand: number): Op {
     const t = this.tap1;
     const title = this.cfg.dblTitle && onTitle(w, at);
     this.tap1 = title ? { t: now, id: w.id, at } : null;
-    if (!title || !t || t.id !== w.id || now - t.t > 450 || dist(t.at, at) > 80) return { op: "click", at };
+    if (!title || !t || t.id !== w.id || now - t.t > 450 || dist(t.at, at) > 80) return { op: "click", at, hand };
     this.tap1 = null;
     return { op: "snap", id: w.id, kind: w.max ? "restore" : "max", area: this.areaOf(w), why: "title" };
   }

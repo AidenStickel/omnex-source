@@ -180,3 +180,17 @@ export function routeAll(id: string, actions: string[], run: (a: string) => void
 export function route(id: string, action: string | null, run: (a: string) => void, now = Date.now()): boolean {
   return routeAll(id, action ? [action] : [], run, now);
 }
+
+/** Hands on (handsplus/plusRun.ts): its gestures run while hands on or mouse mode has paused every other gesture, so
+ *  they skip the gates (a guest or a stranger already stops hands on itself); Try-it still only reports them, and the
+ *  reliability counts and "last ran" see them like any gesture. */
+export function routeFree(id: string, action: string, run: (a: string) => void, now = Date.now()): boolean {
+  if (trying) {
+    subs.forEach((f) => f({ id, action, at: now }));
+    return false;
+  }
+  last = { id, action, at: now };
+  ranSubs.forEach((f) => f(id, action, now));
+  run(action);
+  return true;
+}

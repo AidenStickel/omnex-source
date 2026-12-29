@@ -7,6 +7,9 @@
 import { handPose, palmCenter, type HandPose, type P3 } from "../gestures.ts";
 import { cameraKey } from "../settings.ts";
 import type { FlickSens } from "./flick.ts";
+import { decodePlus, DEFAULT_PLUS, type PlusCfg } from "../handsplus/cfg.ts";
+import { PalmFist } from "../handsplus/onoff.ts";
+import { tryOn } from "../gestureRun.ts";
 
 /** Both open hands held up (palms toward the camera, fingers up) for `holdMs`, roughly still. Fires once per hold;
  *  a short dropout keeps the hold; it fires again only after the hands change. */
@@ -185,10 +188,24 @@ export const hsOn = () => !!hooks?.on();
 
 const palms = new BothPalms();
 let watchOn = DEFAULT_HANDSCREEN.gesture;
+/** The hands on update: one open palm held a second starts hands on (the mode its setting picks). */
+let plusWatch: PlusCfg = DEFAULT_PLUS;
+const palmOn = new PalmFist();
 
 /** The vision loop passes the raw settings when it re-reads them. */
 export function applyWatch(raw: Record<string, string | undefined>) {
   watchOn = decodeHandScreen(raw).gesture;
+  plusWatch = decodePlus(raw);
+}
+
+/** Palm on / fist off is on (the finger mouse's own older 2-second hold then stays out of the way). */
+export const palmFistOn = () => plusWatch.palmOn || plusWatch.fistOff;
+
+/** One frame while nothing is on: an open palm (fingers up, facing the camera) held a second, roughly still. */
+function palmStep(hands: P3[][], now: number): boolean {
+  if (!plusWatch.palmOn) return false;
+  const h = hands.find((x) => x.length >= 21);
+  return palmOn.update(h ? { pose: handPose(h) === "palm" ? "palm" : "other", palm: palmCenter(h), fistOk: false } : null, false, now) === "on";
 }
 
 /** One frame while hands-on mode is off: true when both open hands were held up long enough to turn it on. */
@@ -211,6 +228,11 @@ export interface LoopIn {
  *  watched for (not in games, with a guest, or while the finger mouse runs) and turns it on. */
 export function loopStep(i: LoopIn) {
   if (hooks?.on()) return hooks.tick(i);
-  if (!i.game && watchStep(i.hands, handPose, i.gesturesOn && !i.blocked && !i.mouseOn, i.now))
+  // Try-it (Camera → Gestures): the hands on gestures are reported too, and nothing starts.
+  if (tryOn()) return void import("../handsplus/plusRun").then((m) => m.tryStep(i.hands, i.aspect, i.now)).catch(() => {});
+  const ok = !i.game && i.gesturesOn && !i.blocked && !i.mouseOn;
+  const palm = ok && palmStep(i.hands, i.now);
+  if (palm && plusWatch.palmStarts === "mouse") return void import("../mouse/control").then((c) => c.startMouse(undefined, "gesture")).catch(() => {});
+  if (palm || (!i.game && watchStep(i.hands, handPose, ok, i.now)))
     void (hooks ? Promise.resolve(hooks) : import("./run").then(() => hooks)).then((h) => h?.start("gesture")).catch(() => {});
 }

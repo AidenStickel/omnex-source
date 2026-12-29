@@ -7,6 +7,7 @@
 //! - files.rs: names, kinds and the folder listing (plain rules, tested).
 //! - models.rs: the vision models (face detector, hand landmarker, face landmarker for expressions, pose).
 //! - handscreen.rs: hands on screen (glowing hands over every monitor that move, resize, minimize and close windows).
+//! - handkeys.rs: the hands on update's right-click, wheel, zoom and keys (through handscreen_input's op word).
 //! - handsnap.rs: hands on screen's snaps (full screen on a monitor, halves, quarters, normal size).
 //! - mouse.rs: the hands-free mouse (moves and clicks the real cursor on Windows, only while armed).
 //! - snap.rs, snap_live.rs, snap_uia.rs: snap to buttons (the cursor eased onto the control it is near; Windows).
@@ -15,6 +16,7 @@
 
 pub mod cloud;
 pub mod files;
+pub mod handkeys;
 pub mod handscreen;
 pub mod handsnap;
 #[cfg(target_os = "macos")]

@@ -2,7 +2,8 @@
 // on; otherwise Argus's own "hands off" answers). Tiny on purpose: the phrase catalog imports it.
 /** `undo`: a hand changed a window that "put it back" can return; `handAt`: when it last did; `voiceAt`: when voice
  *  control last did something it could undo. */
-export const hsFlag = { on: false, undo: false, handAt: 0, voiceAt: 0, heldAt: 0 };
+/** `mouse`: mouse mode is on (the hands on update's "click that" works in either mode). */
+export const hsFlag = { on: false, undo: false, handAt: 0, voiceAt: 0, heldAt: 0, mouse: false };
 
 /** How long after letting go of a window "maximize", "half left"… still mean it (`heldAt`: when a hand last held one). */
 export const HELD_MS = 8000;

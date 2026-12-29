@@ -11,7 +11,7 @@
 // Clicks of every kind ask the click guard (guard.ts) first; refusals and near misses come out as `trouble` for coaching.
 import { fingerOut, type P3 } from "../gestures.ts";
 import type { Pt } from "../mouse/pointer.ts";
-import { indexBend, midGapOf, palmOf, plusPose, pts3, rollOf, type PlusPose } from "./poses.ts";
+import { indexBend, midGapOf, palmOf, plusPose, pts3, rollOf } from "./poses.ts";
 import { ClickGuard } from "./guard.ts";
 import { AirTap } from "./airtap.ts";
 import { SmoothScroll } from "./scroll.ts";
@@ -139,7 +139,7 @@ export class HandsLayer {
       const pose = plusPose(h.pts);
       const v = pts3(h.pts, i.aspect);
       const palm = palmOf(h.pts);
-      this.guard.observe(h.id, h.pts, now, pose === "fist");
+      this.guard.observe(h.id, h.pts, now, pose === "fist", h.pinch, i.closeAt, i.openAt);
       const p = this.hand(h.id, now);
       if (h.pinch < i.closeAt) p.pinched = true;
       else if (h.pinch > i.openAt || !Number.isFinite(h.pinch)) p.pinched = false;

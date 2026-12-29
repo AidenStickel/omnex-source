@@ -4,9 +4,9 @@
 // sensitivity; Delete (a built-in hides until Restore defaults, a taught gesture goes for good after a confirm);
 // Teach a new gesture. Covers the 8 hand gestures, the signs and moves (air-drawn shapes too: they work everywhere,
 // not just in the air-drawing game), finger counts 1-5 and taught gestures.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { askYes } from "../../lib/ask";
-import { hiddenCount, hide, itemOf, restoreDefaults, setAction, setOn, setSens, type GestureCfg } from "../../lib/camera/gestureCfg";
+import { hiddenCount, hide, itemOf, removeItem, restoreDefaults, setAction, setOn, setSens, type GestureCfg } from "../../lib/camera/gestureCfg";
 import { actionText, catalog, defaultText, doesText, filterGestures, summary, type GDef } from "../../lib/camera/gestureList";
 import { WHEN_LABEL, type CameraSettings, type When } from "../../lib/camera/settings";
 import { Panel, Row, Seg } from "./CamParts";
@@ -16,6 +16,9 @@ import { MousePanel } from "./MousePanel";
 import { HandScreenPanel } from "./HandScreenPanel";
 import { LearnedSwipes } from "./LearnedSwipes";
 import { ActList } from "./hub/ActList";
+import { useHandMoves } from "./useHandMoves";
+
+const HandsPlusPanel = lazy(() => import("./HandsPlusPanel"));
 
 interface Seen {
   id: string;
@@ -52,7 +55,8 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
   const [q, setQ] = useState("");
   const [trying, setTrying] = useState(false);
   const [seen, setSeen] = useState<Seen | null>(null);
-  const defs = useMemo(() => catalog(customs), [customs]);
+  const moves = useHandMoves();
+  const defs = useMemo(() => catalog(customs, moves), [customs, moves]);
   const cmdOf = (id: string) => customs.find((c) => `sign:custom:${c.id}` === id)?.cmd ?? "";
   const does = (d: GDef) => doesText(cfg, d.id, cmdOf(d.id));
   const visible = filterGestures(
@@ -94,6 +98,11 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
   const seenDef = fresh ? defs.find((d) => d.id === fresh.id) : null;
 
   const remove = async (d: GDef) => {
+    if (d.id.startsWith("hands:move:")) {
+      if (!(await askYes(`Delete the hand move “${d.label.replace(/^Move: /, "")}” for good?`))) return;
+      (await import("../../lib/camera/handsplus/store")).deleteMove(d.id.slice("hands:move:".length));
+      return save(removeItem(cfg, d.id));
+    }
     if (d.kind !== "custom") return save(hide(cfg, d.id));
     if (!(await askYes(`Delete the taught gesture “${d.label}” for good? Its examples are removed too.`))) return;
     await deleteTaught(d.id.slice("sign:custom:".length));
@@ -139,6 +148,9 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
       <LearnedSwipes />
       <MousePanel />
       <HandScreenPanel />
+      <Suspense fallback={null}>
+        <HandsPlusPanel cfg={cfg} save={save} />
+      </Suspense>
       <Panel title="Find and test">
         <div className="cam-row">
           <input className="input grow" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: “pause”, “swipe”, “thumbs”…" aria-label="Search gestures" />

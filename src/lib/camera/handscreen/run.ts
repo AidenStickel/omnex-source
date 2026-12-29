@@ -92,6 +92,9 @@ let fpsAt = 0;
 const subs = new Set<(v: HsView) => void>();
 /** Spotify with your hands (pinch-and-turn volume, flick to skip): loaded when hands on screen starts. */
 let music: typeof import("../../spotify/handsRt") | null = null;
+/** The hands on update (right-click, scroll, air tap, zoom, shortcuts, desktops, Alt-Tab, media, moves, dictation,
+ *  the click guard, the stop fist, hints): ../handsplus/screenGlue.ts, loaded when it starts. */
+let plus: typeof import("../handsplus/screenGlue") | null = null;
 
 export const handScreenOn = () => on;
 export const handScreenView = () => view;
@@ -279,7 +282,7 @@ function runOp(op: Op, now: number) {
     case "down":
     case "drag":
     case "up":
-      return input(op.op, op.at);
+      return input(op.op === "down" && plus ? plus.downWord() : op.op, op.at);
   }
 }
 
@@ -364,7 +367,10 @@ function frame(skel: { id: number; pts: Pt[] }[], views: HandView[], now: number
   const at = toUnit(desk, { x: main.x, y: main.y + main.h });
   const m = cfg.meter && meterLine ? { t: meterLine, x: r4(at.x), y: r4(at.y) } : null;
   const { p, fx } = overlayParts(views, unitRect);
-  const state = { h, w: [...w, ...fx], c, n: left, m, p };
+  const unit = (q: Pt) => { const u = toUnit(desk, q); return { x: r4(u.x), y: r4(u.y) }; };
+  // The hints panel sits at the main monitor's top right.
+  const x = plus ? { ...plus.plusOverlay(cfg.crush, unit), a: unit({ x: main.x + main.w, y: main.y }) } : null;
+  const state = { h, w: [...w, ...fx], c, n: left, m, p, x };
   const json = JSON.stringify(state);
   if (json === lastJson) return;
   lastJson = json;
@@ -491,6 +497,8 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, ...FLICK_SENS[cfg.flickSens], tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize, jump: cfg.jump, sticky: cfg.sticky, flickUp, edges, inPlace, dblTitle });
     engine.screens = screens;
     engine.work = work;
+    plus = await import("../handsplus/screenGlue").catch(() => null);
+    await plus?.startPlus();
     personal = loadPersonal();
     setup = null;
     applyHands();
@@ -533,7 +541,7 @@ export async function startHandScreen(source: HsSource): Promise<string> {
       if (quiet > DEFAULT_ENGINE.holdMs + 500) letGo(Date.now());
       if (quiet > cfg.autoOffSecs * 1000 + 1500) void stopHandScreen("auto");
     }, 250);
-    const how = "Pinch to grab, a quick pinch clicks, a fist closes. Say “hands off” to stop.";
+    const how = "Pinch to grab, a quick pinch or an air tap clicks, a fist closes a window. The hints panel shows the rest. Say “hands off” or hold a fist on the taskbar to stop.";
     note(`Hands on. ${how}`, mainMid(), 3500);
     publish({ on: true, left: cfg.autoOffSecs });
     if (source !== "voice") say("Hands on.");
@@ -550,6 +558,7 @@ export async function stopHandScreen(reason: HsOff): Promise<string> {
   window.clearInterval(watchdog);
   endMeter();
   for (const op of engine?.end() ?? []) if (op.op === "up") input("up", op.at);
+  plus?.stopPlus();
   ask = null;
   setup = null;
   card = null;
@@ -586,7 +595,8 @@ export function handTick(i: TickIn) {
   const ins: HandIn[] = [];
   const skel: { id: number; pts: Pt[] }[] = [];
   const ctx = { mapper, box, speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now), pinch: pinches, aspect: i.aspect, sticky: cfg.sticky ? speeds : null };
-  for (const x of handInputs(hands as TrackedHand[], ctx)) {
+  const xs = handInputs(hands as TrackedHand[], ctx);
+  for (const x of xs) {
     ins.push(x.in);
     skel.push({ id: x.in.id, pts: skeleton(x.h, engine.holding(x.in.id) ? x.in.at : (x.in.aim ?? x.in.at), box, PALM_PX[cfg.size], i.aspect) });
   }
@@ -609,8 +619,11 @@ export function handTick(i: TickIn) {
       else void closeWin(w, ans);
     }
   } else {
-    const out = engine.step(ins, i.now);
-    for (const op of out.ops) runOp(op, i.now);
+    // The hands on update decides first (it may take a hand over, or the stop fist was held).
+    const pl = plus?.plusBefore(xs, engine, i.now, i.aspect);
+    if (pl?.off) return void stopHandScreen("gesture");
+    const out = engine.step(pl?.ins ?? ins, i.now);
+    for (const op of plus ? plus.plusOps(out.ops, i.now) : out.ops) runOp(op, i.now);
     views = out.views;
     // A window was just let go: what was under each hand before the hold is out of date.
     for (const id of held) if (!engine.holding(id)) (held.delete(id), hover.clear());

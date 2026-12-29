@@ -142,11 +142,20 @@ export function validKeys(combo: string): boolean {
   return keys.every((k) => KEY_NAMES.includes(k) || /^[a-z0-9]$/.test(k) || /^f([1-9]|1[0-2])$/.test(k));
 }
 
+/** Hands on update: "app:<name>" opens an app (as "open <name>" by voice) and "macro:<step>; <step>…" runs up to 8
+ *  steps in order (any action but another macro, or "wait:<ms>" up to 5 s). */
+export const MACRO_MAX = 8;
+export const macroSteps = (a: string) => a.slice(6).split(";").map((x) => x.trim()).filter(Boolean);
 export function validAction(a: unknown): a is string {
   if (typeof a !== "string") return false;
   if (a === "") return true;
   if ((ACTIONS as readonly string[]).includes(a)) return true;
   if (a.startsWith("key:")) return validKeys(a.slice(4));
+  if (a.startsWith("app:")) return a.slice(4).trim().length > 0 && a.length <= 84;
+  if (a.startsWith("macro:")) {
+    const steps = macroSteps(a);
+    return a.length <= 400 && steps.length > 0 && steps.length <= MACRO_MAX && steps.every((x) => (/^wait:\d{1,4}$/.test(x) && Number(x.slice(5)) <= 5000) || (!x.startsWith("macro:") && x !== "" && validAction(x)));
+  }
   return a.startsWith("say:") && a.slice(4).trim().length > 0 && a.length <= 204;
 }
 
@@ -307,9 +316,10 @@ export function removeItem(cfg: GestureCfg, id: string): GestureCfg {
 }
 /** A gesture you just taught (or taught again) is on and runs the command picked while teaching it. */
 export const taught = (cfg: GestureCfg, customId: string) => patch(cfg, customKey(customId), { on: true, action: "", ctx: false, acts: undefined });
-/** Every built-in back as it came (shown, on, default action and sensitivity); taught gestures keep their settings. */
+/** Every built-in back as it came (shown, on, default action and sensitivity); taught gestures and hand moves keep
+ *  their settings. */
 export function restoreDefaults(cfg: GestureCfg): GestureCfg {
-  return normalize({ items: Object.fromEntries(Object.entries(cfg.items).filter(([id]) => isCustom(id))) });
+  return normalize({ items: Object.fromEntries(Object.entries(cfg.items).filter(([id]) => isCustom(id) || id.startsWith("hands:move:"))) });
 }
 /** How many built-ins are deleted (for "Restore defaults"). */
 export const hiddenCount = (cfg: GestureCfg) => Object.entries(cfg.items).filter(([id, it]) => it.hidden && !isCustom(id)).length;

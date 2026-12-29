@@ -8,6 +8,15 @@ import { actionText, capital, defaultText } from "../../../lib/camera/gestureLis
 import { listOf, offers, removeAct, setWhen, toggleAct } from "../../../lib/camera/hub/acts";
 import { CTX_SHORT } from "../../../lib/camera/hub/context";
 
+/** Actions typed in: a voice command, keys, an app to open, or a macro (steps joined by ";"). */
+const TYPED = ["say", "key", "app", "macro"];
+const HINT: Record<string, string> = {
+  say: "A command, as you'd say it (“open music”)",
+  key: "Keys, like ctrl+s or alt+tab",
+  app: "An app's name, like Spotify",
+  macro: "Steps with ; between, like key:ctrl+a; key:ctrl+c; wait:300; app:notepad; key:ctrl+v",
+};
+
 const nameOf = (id: string, a: string, cmd: string) => (a === "" ? `Default: ${defaultText(id, cmd) || "nothing"}` : capital(actionText(a)));
 
 export function ActList(props: { id: string; label: string; item: Item; cfg: GestureCfg; save: (c: GestureCfg) => void; cmd?: string; compact?: boolean }) {
@@ -57,7 +66,7 @@ export function ActList(props: { id: string; label: string; item: Item; cfg: Ges
       ))}
       {!props.compact && (
         <div className="cam-row hub-add">
-          <select className="cam-sel" value={adding} onChange={(e) => (e.target.value === "say" || e.target.value === "key" ? setAdding(e.target.value) : add(e.target.value))} aria-label={`${label}: add an action`}>
+          <select className="cam-sel" value={adding} onChange={(e) => (TYPED.includes(e.target.value) ? setAdding(e.target.value) : add(e.target.value))} aria-label={`${label}: add an action`}>
             <option value="">Add an action…</option>
             {ACTIONS.filter((a) => a !== "none").map((a) => (
               <option key={a} value={a}>{ACTION_LABEL[a]}</option>
@@ -65,6 +74,8 @@ export function ActList(props: { id: string; label: string; item: Item; cfg: Ges
             <option value="none">Nothing (turn it off here)</option>
             <option value="say">Voice command…</option>
             <option value="key">Press keys…</option>
+            <option value="app">Open an app…</option>
+            <option value="macro">Macro (several steps)…</option>
           </select>
           <select className="cam-sel" value={ctx} onChange={(e) => setCtx(e.target.value as GCtx | "")} aria-label={`${label}: add for`}>
             <option value="">any time</option>
@@ -72,15 +83,15 @@ export function ActList(props: { id: string; label: string; item: Item; cfg: Ges
               <option key={c} value={c}>only: {CTX_SHORT[c]}</option>
             ))}
           </select>
-          {(adding === "say" || adding === "key") && (
+          {TYPED.includes(adding) && (
             <>
               <input
                 className="input grow"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && add(`${adding}:${adding === "key" ? text.trim().toLowerCase() : text.trim()}`)}
-                placeholder={adding === "say" ? "A command, as you'd say it (“open music”)" : "Keys, like ctrl+s or alt+tab"}
-                aria-label={`${label}: ${adding === "say" ? "voice command" : "keys"} to add`}
+                placeholder={HINT[adding]}
+                aria-label={`${label}: ${adding === "say" ? "voice command" : adding} to add`}
               />
               <button className="btn btn-sm" disabled={!validAction(`${adding}:${text.trim()}`)} onClick={() => add(`${adding}:${adding === "key" ? text.trim().toLowerCase() : text.trim()}`)}>
                 Add
