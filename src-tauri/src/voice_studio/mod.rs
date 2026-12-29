@@ -231,6 +231,13 @@ async fn synth_http(url: &str, body: Value, timeout: u64) -> Result<Synth, Strin
     if !crate::providers::is_loopback(url) {
         return Err("Speech servers must run on this computer.".into());
     }
+    // Justin's voice on demand: load the model first when it was unloaded for being idle (clone_voice).
+    let voice = body["voice"].as_str().unwrap_or("").to_string();
+    let clone = crate::clone_voice::is_clone_target(url, &voice);
+    let _use = clone.then(|| crate::clone_voice::Use::begin(true));
+    if clone {
+        crate::clone_voice::get_ready(url, &voice, body["input"].as_str().unwrap_or(""), None, false).await?;
+    }
     let r = crate::providers::http()
         .post(format!("{url}/v1/audio/speech"))
         .json(&body)

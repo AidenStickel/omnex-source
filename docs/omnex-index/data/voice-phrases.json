@@ -944,7 +944,9 @@
    "[hey] [argus|hologram|companion] (show|open|bring up|pull up|turn on|activate|give me|start) [me] [the|my|your] [full] (hud|heads up display|helmet view) [please]",
    "[hey] [argus|hologram|companion] full (hud|heads up display|helmet view)",
    "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) mode [on]",
-   "[hey] [argus|hologram|companion] suit up"
+   "[hey] [argus|hologram|companion] suit up",
+   "[hey] [argus|hologram|companion] [the] (hard|hot|hut|hood|heard|head|had|hug|hub|hurt|huh|whod|hud|hide|hut) on [please]",
+   "[hey] [argus|hologram|companion] turn [the] (hard|hot|hut|hood|heard|head|had|hug|hub|hurt|huh|whod|hud|hide|hut) on"
   ],
   "source": "src/lib/voice/catalog.ts"
  },
@@ -982,7 +984,9 @@
   "phrases": [
    "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) off [please]",
    "[hey] [argus|hologram|companion] (hide|close|dismiss|turn off|deactivate|kill|lose) [the|my|your] [full] (hud|heads up display|helmet view) [please]",
-   "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) (away|down)"
+   "[hey] [argus|hologram|companion] (hud|heads up display|helmet view) (away|down)",
+   "[hey] [argus|hologram|companion] [the] (hard|hot|hut|hood|heard|head|had|hug|hub|hurt|huh|whod|hud|hide|hut) off [please]",
+   "[hey] [argus|hologram|companion] turn [the] (hard|hot|hut|hood|heard|head|had|hug|hub|hurt|huh|whod|hud|hide|hut) off"
   ],
   "source": "src/lib/voice/catalog.ts"
  },

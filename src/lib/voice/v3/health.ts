@@ -246,6 +246,8 @@ export async function startupCheck(ctl: { engines: { hearing: string | null; spe
   if (started) return null;
   started = true;
   keepMeaningWarm(true);
+  // Justin's set lines go to the disk cache while his model is loaded and the PC is idle (clone_voice, 2026-12-29).
+  setTimeout(() => void import("./cloneLines").then((m) => m.queueSetLines()).catch(() => {}), 45_000);
   // No meaning model set and Ollama has nomic-embed-text: use Ollama's copy (owner, 2026-12-28).
   await preferOllamaMeaning().catch(() => {});
   const lights = checkHealth(realHealth).catch(() => [] as Light[]);

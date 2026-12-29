@@ -4817,6 +4817,28 @@
   "device": true
  },
  {
+  "id": "setting:device.voice.cloneIdleMins",
+  "key": "device.voice.cloneIdleMins",
+  "field": "IDLE_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/voice/v3/cloneIdle.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.voice.cloneNotReady",
+  "key": "device.voice.cloneNotReady",
+  "field": "NOT_READY_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/voice/v3/cloneIdle.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.voice.endPauseMs",
   "key": "device.voice.endPauseMs",
   "field": "PAUSE_KEY",

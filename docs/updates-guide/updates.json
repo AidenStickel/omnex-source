@@ -2,6 +2,17 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-29-justin-on-demand",
+      "date": "2026-12-29",
+      "title": "Justin's voice on demand",
+      "summary": "Justin's cloned voice unloads after 5 idle minutes and frees about 1.9 GB of graphics memory, loads again when a line needs it (the fast voice steps in after 6 seconds), and set lines play at once from a disk cache.",
+      "part": "2026-12-29-justin-on-demand.html",
+      "commits": [
+        "a4ab5db"
+      ],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
       "id": "2026-12-29-argus-brain-part2",
       "date": "2026-12-29",
       "title": "Argus brain part 2",

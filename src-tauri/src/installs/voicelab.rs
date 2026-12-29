@@ -51,7 +51,8 @@ pub(crate) const SERVERS: &[Server] = &[
     Server { key: "orpheus-model", name: "Orpheus model (llama-server)", port: 8090, scripts: &["start-orpheus-llama.cmd"], needs: &[] },
     Server { key: "orpheus-api", name: "Orpheus speech API", port: 8091, scripts: &["start-orpheus-server.cmd"], needs: &[8090] },
     Server { key: "chatterbox-api", name: "Chatterbox speech API", port: 8092, scripts: &["start-chatterbox-server.cmd"], needs: &[] },
-    Server { key: "clone-model", name: "Voice-copy model (Orpheus pretrained)", port: 8094, scripts: &["start-orpheus-clone-llama.cmd", "start-orpheus-clone-llama-gpu.cmd"], needs: &[] },
+    // The graphics card script first (as Ready on open does): on the processor it speaks far slower than real time.
+    Server { key: "clone-model", name: "Voice-copy model (Orpheus pretrained)", port: 8094, scripts: &["start-orpheus-clone-llama-gpu.cmd", "start-orpheus-clone-llama.cmd"], needs: &[] },
     Server { key: "clone-api", name: "Voice-copy API with quality check", port: 8095, scripts: &["start-orpheus-clone-api.cmd"], needs: &[8094, 8090] },
 ];
 
@@ -140,7 +141,7 @@ fn started() -> &'static Mutex<HashMap<&'static str, std::process::Child>> {
     S.get_or_init(Default::default)
 }
 
-fn is_ours(key: &str) -> bool {
+pub(crate) fn is_ours(key: &str) -> bool {
     let mut m = started().lock().unwrap_or_else(|e| e.into_inner());
     let alive = m.get_mut(key).is_some_and(|c| matches!(c.try_wait(), Ok(None)));
     if !alive {
@@ -240,17 +241,18 @@ pub async fn voicelab_status() -> AppResult<LabStatus> {
     Ok(lab_status(dir.as_deref(), &open, &is_ours, &|p: &Path| p.is_file(), cfg!(windows)))
 }
 
-#[tauri::command]
-pub async fn voicelab_start(app: AppHandle, key: String) -> AppResult<LabStatus> {
+/// Starts one lab server with its own script (the checks in `start_plan`) and keeps its process as Omnex's.
+/// Returns the script that ran. Also used by Justin's voice on demand (clone_voice).
+pub(crate) async fn start_key(key: &str) -> Result<PathBuf, String> {
     if !cfg!(windows) {
-        return Err(AppError::Invalid("The voice lab's start scripts are Windows scripts.".into()));
+        return Err("The voice lab's start scripts are Windows scripts.".into());
     }
-    let s = server(&key).ok_or_else(|| AppError::Invalid("Omnex only starts the voice lab's own servers.".into()))?;
+    let s = server(key).ok_or("Omnex only starts the voice lab's own servers.")?;
     if is_ours(s.key) {
-        return Err(AppError::Invalid(format!("{} is already starting.", s.name)));
+        return Err(format!("{} is already starting.", s.name));
     }
     let dir = lab_dir();
-    let script = start_plan(&key, dir.as_deref(), &open_ports().await, &|p: &Path| p.is_file()).map_err(AppError::Invalid)?;
+    let script = start_plan(key, dir.as_deref(), &open_ports().await, &|p: &Path| p.is_file())?;
     let mut c = std::process::Command::new(system32("cmd.exe"));
     c.args(start_args(&script)).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     if let Some(d) = script.parent() {
@@ -261,9 +263,15 @@ pub async fn voicelab_start(app: AppHandle, key: String) -> AppResult<LabStatus>
         use std::os::windows::process::CommandExt;
         c.creation_flags(0x0800_0000);
     }
-    let child = c.spawn().map_err(|e| AppError::Invalid(format!("Couldn't start {}: {e}", s.name)))?;
+    let child = c.spawn().map_err(|e| format!("Couldn't start {}: {e}", s.name))?;
     started().lock().unwrap_or_else(|e| e.into_inner()).insert(s.key, child);
-    let _ = app.state::<Db>().audit("voicelab.start", &format!("{} ({})", s.key, script.display()));
+    Ok(script)
+}
+
+#[tauri::command]
+pub async fn voicelab_start(app: AppHandle, key: String) -> AppResult<LabStatus> {
+    let script = start_key(&key).await.map_err(AppError::Invalid)?;
+    let _ = app.state::<Db>().audit("voicelab.start", &format!("{key} ({})", script.display()));
     voicelab_status().await
 }
 
@@ -277,6 +285,7 @@ pub async fn voicelab_voice_mode(app: AppHandle) -> AppResult<String> {
         return Err(AppError::Invalid("Voice mode is a Windows script.".into()));
     }
     let script = lab_dir().map(|d| d.join("start-voice-mode.ps1")).filter(|p| p.is_file()).ok_or_else(|| AppError::Invalid("The voice lab's start-voice-mode.ps1 wasn't found.".into()))?;
+    let model_was_up = super::port_open(crate::clone_voice::plan::MODEL_PORT).await;
     let out = tauri::async_runtime::spawn_blocking(move || {
         let mut c = std::process::Command::new(system32("WindowsPowerShell\\v1.0\\powershell.exe"));
         c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(&script).stdin(std::process::Stdio::null());
@@ -293,15 +302,20 @@ pub async fn voicelab_voice_mode(app: AppHandle) -> AppResult<String> {
     let text = String::from_utf8_lossy(&out.stdout);
     let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
     let _ = app.state::<Db>().audit("voicelab.voice_mode", &last);
+    // The script started the voice-copy model: it is Omnex's, so it may be unloaded when idle.
+    if !model_was_up {
+        crate::clone_voice::adopt_started_model().await;
+    }
     Ok(last)
 }
 
-#[tauri::command]
-pub async fn voicelab_stop(app: AppHandle, key: String) -> AppResult<LabStatus> {
-    let s = stop_check(&key, &is_ours).map_err(AppError::Invalid)?;
-    let Some(mut child) = started().lock().unwrap_or_else(|e| e.into_inner()).remove(s.key) else {
-        return Err(AppError::Invalid(format!("{} has already stopped.", s.name)));
-    };
+/// Stops a server Omnex started this session (its script and the server it started). False when it wasn't ours.
+pub(crate) fn stop_started(key: &str) -> bool {
+    let Some(s) = server(key) else { return false };
+    if !is_ours(s.key) {
+        return false;
+    }
+    let Some(mut child) = started().lock().unwrap_or_else(|e| e.into_inner()).remove(s.key) else { return false };
     let mut c = std::process::Command::new(system32("taskkill.exe"));
     c.args(stop_args(child.id())).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     #[cfg(windows)]
@@ -312,6 +326,15 @@ pub async fn voicelab_stop(app: AppHandle, key: String) -> AppResult<LabStatus> 
     let _ = c.status();
     let _ = child.kill();
     let _ = child.wait();
+    true
+}
+
+#[tauri::command]
+pub async fn voicelab_stop(app: AppHandle, key: String) -> AppResult<LabStatus> {
+    let s = stop_check(&key, &is_ours).map_err(AppError::Invalid)?;
+    if !stop_started(s.key) {
+        return Err(AppError::Invalid(format!("{} has already stopped.", s.name)));
+    }
     let _ = app.state::<Db>().audit("voicelab.stop", s.key);
     voicelab_status().await
 }
@@ -339,7 +362,11 @@ mod tests {
         let cb = s("chatterbox-api");
         assert!(!cb.running && cb.script.is_none() && !cb.can_start, "no script: no start button");
         let clone = s("clone-model");
-        assert!(clone.can_start && clone.script.unwrap().ends_with("start-orpheus-clone-llama-gpu.cmd"), "falls back to the GPU script");
+        assert!(clone.can_start && clone.script.unwrap().ends_with("start-orpheus-clone-llama-gpu.cmd"), "the GPU script");
+        let both = |p: &Path| p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("start-orpheus-clone-llama"));
+        let st2 = lab_status(Some(lab), &[], &|_| false, &both, true);
+        let c2 = st2.servers.iter().find(|x| x.key == "clone-model").unwrap();
+        assert!(c2.script.as_deref().unwrap().ends_with("start-orpheus-clone-llama-gpu.cmd"), "the graphics card script wins over the processor one");
         assert_eq!(s("clone-api").waiting_for, vec![8094], "8090 answers, 8094 doesn't");
         let mac = lab_status(Some(lab), &[], &|_| false, &have, false);
         assert!(!mac.applies && mac.servers.iter().all(|x| !x.can_start));
