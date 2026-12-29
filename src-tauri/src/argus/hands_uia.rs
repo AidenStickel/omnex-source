@@ -249,7 +249,7 @@ mod os {
 }
 
 #[cfg(windows)]
-pub use os::{front, observe, observe_window, set_value};
+pub use os::{front, info, observe, observe_window, set_value};
 
 #[cfg(not(windows))]
 pub fn observe() -> Result<Observation, String> {
@@ -265,6 +265,11 @@ pub fn observe_window(_hwnd: isize) -> Result<Observation, String> {
 #[cfg(not(windows))]
 pub fn set_value(_target: &Element, _text: &str) -> Result<(), String> {
     Err("Argus can operate apps on Windows for now.".into())
+}
+
+#[cfg(not(windows))]
+pub fn info(hwnd: isize) -> (isize, String, String, [i32; 4]) {
+    (hwnd, String::new(), String::new(), [0; 4])
 }
 
 #[cfg(not(windows))]

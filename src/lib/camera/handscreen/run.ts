@@ -24,6 +24,7 @@ import { askText, UnsavedAsk } from "./ask";
 import { hsFlag } from "./flag";
 import { dragCfg, lastPlan } from "./speed";
 import type { Pt } from "../mouse/pointer";
+import { notePoint } from "./pointed";
 
 export type HsSource = "voice" | "gesture" | "button";
 export type HsOff = HsSource | "auto" | "forced" | "game";
@@ -542,6 +543,8 @@ export function handTick(i: TickIn) {
     skel.push({ id: x.in.id, pts: skeleton(x.h, engine.holding(x.in.id) ? x.in.at : (x.in.aim ?? x.in.at), box, PALM_PX[cfg.size], i.aspect) });
   }
   mapper.forget(i.now);
+  // Where the first hand points, for Argus's "what's that" / "put that there" (brain part 2, Task 7).
+  if (ins[0]) notePoint((ins[0].aim ?? ins[0].at).x, (ins[0].aim ?? ins[0].at).y, wall);
   let views: HandView[];
   if (setup) {
     const h = i.blocked ? undefined : (hands[0] as TrackedHand | undefined);

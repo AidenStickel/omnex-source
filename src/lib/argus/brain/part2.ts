@@ -13,6 +13,8 @@ import { visionOps, type FoundPoint, type LookAnswer } from "./vision";
 import { WEB_OPS, webOps } from "./web";
 import { FILE_OPS, filesOps, type Listing } from "./files";
 import { AWARE_OPS, awareNote, awareOps, glanceDue, type Glance } from "./aware";
+import { POINT_OPS, pointOps } from "./point";
+import { pointHistory } from "../../camera/handscreen/pointed";
 import { decodeBrain } from "./settings";
 
 type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
@@ -114,6 +116,9 @@ export function part2Ext(h: Part2Host): Ext {
     recent: async (n) => (await invoke<{ files: string[] }>("argus_do", { op: "aware.recent", args: { n } })).files,
   });
   for (const k of AWARE_OPS) out[k] = safe(aw[k]);
+  // Task 7: pointing + voice (the hand on camera, else the mouse cursor).
+  const p = pointOps({ history: pointHistory, now: () => Date.now(), point: (op, args) => invoke<Record<string, unknown>>("argus_do", { op: `point.${op}`, args }) });
+  for (const k of POINT_OPS) out[k] = safe(p[k]);
   return out;
 }
 
