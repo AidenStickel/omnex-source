@@ -7,6 +7,7 @@
 //! - look / find: the local vision model on a picture of the window in front (vision.rs), only when names can't help.
 //! - web.open / web.read / web.act, steam: websites in the owner's signed-in Chrome (web2.rs) and Steam's own pages.
 //! - files.list / files.move / files.mkdir / files.recycle / files.restore: files with undo (files2.rs).
+//! - aware.front / aware.glance / aware.clipboard / aware.selection / aware.recent: awareness (aware2.rs).
 //!
 //! Windows only where it touches the desktop; elsewhere the ops say so. Anything named EverBetter is never listed.
 
@@ -133,6 +134,21 @@ pub async fn argus_do(app: AppHandle, op: String, args: Option<Value>) -> AppRes
         "files.list" | "files.move" | "files.mkdir" | "files.recycle" | "files.restore" => {
             let sub = op[6..].to_string();
             blocking(move || super::files2::files(&sub, &a)).await
+        }
+        "aware.front" => blocking(|| {
+            let (_, title, exe, _) = uia::front();
+            Ok(json!({ "title": title, "exe": exe_name(&exe) }))
+        })
+        .await,
+        "aware.glance" | "aware.clipboard" | "aware.selection" | "aware.recent" => {
+            if op == "aware.glance" {
+                let sense = crate::companion::companion_sense().await?;
+                if sense.game || sense.fullscreen {
+                    return Ok(json!({ "skipped": true }));
+                }
+            }
+            let sub = op[6..].to_string();
+            blocking(move || super::aware2::aware(&sub, &a)).await
         }
         "steam" => {
             use tauri_plugin_opener::OpenerExt;

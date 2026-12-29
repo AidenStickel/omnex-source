@@ -31,7 +31,7 @@ import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
 import { ollamaModel, ollamaName } from "./model";
 import { brainNote, brainSystem, progressLine } from "./persona";
 import { knowledgeExt } from "./knowledge";
-import { part2Ext, startPart2, stoppedSince, STOP_ACTION } from "./part2";
+import { part2Ext, part2Note, startPart2, stoppedSince, STOP_ACTION } from "./part2";
 import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
 import { forgetFact } from "../../voice/v3/learning";
 import { loadTries, noteNow, scoreLine } from "./firstTry";
@@ -225,7 +225,8 @@ export async function makeCtx(text: string, h: Host, s: BrainSettings, fast: str
   const smart = !!smartModel && smartModel !== fast;
   const startSmart = smart && pickBrain(text, { followUp: false }) === "smart";
   const facts = h.store.brain.facts ?? [];
-  const po = { memories: relevant(text, mems, facts), context: awareLine(), proactive: proactiveOf(raw[PROACTIVITY_KEY]), hint: [o.hint, likely].filter(Boolean).join("\n") || undefined, persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart };
+  const screen = (await within(part2Note(raw), 300)) ?? "";
+  const po = { memories: relevant(text, mems, facts), context: awareLine(), proactive: proactiveOf(raw[PROACTIVITY_KEY]), hint: [o.hint, likely].filter(Boolean).join("\n") || undefined, persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart, screen };
   const system = brainSystem({ ...po, split: true });
   const note = brainNote(po);
   const md = memoryDeps(h, mems);

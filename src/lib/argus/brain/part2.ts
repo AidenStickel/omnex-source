@@ -12,6 +12,7 @@ import { screenOps, type ScreenDeps, type ScreenOps } from "./screen";
 import { visionOps, type FoundPoint, type LookAnswer } from "./vision";
 import { WEB_OPS, webOps } from "./web";
 import { FILE_OPS, filesOps, type Listing } from "./files";
+import { AWARE_OPS, awareNote, awareOps, glanceDue, type Glance } from "./aware";
 import { decodeBrain } from "./settings";
 
 type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
@@ -106,5 +107,40 @@ export function part2Ext(h: Part2Host): Ext {
     restore: async (paths) => void (await files("restore", { paths })),
   });
   for (const k of FILE_OPS) out[k] = safe(f[k]);
+  // Task 6: the clipboard, the selected text and recent files.
+  const aw = awareOps({
+    clipboard: async () => (await invoke<{ text: string }>("argus_do", { op: "aware.clipboard" })).text,
+    selection: async () => (await invoke<{ text: string }>("argus_do", { op: "aware.selection" })).text,
+    recent: async (n) => (await invoke<{ files: string[] }>("argus_do", { op: "aware.recent", args: { n } })).files,
+  });
+  for (const k of AWARE_OPS) out[k] = safe(aw[k]);
   return out;
+}
+
+// ---------- the light, always-on screen summary (Task 6) ----------
+const GLANCE_MS = 8000;
+let glance: Glance | null = null;
+let glancing = 0;
+async function glanceTick() {
+  const front = await invoke<{ title: string }>("argus_do", { op: "aware.front" }).catch(() => null);
+  if (!front?.title) return void (glance = null);
+  if (!glanceDue(glance, front.title, Date.now())) return;
+  const g = await invoke<Glance & { skipped?: boolean }>("argus_do", { op: "aware.glance" }).catch(() => null);
+  glance = g && !g.skipped ? { ...g, at: Date.now() } : null;
+}
+/** Starts (or stops) the summary: every 8 s, a new window title or a 30 s old reading is read again. */
+export function glanceOn(on: boolean): void {
+  if (!on) return void (window.clearInterval(glancing), (glancing = 0), (glance = null));
+  if (glancing) return;
+  glancing = window.setInterval(() => void glanceTick(), GLANCE_MS);
+  void glanceTick();
+}
+
+/** What Argus notices for this request (screen summary, clipboard), for the note next to the owner's words. */
+export async function part2Note(raw: Record<string, string>): Promise<string> {
+  const s = decodeBrain(raw);
+  glanceOn(s.glance);
+  if (!s.glance) return "";
+  const clip = await invoke<{ text: string }>("argus_do", { op: "aware.clipboard" }).then((r) => r.text, () => "");
+  return awareNote(glance, clip, Date.now());
 }

@@ -30,6 +30,8 @@ export interface PersonaOpts {
   context?: string;
   /** Speaks up by himself (owner answer 6, default often). */
   proactive?: "off" | "important" | "often";
+  /** Part 2: the screen summary, clipboard snippet and app hints for this request. */
+  screen?: string;
 }
 
 const INITIATIVE = {
@@ -83,6 +85,7 @@ export function brainNote(o: PersonaOpts): string {
   const lines = [`Now: ${o.clock}.`];
   if (o.context) lines.push(`On the PC now: ${o.context.slice(0, 400)}. "This", "that" and "it" usually mean these.`);
   if (o.memories?.length) lines.push(`What you know about the owner:\n${o.memories.slice(0, 5).map((m) => `- ${m.slice(0, 160)}`).join("\n")}`);
+  if (o.screen) lines.push(o.screen.slice(0, 700));
   if (o.hint) lines.push(o.hint.slice(0, 600));
   return lines.join("\n");
 }
