@@ -4509,6 +4509,39 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.brain.runs",
+  "key": "device.argus.brain.runs",
+  "field": "RUNS_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/brain/skills.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.argus.brain.skills",
+  "key": "device.argus.brain.skills",
+  "field": "SKILLS_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/brain/skills.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.argus.brain.wishes",
+  "key": "device.argus.brain.wishes",
+  "field": "WISHES_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/brain/skills.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.briefDone",
   "key": "device.argus.briefDone",
   "field": "BRIEF_DONE_KEY",

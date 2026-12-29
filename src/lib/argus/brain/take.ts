@@ -30,6 +30,7 @@ import { brainSystem, progressLine } from "./persona";
 import { knowledgeExt } from "./knowledge";
 import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
 import { forgetFact } from "../../voice/v3/learning";
+import { addWish, doneOf, learn as learnSkill, matchSkill, parseRuns, parseSkills, parseWishes, runSkill, RUNS_KEY, SKILLS_KEY, WISHES_KEY } from "./skills";
 import { decodeBrain, FAST_MODEL_KEY, type BrainSettings } from "./settings";
 
 type Host = ConvoHost & { ctx?: (confirmed: boolean) => RunCtx };
@@ -164,10 +165,11 @@ export async function brainTake(text: string, d: Decision): Promise<boolean> {
   const fast = want && models.includes(want) ? want : quickBrain();
   const route = routeFor(text, d, { brain: !!fast, shortcuts: s.shortcuts, apps: h.apps ?? [] });
   if (route !== "brain") return false;
-  return think(text, h, s, fast, smartBrain(), parseMemories(raw[MEMORY_KEY]));
+  return think(text, h, s, fast, smartBrain(), raw);
 }
 
-async function think(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string, mems: Memory[]): Promise<boolean> {
+async function think(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string, raw: Record<string, string>): Promise<boolean> {
+  const mems = parseMemories(raw[MEMORY_KEY]);
   const c = h as unknown as VoiceController;
   const now = Date.now();
   const heard = h.ui?.heard;
@@ -193,9 +195,13 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   ctx.onToken = (t) => voice.token(t);
   const slow = window.setTimeout(() => !voice.spoke() && still() && voice.line(`Let me check${sir}.`), SLOW_MS);
   const lines: string[] = [];
-  let result: { text: string; steps: StepRecord[]; unmet?: boolean } | null = null;
+  let result: { text: string; steps: StepRecord[]; unmet?: boolean; skill?: boolean } | null = null;
   try {
-    for await (const e of runBrain(text, { ...ctx, confirm: async (q) => (window.clearTimeout(slow), await voice.end(), (voice = speech(c)), ctx.confirm(q)) }, ollamaModel({ fast, smart: smart ? smartModel : "" }))) {
+    const run: BrainCtx = { ...ctx, confirm: async (q) => (window.clearTimeout(slow), await voice.end(), (voice = speech(c)), ctx.confirm(q)) };
+    // A plan that worked twice before runs at once (Task 7); everything else is thought through.
+    const skill = matchSkill(text, parseSkills(raw[SKILLS_KEY]));
+    const events = skill ? runSkill(skill.steps, run) : runBrain(text, run, ollamaModel({ fast, smart: smart ? smartModel : "" }));
+    for await (const e of events) {
       if (e.kind === "say") voice.line(e.text);
       else if (e.kind === "step") {
         const mark = e.state === "start" ? "…" : e.state === "done" ? "✓" : e.state === "refused" ? "– not done" : "✗";
@@ -208,7 +214,7 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
         if (e.undo?.length) undos.push(...e.undo);
         if (undos.length > 20) undos.splice(0, undos.length - 20);
         if (!e.spoken && e.text) voice.line(e.text);
-        result = { text: e.text, steps: e.steps, unmet: e.unmet };
+        result = { text: e.text, steps: e.steps, unmet: e.unmet, skill: !!skill };
       } else if (e.kind === "error") {
         window.clearTimeout(slow);
         console.debug(`[argus brain] ${e.message}`);
@@ -223,6 +229,7 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   await voice.end();
   if (result) remember(text, result, p);
   if (s.learn) void learn(text, md);
+  if (result) void selfLearn(text, result, raw);
   primeKnowledge(s.folders);
   if (still() && !rt.typing) void h.idle(true);
   return true;
@@ -262,6 +269,17 @@ function memoryDeps(h: Host, start: Memory[]) {
 async function learn(said: string, md: ReturnType<typeof memoryDeps>) {
   const found = extractFacts(said);
   if (found.length) await md.save(found.reduce((l, f) => addMemory(l, f.text, Date.now(), f.kind), await md.load()));
+}
+
+/** Skills and wishes (Task 7): a multi-step plan that worked is kept; the second time it becomes a skill. What he
+ *  couldn't do is kept as a wish for the 24/7 worker. */
+async function selfLearn(said: string, r: { steps: StepRecord[]; unmet?: boolean; skill?: boolean }, raw: Record<string, string>) {
+  if (r.unmet) await api.settingsSet(WISHES_KEY, JSON.stringify(addWish(parseWishes(raw[WISHES_KEY]), said, Date.now()))).catch(() => {});
+  const done = !r.skill ? doneOf(said, r.steps, Date.now()) : null;
+  if (!done) return;
+  const next = learnSkill(parseRuns(raw[RUNS_KEY]), parseSkills(raw[SKILLS_KEY]), done);
+  await api.settingsSet(RUNS_KEY, JSON.stringify(next.runs)).catch(() => {});
+  if (next.made) await api.settingsSet(SKILLS_KEY, JSON.stringify(next.skills)).catch(() => {});
 }
 
 /** Reads the owner's folders again while idle (a minute after a request, at most every 30 minutes), so the next

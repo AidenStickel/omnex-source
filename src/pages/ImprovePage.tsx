@@ -2,7 +2,7 @@
 // Rust runs the loop and keeps the log (improve.rs): each round tries one small change on a test copy, tests it
 // against what is in use, and keeps it only when the tests prove it better. Home AI changes go live alone;
 // Omnex code waits for your OK. Every change shows its proof, and Undo puts the old value back.
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorText } from "../lib/api";
@@ -13,6 +13,7 @@ import "../pills-libai.css";
 
 /** Same limit as Rust's `code::MAX_WAITING`: the Omnex code area rests while this many changes wait. */
 const MAX_WAITING = 3;
+const BrainSkillsRows = lazy(() => import("../components/argus/BrainSkillsRows").then((m) => ({ default: m.BrainSkillsRows })));
 
 const BADGE: Record<string, string> = { live: "badge ok", waiting: "badge warn", testing: "badge", dropped: "badge", undone: "badge" };
 
@@ -240,6 +241,7 @@ export function ImprovePage() {
         </div>
         <p className="muted small">When the cloud plan reaches this line, Improve moves to the home AI. Private material always stays on the home AI.</p>
       </div>
+      <Suspense fallback={null}><BrainSkillsRows /></Suspense>
     </div>
   );
 }
