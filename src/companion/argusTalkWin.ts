@@ -10,6 +10,7 @@ import { api } from "../lib/api";
 import { CAMERA_SEE_EVENT, type CameraSee } from "../lib/camera/events";
 import { COMPANION_SETTINGS_EVENT } from "../lib/companion/settings";
 import { cleanPanel, HudStore, HUD_EVENT, MAX_PANELS, PANEL_W, panelSide, type Panel } from "../lib/argus/talk/hud";
+import { PINS_KEY } from "../lib/argus/talk/hudLayout";
 import { attentionScreen, camIndex, Follower, MANUAL_HOLD_MS, moveTarget, sameSpot, screenOf, visitPlan, yawScreen, type Pt, type Scr } from "../lib/argus/talk/monitors";
 import { ARGUS_MOVE_EVENT, cleanReq, type MoveReq } from "../lib/argus/talk/camMove";
 import { decodeTalk, encodeTalk, talkKey, type TalkSettings } from "../lib/argus/talk/settings";
@@ -42,7 +43,7 @@ export class ArgusTalkWin {
   start() {
     void this.load();
     this.un = [
-      listen<{ panel?: Panel; hide?: string }>(HUD_EVENT, (e) => this.onHud(e.payload)),
+      listen<{ panel?: Panel; hide?: string; tidy?: boolean }>(HUD_EVENT, (e) => this.onHud(e.payload)),
       listen(COMPANION_SETTINGS_EVENT, () => void this.load()),
       listen<CameraSee>(CAMERA_SEE_EVENT, (e) => {
         const y = e.payload?.yaw;
@@ -71,8 +72,19 @@ export class ArgusTalkWin {
     void api.settingsSet(talkKey(k), encodeTalk(v)).catch(() => {});
   }
 
-  private onHud(p: { panel?: Panel; hide?: string } | null) {
+  /** Bumped when "tidy the panels" clears the dragged spots (HudPanels reads them again). */
+  pinsV = 0;
+
+  private onHud(p: { panel?: Panel; hide?: string; tidy?: boolean } | null) {
     if (!p) return;
+    if (p.tidy) {
+      try {
+        localStorage.removeItem(PINS_KEY);
+      } catch {
+        // nothing kept
+      }
+      this.pinsV++;
+    }
     if (p.hide === "*") this.hud.list = [];
     else if (p.hide) this.hud.hide(p.hide);
     if (!this.hud.list.length) this.wantH = 0;

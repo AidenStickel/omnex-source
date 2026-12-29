@@ -27,9 +27,9 @@ export interface ShownPanel extends Panel {
 export const HUD_EVENT = "omnex://argus-panel";
 /** Companion → main window: a card's button was clicked ({ id, action }: "stop" stops the welcome song). */
 export const HUD_ACTION_EVENT = "omnex://argus-panel-action";
-/** Panel width (px) and how many show at once (the welcome routine shows four together). */
+/** Panel width (px) and how many are kept (6 show in two columns of 3, the rest behind a "+N more" chip). */
 export const PANEL_W = 248;
-export const MAX_PANELS = 5;
+export const MAX_PANELS = 9;
 /** The fade-out at the end of a panel's time (ms). */
 export const FADE_MS = 600;
 const TTL_DEFAULT = 12000;

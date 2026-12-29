@@ -1,15 +1,14 @@
 /* Argus's HUD panels and popup cards: near-black with thin cyan #2fe6ff lines, calm. A dark text edge keeps them
    readable on light and dark wallpapers (the same idea as the rings' navy edge). */
-.hud-col {
+.hud-layer {
   position: absolute;
-  width: 248px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  inset: 0;
   pointer-events: none;
   z-index: 4;
 }
 .hud-panel {
+  position: absolute;
+  box-sizing: border-box;
   pointer-events: auto;
   padding: 8px 11px 9px;
   border-radius: 6px;
@@ -22,9 +21,23 @@
   transition: opacity 0.15s linear, border-color 0.2s ease;
   animation: hud-in 0.28s ease-out;
 }
-.hud-k-text { cursor: pointer; }
 .hud-held { border-color: #2fe6ff; }
-.hud-l .hud-panel { animation-name: hud-in-l; }
+.hud-panel.hud-l { animation-name: hud-in-l; }
+.hud-pin { z-index: 5; }
+.hud-head { cursor: grab; touch-action: none; }
+.hud-head:active { cursor: grabbing; }
+.hud-more {
+  position: absolute;
+  pointer-events: auto;
+  width: 80px;
+  padding: 3px 0;
+  border: 1px solid rgba(47, 230, 255, 0.7);
+  border-radius: 10px;
+  background: rgba(3, 9, 14, 0.94);
+  color: #2fe6ff;
+  font: 600 11px/1.2 "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  cursor: pointer;
+}
 .hud-head { display: flex; align-items: center; gap: 6px; min-height: 14px; }
 .hud-title {
   flex: 1;

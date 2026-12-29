@@ -57,7 +57,7 @@ test("HUD store: hover holds a card, updates stay in place, cards that stay are 
   assert.equal(h.prune(9000 + HOVER_GRACE_MS + 1), true);
 
   h.show(cleanPanel({ id: "np", kind: "nowPlaying", big: "Song" }), 0);
-  for (const id of ["b", "c", "d", "e", "f"]) h.show(card(id, 20000), 100);
+  for (const id of ["b", "c", "d", "e", "f", "g", "h", "i", "j"]) h.show(card(id, 20000), 100);
   assert.equal(h.list.length, MAX_PANELS);
   assert.ok(h.list.some((p) => p.id === "np"), "now playing stays while the song plays");
   assert.equal(h.list.some((p) => p.id === "b"), false, "the oldest fading card went");

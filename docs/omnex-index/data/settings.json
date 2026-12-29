@@ -5092,6 +5092,17 @@
   "device": false
  },
  {
+  "id": "setting:omnex.argus.hudPins",
+  "key": "omnex.argus.hudPins",
+  "field": "PINS_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/talk/hudLayout.ts",
+  "device": false
+ },
+ {
   "id": "setting:omnex.argus.rgbLast",
   "key": "omnex.argus.rgbLast",
   "field": "LAST_KEY",

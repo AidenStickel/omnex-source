@@ -1,7 +1,7 @@
 // Argus JARVIS brain, Task 1: Omnex, time, notes and web abilities. Each wraps a voice action or a Tauri command that
 // Omnex already has (commands.ts, fastBrainCommands.ts, cameraCommands.ts, argus_mind's search and page reader).
 // Pure. Tests: tests/ui/brainAbilities.test.mjs.
-import { act, look, NONE, schema, str, type Ability, type Args } from "../abilities.ts";
+import { act, ext, look, NONE, schema, str, type Ability, type Args } from "../abilities.ts";
 import { PAGE_IDS } from "../../../voice/commands.ts";
 
 const s = (a: Args, k: string) => String(a[k] ?? "").trim();
@@ -57,6 +57,7 @@ export const OMNEX_ABILITIES: Ability[] = [
   act("show_panel", "Show a HUD panel beside Argus: reminders, messages, omnex (changes), pc (details), music, camera, answers.", schema([["panel", str("which panel", PANELS)]]),
     (a) => ({ action: "argus_fast", args: { op: "panel", arg: `show|${s(a, "panel")}` } }), { covers: [], risk: "safe", words: ["show", "panel", "pc details", "my reminders", "messages", "pop up", "bring up"] }),
   act("hide_panel", "Hide a HUD panel beside Argus.", schema([["panel", str("which panel", PANELS)]]), (a) => ({ action: "argus_fast", args: { op: "panel", arg: `hide|${s(a, "panel")}` } }), { covers: [], words: ["hide", "dismiss", "close the panel"] }),
+  ext("tidy_panels", "Put the HUD panels back in their columns (undo where they were dragged).", NONE, "undoable", ["tidy the panels", "reset panels", "put the panels back", "organize the panels"]),
   act("full_hud", "Show or hide Argus's full HUD over every monitor.", schema([["op", str("on, off or toggle", ["on", "off", "toggle"])]]), (a) => ({ action: "argus_hud", args: { op: s(a, "op") } }), { words: ["hud", "heads up display", "overlay"] }),
   act("camera_power", "Turn the webcam on or off.", schema([["on", { type: "boolean", description: "true = on" }]]), (a) => ({ action: "camera", args: { op: "power", arg: a.on === false ? "off" : "on" } }), { covers: [], words: ["camera", "webcam", "watch me", "look at me"] }),
   act("hands_on_screen", "Turn hands-on-screen on or off (glowing hands that move windows with the camera).", schema([["on", { type: "boolean", description: "true = on" }]]), (a) => ({ action: "camera", args: { op: "hands", arg: a.on === false ? "off" : "on" } }), { covers: [], words: ["hands", "hand control", "hands on screen"] }),

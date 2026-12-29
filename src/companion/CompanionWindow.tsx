@@ -87,6 +87,8 @@ export function CompanionWindow() {
   const holo = !!rt.current?.isHolo();
   const neon = NEON[who] ?? "#b9a7ff";
   const spriteTop = dims.top;
+  // HUD panels beside Argus: the bubble stays over the ring, between the two columns (owner, 2026-12-28).
+  const hudRoom = rt.current?.hd.talk?.room() ?? 0;
   // The lyrics box sits above his antennas and the music notes that float over his head (owner, 2026-12-26:
   // "companion still covers a lot of the text").
   const LYRICS_CLEAR = tune("bubble.lyricsClear");
@@ -105,7 +107,7 @@ export function CompanionWindow() {
         </form>
       )}
       {b && (
-        <div ref={bubble} className="cw-bubble" style={{ bottom: dims.stage - spriteTop + tune("bubble.gapPx") + above, maxHeight: above ? tune("bubble.stackMaxPx") - above : undefined }} role="status" aria-live="polite">
+        <div ref={bubble} className="cw-bubble" style={{ ...(holo && hudRoom ? { left: hudRoom + 10, right: hudRoom + 10 } : {}), bottom: dims.stage - spriteTop + tune("bubble.gapPx") + above, maxHeight: above ? tune("bubble.stackMaxPx") - above : undefined }} role="status" aria-live="polite">
           {b.said && <div className="cw-said">“{b.said}”</div>}
           {(b.reply || b.thinking) && <b className="cw-who">{charName(who)}</b>}
           {b.thinking && !b.reply && (

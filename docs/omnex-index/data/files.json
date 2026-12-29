@@ -356,6 +356,13 @@
    ]
   },
   {
+   "id": "storage:omnex.argus.hudPins",
+   "key": "omnex.argus.hudPins",
+   "files": [
+    "src/lib/argus/talk/hudLayout.ts"
+   ]
+  },
+  {
    "id": "storage:omnex.argus.rgbLast",
    "key": "omnex.argus.rgbLast",
    "files": [

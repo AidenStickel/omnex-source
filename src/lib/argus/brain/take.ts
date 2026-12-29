@@ -5,6 +5,8 @@
 // shows the steps on a HUD panel (or says them, the narrate setting), asks before anything risky and keeps listening.
 // False = not taken (a reflex, the brain off, no local model, or the model failed): the older path answers.
 import { invoke } from "@tauri-apps/api/core";
+import { emit } from "@tauri-apps/api/event";
+import { HUD_EVENT } from "../talk/hud";
 import { api } from "../../api";
 import type { Decision } from "../../voice/v3/resolve";
 import { isForbidden, needsConfirm, type Step } from "../../voice/commands";
@@ -306,6 +308,7 @@ function moreExt(h: Host, md: ReturnType<typeof memoryDeps>) {
     job_status: async () => said((await import("./jobRun")).jobStatus()),
     cancel_jobs: async () => said((await import("./jobRun")).cancelJobs()),
     first_try_score: async () => said(scoreLine(loadTries(), Date.now())),
+    tidy_panels: async () => (await emit(HUD_EVENT, { tidy: true }).catch(() => {}), said("The panels are back in their columns.")),
     get_to_know_me: async () => said(await interview(h, md)),
   };
 }
