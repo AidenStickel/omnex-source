@@ -1,0 +1,70 @@
+<!-- title: src-tauri/src/clone_voice/mod.rs | Justin's voice on demand -->
+<!-- title: src-tauri/src/clone_voice/plan.rs | Idle, wait and cache rules -->
+<!-- title: src-tauri/src/clone_voice/cache.rs | Set-line cache on disk -->
+<!-- title: src/components/voice/CloneIdleRow.tsx | Voice page settings row -->
+<h3>What it is and why</h3>
+<p>Justin's cloned voice no longer stays loaded all the time. You approved this on December 29 ("yes go ahead and do #1 offload justin"). The graphics card was about 96% full {MEAS}. The voice-copy model on port 8094 held 1,926 MB of graphics memory and 1,035 MB of shared memory {MEAS}.</p>
+<p>With the Auto reply voice, Justin only says set lines. Answers use the fast voice. So his model now unloads when idle and loads again when a line needs it {R:src-tauri/src/clone_voice/mod.rs}. Set lines are kept on disk and play at once without the model {R:src-tauri/src/clone_voice/cache.rs}. Everything runs on this PC. The rules are plain code and use no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Get about 1.9 GB of graphics memory back for the brain when Justin is quiet.</li>
+<li>Hear cached set lines (greetings, welcome home, timers, confirmations) at once, also with his model unloaded.</li>
+<li>Choose how long Justin stays loaded after his last line, or keep him loaded.</li>
+<li>Choose what happens when a line needs him while he loads: the fast voice after 6 seconds, or wait.</li>
+<li>See whether his voice is loaded and how many lines are cached.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open the Voice page, Speaking. The row shows with a cloned server voice (for example <code>clone:omnex-justin</code>) {R:src/components/VoiceControlSettings.tsx}.</li>
+<li>Set "Unload Justin's voice when idle" in minutes. 0 keeps him loaded.</li>
+<li>Pick "If Justin isn't ready": "Wait up to 6 s, then use the fast voice" or "Wait for Justin's voice".</li>
+<li>Read the status line, for example "Justin's voice: unloaded, 120 lines cached". "Load now" and "Unload now" do it at once {R:src/components/voice/CloneIdleRow.tsx}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Idle unload</b></td><td>Stops the voice-copy model after the set minutes with no clone-voice request. It stops only a model Omnex started: Installs' Start, Ready on open or Voice mode's script. The Orpheus model on 8090 stops too when Omnex started it and port 8091 is off {R:src-tauri/src/clone_voice/plan.rs}.</td><td>Automatic, checked every 30 seconds.</td></tr>
+<tr><td><b>Load on demand</b></td><td>A line that needs the model starts it with the lab's graphics card script and waits until llama-server's health check answers {R:src-tauri/src/installs/voicelab.rs}. A line the lab's reply cache has plays without loading.</td><td>Automatic.</td></tr>
+<tr><td><b>Never silent</b></td><td>With the fast voice ready, the line waits up to 6 seconds, then the fast voice says it. Without the fast voice, the line waits up to 60 seconds for Justin. The load goes on in the background.</td><td>Automatic.</td></tr>
+<tr><td><b>Set-line cache</b></td><td>Keeps each rendered line of up to 200 characters in Omnex's data folder, <code>voice/clone-cache</code>, by voice, tone, speed and exact words. The cap is 200 MB; the line played longest ago goes first.</td><td>Automatic.</td></tr>
+<tr><td><b>Lines made ahead</b></td><td>About 45 seconds after start-up, the set lines are queued: instant replies, welcome home, time-of-day greetings, "Done." lines, the status line and timer lines {R:src/lib/voice/v3/cloneLines.ts}. One is made every few seconds while the model is loaded, nobody heard a line for 30 seconds and the PC has been idle for a minute.</td><td>Automatic.</td></tr>
+<tr><td><b>Game mode</b></td><td>In the graphics card's Game mode, a line Justin can't play from a cache goes to the fast voice. The model is not loaded.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Unload Justin's voice when idle</td><td>5 minutes (0 = never, up to 240)</td><td>Voice page, Speaking</td></tr>
+<tr><td>If Justin isn't ready</td><td>Wait up to 6 s, then use the fast voice</td><td>Voice page, Speaking</td></tr>
+</tbody></table>
+<p>They are saved as <code>device.voice.cloneIdleMins</code> and <code>device.voice.cloneNotReady</code> ("fast" or "wait") {R:src/lib/voice/v3/cloneIdle.ts}. The Installs page's Start button for the voice-copy model now picks the graphics card script first.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Set the idle minutes to 1. Say nothing for 2 minutes. The status line should say "unloaded". Task Manager's graphics memory should drop by about 1.9 GB.</li>
+<li>Say "wake up, daddy's home". "Welcome home, sir." should play in Justin's voice at once when it is cached.</li>
+<li>Ask for a line that is not cached. The fast voice should say it within about 6 seconds. The status line should then say "loaded".</li>
+<li>Set the minutes back to 5 or more.</li>
+</ol>
+<p>{AUTO} Rust unit tests cover the idle rule, the wait rule, cache keys, eviction and the disk cache {R:src-tauri/src/clone_voice/plan.rs}. Page tests cover the settings and the row {R:tests/ui/cloneIdle.test.mjs} {R:tests/ui/cloneIdleScreen.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Unloading and loading the real model, and the time it takes to load, need your live test.</li>
+<li>{NT} When Ollama takes the freed memory, Justin's model may load into shared memory and speak slower {INF}.</li>
+<li>A model started outside Omnex stays loaded. The status line says so.</li>
+<li>The first line after a load is slower: the lab's prompt cache starts cold {INF}.</li>
+<li>Lines spoken with a set tone are cached on first use; lines made ahead have no tone.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Unload when idle", "Voice page, Speaking, Unload Justin's voice when idle"],
+["If Justin isn't ready", "Voice page, Speaking"],
+["Status and Load or Unload now", "Voice page, Speaking, the Justin's voice line"]
+]</script>
