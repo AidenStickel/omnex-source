@@ -4498,6 +4498,17 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.brain.memory",
+  "key": "device.argus.brain.memory",
+  "field": "MEMORY_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/brain/memory.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.briefDone",
   "key": "device.argus.briefDone",
   "field": "BRIEF_DONE_KEY",

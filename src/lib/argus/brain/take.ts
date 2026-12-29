@@ -28,6 +28,8 @@ import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
 import { ollamaModel, ollamaName } from "./model";
 import { brainSystem } from "./persona";
 import { knowledgeExt } from "./knowledge";
+import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
+import { forgetFact } from "../../voice/v3/learning";
 import { decodeBrain, FAST_MODEL_KEY, type BrainSettings } from "./settings";
 
 type Host = ConvoHost & { ctx?: (confirmed: boolean) => RunCtx };
@@ -161,10 +163,10 @@ export async function brainTake(text: string, d: Decision): Promise<boolean> {
   const fast = want && models.includes(want) ? want : quickBrain();
   const route = routeFor(text, d, { brain: !!fast, shortcuts: s.shortcuts, apps: h.apps ?? [] });
   if (route !== "brain") return false;
-  return think(text, h, s, fast, smartBrain());
+  return think(text, h, s, fast, smartBrain(), parseMemories(raw[MEMORY_KEY]));
 }
 
-async function think(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string): Promise<boolean> {
+async function think(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string, mems: Memory[]): Promise<boolean> {
   const c = h as unknown as VoiceController;
   const now = Date.now();
   const heard = h.ui?.heard;
@@ -179,8 +181,10 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   const p = persona();
   const smart = !!smartModel && smartModel !== fast;
   const startSmart = smart && pickBrain(text, { followUp: false }) === "smart";
-  const system = brainSystem({ persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart });
-  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still };
+  const facts = h.store.brain.facts ?? [];
+  const system = brainSystem({ memories: relevant(text, mems, facts), persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart });
+  const md = memoryDeps(h, mems);
+  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...memoryExt(md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still };
 
   // Back to listening while it works: talking over it stops it.
   if (!rt.typing) void h.idle(true, "Working on it… (you can talk again)");
@@ -216,9 +220,36 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   }
   await voice.end();
   if (result) remember(text, result, p);
+  if (s.learn) void learn(text, md);
   primeKnowledge(s.folders);
   if (still() && !rt.typing) void h.idle(true);
   return true;
+}
+
+/** Memory kept in this computer's own setting; voice control's facts come along (Task 5). */
+function memoryDeps(h: Host, start: Memory[]) {
+  let list = start;
+  return {
+    load: async () => list,
+    save: async (l: Memory[]) => void ((list = l), await api.settingsSet(MEMORY_KEY, encodeMemories(l)).catch(() => {})),
+    facts: () => h.store.brain.facts ?? [],
+    forgetFact: (what: string) => {
+      let gone = "";
+      h.store.update((b) => {
+        const r = forgetFact(b, what);
+        gone = r.removed?.key ?? "";
+        return r.brain;
+      });
+      return gone;
+    },
+    now: () => Date.now(),
+  };
+}
+
+/** Useful facts in what the owner just said are kept by themselves (plain rules, no model). */
+async function learn(said: string, md: ReturnType<typeof memoryDeps>) {
+  const found = extractFacts(said);
+  if (found.length) await md.save(found.reduce((l, f) => addMemory(l, f.text, Date.now(), f.kind), await md.load()));
 }
 
 /** Reads the owner's folders again while idle (a minute after a request, at most every 30 minutes), so the next
