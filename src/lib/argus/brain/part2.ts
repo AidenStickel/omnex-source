@@ -11,6 +11,7 @@ import { handsLive } from "../hands/live";
 import { screenOps, type ScreenDeps, type ScreenOps } from "./screen";
 import { visionOps, type FoundPoint, type LookAnswer } from "./vision";
 import { WEB_OPS, webOps } from "./web";
+import { FILE_OPS, filesOps, type Listing } from "./files";
 import { decodeBrain } from "./settings";
 
 type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
@@ -96,5 +97,14 @@ export function part2Ext(h: Part2Host): Ext {
     now: () => new Date(),
   });
   for (const k of WEB_OPS) out[k] = safe(w[k]);
+  // Task 5: files with undo (Recycle Bin only).
+  const files = <T>(op: string, args: Record<string, unknown>) => invoke<T>("argus_do", { op: `files.${op}`, args });
+  const f = filesOps({
+    list: (folder) => files<Listing>("list", { folder }),
+    move: (pairs) => files("move", { pairs }),
+    recycle: (paths) => files("recycle", { paths }),
+    restore: async (paths) => void (await files("restore", { paths })),
+  });
+  for (const k of FILE_OPS) out[k] = safe(f[k]);
   return out;
 }

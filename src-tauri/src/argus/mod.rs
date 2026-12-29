@@ -3,6 +3,7 @@
 #![cfg_attr(not(windows), allow(dead_code, unused_imports))]
 
 pub mod brain2; // Brain part 2: one command for the brain's senses and hands (argus_do)
+pub mod files2; // Brain part 2: files with undo (Recycle Bin only)
 pub mod web2; // Brain part 2: websites in the owner's signed-in Chrome (the extension bridge)
 pub mod vision; // Brain part 2: looking at the screen with the local vision model
 pub mod hands; // Hands: operating apps on screen (answer 6)
