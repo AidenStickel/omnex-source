@@ -264,7 +264,7 @@ export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapsh
               {widget(w)}
             </Piece>
           ))}
-          {edit && i === scr.main && <EditBar onAdd={(kind) => save(addWidget(lay, kind, i).state)} onReset={() => save(emptyLayout())} onDone={() => (setEdit(false), void invoke("argus_hud_edit", { on: false }).catch(() => {}))} />}
+          {edit && i === scr.main && <EditBar onAdd={(kind, arg) => save(addWidget(lay, kind, i, arg).state)} onReset={() => save(emptyLayout())} onDone={() => (setEdit(false), void invoke("argus_hud_edit", { on: false }).catch(() => {}))} />}
         </div>
       ))}
     </div>

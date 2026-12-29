@@ -164,5 +164,9 @@ html.ah-doc #root,
 .ah-ed-x { position: absolute; top: -10px; right: -10px; padding: 0 6px; font-size: 14px; z-index: 3; }
 .ah-ed-size { position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-right: 2px solid #2fe6ff; border-bottom: 2px solid #2fe6ff; cursor: nwse-resize; pointer-events: auto; }
 .ah-editbar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid #2fe6ff; border-radius: 6px; background: rgba(3, 9, 14, 0.96); color: #d8fbff; pointer-events: auto; z-index: 10; }
+/* Pinning a web page or a folder: typed in edit mode only (brain part 2, Task 10). */
+.ah-pin { display: grid; grid-template-columns: 1fr auto; gap: 4px; padding: 4px 0; }
+.ah-pin span { grid-column: 1 / -1; color: #7fb8c9; font-size: 12px; }
+.ah-pin input { min-width: 0; padding: 4px 6px; border: 1px solid var(--ah-dim); border-radius: 4px; background: rgba(0, 0, 0, 0.6); color: #e6fbff; font: inherit; }
 .ah-picker { position: absolute; top: 100%; left: 0; margin-top: 6px; display: grid; gap: 4px; min-width: 260px; padding: 8px; border: 1px solid rgba(47, 230, 255, 0.7); border-radius: 6px; background: rgba(3, 9, 14, 0.97); }
 .ah-widget { min-width: 160px; }
