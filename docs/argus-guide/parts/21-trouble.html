@@ -1,0 +1,70 @@
+<section>
+<h2 id="trouble">30. Troubleshooting</h2>
+<p class="grp-intro">Find the symptom, then try the fixes in order. Each fix names where the answer comes from.</p>
+
+<table>
+<thead><tr><th style="width:28%">Symptom</th><th>Try this</th></tr></thead>
+<tr class="grp"><td colspan="2">Voice and hearing</td></tr>
+<tr><td>His voice sounds female or wrong</td><td>Open Character &rarr; <b>Its voice</b>. Clear it or type <code>clone:omnex-justin</code>. An old <code>char:atlas</code> value may still be saved [4], [11].</td></tr>
+<tr><td>He does not speak at all</td><td>Say <span class="say">"you can talk again"</span> (quiet mode) [40]. Check the talk slider is not Silent [10]. Check the voice server at port 8095 is running [4]. Gaming mode with <code>pauseVoice</code> stops the voice servers; say <span class="say">"AI performance mode"</span> [26].</td></tr>
+<tr><td>He speaks very softly and briefly</td><td>Whisper mode is on, or quiet hours are active. Say <span class="say">"whisper mode off"</span> or <span class="say">"talk normally again"</span> [12], [19].</td></tr>
+<tr><td>He ignores me</td><td>Voice lock may be rejecting you. Say <span class="say">"learn my voice"</span> again in a quiet room, lower <code>ownerMatch</code>, or say <span class="say">"listen to anyone"</span> [12], [13], [19].</td></tr>
+<tr><td>He does not hear "Hey Argus"</td><td>Check Calling it &rarr; Wake word and Always listen [10], [11]. Run the voice calibration in that card [11]. Click him instead [7].</td></tr>
+<tr><td>He cuts himself off</td><td>Barge-in may be hearing your speakers. Turn off "Talk over replies" in voice control [2], [19].</td></tr>
+<tr class="grp"><td colspan="2">Understanding</td></tr>
+<tr><td>"I don't have that command"</td><td>It now follows only a clear action nothing matched. Check the phrase in this guide, or ask <span class="say">"how do I make you &hellip;"</span> [52], [59].</td></tr>
+<tr><td>Chat answers are slow</td><td>The strong model is answering ("One moment"). Rate it <span class="say">"bad answer"</span> or ask shorter questions [52], [56].</td></tr>
+<tr><td>"My thinking engine isn't running"</td><td>Start Ollama [56].</td></tr>
+<tr><td>He calls me "sir"</td><td>Say <span class="say">"don't call me sir"</span> or <span class="say">"call me Sam"</span> [53].</td></tr>
+<tr><td>A reply annoys me</td><td>Say <span class="say">"don't say it like that"</span> [53].</td></tr>
+<tr><td>A Talk phrase does something else</td><td>Talk phrases work only while Argus is the companion. With CRT Bot they keep older meanings [12].</td></tr>
+<tr><td>An answer has no recent facts</td><td>Knowledge is offline by default. Add <span class="say">"look it up online"</span> [56].</td></tr>
+<tr class="grp"><td colspan="2">Answers</td></tr>
+<tr><td>Questions get no answer</td><td>Ollama may be down or the models missing. Pull <code>qwen3:4b</code> (or keep <code>qwen3:1.7b</code> as the fallback) and <code>qwen4:35b-a3b</code>. Check "Real conversation" is on [13], [60].</td></tr>
+<tr><td>The first answer takes about 7 s</td><td>The quick model is loading. Later answers are faster [14].</td></tr>
+<tr><td>Hard answers take a long time</td><td>Expected: 14.2 tokens/s [45]. Ask shorter questions, or avoid words like "why" and "explain" for simple facts [14].</td></tr>
+<tr><td>"Offline mode is on ..."</td><td>Weather, news, facts, research and cloud answers need offline mode off [21], [36].</td></tr>
+<tr><td>Weather never comes</td><td>Say <span class="say">"my city is ..."</span>. Check <code>briefWeather</code> and the Live answers switch [13], [17], [38].</td></tr>
+<tr class="grp"><td colspan="2">Control and Guardian</td></tr>
+<tr><td>"SignalRGB's local API isn't answering"</td><td>Open SignalRGB and turn on its API in Settings. Colors still work through the app link [24].</td></tr>
+<tr><td>"SignalRGB isn't installed on this computer"</td><td>Install SignalRGB [24].</td></tr>
+<tr><td>Brightness fails</td><td>Turn on the SignalRGB API, or set a color first [24].</td></tr>
+<tr><td>"Home Assistant is off"</td><td>Connect it in the Control card with your hub address and a long-lived token [25].</td></tr>
+<tr><td>Temperatures are missing</td><td>Run LibreHardwareMonitor with its web server on port 8085 [29].</td></tr>
+<tr><td>Sign-in checks never run</td><td>Run Omnex as administrator [27].</td></tr>
+<tr><td>Gaming mode switches on by itself</td><td>Auto switch saw a game. Add the program to <code>ignoreGames</code>, or turn off <code>autoPerf</code> [26].</td></tr>
+<tr class="grp"><td colspan="2">Hands, games and Mind</td></tr>
+<tr><td>Hands will not start</td><td>He may be busy. Say <span class="say">"stop"</span> first [30]. Check the mode is not "Just explain" [31].</td></tr>
+<tr><td>Hands stops at a step</td><td>It is a hard limit or a permission prompt. Do that part, then say <span class="say">"carry on"</span> [31].</td></tr>
+<tr><td>Hands stops by itself</td><td>The mouse may have hit an outer corner fast. Turn off the corner stop if it triggers by accident [31], [32].</td></tr>
+<tr><td>Game hotkeys do nothing</td><td>Turn on In-game voice. Match the Discord keys to Discord. Turn on Xbox Game Bar [30], [31].</td></tr>
+<tr><td>"what's my FPS" gives only GPU load</td><td>Install PresentMon and set its path in FPS tool [31], [33].</td></tr>
+<tr><td>"Your email isn't set up yet"</td><td>Argus mind &rarr; Inbox. Use an app password [37].</td></tr>
+<tr><td>Calendar answers nothing</td><td>Paste a read-only .ics address in the Argus mind card [37].</td></tr>
+<tr class="grp"><td colspan="2">Tonight's features (December 27)</td></tr>
+<tr><td>Clapping does not wake him</td><td>Argus must be the companion and voice control must be waiting for the wake word. Clap sharply, 0.15&ndash;0.7 s apart, closer to the mic. Check <b>Clap twice to wake</b> is on in Argus: talk &rarr; Welcome home [61], [92].</td></tr>
+<tr><td>Other sounds wake him</td><td>Turn off <b>Clap twice to wake</b> in Argus: talk &rarr; Welcome home [92].</td></tr>
+<tr><td>"Daddy's home" plays no song</td><td>Choose a song in Argus: talk and press Test. "No welcome song is set." means none is saved [2], [62]. Turn the desktop volume up.</td></tr>
+<tr><td>The lights do not sweep</td><td>Turn on Control's SignalRGB switch and SignalRGB's API [2], [63].</td></tr>
+<tr><td>No popup cards</td><td>Turn on "HUD panels" and the card group in Argus: talk [64].</td></tr>
+<tr><td>"HUD on" does nothing</td><td>Turn on "Full HUD" in Argus: talk. Press Esc or say "HUD off" to hide it [73].</td></tr>
+<tr><td>The HUD blocks clicks</td><td>Press Esc. Note the monitor for the builders: only its buttons should take clicks [73].</td></tr>
+<tr><td>A protocol step was skipped</td><td>He names it. Say it another way, or as an Omnex voice command such as "open the downloads page" [73].</td></tr>
+<tr><td>No protocol sound or show</td><td>Turn on "Dramatic protocols" and the sound in the Control card. Do not disturb mutes the sound [73].</td></tr>
+<tr><td>"Turn on the camera" did not track</td><td>Open the Camera page and check presence, gestures and expressions are on "always" [72].</td></tr>
+<tr><td>Hands on screen will not start</td><td>Turn the camera on first. Hold both palms still for 1 s, or say "hands on" [73].</td></tr>
+<tr><td>Hands do not reach a monitor</td><td>Run the finger mouse's corner calibration [73].</td></tr>
+<tr><td>The quick brain is slow</td><td>Quit the Ollama tray app and start <code>start-ollama-fast.cmd</code>. Tray app: 12.6 tokens/s; serve: 70.9 [70].</td></tr>
+<tr><td>New wordings are not understood</td><td>Turn on "Understand any wording" and start Ollama. With no answer in 4.5 s, the old behavior returns [66].</td></tr>
+<tr><td>"Who is ..." says it doesn't have it offline</td><td>Add "look it up online", or check the Wikipedia book in the Library [71].</td></tr>
+<tr><td>No awareness lines</td><td>Check the Argus: awareness switches, the proactivity setting and quiet hours. A held line shows as a card [73].</td></tr>
+<tr><td>The day log is empty</td><td>Check the pause switch on the awareness card. Idle time over 5 minutes is left out [73].</td></tr>
+<tr><td>A boot row shows &#10007;</td><td>Read its reason. Set the start command in Settings &rarr; Startup. Ready on open never runs in a test copy [80].</td></tr>
+<tr><td>Closing asks "Close anyway?"</td><td>Something is busy. Choose Keep running to wait [80].</td></tr>
+<tr class="grp"><td colspan="2">Look and placement</td></tr>
+<tr><td>He is too big or small</td><td>Character &rarr; Size, or <span class="say">"get smaller"</span> [11], [39].</td></tr>
+<tr><td>He jumps between monitors</td><td>Monitor mode is follow. Say <span class="say">"stay where I put you"</span> [12].</td></tr>
+<tr><td>He hides during games</td><td>Where and when &rarr; Shows is "Always, hide in games" by default [10], [11].</td></tr>
+<tr><td>Panels clutter the screen</td><td>Say <span class="say">"clear the panels"</span> or turn off <code>panels</code> [12], [13].</td></tr>
+</table>
+</section>

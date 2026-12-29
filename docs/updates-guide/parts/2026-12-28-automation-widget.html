@@ -1,0 +1,70 @@
+<!-- title: src/components/auto/AutoWidget.tsx | Automation widget window -->
+<!-- title: src-tauri/src/auto/widget.rs | Automation widget: window, drag and saved spot -->
+<!-- title: src-tauri/src/auto/glance.rs | Automation widget: the reading -->
+<!-- title: src/lib/auto/widget.ts | Automation widget rules -->
+<!-- title: src/components/auto/WidgetSwitch.tsx | Autonomy page, Floating widget switch -->
+<!-- title: src/lib/voice/autonomyCommands.ts | Autonomy voice phrases -->
+<h3>What it is and why</h3>
+<p>A small floating button shows if automation is on or off, on top of every window. You asked on December 28 for a button you can move anywhere on your monitors, with an on/off switch and what it is working on {R:src/components/auto/AutoWidget.tsx}.</p>
+<p>It has its own small window. The window is only as big as the button or the open card, so it does not block clicks around it {R:src-tauri/src/auto/widget.rs}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See at a glance if automation is on, off, waiting or needs you.</li>
+<li>Turn automation on or off with one click.</li>
+<li>Read what it is working on, the last 3 reports and the newest backup.</li>
+<li>Drag it to any monitor. It remembers the spot {R:src-tauri/src/auto/widget.rs}.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open Omnex. The button appears after about 3 seconds, at the top right of your main screen {R:src-tauri/src/auto/widget.rs}.</li>
+<li>Press the word "Automation" and drag to move it.</li>
+<li>Rest the mouse on it, or click it, to open the card.</li>
+<li>Click the switch to turn automation off or on.</li>
+<li>Click <b>Hide widget</b> on the card to put it away.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Status dot</b></td><td>Green: on. Gray: off. Amber: waiting, or an update is in progress. Red: a problem, or something needs your OK {R:src/lib/auto/widget.ts}.</td><td>Always shown</td></tr>
+<tr><td><b>On/off switch</b></td><td>Off stops the worker and the update pipeline before their next step. During an install it asks first {R:src/lib/auto/widget.ts}.</td><td>Click the switch</td></tr>
+<tr><td><b>Card</b></td><td>State, task, start time, weekly usage, last 3 reports, approvals waiting and the newest backup {R:src-tauri/src/auto/glance.rs}.</td><td>Hover or click</td></tr>
+<tr><td><b>Card buttons</b></td><td>Open Inbox (when something waits), Open Autonomy page, Back up now and Hide widget.</td><td>Open the card</td></tr>
+<tr><td><b>Show or hide</b></td><td>Opens or closes the button and saves your choice {R:src/components/auto/WidgetSwitch.tsx}.</td><td>System, Autonomy, <b>Floating widget</b></td></tr>
+<tr><td><b>Voice</b></td><td>The same, by voice {R:src/lib/voice/autonomyCommands.ts}.</td><td>"Show the automation widget" or "Hide the automation widget"</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set">
+<thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>device.auto.widget</code></td><td>On</td><td>Shows the floating button on this PC {R:src-tauri/src/auto/widget.rs}.</td></tr>
+<tr><td><code>device.auto.widgetPos</code></td><td>Top right of the main screen</td><td>Where you dragged it, on this PC only.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Drag the button to each monitor. Restart Omnex and check that it comes back to the same spot.</li>
+<li>Type in another program, then click the button. Your typing should stay in that program.</li>
+<li>Turn it off, then on. The Autonomy page should show the same state.</li>
+<li>Hide it, then say "Show the automation widget".</li>
+</ol>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight">
+<li>{AUTO} The button's rules and screen have automated tests.</li>
+<li>{NT} Dragging across your real monitors, clicks that leave the keyboard alone, and the see-through corners are not tried on this PC yet.</li>
+<li>The button shows in your main Omnex only, not in test copies or Omnex Lab {R:src-tauri/src/auto/widget.rs}.</li>
+<li>Esc does not close the card, because the button never takes the keyboard. Click it again instead.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Automation button", "On top of every window; drag to move, hover for details"],
+["Turn automation on or off", "The switch on the button"],
+["Show or hide the button", "Say \"show the automation widget\" or \"hide the automation widget\""]
+]</script>

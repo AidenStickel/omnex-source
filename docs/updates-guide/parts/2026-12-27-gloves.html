@@ -1,0 +1,147 @@
+<!-- title: src/components/gloves/GlovesCard.tsx | Settings, Gloves card -->
+<!-- title: src/components/gloves/GloveCalibrate.tsx | Glove calibration steps (screen) -->
+<!-- title: src/lib/gloves/calib.ts | Glove calibration math and the 7 steps -->
+<!-- title: src/lib/gloves/fusion.ts | Glove or camera fusion (150 ms freshness) -->
+<!-- title: src/lib/gloves/protocol.ts | Glove settings keys and buzz patterns -->
+<!-- title: src/lib/gloves/voice.ts | Glove voice phrases -->
+<!-- title: src/lib/gloves/hands.ts | Glove interface: handState and buzz -->
+<!-- title: src-tauri/src/gloves/hub.rs | Glove pairing, flood limit and 16-glove cap -->
+<!-- title: src-tauri/src/gloves/mod.rs | Glove commands, events and listener settings -->
+<!-- title: src-tauri/src/gloves/packet.rs | Glove packet checks (512-byte JSON) -->
+<!-- title: scripts/glove-sim.mjs | Glove simulator script -->
+<!-- title: src/components/sysset/settingsGroups.ts | Settings groups (Gloves) -->
+<!-- title: src/lib/spotify/handsGest.ts | Spotify knob and flick (uses glove fingers) -->
+<!-- title: tests/ui/gloves.test.mjs | Glove logic tests -->
+<!-- title: tests/ui/glovesScreen.test.mjs | Glove card tests -->
+<!-- title: docs/gloves/firmware/omnex_glove/omnex_glove.ino | ESP32 reference firmware -->
+<h3>What it is and why</h3>
+<p>You asked on December 27: "Make Omnex glove-ready now. I want to DIY-build my own smart gloves." Then: "Make a smart glove PDF with full step-by-step guides." {R:docs/superpowers/specs/2026-12-27-gloves.md}</p>
+<p>Omnex can now pair home-built smart gloves. The camera keeps tracking <b>where</b> your hands are. The gloves say <b>what</b> your fingers do. Each glove is an ESP32 Wi-Fi board with five finger sensors, plus an optional motion sensor, buzz motor and fingertip touch pads {R:git:5c6f791}.</p>
+<p>Everything works with no glove. With no glove the camera behaves exactly as before. Two simulators let you try the whole flow today, before you buy a single part {R:docs/superpowers/specs/2026-12-27-gloves.md}.</p>
+<p>Two PDF guides came with it: the <b>Omnex Smart Glove Guide</b> (full step-by-step build) {R:docs/Omnex_Smart_Glove_Guide.pdf} and the two-page <b>Omnex Flex Glove Build Sheet</b> (shopping list, wiring diagram, build and flash checklist) {R:docs/Omnex_Flex_Glove_Build_Sheet.pdf}. Both are in your Omnex Stuff folder.</p>
+
+<h3>What you can do with it</h3>
+<h4>Today, with no glove</h4>
+<ul class="tight">
+<li>Turn on <b>Simulate a glove</b> and watch two pretend gloves open, pinch and make a fist on live finger bars.</li>
+<li>Try <b>Calibrate</b> and <b>Test buzz</b> on the simulated gloves and see what they "felt".</li>
+<li>Run <code>node scripts/glove-sim.mjs</code> to send real glove packets and test pairing.</li>
+<li>Read the guides and shop from the build sheet's checklist.</li>
+</ul>
+<h4>With real gloves (after you build them)</h4>
+<ul class="tight">
+<li>Make camera gestures with certain finger shapes: the glove's bend sensors decide straight, curled and thumb.</li>
+<li>Click and drag with the finger mouse by pinching; feel a buzz on click, grab and drop.</li>
+<li>Turn Spotify's volume with a middle-finger pinch "knob" and feel a buzz per step {R:src/lib/spotify/handsGest.ts}.</li>
+<li>Use touch pads on the fingertips to make every pinch certain.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Open the Gloves settings</h4>
+<ol class="steps">
+<li>Click the <b>Settings</b> gear at the top right, then the <b>Gloves</b> group (glove icon) {R:src/components/sysset/settingsGroups.ts}. Or say <span class="say">"glove settings"</span> or <span class="say">"open my glove settings"</span> {R:src/lib/gloves/voice.ts}. Argus replies <span class="reply">"Here are the glove settings."</span></li>
+<li>The card's top line says where Omnex listens, for example "Listening on this PC only (port 9876). Turn on Gloves over Wi-Fi for real gloves." {R:src/components/gloves/GlovesCard.tsx}</li>
+</ol>
+
+<h4>Try it with no glove: the built-in simulator</h4>
+<ol class="steps">
+<li>In <b>Settings</b>, <b>Gloves</b>, tick <b>Simulate a glove</b>.</li>
+<li>"Simulated left glove" and "Simulated right glove" appear, already usable. They open, pinch, open, make a fist and open again every 6 seconds {R:docs/Omnex_Smart_Glove_Guide.pdf}.</li>
+<li>Watch the five finger bars (T, I, M, R, P) and the state word: Open, Pinch (with the finger), Fist or Relaxed.</li>
+<li>Press <b>Calibrate</b> and follow the 7 steps. Press <b>Test buzz</b>. The card shows "The simulated gloves last felt: ..." {R:src/components/gloves/GlovesCard.tsx}.</li>
+<li>Untick <b>Simulate a glove</b> when done. Simulated gloves count only from this PC and only while the switch is on {R:src-tauri/src/gloves/hub.rs}.</li>
+</ol>
+
+<h4>Try the real pairing path: the simulator script</h4>
+<ol class="steps">
+<li>Open a terminal in the Omnex folder. Run <code>node scripts/glove-sim.mjs</code>. It uses Node.js and downloads nothing {R:scripts/glove-sim.mjs}.</li>
+<li>In <b>Settings</b>, <b>Gloves</b>, "glove-sim-R" appears as <b>Found, not paired</b>. Press <b>Pair</b>.</li>
+<li>The terminal prints a welcome and each buzz Omnex sends. Stop it with Ctrl+C.</li>
+</ol>
+<pre>node scripts/glove-sim.mjs --hand both        # a left and a right glove
+node scripts/glove-sim.mjs --mode pinch       # hold one shape: open, pinch, fist, point, wave, cycle
+node scripts/glove-sim.mjs --touch            # also send fingertip touch pads
+node scripts/glove-sim.mjs --rate 60 --seconds 30
+node scripts/glove-sim.mjs --host 192.168.1.20  # another PC (Gloves over Wi-Fi on there)</pre>
+
+<h4>With real gloves (hardware needed)</h4>
+<ol class="steps">
+<li>Build each glove from the <b>Omnex Flex Glove Build Sheet</b>: an ESP32 board, five flex sensors with one 47 kΩ resistor each, a coin motor with a transistor and diode, a LiPo battery and a switch, in a padded pouch {R:docs/Omnex_Flex_Glove_Build_Sheet.pdf}. A pair costs about $85 to $160 {ASSUME}.</li>
+<li>Flash the reference firmware <code>docs/gloves/firmware/omnex_glove/omnex_glove.ino</code> from the Arduino IDE (board "ESP32 Dev Module") {R:docs/gloves/firmware/omnex_glove/omnex_glove.ino}. The Arduino IDE and its ESP32 add-on are downloads; Claude asks before any download.</li>
+<li>Join the glove's own setup Wi-Fi ("Omnex-Glove-" plus 4 characters). Open <code>192.168.4.1</code> and enter your home Wi-Fi, the hand and a name {R:docs/Omnex_Flex_Glove_Build_Sheet.pdf}.</li>
+<li>In <b>Settings</b>, <b>Gloves</b>, tick <b>Gloves over Wi-Fi</b>. If Windows asks, allow <b>Private networks</b> only.</li>
+<li>Switch the glove on. Within about 2 seconds it shows as <b>Found, not paired</b>, with battery and signal. Press <b>Pair</b>. The glove buzzes once {R:docs/Omnex_Smart_Glove_Guide.pdf}.</li>
+<li>Press <b>Calibrate</b>, or say <span class="say">"calibrate my gloves"</span> or <span class="say">"calibrate the left/right glove"</span>. Argus says <span class="reply">"Opening the glove calibration. Follow the steps on screen."</span> {R:src/lib/gloves/voice.ts}</li>
+<li>Follow the 7 steps: <b>Open hand</b> (2 s), <b>Fist</b> (2 s), <b>Pinch index</b>, <b>Pinch middle</b>, <b>Pinch ring</b>, <b>Pinch pinky</b> (1.5 s each), <b>Spread</b> (2 s) {R:src/lib/gloves/calib.ts}. Press <b>Save calibration</b>.</li>
+<li>Press <b>Test buzz</b>. The card says "Buzz sent to ..." when it reached the glove.</li>
+<li>Wear the gloves for 5 minutes, then calibrate again. Flex sensors settle as they warm {INF}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>UDP glove link</b></td><td>Gloves send small JSON packets (512 bytes at most) to UDP port 9876, 50 to 120 times a second. Bad packets are dropped whole {R:src-tauri/src/gloves/packet.rs}. Frames reach the window at most 60 times a second {R:docs/superpowers/specs/2026-12-27-gloves.md}.</td><td>Automatic while <b>Use smart gloves</b> is on.</td></tr>
+<tr><td><b>Local by default</b></td><td>Omnex listens on <code>127.0.0.1</code> only. That serves the simulators with no firewall prompt {R:src-tauri/src/gloves/mod.rs}.</td><td>Default.</td></tr>
+<tr><td><b>Gloves over Wi-Fi</b></td><td>Listens on your home network for real gloves.</td><td>Tick <b>Gloves over Wi-Fi</b>.</td></tr>
+<tr><td><b>Pairing gate</b></td><td>Found gloves are only listed. Only paired gloves drive the PC or get buzzes. Pairing stops accidents; it is not encryption {R:src-tauri/src/gloves/hub.rs}.</td><td><b>Pair</b> / <b>Unpair</b> on each glove row.</td></tr>
+<tr><td><b>Safety limits</b></td><td>At most 16 gloves are tracked. A flood of over 400 packets a second from one address is cut. Simulated gloves are accepted only from this PC {R:src-tauri/src/gloves/hub.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Glove rows</b></td><td>Each glove shows its name, hand, state (Simulated, Paired, or Found, not paired), live finger bars, the hand shape, battery and signal {R:src/components/gloves/GlovesCard.tsx}.</td><td><b>Settings</b>, <b>Gloves</b>.</td></tr>
+<tr><td><b>Calibration</b></td><td>Seven timed steps learn each finger's open and fist range and each pinch shape. Any sensor type and any wiring direction works. The card names a finger whose sensor barely moved {R:src/lib/gloves/calib.ts}.</td><td><b>Calibrate</b>, or <span class="say">"calibrate my gloves"</span>.</td></tr>
+<tr><td><b>Glove and camera fusion</b></td><td>A hand's glove counts while it is switched on for use and sent a frame in the last 150 ms. Otherwise the camera's own finger reading is used {R:src/lib/gloves/fusion.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Gestures and finger mouse</b></td><td>Gesture hand shapes (straight, curled, thumb) and the finger mouse's pinch use glove fingers when fresh {R:git:5c6f791}.</td><td>Camera on with a paired glove.</td></tr>
+<tr><td><b>Pinches</b></td><td>Read from thumb and finger curl. Touch pads on the fingertips make a pinch certain.</td><td>Automatic.</td></tr>
+<tr><td><b>Buzz patterns</b></td><td>Named patterns the glove plays: click, grab, drop, ok, error and pair {R:src/lib/gloves/protocol.ts}. The finger mouse buzzes on click, grab (button down) and drop (button up).</td><td><b>Test buzz</b>, or automatic.</td></tr>
+<tr><td><b>Simulate a glove</b></td><td>Two built-in gloves, sim-L and sim-R, paired by themselves, on this PC only.</td><td>Tick <b>Simulate a glove</b>.</td></tr>
+<tr><td><b>Simulator script</b></td><td>Gloves glove-sim-L and glove-sim-R that you must pair. Options: <code>--hand</code>, <code>--mode</code>, <code>--touch</code>, <code>--rate</code>, <code>--seconds</code>, <code>--host</code>, <code>--port</code>, <code>--id</code> {R:scripts/glove-sim.mjs}.</td><td><code>node scripts/glove-sim.mjs</code></td></tr>
+<tr><td><b>Glove interface for features</b></td><td><code>handState(hand)</code> gives pinch, fist and open from the glove when fresh, else the camera; <code>buzz(hand, kind)</code> plays a pattern {R:src/lib/gloves/hands.ts}. Spotify's knob volume and flick use it.</td><td>For developers.</td></tr>
+<tr><td><b>Reference firmware</b></td><td>An ESP32 Arduino sketch: flex sensors by default, optional motion board, touch pads and motor, a setup Wi-Fi page.</td><td>Flash from the Arduino IDE.</td></tr>
+<tr><td><b>Guides</b></td><td>The Smart Glove Guide (shopping, safety, four build chapters, flashing, hookup, simulator, troubleshooting, upgrades) and the Flex Glove Build Sheet. Protocol and build notes are in <code>docs/gloves/PROTOCOL.md</code> and <code>docs/gloves/BUILD.md</code> {R:docs/gloves/PROTOCOL.md}.</td><td>Omnex Stuff folder.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All glove settings are in <b>Settings</b>, <b>Gloves</b>. Every key starts with <code>device.</code>, so it stays on this PC and never syncs {R:src/lib/gloves/protocol.ts}, {R:src-tauri/src/gloves/mod.rs}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Use smart gloves<br><code>device.gloves.on</code></td><td>Settings, Gloves</td><td>on</td><td>Listens for gloves.</td></tr>
+<tr><td>Gloves over Wi-Fi<br><code>device.gloves.wifi</code></td><td>Settings, Gloves</td><td>off</td><td>Listens on the home network, not only this PC.</td></tr>
+<tr><td>Simulate a glove<br><code>device.gloves.sim</code></td><td>Settings, Gloves</td><td>off</td><td>Two pretend gloves for testing.</td></tr>
+<tr><td>Use glove fingers for gestures and the mouse<br><code>device.gloves.use</code></td><td>Settings, Gloves</td><td>on</td><td>Lets fresh glove fingers win over the camera's.</td></tr>
+<tr><td>Buzz on grab, click and drop<br><code>device.gloves.haptics</code></td><td>Settings, Gloves</td><td>on</td><td>Haptic feedback.</td></tr>
+<tr><td>Swap left and right<br><code>device.gloves.swap</code></td><td>Settings, Gloves</td><td>off</td><td>Turn on if your left glove moves your right hand on screen.</td></tr>
+<tr><td>Paired gloves<br><code>device.gloves.paired</code></td><td>Pair / Unpair buttons</td><td>none</td><td>The list of glove ids allowed to drive this PC.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open <b>Settings</b>, <b>Gloves</b>. Tick <b>Simulate a glove</b>. Check both simulated gloves appear and their finger bars move.</li>
+<li>Press <b>Calibrate</b> on one and finish the 7 steps. Press <b>Test buzz</b> and read "last felt".</li>
+<li>Untick the simulator. Run <code>node scripts/glove-sim.mjs --hand both</code>. Pair both gloves. Check the terminal prints the welcome and the pair buzz.</li>
+<li>Say <span class="say">"calibrate the left glove"</span>. Check Settings opens on the calibration.</li>
+<li>Stop the script with Ctrl+C. Within a moment, the camera's own finger reading takes over again.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/gloves.test.mjs</code> covers the protocol, calibration, fusion and voice {R:tests/ui/gloves.test.mjs}. <code>tests/ui/glovesScreen.test.mjs</code> covers the Gloves card {R:tests/ui/glovesScreen.test.mjs}. Rust tests cover packets, the hub, the listener on local sockets and the simulator.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} No real glove has been built or tested.</li>
+<li>{NT} The ESP32 firmware has never been compiled or run on a board. Expect a small fix on first flash.</li>
+<li>{NT} Sensor noise, real flex ranges, pinches without touch pads, motor strength, battery life, Wi-Fi delay and the Windows firewall prompt are untested.</li>
+<li>{NT} The camera's left/right labels with this webcam are untested. <b>Swap left and right</b> exists for that.</li>
+<li>Hands on screen (window grab, resize, close) does not read the gloves yet. It keeps using the camera. Spotify's knob and flick do read them {R:src/lib/spotify/handsGest.ts}.</li>
+<li>Bluetooth (BLE) is described for a future firmware only. Omnex does not implement it.</li>
+<li>Pairing is not encryption. It stops accidents, not a determined attacker on the same network.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Glove settings", "<b>Settings</b> gear, <b>Gloves</b>; or <span class=\"say\">\"glove settings\"</span>"],
+["Simulate a glove", "<b>Settings</b>, <b>Gloves</b>, tick <b>Simulate a glove</b>"],
+["Glove simulator script", "<code>node scripts/glove-sim.mjs</code>, then <b>Pair</b>"],
+["Pair a glove", "<b>Settings</b>, <b>Gloves</b>, <b>Gloves over Wi-Fi</b>, then <b>Pair</b>"],
+["Calibrate gloves", "<b>Calibrate</b>, or <span class=\"say\">\"calibrate my gloves\"</span>"],
+["Test buzz", "<b>Test buzz</b> on a glove row"],
+["Glove build guides", "Omnex Smart Glove Guide and Flex Glove Build Sheet (PDF)"]
+]</script>

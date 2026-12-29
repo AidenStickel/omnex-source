@@ -1,0 +1,82 @@
+<!-- title: src-tauri/src/comfy.rs | ComfyUI pictures (patch 0001) -->
+<!-- title: src/pages/ImagesPage.tsx | Images page -->
+<!-- title: src-tauri/src/library.rs | Library: Kiwix catalog and downloads (patch 0003) -->
+<!-- title: src-tauri/src/knowledge.rs | Project document search -->
+<!-- title: src/lib/ask.ts | askYes: waits for a real yes -->
+<!-- title: src-tauri/build.rs | Build script (8 MB main-thread stack) -->
+<!-- title: src-tauri/src/storage.rs | Settings storage and size caps -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<h3>What it is and why</h3>
+<p>This is where the overhaul started. You set up the Omnex Starter Kit and said "Yes, add them" {R:DEVELOPMENT_LOG.md}. The kit's blueprint moved into <code>docs/blueprint</code>, and its four ready-made patches were applied one at a time on a new branch, <b>overhaul</b>, so <code>main</code> stayed as it was {R:docs/blueprint/PATCHES.md} {R:git:e4436ff}.</p>
+<p>A live test of the patches found two bugs, fixed the same day {R:git:9991b0b}. Three more faults turned up while the rest of the batch was built: every "Are you sure?" box was skipped, Omnex could crash at start, and approving many learned voice commands failed.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Get long home-AI answers that no longer stop at 1,024 tokens, see the real context size, and open the model's thinking.</li>
+<li>Make pictures with your own ComfyUI workflow on the <b>Images</b> page, and chat again right after.</li>
+<li>Browse and download the whole Kiwix library, public datasets and archive tools, with pause and resume.</li>
+<li>Learn topics from the web into a project your AI can search.</li>
+<li>Trust that every "Are you sure?" box really waits for your answer.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li><b>Home answers:</b> ask a home model for a 2,000-word story. Under the answer, open <b>Thought process (N words)</b> to read its thinking {R:docs/blueprint/BLUEPRINT.md}.</li>
+<li><b>ComfyUI:</b> in ComfyUI, put <code>{{prompt}}</code> in the prompt box and choose Workflow, Export (API). In Omnex, open the <b>Chat</b> hub pill, <b>Images</b>, pick <b>ComfyUI</b> and add the file. The choice reads "ready", "not running" or "add a workflow" {R:src/pages/ImagesPage.tsx}.</li>
+<li><b>Library:</b> click the <b>Library</b> hub pill, then <b>Offline Library</b> {R:src/lib/pillHubs.ts}. Search the catalog, press <b>Download</b>, and use <b>Pause</b> and <b>Resume</b>. Finished archives show under <b>On this PC</b>.</li>
+<li><b>Learn:</b> on the same page, the <b>Learn from the web</b> tab. Its first version is covered by the Learn button chapter.</li>
+<li><b>Confirm boxes:</b> nothing to do. Cancel now really cancels.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Patch 0001: home AI fixes</b></td><td>Fixes F1 to F6: answers get room past 1,024 tokens, the context comes from the server (65.5K read live from a test server), thinking text is kept, the maker's temperature is respected, token counts are requested, and a slow answer waits 15 minutes instead of 3 {R:git:04f6921}.</td><td>Any home-AI chat.</td></tr>
+<tr><td><b>Patch 0001: ComfyUI pictures</b></td><td>Refuses a missing or non-API workflow. Unloads the text model, makes the picture, frees ComfyUI and loads the text model again, also after a failed picture {R:src-tauri/src/comfy.rs}.</td><td>Images, <b>ComfyUI</b>.</td></tr>
+<tr><td><b>Patch 0001: share page and JPEGs</b></td><td>Closes a security hole where a crafted share link could run its own script (F12). JPEG pictures now show in Recent (F13).</td><td>Automatic.</td></tr>
+<tr><td><b>Patch 0002: Improve rules</b></td><td>The tested rules for the Improve page: picking home or cloud AI, judging a change, protected files, the log and Undo. No page used it until N190 {R:git:ce37657}.</td><td>Through the Improve page.</td></tr>
+<tr><td><b>Patch 0003: Library page</b></td><td>Kiwix catalog, Datasets, Archive tools and On this PC. Downloads check SHA-256, use mirrors, and survive a restart {R:git:42aa778}.</td><td>Library hub, Offline Library.</td></tr>
+<tr><td><b>Patch 0004: Learn button</b></td><td>First version: reads the first 3,500 characters of pages about your topics into "Learned from the web" {R:git:e3330b3}.</td><td><b>Learn from the web</b> tab.</td></tr>
+<tr><td><b>Fix: Library books</b></td><td>The live catalog now links each .zim itself, so "1,333 found" listed no books. The Library now takes a .zim link and uses the .meta4 beside it {R:src-tauri/src/library.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Fix: questions find pages</b></td><td>Project document search needed every word, so "what is …" questions found nothing. It now falls back to the important words. Chat-history search still needs every word {R:src-tauri/src/knowledge.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Fix: real yes</b></td><td>Tauri's confirm box answers later, and Omnex read it at once, so 24 guarded actions in 19 files ran without asking: Emergency stop, Forget everything, Remove device, deletes, backup restore, cloud-send warnings and the ElevenLabs paid confirm. They now wait for a real yes; a refused box counts as no {R:src/lib/ask.ts} {R:git:9bea14d}.</td><td>Automatic.</td></tr>
+<tr><td><b>Fix: start-up crash</b></td><td>Windows gives the main thread 1 MB of stack, and Omnex crashed at start with STATUS_STACK_OVERFLOW. The build now asks for 8 MB, the Linux and macOS default {R:src-tauri/build.rs} {R:git:a35605b}.</td><td>Automatic.</td></tr>
+<tr><td><b>Fix: setting too large</b></td><td>177 approved learned voice commands passed the 16 KB cap for one setting. That setting now gets 512 KB, room for about 2,000 commands {R:git:582dda7}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Approved learned voice commands<br><code>device.voice.learned</code></td><td>Voice page, learned commands</td><td>Empty; cap now 512 KB</td><td>Holds every approved command and its app path. Other <code>device.voice</code> keys keep the 16 KB cap {R:src-tauri/src/storage.rs}.</td></tr>
+</tbody></table>
+<p>The patches and the other fixes add no settings you change.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Ask a home model for a 2,000-word story. It should finish, and <b>Thought process</b> should open.</li>
+<li>Make a picture through ComfyUI, then send a chat message. The chat should answer.</li>
+<li>Download ArchWiki, pause it, restart Omnex and press <b>Resume</b>. It should finish and pass its check.</li>
+<li>On the Library page, press <b>Delete</b> on an archive, then <b>Cancel</b>. The archive should stay.</li>
+<li>Close and open Omnex. It should start without a crash.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/askYes.test.mjs</code> and <code>tests/ui/askScreens.test.mjs</code> check sync, async and refused answers and that Cancel sends nothing {R:tests/ui/askScreens.test.mjs}. <code>tests/ui/mainStack.test.mjs</code> checks the 8 MB stack {R:tests/ui/mainStack.test.mjs}. Rust tests cover the .zim catalog links, questions without every word, safe search terms and 800 saved voice commands.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Patch 0001 was tested against a fake llama.cpp server and a fake ComfyUI. It has not met your real Strata or ComfyUI {R:docs/blueprint/QUESTIONS.md}.</li>
+<li>The ArchWiki download (38.3 MB) passed Kiwix's SHA-256 check live {MEAS}.</li>
+<li>{NT} The two Library and search fixes were not re-run live after the fix.</li>
+<li>The public share-page patch for your public repository is not applied. It needs a clone of that repository and a push, and pushing is yours.</li>
+<li>Offline mode makes Library browsing, the lists and Learn refuse politely.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Longer home answers with visible thinking", "Any home-AI chat, open <b>Thought process</b>"],
+["ComfyUI pictures", "<b>Chat</b> hub, <b>Images</b>, pick <b>ComfyUI</b>"],
+["Offline Library (Kiwix, datasets, archive tools)", "<b>Library</b> hub, <b>Offline Library</b>"],
+["Every \"Are you sure?\" waits for a real yes", "Automatic"]
+]</script>

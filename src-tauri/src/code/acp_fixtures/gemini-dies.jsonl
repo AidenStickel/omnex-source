@@ -1,0 +1,18 @@
+{"note":"Gemini CLI stops in the middle of its answer: the partial text is kept, the turn fails with a plain error, then the exit is reported."}
+{"omnex":{"jsonrpc":"2.0","id":1,"method":"initialize"}}
+{"agent":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"promptCapabilities":{"image":true,"audio":true,"embeddedContext":true}},"authMethods":[{"id":"oauth-personal","name":"Log in with Google","description":null}]}}}
+{"omnex":{"jsonrpc":"2.0","id":2,"method":"session/new","params":{"cwd":"/work/demo","mcpServers":[]}}}
+{"agent":{"jsonrpc":"2.0","id":2,"result":{"sessionId":"9b0c1d2e-gem"}}}
+{"do":"send","text":"Why does the build fail?"}
+{"omnex":{"jsonrpc":"2.0","id":3,"method":"session/prompt","params":{"sessionId":"9b0c1d2e-gem","prompt":[{"type":"text","text":"Why does the build fail?"}]}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"9b0c1d2e-gem","update":{"sessionUpdate":"tool_call","toolCallId":"read_file-1766","title":"src/main.ts","kind":"read","status":"in_progress","locations":[{"path":"/work/demo/src/main.ts"}]}}}}
+{"event":{"t":"tool","id":"read_file-1766","name":"Read","summary":"Read: /work/demo/src/main.ts"}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"9b0c1d2e-gem","update":{"sessionUpdate":"tool_call_update","toolCallId":"read_file-1766","status":"completed","content":[{"type":"content","content":{"type":"text","text":"export const x = 1"}}]}}}}
+{"event":{"t":"toolResult","id":"read_file-1766","ok":true,"text":"export const x = 1"}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"9b0c1d2e-gem","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Let me look at"}}}}}
+{"do":"eof","code":1,"tail":"Error: request failed: socket hang up\n"}
+{"event":{"t":"text","text":"Let me look at"}}
+{"event":{"t":"error"}}
+{"event":{"t":"result","ok":false,"status":"died"}}
+{"event":{"turn":false}}
+{"event":{"exit":1}}

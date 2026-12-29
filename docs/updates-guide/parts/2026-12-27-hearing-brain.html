@@ -1,0 +1,134 @@
+<!-- title: src-tauri/src/installs/speech_server.rs | Omnex's own speech server start (small.en beside base.en) -->
+<!-- title: src-tauri/src/voice3/hearing.rs | Hearing engine (Parakeet and whisper.cpp) -->
+<!-- title: src/lib/voice/v3/hearGuard.ts | Hearing guards (inventions, echo, letter soup, soft limiter) -->
+<!-- title: src/lib/voice/v3/wake.ts | Wake phrases and hearing hints -->
+<!-- title: src/lib/voice/v3/mic.ts | Microphone input and the soft limiter -->
+<!-- title: src/lib/voice/controller.ts | Voice controller (wake hints first, guard checks) -->
+<!-- title: src/lib/convo/classify.ts | Conversation router (only real sentences go to chat) -->
+<!-- title: src/lib/argus/talk/route.ts | Quick and hard routing, QUICK_LADDER -->
+<!-- title: src/lib/argus/talk/settings.ts | Argus Talk settings and defaults -->
+<!-- title: src/lib/argus/mind/settings.ts | Argus Mind settings and defaults -->
+<!-- title: src/components/voice/VoiceSmarts.tsx | Voice page: Hearing you right (engine picker) -->
+<!-- title: src/lib/voicePage.ts | Voice page tiles -->
+<!-- title: src-tauri/src/onepress/writes.rs | One-press: settings written per feature -->
+<!-- title: tests/ui/hearGuard.test.mjs | Hearing guard tests -->
+<!-- title: tests/ui/argusTalk.test.mjs | Argus Talk tests (quick ladder) -->
+<h3>What it is and why</h3>
+<p>Argus now hears better and answers short questions with a smarter quick model. You said Argus is not as smart as Siri or an Echo. Hearing and the quick brain are two of the five fixes {R:docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md}.</p>
+<p>Every choice was measured on your PC: Ryzen 7 5800X, RX 6600 8 GB, 64 GB RAM, with Argus's Orpheus voice loaded on the graphics card. No model was downloaded for the tests {R:git:cfa3bf7}.</p>
+<p>You also said "my mic is picking up words that are completely different than what I'm saying." Tests showed the mic and speech model heard read lines correctly. The wrong words had other causes. Each cause now has a guard {R:git:00bb102} {R:src/lib/voice/v3/hearGuard.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Give commands in a noisy room. Word errors with noise fell from 9.1% to 5.3% with small.en alone {MEAS}.</li>
+<li>Get the most accurate hearing with the <code>auto</code> engine: Parakeet plus small.en, best case 0.9% clean and 2.7% noisy {MEAS}.</li>
+<li>Stop phantom commands such as "Thanks for watching" on silence.</li>
+<li>Stop Argus from hearing his own long answers as commands.</li>
+<li>Get smarter quick answers: qwen3:4b scored 10 of 10 on logic, against 8 for qwen3:1.7b {MEAS}.</li>
+<li>Keep answering when a model is missing. The quick ladder picks the next model Ollama has.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Hearing</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub pill, the <b>Voice</b> tab, then the <b>Listening</b> tile {R:src/lib/voicePage.ts}.</li>
+<li>Find <b>Hearing you right</b>. The line at the top says whether Parakeet or whisper.cpp is hearing {R:src/components/voice/VoiceSmarts.tsx}.</li>
+<li>Set <b>Engine</b> to <b>Parakeet, whisper.cpp as backup (fastest)</b>. This is <code>auto</code>, the default. <b>whisper.cpp only</b> uses the speech server alone.</li>
+<li>Press <b>Start fast hearing</b> if Parakeet is not running.</li>
+<li>For small.en: put <code>ggml-small.en-q8_0.bin</code> (or q5_1, or the plain file) in the same folder as base.en. Omnex's own speech server start then uses it {R:src-tauri/src/installs/speech_server.rs}.</li>
+<li>Ready on open starts the speech server through <code>start-speech-server.cmd</code> when it sits in a folder above whisper-cli, or through the <b>Speech server</b> start command in <b>Settings</b>, <b>Startup</b> {R:src-tauri/src/ready/plan.rs}.</li>
+</ol>
+<h4>Quick brain</h4>
+<ol class="steps">
+<li>Nothing is needed. Talk's quick model default is <code>qwen3:4b</code> {R:src/lib/argus/talk/settings.ts}.</li>
+<li>Say <span class="say">"Hey Argus"</span> and ask a short question. The quick model answers with thinking off.</li>
+<li>If qwen3:4b is not in Ollama yet, qwen3.5:4b answers, then qwen3:1.7b {R:src/lib/argus/talk/route.ts}. Getting qwen3:4b needs a download, and Omnex asks first {ASK}.</li>
+<li>To change it: <b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b> card, <b>Spoken answers</b>, <b>Quick model</b>. Mind's own quick model is in the <b>Argus mind</b> card.</li>
+</ol>
+<div class="how"><b>Tip:</b> Keep LM Studio's models unloaded while Argus runs. The 8 GB card is nearly full with Windows, the voice, the speech server and the quick brain {R:docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md}.</div>
+
+<h3>Every feature and what it does</h3>
+<h4>Hearing</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>small.en speech server</b></td><td>Omnex's own speech server start uses whisper small.en when it sits beside base.en. It passes English only and up to 8 threads. base.en stays as the fallback {R:src-tauri/src/installs/speech_server.rs}.</td><td>Automatic when the file is there.</td></tr>
+<tr><td><b>Vulkan build on the card</b></td><td>On your PC a script runs small.en on the graphics card (Vulkan) at port 8081: 175 ms median {MEAS}.</td><td>Ready on open, or the PC's start script.</td></tr>
+<tr><td><b>Engine <code>auto</code></b></td><td>Parakeet with hotwords answers first. The 8081 server gives a second opinion. The window keeps the one that is a command {R:src-tauri/src/voice3/hearing.rs}.</td><td><b>Voice</b>, <b>Listening</b>, <b>Engine</b></td></tr>
+<tr><td><b>Wake hints first</b></td><td>Wake phrases now lead the hearing hints. "Hey Argus" had been heard as "Eddie, Argus" {R:src/lib/voice/controller.ts} {R:src/lib/voice/v3/wake.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Invented words guard</b></td><td>Drops whisper's inventions on silence, such as "Thanks for watching" or "please subscribe". Short words like "you" or "thank you" are dropped only when the clip has almost no voice.</td><td>Automatic.</td></tr>
+<tr><td><b>Echo guard</b></td><td>Earlier sentences of a long answer count as Argus's own echo for 8 s. Heard text of 3 words or more that matches one is ignored.</td><td>Automatic.</td></tr>
+<tr><td><b>Letter soup guard</b></td><td>Garbled lines ("OX-O-D-2") and single stray words never go to the chat brain {R:src/lib/convo/classify.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Soft limiter</b></td><td>Keeps the 1.5x mic boost under full scale. Loud peaks bend smoothly instead of clipping {R:src/lib/voice/v3/mic.ts}.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Quick brain</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>qwen3:4b quick model</b></td><td>Talk's quick model default is <code>qwen3:4b</code>. Mind's is <code>ollama::qwen3:4b</code> {R:src/lib/argus/mind/settings.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Quick ladder</b></td><td><code>qwen3:4b</code>, then <code>qwen3.5:4b</code>, then <code>qwen3:1.7b</code>, before the slow hard model {R:src/lib/argus/talk/route.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>One-press default</b></td><td>One-press setup now writes <code>qwen3:4b</code> for the quick brain {R:src-tauri/src/onepress/writes.rs}.</td><td><b>AI</b> hub, <b>Models</b>, <b>Find the best models for this PC</b></td></tr>
+</tbody></table>
+
+<h4>Measured on your PC</h4>
+<table class="sm">
+<thead><tr><th>Hearing setup (108 clips)</th><th>Wrong, clean</th><th>Wrong, noisy</th><th>Median</th></tr></thead>
+<tr><td>whisper base.en, processor (before)</td><td>1.8%</td><td>9.1%</td><td>175 ms</td></tr>
+<tr><td><b>whisper small.en q8, Vulkan</b></td><td>2.1%</td><td>5.3%</td><td>175 ms</td></tr>
+<tr><td><b>Parakeet with hotwords, processor</b></td><td>2.7%</td><td>4.7%</td><td>209 ms</td></tr>
+<tr><td>whisper large-v3-turbo q5, Vulkan</td><td>9.4%</td><td>6.5%</td><td>309 ms</td></tr>
+<tr><td><b>Parakeet + small.en together (best case)</b></td><td>0.9%</td><td>2.7%</td><td>222 ms</td></tr>
+</table>
+<table class="sm">
+<thead><tr><th>Quick model</th><th>Logic (10)</th><th>Voice questions (10)</th><th>Speed</th><th>First word</th><th>Card memory</th></tr></thead>
+<tr><td>qwen3:1.7b (before)</td><td>8</td><td>5</td><td>129.2 tokens/s</td><td>46 ms</td><td>1.8 GB</td></tr>
+<tr><td><b>Qwen3 4B (now)</b></td><td>10</td><td>7</td><td>66.7 tokens/s</td><td>102 ms</td><td>2.9 GB</td></tr>
+<tr><td>Qwen3.5 4B (second)</td><td>10</td><td>9</td><td>60.5 tokens/s</td><td>179 ms</td><td>2.9 GB</td></tr>
+</table>
+<p class="small">All numbers are {MEAS}, from the spec {R:docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md}. The 4B numbers came from llama.cpp's Vulkan server with the same model file. Without your words as a hint, base.en missed "Argus" in about 1 of 4 clips. Parakeet's hotwords add 15 points of "Argus" heard. A 4B model spilled to shared memory ran at only 5 to 11 tokens/s; <code>GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM=1</code> kept it on the card.</p>
+<p class="small">Card budget (8 GB): Windows and apps about 1.5 GB, Orpheus 2.05&ndash;2.18 GB, small.en 0.5&ndash;0.6 GB, qwen3:4b about 2.9 GB. Total about 7.0&ndash;7.2 GB {MEAS}. The hard model (qwen4:35b-a3b) swaps in for hard questions.</p>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Engine<br><code>device.voice.hearingEngine</code></td><td><b>Argus</b> hub, <b>Voice</b>, <b>Listening</b>, <b>Hearing you right</b></td><td><code>auto</code></td><td>Parakeet first with whisper.cpp as backup, or <code>whisper</code> only {R:src/components/voice/VoiceSmarts.tsx}.</td></tr>
+<tr><td>Quick model<br><code>argus.quickModel</code></td><td><b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, <b>Spoken answers</b></td><td><code>qwen3:4b</code></td><td>Answers short spoken questions; first rung of the ladder.</td></tr>
+<tr><td>Hard model<br><code>argus.hardModel</code></td><td>Same place</td><td><code>qwen4:35b-a3b</code></td><td>Answers hard questions.</td></tr>
+<tr><td>Fast local answers<br><code>argus.fastVoice</code></td><td>Same place</td><td>On</td><td>Sends spoken questions to the quick or hard local model.</td></tr>
+<tr><td>Mind quick model<br><code>argus.mind.quickModel</code></td><td><b>Argus mind</b> card</td><td><code>ollama::qwen3:4b</code></td><td>Mind's quick sorting.</td></tr>
+<tr><td>Speech server start command<br><code>device.startup.speechCmd</code></td><td><b>Settings</b>, <b>Startup</b>, <b>Start commands on this PC</b></td><td>Empty (automatic)</td><td>The script Ready on open runs for port 8081.</td></tr>
+</tbody></table>
+<p class="small">The hearing guards have no switch. They are always on in voice control.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open the <b>Listening</b> tile and confirm "Fast hearing (Parakeet) is running."</li>
+<li>Say "Hey Argus, open Spotify" five times in a quiet room. Count misses.</li>
+<li>Play music at medium volume and repeat. Misses should stay rare.</li>
+<li>Stay silent for a minute with voice on. No "thank you" or "you" command should appear.</li>
+<li>Ask a question with a long answer. Argus should not react to his own words.</li>
+<li>Ask "Hey Argus, if I have 3 apples and eat one, how many are left?". The answer should be fast and right.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/hearGuard.test.mjs</code> covers the guards {R:tests/ui/hearGuard.test.mjs}. <code>tests/ui/argusTalk.test.mjs</code> covers the quick ladder {R:tests/ui/argusTalk.test.mjs}. <code>argusMind.test.mjs</code>, <code>convoBrain.test.mjs</code> and <code>convoController.test.mjs</code> cover the new defaults and routing. The Rust test <code>uses_small_en_beside_base_en_when_it_is_there</code> covers the speech server start.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Your real microphone. All 108 clips were synthetic voices {R:docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md}.</li>
+<li>{NT} How the window's picker does on the two-model check. The table gives the best case.</li>
+<li>{NT} Speech latency while Orpheus or the quick brain is busy on the card at the same moment.</li>
+<li>{NT} qwen3:4b inside Ollama. Its numbers come from llama.cpp's Vulkan server with the same file.</li>
+<li>Omnex's own start runs small.en on the processor: 563 ms median {MEAS}. The 175 ms figure needs the Vulkan build.</li>
+<li>Whether qwen3:4b is in Ollama on your PC is not recorded in the repository. Until it is, the ladder answers with qwen3:1.7b {INF}.</li>
+<li>large-v3-turbo is the wrong model for commands here. It mishears names and is slower.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["small.en hearing", "Put <code>ggml-small.en-q8_0.bin</code> beside base.en; Omnex's speech server uses it"],
+["Hearing engine auto", "<b>Argus</b> hub, <b>Voice</b>, <b>Listening</b>, <b>Engine</b>: Parakeet with whisper.cpp as backup"],
+["Hearing guards", "Automatic: drops inventions on silence, echoes and letter soup"],
+["qwen3:4b quick brain", "Automatic: ask a short question; change it in <b>Argus: talk</b>, <b>Quick model</b>"],
+["Quick ladder", "Automatic: qwen3:4b, then qwen3.5:4b, then qwen3:1.7b"]
+]</script>

@@ -1,0 +1,42 @@
+<section class="flow">
+<h2 id="redesign">8. The redesign: looks and menus</h2>
+<p><b>What it is.</b> Every Omnex page was restyled in two new looks, with one menu on every page. The owner picked Linear Pro and Notion Workspace, the M2 and M3 menus, and the P2 Companion page [14], [15]. Tutorial T9 shows how to switch.</p>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:78%"></colgroup><tbody>
+<tr><td><b>Linear Pro</b> (default)</td><td><b>Graphite</b> (dark, dense, calm; the new default), <b>Snow</b> (bright white), <b>Ink</b> (deep blue). Every install moves to Linear Pro once.</td></tr>
+<tr><td><b>Notion Workspace</b></td><td><b>Soft dark</b> (its default), <b>Paper</b> (clean white page), <b>Sepia</b> (warm paper).</td></tr>
+<tr><td><b>Older looks</b></td><td>Carbon Pro and Light stay as choices in Settings &rarr; Appearance.</td></tr>
+<tr><td><b>M2 Sectioned sidebar</b> (default)</td><td>Search, pinned pages, the seven places, the open place's pages and recent items. Drag the edge (184&ndash;420 px); below about 150 px it snaps to an icon rail; double-click resets to 244 px; Ctrl+B folds it.</td></tr>
+<tr><td><b>M3 Top bar + mega-menu</b></td><td>Place tabs on top, page tabs under them, every page in one big menu (Ctrl+M). Drag the mega-menu's bottom edge to set its height.</td></tr>
+<tr><td><b>Switch</b></td><td>Ctrl+Shift+M, or the menu button at the bottom of the menu.</td></tr>
+<tr><td><b>Kept designs</b></td><td>The Downloads bar, the Neon bubble, CRT Bot and the Camera page keep their design, restyled to match.</td></tr>
+</tbody></table>
+<div class="two" style="width:66%;margin:0 auto">
+<figure><img class="shotimg" src="../redesign-concepts/shots/m2-notion.png" alt="M2 in Notion Workspace"><figcaption>M2 sectioned sidebar in Notion Workspace. Design mockup with sample data [14].</figcaption></figure>
+<figure><img class="shotimg" src="../redesign-concepts/shots/m3-linear.png" alt="M3 in Linear Pro"><figcaption>M3 top bar in Linear Pro. Design mockup with sample data [14].</figcaption></figure>
+</div>
+<h4>Tutorial: set up a calm, wide workspace</h4>
+<ol class="steps">
+<li>Settings &rarr; Appearance &rarr; Look &rarr; <b>Notion Workspace</b> &rarr; <b>Paper</b>.</li>
+<li>Menu &rarr; <b>Sectioned sidebar</b>. Drag its edge to about 300 px.</li>
+<li>Press the pin next to a page in the menu ("Pin to the top of the menu"). Pinned pages sit at the top; press the pin again to unpin.</li>
+<li>Press Ctrl+B while you write to fold the menu to icons; press it again to unfold.</li>
+</ol>
+</section>
+
+<section class="flow">
+<h2 id="folder">9. The Omnex Stuff folder</h2>
+<p><b>What it is.</b> Every Omnex PDF is kept in <code>Desktop\Omnex Stuff</code>, sorted into two folders: <b>New</b> (changed in the last 7 days) and <b>Old</b> (older). The date is the file's last commit in the Omnex repo, so the sort follows real changes, not copy times [21].</p>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:40%"><col style="width:38%"></colgroup><thead><tr><th>When it sorts</th><th>How</th><th>Detail</th></tr></thead><tbody>
+<tr><td>After every commit</td><td>Git hook (post-commit)</td><td>Copies each <code>docs/Omnex_*.pdf</code> into New or Old</td></tr>
+<tr><td>After every merge</td><td>Git hook (post-merge)</td><td>The same</td></tr>
+<tr><td>Every day at 9:00 AM</td><td>Windows scheduled task "Omnex Stuff - sort New and Old"</td><td>Runs the same script, so files age from New to Old</td></tr>
+</tbody></table>
+<h4>Tutorial: add your own file and find the newest guide</h4>
+<ol class="steps">
+<li>Open <code>Desktop\Omnex Stuff\New</code>. The newest guides are here, this guide included once it is committed.</li>
+<li>Copy any file (a video, a document) into the top level of <code>Omnex Stuff</code>.</li>
+<li>Wait for the next commit or 9:00 AM. The file moves to New or Old by its own modified time.</li>
+<li>Files older than 7 days move from New to Old by themselves.</li>
+</ol>
+<p class="small">The script is <code>.git/hooks/omnex-stuff-sync.sh</code>, a local hook that is not committed and never fails a commit. Zero AI tokens: plain shell code does the sorting. Uncommitted PDFs count as changed now {INF}.</p>
+</section>

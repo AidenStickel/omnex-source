@@ -1,0 +1,93 @@
+<!-- title: src/components/backup/BackupCard.tsx | Settings, Backup card -->
+<!-- title: src/lib/backup/plan.ts | Backup plan: the ten items, sizes, room check, never-included list -->
+<!-- title: src/lib/backup/manifest.ts | manifest.json and RESTORE.md -->
+<!-- title: src-tauri/src/fullbackup/mod.rs | Full backup (Rust): folder picker, run, progress, cancel -->
+<!-- title: src-tauri/src/fullbackup/copy.rs | Copy-only walk, secret list, SQLite snapshots, checksums -->
+<!-- title: src-tauri/src/fullbackup/extra.rs | Source code bundle and sync server dump -->
+<!-- title: src/components/sysset/settingsGroups.ts | Settings groups -->
+<!-- title: tests/ui/backupPlan.test.mjs | Backup plan tests -->
+<h3>What it is and why</h3>
+<p>A new <b>Backup</b> group in Settings copies your whole Omnex system onto a drive, ready for a new PC {R:git:217f61b}. It covers Omnex and Argus data, voices, speech tools, the wallpaper and hologram files, the PDF guides, Claude Code's memory and, if you tick them, the AI models, the source code and the sync server's database {R:src/lib/backup/plan.ts}.</p>
+<p>It only copies. It never deletes, moves or changes a file on this PC {R:src-tauri/src/fullbackup/copy.rs}. A 19-page PDF, the <b>Omnex Backup and New PC Guide</b>, walks through the backup, the secrets you copy by hand, and setting up the new PC {R:docs/Omnex_Backup_and_New_PC_Guide.pdf}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Back up everything Omnex needs onto an external drive in one go, with sizes shown before you start.</li>
+<li>Choose what goes in with ten checkboxes. Omnex remembers your ticks.</li>
+<li>Copy live databases safely while Omnex runs.</li>
+<li>Get a <code>RESTORE.md</code> with restore steps for exactly the parts you backed up.</li>
+<li>Check the copy later with <code>checksums.sha256</code>.</li>
+<li>Follow the PDF guide to move to a new PC step by step, or to back up by hand when Omnex will not open.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Plug in the external drive. Leave Omnex open.</li>
+<li>Open <b>Settings</b> (the gear at the top right, or the <b>Settings</b> hub), then the <b>Backup</b> group {R:src/components/sysset/settingsGroups.ts}.</li>
+<li>Wait while the button reads <b>Measuring…</b>. Each checkbox shows its size and file count.</li>
+<li>Tick what you want under <b>What to back up</b>. Open <b>Never included (copy these by hand)</b> to see the secrets left out {R:src/components/backup/BackupCard.tsx}.</li>
+<li>For <b>Sync server database dump</b>, start Docker Desktop with the sync server running first.</li>
+<li>Press <b>Back up now…</b>. File Explorer's folder picker asks <i>Where should the Omnex backup go?</i> Pick the drive {R:src-tauri/src/fullbackup/mod.rs}.</li>
+<li>Read the size line. If the backup will not fit, press <b>Pick another folder</b>.</li>
+<li>Press <b>Start backup</b>. A progress bar, a text bar, the bytes and files copied, the time left and the current file appear. <b>Cancel</b> stops it.</li>
+<li>Read the result. A list shows any file it could not copy. Press <b>Open backup folder</b> to see it.</li>
+<li>Copy the secrets by hand. The PDF guide's chapter 3 shows how {R:docs/migration-guide/parts/03-secrets.html}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Omnex data</b> (on)</td><td>The data folder with chats, settings, Argus's memory, voice brain, Guardian, library and skills. The web view's Local Storage and IndexedDB, and the voice recordings Argus learns from {R:src/lib/backup/plan.ts}.</td><td>Checkbox.</td></tr>
+<tr><td><b>Voice lab, speech tools and models</b> (on)</td><td>The voice lab, tools, speech models, Voice Studio projects and the Python environments under <code>G:\OmnexWork</code>. Skips logs, temp files and <code>node_modules</code>.</td><td>Checkbox.</td></tr>
+<tr><td><b>G:\Apps</b> (on)</td><td>Ollama with the fast launcher, the natural voice models and the camera models.</td><td>Checkbox.</td></tr>
+<tr><td><b>Wallpaper, hologram and startup shortcuts</b> (on)</td><td>The wallpaper watcher, the wallpapers, the normal wallpaper it puts back, and the startup shortcuts.</td><td>Checkbox.</td></tr>
+<tr><td><b>Omnex Stuff folder</b> (on)</td><td>Every Omnex PDF guide on the Desktop.</td><td>Checkbox.</td></tr>
+<tr><td><b>Claude Code memory</b> (on)</td><td>What Claude Code remembers about this project, and your global <code>CLAUDE.md</code>.</td><td>Checkbox.</td></tr>
+<tr><td><b>Ollama AI models</b> (off)</td><td>Every model Ollama downloaded. Big. You can download them again instead.</td><td>Checkbox.</td></tr>
+<tr><td><b>LM Studio AI models</b> (off)</td><td>Every model LM Studio downloaded. Big.</td><td>Checkbox.</td></tr>
+<tr><td><b>Source code (what git doesn't have)</b> (off)</td><td>A git bundle of every branch, uncommitted changes as a patch, untracked files and the private ignored folders {R:src-tauri/src/fullbackup/extra.rs}.</td><td>Checkbox; <b>Change…</b> picks the folder.</td></tr>
+<tr><td><b>Sync server database dump</b> (off)</td><td>A read-only <code>pg_dumpall</code> through <code>docker exec</code>, plus the newest nightly backup.</td><td>Checkbox. Needs Docker running.</td></tr>
+<tr><td><b>Database snapshots</b></td><td>Each SQLite file is copied with <code>VACUUM INTO</code> through a read-only connection. No half-written database is copied {R:src-tauri/src/fullbackup/copy.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Room check</b></td><td>Needs the backup size plus 5% plus 512 MB free. It refuses a folder that the backup itself copies {R:src/lib/backup/plan.ts}.</td><td>Automatic after the folder pick.</td></tr>
+<tr><td><b>Secret guard</b></td><td>Refuses by name, whatever the plan says: <code>omnex.key</code>, <code>CONNECT.txt</code>, <code>.env</code>, <code>key.pem</code>, <code>id_ed25519</code>, <code>id_rsa</code>, <code>credentials.json</code> and other key files {R:src-tauri/src/fullbackup/copy.rs}.</td><td>Always on.</td></tr>
+<tr><td><b>manifest.json and RESTORE.md</b></td><td>What was copied from where, sizes, skipped files and the Omnex version; restore steps for the parts in this backup {R:src/lib/backup/manifest.ts}.</td><td>Written into each backup.</td></tr>
+<tr><td><b>checksums.sha256</b></td><td>A SHA-256 line for every copied file up to 1 MB.</td><td>Written into each backup.</td></tr>
+<tr><td><b>Backup and New PC Guide</b></td><td>19 pages: the pieces of your system, the button, secrets, the sync server and Mac, the new PC step by step, graphics card settings, checks and troubleshooting {R:docs/migration-guide/parts/05-newpc.html}.</td><td><code>docs/Omnex_Backup_and_New_PC_Guide.pdf</code></td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>What to back up<br><code>omnex.backupChoices</code></td><td>Settings, Backup</td><td>First six on, last four off</td><td>Your ticks, kept in this PC's browser store {R:src/components/backup/BackupCard.tsx}.</td></tr>
+<tr><td>Source code folder<br><code>device.backupRepoDir</code></td><td>Settings, Backup, <b>Change…</b></td><td><code>N:\CodingStuff\Omnex</code> when it holds a git repository {R:src-tauri/src/fullbackup/mod.rs}</td><td>Where the source code item looks.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Plug in a drive with enough free space.</li>
+<li>Open Settings, Backup. Wait for the sizes. Leave the defaults.</li>
+<li>Press <b>Back up now…</b>, pick the drive and press <b>Start backup</b>.</li>
+<li>When it finishes, press <b>Open backup folder</b>. Check that <code>manifest.json</code>, <code>RESTORE.md</code> and <code>checksums.sha256</code> exist.</li>
+<li>Confirm that no <code>omnex.key</code> or <code>.env</code> file is in the backup.</li>
+<li>In Git Bash, inside the backup folder, run <code>sha256sum -c checksums.sha256</code> {R:docs/migration-guide/parts/02-button.html}.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/backupPlan.test.mjs</code> checks the plan, the choices, the room check and the manifest {R:tests/ui/backupPlan.test.mjs}. The Rust module has its own tests for the copy walk, exclusions, secrets and checksums {R:src-tauri/src/fullbackup/copy.rs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} A full backup onto a real external drive, and a restore on a new PC, have not been done yet.</li>
+<li>Cancel leaves the part copied so far in the backup folder. Delete it yourself if you do not want it.</li>
+<li>Secrets are never copied. Copy the update signing key, <code>CONNECT.txt</code> and the <code>.env</code> files by hand.</li>
+<li>Browser sign-ins, cookies and caches in Omnex's web view are not copied {R:src/lib/backup/plan.ts}.</li>
+<li>The sync server dump holds every account's sign-in data. Keep the drive safe.</li>
+<li>The default backup is about 30 GB, about 85 GB with both model folders, as the guide measured {MEAS} {R:docs/migration-guide/parts/02-button.html}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Full backup for a new PC", "<b>Settings</b>, <b>Backup</b>, <b>Back up now…</b>"],
+["Backup and New PC Guide (PDF)", "<code>docs/Omnex_Backup_and_New_PC_Guide.pdf</code>"]
+]</script>

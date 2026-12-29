@@ -1,0 +1,109 @@
+<section>
+<h2 id="limits">9. Known limits: what was fixed</h2>
+<p>This guide first listed 15 limits, checked in the code at commit 8adc1bd and ranked by how much accuracy a fix would add {INF}. All 15 were worked on in one change (4cbd5a6, merged as fa21ca8). 13 are fixed and 2 are partly fixed. The calibration builder's own report names the two: <b>item 5</b> (Run alone and setups) and <b>item 10</b> (kept pictures) [27]. In both, a piece of the proposed fix was not done. Each item below keeps its old rank and shows what the problem was, what changed, and what to do now. The tests are <code>tests/ui/calibLimits.test.mjs</code> (items 1&ndash;8) and <code>calibLimits2.test.mjs</code> (items 9&ndash;15) [2], [24]. The new knobs are in Tune everything &rarr; Camera tracking, all on by default [25]. None of this was tested with a real webcam {NV}.</p>
+
+<div class="lim done"><h4><span class="rank">1</span>Each sign kept only its 40 newest examples {FIXED}</h4>
+<div class="where">track/diverse.ts (new) &middot; profile.ts LIMITS &middot; labelCheck.ts condTag</div>
+<div class="g"><b>Was</b><span>Newer examples pushed out older ones by age. Later chapters and everyday signs replaced the far, standing and side examples within days.</span>
+<b class="now">What changed</b><span>Each sign now has two pools. The <b>protected pool</b> holds up to 80 calibration takes and corrections. The <b>everyday pool</b> holds up to 40 game answers, signs that worked, auto-labels, AI-teacher answers and examples shared from another setup. Everyday examples never push out calibration ones. When a pool is full, the example nearest another of the same sign goes, so variety stays. Each condition tag (far, standing, left, side, dim and so on) keeps at least 4 slots. Drawings keep 8 + 6 per letter (was 6). Totals: 1,600 signs, 800 counts and 900 drawings, inside the 1.5 MB budget.</span>
+<b>Do now</b><span>Nothing special. The old workaround (run your most important chapter last) is no longer needed.</span></div></div>
+
+<div class="lim done"><h4><span class="rank">2</span>Swipes and waves were measured, never learned {FIXED}</h4>
+<div class="where">calib/gestureLearn.ts (new) &middot; gestures.ts GestureLearned &middot; components/camera/LearnedSwipes.tsx (new)</div>
+<div class="g"><b>Was</b><span>A swipe always needed 22 % of the picture's width in 0.45 s, whatever your distance.</span>
+<b class="now">What changed</b><span>The wave and swipe steps in Chapter 4 record your palm's path. On apply, each path is replayed through the real gesture reader at 7 swipe distances (60 % to 130 % of normal), 3 swipe times (0.45, 0.6 and 0.75 s) and 3 wave rules. The values that catch your takes best with no false gestures win. A false swipe costs most. Nothing changes unless it reads your takes better. The swipe distance also shrinks when your hand looks smaller than it did in calibration, so it works from farther away. Your per-gesture sensitivity on the Gestures tab stays the base.</span>
+<b>Do now</b><span>Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b> &rarr; <b>Calibrate swipes</b>, or say "calibrate my swipes". It runs Chapter 4 alone. <b>Forget</b> goes back to the defaults. Tune: "Use the swipes and waves calibration learned".</span></div></div>
+
+<div class="lim done"><h4><span class="rank">3</span>Everyday gestures dropped to 1 check a second {FIXED}</h4>
+<div class="where">settings.ts visionRate &middot; loop.ts &middot; track/scene.ts everydayExtras, needsRecheck</div>
+<div class="g"><b>Was</b><span>With Voice first and voice busy, the loop ran once a second, so no swipe or wave could be seen. Outside games, small hands got no zoomed re-check.</span>
+<b class="now">What changed</b><span>While Gestures are on, the loop keeps <b>5 checks a second</b> when voice is busy (Tune "Gestures while voice is busy", 1&ndash;10). Presence alone still drops to 1. Outside games, small hands (under 12 % of the picture) get the zoomed re-check on every 3rd check, and the hand-sign model votes. Both run only when voice isn't busy and a check takes under 60 ms (Tune). The proposal asked for 8 checks; the build uses 5 by default.</span>
+<b>Do now</b><span>Leave <b>Voice first</b> on. Raise "Gestures while voice is busy" if swipes still miss while Omnex talks.</span></div></div>
+
+<div class="lim done"><h4><span class="rank">4</span>Calibration trusted the asked label; a rollback kept bad examples {FIXED}</h4>
+<div class="where">track/labelCheck.ts fitsHold (new) &middot; profile.ts rollbackExamples &middot; improve.ts rollbackSpan &middot; calibrate/progress.ts back</div>
+<div class="g"><b>Was</b><span>A wrong sign during a step became an example of the asked sign. A rollback changed the version but kept the examples.</span>
+<b class="now">What changed</b><span>Each calibration picture is checked against your examples from before this apply. If it is nearer to another sign's examples than its own, it is held back. A flagged hold learns only pictures that fit. The summary shows <b>Held back</b> with a count. Game-check rounds learn only when read right. A rollback now also restores the example set; your corrections stay. <b>Back</b> now drops the takes of the step it returns to. Takes applied on an earlier Stop stay learned.</span>
+<b>Do now</b><span>Redo or Back both throw a bad take away now. Tune: "Calibration: hold back unclear pictures".</span></div></div>
+
+<div class="lim part"><h4><span class="rank">5</span>"Run alone" was empty for 5 chapters at Quick; setups missed the light steps {PART}</h4>
+<div class="where">calibrate/progress.ts planFor &middot; CalibrateDialog.tsx &middot; track/learn.ts flushShare &middot; profile.ts shareInto</div>
+<div class="g"><b>Was</b><span>At Quick, Run alone on Chapters 3, 4, 6, 8 and 9 opened an empty run. A setup copied once never got later learning.</span>
+<b class="now">What changed</b><span>A chapter with no steps at the chosen length now runs at the shortest length that has steps (Normal for Chapters 3, 4, 6, 8 and 9 at Quick). If a plan is still empty, the window says "Nothing to do at this length". Confirmed hand examples now also go to your other setups, in batches, where they count less (no user boost, half weight in training). A dim- or bright-tagged take with the same camera counts fully in that light's setup. <b>Not done:</b> the dim and bright takes are not moved out of the setup that was in use when they were taken; they stay there too. That is why item 5 is partly fixed [27].</span>
+<b>Do now</b><span>Run alone works at any length. To keep a light's examples in its own setup, wait for that setup to show <b>In use now</b> before you calibrate (Section 7).</span></div></div>
+
+<div class="lim done"><h4><span class="rank">6</span>Head-move calibration moved the expression sensitivity {FIXED}</h4>
+<div class="where">plus.ts headSens &middot; face.ts &middot; loopSteps.ts &middot; ReactPanel.tsx</div>
+<div class="g"><b>Was</b><span>Chapter 11 set the one number that also sets every expression's bar.</span>
+<b class="now">What changed</b><span>A separate setting: Camera &rarr; <b>Face &amp; body</b> &rarr; Your expressions &rarr; <b>Head-move sensitivity</b>. Chapter 11 tunes only that. Until it is stored, it equals the expression sensitivity, so old settings act the same.</span>
+<b>Do now</b><span>Run Chapters 10 and 11 in any order.</span></div></div>
+
+<div class="lim done"><h4><span class="rank">7</span>Drift watched only 4 of 12 chapters {FIXED}</h4>
+<div class="where">calib/steps.ts driftSignals &middot; cameraToolUi.ts &middot; cameraDrift.ts</div>
+<div class="g"><b>Was</b><span>Drawings, faces, body, angles and drills never showed "Needs a refresh". "Big update" never fired.</span>
+<b class="now">What changed</b><span>Every chapter but the blind test now stores and watches the camera and light fingerprint. Live accuracy over the last week (10+ confirmed answers) covers signs, counts, drills, drawings (new live checks from confirmed game drawings and corrections), letters, expressions (answers to "Were you smiling just now?") and the blind test (game checks). The camera tool now passes the app version, so "Omnex had a big update" works. Body uses only the setup and big updates, by design: only its false alarms get reported, so it has no fair live measure [27].</span>
+<b>Do now</b><span>Rerun Chapter 11 when body games feel off.</span></div></div>
+
+<div class="lim done"><h4><span class="rank">8</span>The scene check could not see backlight {FIXED}</h4>
+<div class="where">track/scene.ts regionLuma, isBacklit &middot; seeing.ts</div>
+<div class="g"><b>Was</b><span>Only the mean brightness of the whole picture was measured.</span>
+<b class="now">What changed</b><span>The scene check now uses a 64 &times; 36 copy (was 32 &times; 18). It compares the face box (else the hand) with the rest of the picture. When 12 % or more of the picture is very bright and your face or hand is much darker, it reads as <b>backlit</b>. You get its own tip, a lower setup score, and the poor-light help (a re-check on every frame, brighter crops).</span>
+<b>Do now</b><span>Watch for the backlight tip in Tracking &rarr; Self-improve and in Chapter 1.</span></div></div>
+</section>
+
+<section class="flow">
+<div class="lim done"><h4><span class="rank">9</span>The newer games added no tracking examples {FIXED}</h4>
+<div class="where">games/gameLearn.ts (new) &middot; track/hard.ts confirmedHand</div>
+<div class="g"><b>Was</b><span>Math sprint, tic-tac-toe, Connect 4 and memory threw their confirmed answers away.</span>
+<b class="now">What changed</b><span>Math sprint (fingers held as the right answer, one hand, 0&ndash;5), tic-tac-toe and Connect 4 (a held point that picked a square), memory (a right sign in the sequence) and copy me (a copied sign) now add a "game" example. It happens when the reader read it as that answer at 80 %+, at most every 2 s per answer. These aren't live checks. Free doodle has no confirmed answer, so it doesn't learn.</span>
+<b>Do now</b><span>Any of these games now teaches it.</span></div></div>
+
+<div class="lim part"><h4><span class="rank">10</span>Kept calibration pictures trained nothing {PART}</h4>
+<div class="where">track/crops.ts learnFromCrops</div>
+<div class="g"><b>Was</b><span>Nothing read the kept pictures.</span>
+<b class="now">What changed</b><span>Before each self-improve pass, every kept hand picture not read yet goes through the hand model again, bigger. It becomes a calibration example of its label only when it clearly fits that label among your examples. Each picture is read once, and the extra examples face the same held-out test as everything else. <b>Not built:</b> the small image classifier the proposal named. It needs a training stack and enough pictures. That is why item 10 is partly fixed [27].</span>
+<b>Do now</b><span>Use "Points + hand and face pictures" if you want this. Tune: "Learn from kept calibration pictures".</span></div></div>
+
+<div class="lim done"><h4><span class="rank">11</span>The body model was the lite version {FIXED}</h4>
+<div class="where">src-tauri/src/camera/models.rs &middot; vision.ts &middot; plus.ts poseModel, poseModelFor &middot; loop.ts</div>
+<div class="g"><b>Was</b><span>Only pose_landmarker_lite.</span>
+<b class="now">What changed</b><span>Camera &rarr; <b>Face &amp; body</b> &rarr; Body and pose &rarr; <b>Body model</b>: Lite (fastest) {DEF:Lite}, Full (9.4 MB) or Heavy (most accurate, 30.7 MB). Each downloads once from MediaPipe and is SHA-256 checked. Heavy needs 8+ processor cores (else Full), and Full needs 4+. If a check then takes over 250 ms, it steps down to Lite until the settings change.</span>
+<b>Do now</b><span>Try Full for boxing, dance, lean and clap.</span></div></div>
+
+<div class="lim done"><h4><span class="rank">12</span>Punch, dodge and freeze were stored, never scored or used {FIXED}</h4>
+<div class="where">calib/bodyLearn.ts (new) &middot; track/bodyTune.ts (new) &middot; games/body.ts ownThresholds &middot; gBox.ts &middot; gDance.ts</div>
+<div class="g"><b>Was</b><span>Boxing and freeze dance gained nothing from Chapter 11.</span>
+<b class="now">What changed</b><span>Those steps keep a body picture every 100 ms. Your fastest wrist, biggest head move and stillest two seconds are measured the way the games judge them. The game then needs 75 % of your punch speed and dodge distance, and allows 130 % of your freeze stillness. It is never stricter than the game settings. The summary shows "Punch, dodge and freeze read: before &rarr; after". The proposal asked for a nearest match; the build uses your own thresholds instead.</span>
+<b>Do now</b><span>Run Chapter 11 at Normal. Tune: "Boxing and freeze dance: use your calibrated moves".</span></div></div>
+
+<div class="lim done"><h4><span class="rank">13</span>The blind test chapter was not fully blind {FIXED}</h4>
+<div class="where">calib/apply.ts applyGame &middot; CalibrateDialog.tsx &middot; calibrate/apply.ts hasUnapplied &middot; CalSection.applyBefore</div>
+<div class="g"><b>Was</b><span>Its game rounds added examples, and inside a run it graded the old reader.</span>
+<b class="now">What changed</b><span>Its rock paper scissors and Simon rounds are never learned. When it runs after other chapters in the same run, what they collected is applied first, with one summary for the run. So it grades the reader as it is now.</span>
+<b>Do now</b><span>The blind test can end a normal run. A separate run is no longer needed.</span></div></div>
+
+<div class="lim done"><h4><span class="rank">14</span>The calibrator outline stretched on wide pictures {FIXED}</h4>
+<div class="where">calib/outline.ts &middot; runners2.ts &middot; CameraStep.tsx</div>
+<div class="g"><b>Was</b><span>A 4:3 camera was cropped, so the box and skeleton could sit off the hand. Sideways tolerances were looser.</span>
+<b class="now">What changed</b><span>The preview takes the video's own shape, with nothing cropped, on 4:3 and 16:9 cameras. The box is 0.9 &times; 1.2 of the hand's height on screen. The outline and the pen trace use the same tolerance sideways as up and down.</span>
+<b>Do now</b><span>Any camera size works.</span></div></div>
+
+<div class="lim done"><h4><span class="rank">15</span>Small wording gaps {FIXED}</h4>
+<div class="where">calibrate/progress.ts lengthHint &middot; voice/cameraCommands.ts</div>
+<div class="g"><b>Was</b><span>Length hints said about 5 / 10&ndash;15 / 25 minutes for the camera. "Calibrate my camera" was not a phrase.</span>
+<b class="now">What changed</b><span>Each tool's hints come from its own steps. The camera now says <b>about 6 minutes</b> (Quick), <b>about 23 minutes</b> (Normal) and <b>about an hour</b> (Thorough). "Calibrate my camera" is a camera phrase.</span>
+<b>Do now</b><span>Say "calibrate my camera".</span></div></div>
+
+<h3>Status in one table</h3>
+<table class="sm">
+<thead><tr><th class="c" style="width:5%">#</th><th style="width:30%">Limit</th><th style="width:14%">Status</th><th class="c" style="width:5%">#</th><th style="width:30%">Limit</th><th>Status</th></tr></thead>
+<tr><td class="c">1</td><td>Example cap per sign</td><td>{FIXED}</td><td class="c">9</td><td>Newer games learn</td><td>{FIXED}</td></tr>
+<tr><td class="c">2</td><td>Swipes and waves learned</td><td>{FIXED}</td><td class="c">10</td><td>Kept pictures train</td><td>{PART}</td></tr>
+<tr><td class="c">3</td><td>Gestures while voice is busy</td><td>{FIXED}</td><td class="c">11</td><td>Bigger body model</td><td>{FIXED}</td></tr>
+<tr><td class="c">4</td><td>Wrong labels kept out</td><td>{FIXED}</td><td class="c">12</td><td>Punch, dodge, freeze scored</td><td>{FIXED}</td></tr>
+<tr><td class="c">5</td><td>Run alone; setups share</td><td>{PART}</td><td class="c">13</td><td>Blind test fully blind</td><td>{FIXED}</td></tr>
+<tr><td class="c">6</td><td>Head-move sensitivity</td><td>{FIXED}</td><td class="c">14</td><td>Outline fits the picture</td><td>{FIXED}</td></tr>
+<tr><td class="c">7</td><td>Drift for every chapter</td><td>{FIXED}</td><td class="c">15</td><td>Wording</td><td>{FIXED}</td></tr>
+<tr><td class="c">8</td><td>Backlight</td><td>{FIXED}</td><td class="c"></td><td></td><td></td></tr>
+</table>
+</section>

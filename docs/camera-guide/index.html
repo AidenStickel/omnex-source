@@ -1,0 +1,1466 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex Camera Guide</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+.glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (99ed593) &middot; December 27, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one guide to every camera feature, voice command, gesture and setting.<br>
+<b>EX:</b> New on December 27: the <b>Gestures hub</b> at the top of the Live tab. It groups every gesture by activity, lets you practice with a 5-try drill, shows a reliability badge per gesture, lets one gesture run several actions that can switch by context, and adds profiles, a quick menu (Ctrl+Alt+G) and voice phrases (Section 16). The Camera page has six clearer tabs: Live, Gestures, Face &amp; body, Games, Scan &amp; record and Settings, and Settings has seven sub-tabs. The new <b>Gestures</b> tab lists all 31 built-in gestures plus your taught ones. You can turn each on or off, change what it does, set its sensitivity, delete it, search the list and test it with Try it. New today: a <b>hands-free mouse</b> (finger or head, Section 13), <b>more than one person</b> handling with opt-in local face recognition (Section 14), the <b>phone as the PC's camera</b> (Section 15), and the calibration fixes (13 of 15 limits fixed, 2 partly; Section 12). Face recognition stays off unless you set it up. Everything runs on this PC by default, and the watching features start switched off. None of the new parts was tested on real hardware.</div>
+
+<div class="kpis">
+<div class="kpi"><b>6</b><span>Camera page tabs: Live, Gestures, Face &amp; body, Games, Scan &amp; record, Settings</span></div>
+<div class="kpi"><b>64</b><span>Voice phrase groups (24 camera, 11 Gestures hub, 29 games), with no AI tokens to understand them</span></div>
+<div class="kpi"><b>31</b><span>Built-in gestures on the Gestures tab: 8 hand gestures, 18 signs and moves, 5 finger counts</span></div>
+<div class="kpi"><b>5</b><span>Built-in gesture profiles in the new Gestures hub: My gestures, Music, Gaming, Lessons, Presenting</span></div>
+</div>
+
+<p class="small">Labels used in this guide: <span class="on">companion on only</span> = CRT Bot only reacts while the desktop companion is on. <span class="def">default: Off</span> = the value a setting has before you change it. <span class="inf">inference</span> = a conclusion drawn from the code, not stated in it. <span class="nv">not verified live</span> = built and tested in code only, not on real hardware. Phrases in brackets are optional words; a slash separates choices. This guide was written from the code. Nothing in it was tested on the desktop with a real webcam.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. Quick start</span><span class="dots"></span><span class="pg" data-pg="quick">2</span></div>
+<div><span class="t">2. The Camera page, tab by tab</span><span class="dots"></span><span class="pg" data-pg="page">3</span></div>
+<div><span class="t">3. Every voice command</span><span class="dots"></span><span class="pg" data-pg="voice">6</span></div>
+<div><span class="t">4. Every gesture and the gesture manager</span><span class="dots"></span><span class="pg" data-pg="gestures">9</span></div>
+<div><span class="t">5. CRT Bot reactions</span><span class="dots"></span><span class="pg" data-pg="reacts">13</span></div>
+<div><span class="t">6. How it works under the hood</span><span class="dots"></span><span class="pg" data-pg="how">14</span></div>
+<div><span class="t">7. Settings reference</span><span class="dots"></span><span class="pg" data-pg="settings">17</span></div>
+<div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">19</span></div>
+<div><span class="t">9. Not yet available</span><span class="dots"></span><span class="pg" data-pg="next">20</span></div>
+<div><span class="t">10. Face, signs, poses and the camera games</span><span class="dots"></span><span class="pg" data-pg="coming">22</span></div>
+<div class="sub"><span class="t">Expressions &middot; signs &middot; poses &middot; 8 games &middot; 13 newer games &middot; moods</span></div>
+<div><span class="t">11. Smarter tracking and the auto-improver</span><span class="dots"></span><span class="pg" data-pg="track">26</span></div>
+<div class="sub"><span class="t">Try this first &middot; calibration &middot; doodle tools &middot; health &middot; accuracy</span></div>
+<div><span class="t">12. Self-improving tracking and Calibrate camera</span><span class="dots"></span><span class="pg" data-pg="calib">29</span></div>
+<div class="sub"><span class="t">12 chapters &middot; Teach a new gesture &middot; the 15 limits fixed &middot; versions</span></div>
+<div><span class="t">13. The hands-free mouse</span><span class="dots"></span><span class="pg" data-pg="mouse">32</span></div>
+<div><span class="t">14. More than one person in view</span><span class="dots"></span><span class="pg" data-pg="people">34</span></div>
+<div><span class="t">15. The phone as the PC's camera</span><span class="dots"></span><span class="pg" data-pg="phone">35</span></div>
+<div><span class="t">16. The Gestures hub (new)</span><span class="dots"></span><span class="pg" data-pg="hub">36</span></div>
+<div class="sub"><span class="t">Guide &middot; editing &middot; context &middot; profiles &middot; practice &middot; badges &middot; voice</span></div>
+<div><span class="t">17. Known limits and coming next</span><span class="dots"></span><span class="pg" data-pg="found">39</span></div>
+<div><span class="t">18. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">40</span></div>
+</div>
+
+<h3>What you can do, at a glance</h3>
+<div class="three glance">
+<div class="card"><h4>Ask about things</h4>Hold something up and ask "what is this?" or "read this". A local vision model answers out loud.</div>
+<div class="card"><h4>Scan</h4>Turn a held-up page into a straight A4 PDF. Send its text to Notes. Read QR codes and barcodes.</div>
+<div class="card"><h4>Record</h4>Record clips of the webcam, the screen or both, with captions. Take photos that CRT Bot can photo-bomb.</div>
+<div class="card"><h4>Be seen</h4>CRT Bot notices you sit down, says hi, looks at you, waves back and smiles back.</div>
+<div class="card"><h4>Use your hands</h4>Wave to wake it. Thumbs up for yes. Open palm to stop. Point or swipe to skip. Change any of it, practice it and switch profiles in the Gestures hub on Live.</div>
+<div class="card"><h4>Call CRT Bot</h4>Have a full-screen call with CRT Bot. Studio view lets you use it in OBS.</div>
+<div class="card"><h4>Make faces</h4>Smile, laugh, wink or frown: he copies light expressions and answers strong ones like a friend.</div>
+<div class="card"><h4>Signs and poses</h4>Finger counts pick options, OK confirms (the peace-sign screenshot is off for now). Posture and stretch help when you want it.</div>
+<div class="card"><h4>Play</h4>Eight camera games, from rock paper scissors to air drawing, with scores and pixel trophies.</div>
+<div class="card"><h4>Move the mouse</h4>Point to move the cursor and pinch to click, or steer with your head and click with a long blink.</div>
+<div class="card"><h4>Share the room</h4>Only your hands count by default. Guest mode pauses gestures. Face recognition is opt-in and local.</div>
+<div class="card"><h4>Use your phone</h4>Make the phone the PC's camera over your private link, or play camera games on the phone.</div>
+</div>
+</section>
+
+<section class="flow">
+<h2 id="quick">1. Quick start</h2>
+<p>Yes, the camera system can be tested now. It was merged into the <i>overhaul</i> branch. Run a build of that branch to try it.</p>
+
+<h3>What you need</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Item</th><th style="width:40%">Needed for</th><th>How to get it</th></tr></thead>
+<tr><td><b>A webcam</b></td><td>Everything</td><td>Any USB or built-in webcam.</td></tr>
+<tr><td><b>Internet, once</b> <span class="net">internet once</span></td><td>Presence, gestures, expressions</td><td>The small vision models download the first time they are needed.</td></tr>
+<tr><td><b>A home model that can see</b></td><td>Show-and-ask, "read this", scan text to Notes</td><td>Put a local vision model (for example a Qwen VL, Gemma 3 or LLaVA model in LM Studio) in the <b>Eyes</b> slot: Voice page &rarr; Models.</td></tr>
+<tr><td><b>Local hearing</b></td><td>Live captions on recordings</td><td>The same local hearing model voice control uses.</td></tr>
+<tr><td><b>The companion on</b></td><td>Greetings and CRT Bot's reactions</td><td>Companion page &rarr; Home. The camera works without it, but CRT Bot stays quiet.</td></tr>
+</table>
+
+<h3>Turn it on</h3>
+<ol class="steps">
+<li>Open the <b>Camera</b> page. It sits in the menu's <b>Chat</b> group, next to Companion.</li>
+<li>The camera turns on by itself while the page is open. A red <b>Camera on</b> tag shows on the preview.</li>
+<li><b>Allow Windows camera access.</b> The builder notes say Windows asks once. If the page says <i>"Omnex isn't allowed to use the camera"</i>, open Windows Settings &rarr; Privacy &amp; security &rarr; Camera. Turn on <b>Camera access</b> and <b>Let desktop apps access your camera</b>. Then press <b>Turn camera on</b>.</li>
+<li>Open <b>Settings &rarr; Storage &amp; models</b> and press <b>Get the vision models</b>. This downloads about 26 MB once (five small models). The Downloads bar shows the progress. Three optional models (Full and Heavy body models, the face matcher) download only if you pick them.</li>
+<li>Open <b>Settings &rarr; General</b> and set <b>Sees you</b> and <b>Gestures</b> to <b>Only while I use it</b>. Both start as <b>Off</b>. Pick <b>Whenever Omnex runs</b> instead if you want CRT Bot to watch all the time.</li>
+</ol>
+<div class="how"><b>Where the camera is on:</b> the Camera page shows a red tag, the Companion page's Camera panel shows "&#9679; camera on", and the desktop companion shows a blinking red <b>Camera on</b> pill. Leaving the Camera page turns the camera off, unless a feature may watch "whenever Omnex runs". To stop everything at once, press <b>Force camera off</b> at the top right of the Camera page (Section 2).</div>
+
+<h3>The first five things to try</h3>
+<ol class="steps">
+<li><b>Ask about an object.</b> On the <b>Live</b> tab, hold a mug or a book up to the camera and press <b>What is this?</b>. The answer ends with "Want details?". Say <i>"tell me more"</i> or give a thumbs up for the full answer.</li>
+<li><b>Scan a page.</b> On <b>Scan &amp; record &rarr; Scan</b>, hold a letter flat against something darker and press <b>Scan page</b>. Press <b>Save as PDF</b> or <b>Text to Notes</b>.</li>
+<li><b>Take a photo with CRT Bot.</b> On <b>Scan &amp; record &rarr; Record</b>, tick <b>CRT Bot photo-bombs photos</b> and press <b>Take photo</b>. CRT Bot jumps into the corner in a victory pose.</li>
+<li><b>See what the camera sees.</b> Under the preview, tick <b>Watch me</b>. A box appears around your face and dots appear on your hand. Wave, then hold a thumbs up. The gesture's name shows on the preview.</li>
+<li><b>Call CRT Bot.</b> On <b>Scan &amp; record &rarr; Call</b>, press <b>Call CRT Bot</b>. Wave at it, smile, and press <b>Talk</b> to speak. Press Esc to end the call.</li>
+</ol>
+<h3>Three new things to try</h3>
+<ol class="steps">
+<li><b>See what your hands do.</b> Open the <b>Gestures</b> tab. Read "What your hands do", press <b>Try it</b> and do a thumbs up: the row lights up with what it would run, and nothing runs. Or say <i>"what do my gestures do"</i>.</li>
+<li><b>Move the mouse with your finger</b> (Windows). On the Gestures tab, press <b>Finger mouse on</b>, or hold an open palm up for 2 seconds. Point to move, pinch to click. Say <i>"mouse mode off"</i> to stop.</li>
+<li><b>Calibrate your swipes.</b> Say <i>"calibrate my swipes"</i>, do the waves and swipes it asks for, and check <b>Your swipes and waves</b> on the Gestures tab.</li>
+</ol>
+<p class="small">By voice, you can also say <i>"Hey Omnex, what is this?"</i>, <i>"scan this page"</i>, <i>"take a photo"</i> or <i>"call CRT Bot"</i>. Section 3 lists every phrase.</p>
+</section>
+
+<section class="flow">
+<h2 id="page">2. The Camera page, tab by tab</h2>
+<p>The page has two columns. The live preview, the camera source and the webcam picker are on the left. Six tabs are on the right: <b>Live</b>, <b>Gestures</b>, <b>Face &amp; body</b>, <b>Games</b>, <b>Scan &amp; record</b> and <b>Settings</b>. The page opens on Live. The header has three buttons: <b>&#127919; Calibrate camera</b>, <b>&#10024; Teach a new gesture</b> and <b>&#9211; Force camera off</b>.</p>
+
+<div class="shot"><span class="ttl">Camera</span> &nbsp; <span class="live">Camera on</span> &nbsp; <span style="color:#9aa1ae">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</span>
+<div class="bar"><span class="p">Live</span><span>Gestures</span><span>Face &amp; body</span><span>Games</span><span>Scan &amp; record</span><span>Settings</span></div></div>
+
+<h3>The tabs (new layout)</h3>
+<p>Camera Part 6 regrouped the page into fewer, clearer tabs, with Gestures as its own tab. Old tab names still work when a voice command or a link asks for them: "ask" opens Live, "moves" opens Face &amp; body, "scan", "record" and "call" open Scan &amp; record, "mouse" opens Gestures and "people" opens Settings &rarr; Privacy &amp; cloud.</p>
+<table class="sm">
+<thead><tr><th style="width:18%">Tab</th><th style="width:40%">What is on it</th><th>Was</th></tr></thead>
+<tr><td><b>Live</b></td><td>The <b>Gestures hub</b> (new December 27, Section 16), then Show-and-ask: What is this?, Read this, Show me how this works, your own question, the answer list.</td><td>Show &amp; ask</td></tr>
+<tr><td><b>Gestures</b></td><td>What your hands do, Your swipes and waves, the Hands-free mouse, Find and test (search, Try it, Teach a new gesture, Restore defaults), and the <b>Active</b> and <b>Disabled</b> lists (Section 4).</td><td>New. The old "Sign and move commands" setting moved here.</td></tr>
+<tr><td><b>Face &amp; body</b></td><td>Your expressions (with the new <b>Head-move sensitivity</b>), Hand signs and moves, Body and pose (with the new <b>Body model</b>) (Section 10).</td><td>Face &amp; moves</td></tr>
+<tr><td><b>Games</b></td><td>Every camera game, the game settings, scores and trophies.</td><td>New here; also on the Companion page's Games card.</td></tr>
+<tr><td><b>Scan &amp; record</b></td><td>Three sub-tabs: <b>Scan</b>, <b>Record</b> and <b>Call</b>.</td><td>Three separate tabs</td></tr>
+<tr><td><b>Settings</b></td><td>Seven sub-tabs, one category at a time: General, Tracking, Hands-free mouse, Privacy &amp; cloud, Storage &amp; models, Companion reactions, Coming later. The last one you opened is remembered on this PC (Section 7).</td><td>One long page</td></tr>
+</table>
+
+<h3>Force camera off (new)</h3>
+<p>The red <b>Force camera off</b> button (with a power symbol in front) sits at the top right of the Camera page. One press stops the camera, presence and gesture tracking, a running recording and a call, all at once. The camera then stays off, even after Omnex restarts, until you press <b>Turn camera on</b>. While it is blocked, anything that asks for the camera gets the message <i>"The camera was force-stopped. Press &ldquo;Turn camera on&rdquo; to use it again."</i></p>
+<div class="how"><b>Force camera off vs. Camera off:</b> <b>Camera off</b> under the preview (and the voice command "turn off the camera") turns the camera off for now; a feature set to "Whenever Omnex runs" or a button press can turn it on again. <b>Force camera off</b> blocks every feature until you press Turn camera on.</div>
+
+<h3>Left column: the live preview</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Part</th><th>What it does</th></tr></thead>
+<tr><td><b>Preview</b></td><td>Shows the webcam like a mirror. The top right shows the real size, for example "1280 &times; 720 at 30 fps".</td></tr>
+<tr><td><b>Camera on / off tag</b></td><td>Red while the camera is on. Hover over it to see who is using it: Camera page, presence and gestures, show-and-ask, scanning, recording or call.</td></tr>
+<tr><td><b>Camera off / Turn camera on</b></td><td>Turns the preview off or on. With the camera off, the preview says "Nothing is recorded or sent anywhere."</td></tr>
+<tr><td><b>Debug overlay</b></td><td>Draws the hand skeleton, the fingertip trail, the sign and its score on the preview.</td></tr>
+<tr><td><b>Watch me (presence and gestures)</b></td><td>Shows what the local models see. A face box turns green once you count as "there" (amber before). Blue dots mark your hand points. The last gesture shows on the preview for 2.5 s. A status line reads, for example, <i>"You're there. Hand: palm. Smile 40%. Checking 10&times; a second."</i> The box is greyed out until <b>Sees you</b> or <b>Gestures</b> is set to something other than Off.</td></tr>
+<tr><td><b>Camera source</b> (new)</td><td><b>This PC's camera</b> <span class="def">default: This PC's camera</span> or <b>Phone camera</b>. The phone works over your private link (Tailscale or home Wi-Fi). With the phone, a status line says "Phone camera connected &middot; <i>N</i> pictures a second" or what to do on the phone (Section 15). This setting stays on this PC.</td></tr>
+<tr><td><b>Camera</b></td><td>Picks the webcam. If the saved one is unplugged, the first webcam is used. Hidden while the phone is the source.</td></tr>
+<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720 or 1920 &times; 1080. <span class="def">default: 1280 &times; 720</span> Hidden while the phone is the source.</td></tr>
+<tr><td><b>Frame rate</b></td><td>15, 24, 30 or 60 fps. <span class="def">default: 30 fps</span> The webcam gives the closest it can.</td></tr>
+</table>
+
+<h3>Live (show and ask, and the Gestures hub)</h3>
+<p class="small">New December 27: at the top of the Live tab, above Show and ask, is the <b>Gestures: what you can do</b> section, with a guide by activity, practice, profiles and the quick menu (Section 16).</p>
+<p>Hold something up to the camera, then press a button. The local vision model in the Eyes slot answers. The panel header says "local vision model (Eyes slot)".</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What happens</th></tr></thead>
+<tr><td><b>What is this?</b></td><td>Takes a picture and asks what it is. By default the answer is one or two sentences and ends with "Want details?".</td></tr>
+<tr><td><b>Read this</b></td><td>Reads all the text it can see, exactly as written. Use it for labels, letters, signs and screens.</td></tr>
+<tr><td><b>Show me how this works</b></td><td>Asks the model only for the object's name. Then it starts a short lesson on that thing from your offline wikis, with a spoken quiz ("That looks like a &hellip; Here's a short lesson."). When the wikis don't have it, it asks voice control, 2.5 s later, to explain simply in a few short steps ("Here's a quick explanation.").</td></tr>
+<tr><td><b>Tell me more</b></td><td>Shows up when the last answer ends with "Want details?". It asks again about the same picture for the full explanation and speaks it.</td></tr>
+<tr><td><b>Ask a cloud AI</b></td><td>Shows under an answer when Show-and-ask is set to "Local + cloud when I ask". It asks the cloud model about the same picture. With "Cloud allowed" the cloud answers on its own when the local model can't.</td></tr>
+<tr><td><b>Ask your own question</b></td><td>Type a question in the box ("Or ask your own question about it&hellip;") and press <b>Ask</b> or Enter.</td></tr>
+<tr><td><b>Answer list</b></td><td>The last 12 answers, each with the picture, the model's name and how many seconds it took. <b>Copy for AI Chat</b> appears under an answer only if Show-and-ask's "Pictures processed" setting is not "Local only". It copies the picture so you can paste it into AI Chat with Ctrl+V.</td></tr>
+</table>
+
+<h3>Scan &amp; record &rarr; Scan</h3>
+<p>Hold a page flat in front of the camera, ideally against something darker.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What happens</th></tr></thead>
+<tr><td><b>Scan page</b></td><td>Takes a picture, finds the page's four corners and straightens it. It says "Found the page and straightened it." If no edges are found, it keeps the whole picture and suggests a darker background.</td></tr>
+<tr><td><b>Save as PDF</b></td><td>Saves a one-page A4 PDF, centered, upright or sideways to match the page.</td></tr>
+<tr><td><b>Text to Notes</b></td><td>The vision model reads the page's text. It is saved as a new note named "Scan" plus the date and time. Omnex has no separate text-reading engine, so this needs the Eyes slot.</td></tr>
+<tr><td><b>Save picture</b></td><td>Saves the straightened page as a PNG picture.</td></tr>
+<tr><td><b>Read QR codes and barcodes</b></td><td>Reads every code in the picture and shows each one's type and text. A web link gets an <b>Open link</b> button. Every code gets <b>Copy</b>. If nothing is found, it says "Hold it closer and steadier."</td></tr>
+<tr><td><b>Live scan</b> / Stop live scan</td><td>Keeps reading the preview a little more than once a second and adds each new code to "Codes found by live scan". <b>Clear the list</b> empties it.</td></tr>
+<tr><td><b>Read it with a cloud AI</b></td><td>Shows when Scanning allows the cloud; reads the page text with the cloud model.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h3>Scan &amp; record &rarr; Record</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Start / Stop recording</b></td><td>Records a clip. A red timer shows the length. The clip is written to disk every 3 seconds while you record.</td></tr>
+<tr><td><b>Take photo</b></td><td>Saves a PNG photo of the webcam. The camera must be on.</td></tr>
+<tr><td><b>Describe this photo</b> (new)</td><td>The local vision model describes the last photo. <b>Ask a cloud AI</b> appears as Recording's "Pictures processed" setting allows.</td></tr>
+<tr><td><b>Record the screen too</b></td><td>Windows asks which screen or window to share. The screen fills the video and you go in the bottom-right corner. <span class="def">default: off</span></td></tr>
+<tr><td><b>Microphone</b></td><td>Records your voice too. <span class="def">default: on</span></td></tr>
+<tr><td><b>Live captions</b></td><td><b>.srt beside the clip</b>, <b>In the video</b> (burned in), or <b>Off</b>. Captions come from the local hearing model and also show on the preview while you record. They need the microphone. <span class="def">default: .srt</span></td></tr>
+<tr><td><b>CRT Bot in the corner of clips</b></td><td>Draws CRT Bot in the bottom-left corner of the video. <span class="def">default: off</span></td></tr>
+<tr><td><b>CRT Bot photo-bombs photos</b></td><td>CRT Bot jumps into the bottom-right corner of photos in its victory pose. <span class="def">default: off</span></td></tr>
+<tr><td><b>Recordings, photos and scans</b></td><td>The 50 newest files: kind, name, size, <b>Open</b> and <b>Show</b> (in File Explorer). A clip with captions says "+ captions". <b>Open folder</b> and <b>Refresh</b> sit on top.</td></tr>
+</table>
+<p class="small">Leaving the Camera page finishes a running clip and saves it.</p>
+
+<h3>Scan &amp; record &rarr; Call</h3>
+<p>Press <b>Call CRT Bot</b> for a full-window, face-to-face call. CRT Bot is big in the middle and you are in a small window. A hint line reads "it sees you on this PC only &middot; Esc ends the call". What voice control hears and answers shows as a line under CRT Bot.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What it does</th></tr></thead>
+<tr><td><b>Talk</b></td><td>Starts voice control listening, so you can speak to CRT Bot.</td></tr>
+<tr><td><b>Studio view</b></td><td>Shows only you, full size, with CRT Bot in the bottom-left corner. It is meant for OBS (Section 9). <b>Back to the call</b> returns.</td></tr>
+<tr><td><b>End call</b> or Esc</td><td>Ends the call and gives the camera back.</td></tr>
+</table>
+<p>During a call, CRT Bot sees you and reacts to your gestures even if Gestures is set to Off, as long as Calls is not Off. Section 5 lists its reactions.</p>
+
+<h3>Gestures</h3>
+<p>The gesture manager: every gesture the camera acts on outside games, in an Active and a Disabled list, with search and a Try-it test. Section 4 covers it in full. The Hands-free mouse panel is here too (Section 13).</p>
+
+<h3>Face &amp; body</h3>
+<p>Three panels: <b>Your expressions</b>, <b>Hand signs and moves</b> (needs Gestures on) and <b>Body and pose</b> (each use off until you turn it on), plus live readings of what the camera notices. New here: <b>Head-move sensitivity</b> and <b>Body model</b>. Section 10 lists every setting.</p>
+
+<h3>Games</h3>
+<p>The Companion page's Games panel, here on the Camera page: every camera game, its settings and the scoreboard with trophies (Section 10).</p>
+
+<h3>Settings</h3>
+<p>Seven sub-tabs: <b>General</b> (when the camera may be on, gesture sensitivity, GPU priority), <b>Tracking</b> (tracking, the auto-improver, health, self-improve, calibration and setups), <b>Hands-free mouse</b>, <b>Privacy &amp; cloud</b> (more than one person, face recognition, where pictures are processed), <b>Storage &amp; models</b>, <b>Companion reactions</b> and <b>Coming later</b>. Section 7 lists every setting with its default.</p>
+
+<h3>Other places the camera shows up</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Place</th><th>What is there</th></tr></thead>
+<tr><td><b>Companion page &rarr; Home &rarr; Camera</b></td><td>The same switches in one panel: Sees you, Say hi when I sit down, Mirror me (wave back, smile back, wink back), Expressions, Gestures, Show-and-ask, a <b>Look at this</b> button (show-and-ask), Notice when I hold something up, and <b>Open the Camera page</b>. The panel header shows "&#9679; camera on" in red.</td></tr>
+<tr><td><b>Library &rarr; My library</b></td><td>A "Camera recordings, photos and scans" shelf with the 12 newest files, marked "on this PC only".</td></tr>
+<tr><td><b>Companion page &rarr; Games card</b></td><td>Quick buttons (Rock paper scissors, Simon says, Staring contest), today's challenge and <b>More games&hellip;</b> for every game, scores, trophies and game settings. Also the <b>Games</b> ring in his right-click menu.</td></tr>
+<tr><td><b>Desktop companion</b></td><td>A blinking red <b>Camera on</b> pill in its top-left corner whenever any feature uses the camera.</td></tr>
+<tr><td><b>Voice control</b></td><td>Camera and camera-game phrases (Section 3). They appear in the voice catalog under "Camera".</td></tr>
+<tr><td><b>The Omnex phone app</b></td><td>Home &rarr; <b>CRT Bot</b> &rarr; <b>Use this phone as your PC's camera</b> streams the phone's camera to this PC (Section 15). The same screen has phone camera games.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="voice">3. Every voice command</h2>
+<p>Say these to voice control the usual way: the wake word ("Hey Omnex", "Hey CRT Bot"), push-to-talk, or a click on CRT Bot. Typed text works too. The phrases are matched by built-in phrase tables, so understanding them uses no AI tokens. A name may come first: <span class="ph">[hey] [crt bot | bot | companion | buddy | omnex]</span>, for example "CRT Bot, what is this?". The only phrases that take no name are the "tell me more" group and the call phrases, which already name CRT Bot.</p>
+<p>If the feature a phrase needs is set to Off, Omnex says <i>"&hellip; is off. Turn it on in Camera, Settings."</i> Photo, scan, recording and call phrases open the Camera page on the right tab first.</p>
+
+<table class="cmd">
+<colgroup><col style="width:30%"><col style="width:48%"><col style="width:22%"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Needs</th></tr></thead>
+<tr class="grp"><td colspan="3">Show and ask</td></tr>
+<tr><td><b>what is this?</b><span class="ph">what's / what is this / that [thing / object / here] &middot; what am I holding [up] &middot; what do you see &middot; what is in my hand &middot; can you see this &middot; can you see what this is</span></td><td>Takes a picture, asks the local vision model and speaks the answer. A short answer ends with "Want details?". If it can't tell, it says "I couldn't make that out."</td><td>Show-and-ask not Off; a vision model in the Eyes slot</td></tr>
+<tr><td><b>read this</b><span class="ph">read this / that [for me / out loud / label / paper / note / sign / screen / text] &middot; what does this / that say</span></td><td>Reads out all the text it can see, exactly as written. While Show-and-ask is Off, these words don't reach the camera at all, so they keep any older Omnex meaning.</td><td>Show-and-ask not Off; Eyes slot</td></tr>
+<tr><td><b>show me how this works</b><span class="ph">show me how this / that works &middot; how does this / that [thing] work &middot; teach me about this &middot; teach me how this works</span></td><td>Names the object, then starts a short lesson on it from your offline wikis, with a spoken quiz ("That looks like a stapler. Here's a short lesson."). When the wikis don't have it, it asks voice control for a simple step-by-step explanation ("Here's a quick explanation.").</td><td>Show-and-ask not Off; Eyes slot</td></tr>
+<tr><td><b>tell me more</b><span class="ph">tell me more [about it / that / this] &middot; more details &middot; [yes / yeah] [give me] [the] details &middot; give me the details &middot; explain more</span></td><td>Gives the full explanation of the last picture. It waits up to 90 s after a short answer. After a "want me to look?" offer (Section 4) it takes a new picture instead, within 30 s. With nothing waiting, it says to ask "what is this?" first.</td><td>A short answer or an offer waiting</td></tr>
+<tr class="grp"><td colspan="3">Photos and scans</td></tr>
+<tr><td><b>take a photo</b><span class="ph">take a photo / picture / selfie / snapshot [of me] &middot; say cheese</span></td><td>Says "Say cheese!", opens the Record tab and takes the photo about 1.6 s later. CRT Bot photo-bombs it if that box is ticked.</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>scan this page</b><span class="ph">scan this / the / a page / document / paper / letter / receipt &middot; scan this</span></td><td>Opens the Scan tab, says "Hold the page up to the camera." and scans right away. Hold the page up before you speak.</td><td>Scanning not Off</td></tr>
+<tr><td><b>read this QR code</b><span class="ph">read / scan this / the / a QR / QR code / barcode / bar code / code</span></td><td>Opens the Scan tab, says "Hold the code up to the camera." and reads the code.</td><td>Scanning not Off</td></tr>
+<tr class="grp"><td colspan="3">Recording and calls</td></tr>
+<tr><td><b>start recording</b><span class="ph">start / begin recording / a recording / a video / filming &middot; record a video / me / a clip</span></td><td>Says "Recording.", opens the Record tab and starts a clip with the Record tab's settings.</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>stop recording</b><span class="ph">stop / end / finish recording / the recording / the video / filming</span></td><td>Says "Stopping the recording." and saves the clip (and its .srt).</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>call CRT Bot</b><span class="ph">call CRT Bot / the companion / my companion &middot; [start a] video call / face to face [with] [CRT Bot / the companion / you] &middot; let's talk / chat face to face</span></td><td>Says "Calling! I can see you now." and opens the full-window call.</td><td>Calls not Off</td></tr>
+<tr class="grp"><td colspan="3">Camera power</td></tr>
+<tr><td><b>turn off the camera</b><span class="ph">turn / switch off the camera / webcam &middot; turn / switch the camera / webcam off &middot; camera / webcam off</span></td><td>Says "Camera off." and turns the camera off for every feature at once. For a camera that stays off until you turn it back on, even after a restart, use the page's <b>Force camera off</b> button.</td><td>Nothing</td></tr>
+<tr><td><b>turn on the camera</b><span class="ph">turn / switch on the camera / webcam &middot; turn / switch the camera / webcam on &middot; camera / webcam on</span></td><td>Says "Camera on." and opens the Camera page with the preview on. After a Force camera off it only opens the page: press <b>Turn camera on</b> there to lift the block.</td><td>Nothing</td></tr>
+<tr class="grp"><td colspan="3">Gestures, mouse, people and camera source (new)</td></tr>
+<tr><td><b>what do my gestures do</b><span class="ph">what do my gestures / hand gestures / hand signs do &middot; show / list [me] my gestures &middot; what gestures can I use / do</span></td><td>Opens Camera &rarr; Gestures and reads "Here's what your hands do." with up to six lines; the rest are on the tab. Adds a note if Gestures are off.</td><td>Nothing</td></tr>
+<tr><td><b>mouse mode on</b><span class="ph">[turn / switch] [on] [the] mouse mode / hands free mouse / camera mouse [on] &middot; start / use / enable [the] mouse mode / hands free mouse / camera mouse</span></td><td>Turns on the hands-free mouse in the mode picked in Settings (Section 13).</td><td>Windows; Gestures not Off</td></tr>
+<tr><td><b>mouse mode off</b><span class="ph">[turn / switch] [off] [the] mouse mode &hellip; off &middot; turn / switch off [the] mouse mode &middot; stop / end / disable / exit [the] mouse mode / hands free mouse / camera mouse</span></td><td>Turns the hands-free mouse off.</td><td>Nothing</td></tr>
+<tr><td><b>finger mouse</b> / <b>head mouse</b><span class="ph">[turn on / start / use] [the] finger mouse / head mouse [on / mode]</span></td><td>Turns on that mode.</td><td>Windows; Gestures not Off</td></tr>
+<tr><td><b>guest mode on</b><span class="ph">[turn / switch] [on] guest mode [on] &middot; start / use / enable guest mode &middot; we / I have a guest / guests / company</span></td><td>"Guest mode on. When someone else shows up, I'll pause gestures and keep it down." (Section 14)</td><td>Nothing</td></tr>
+<tr><td><b>only me</b><span class="ph">guest mode off &middot; turn / switch off guest mode &middot; stop / end / disable guest mode &middot; only me / my hands / I can use gestures &middot; lock / only gestures to me</span></td><td>Main user lock: "Okay, only you: the person closest to the camera."</td><td>Nothing</td></tr>
+<tr><td><b>anyone can use gestures</b><span class="ph">anyone / everyone / anybody can use gestures / the camera / hand gestures</span></td><td>"Okay, anyone in view can use gestures."</td><td>Nothing</td></tr>
+<tr><td><b>only people I know</b><span class="ph">only people I know / I set up / you know &middot; use face recognition [for gestures]</span></td><td>Face recognition for gestures. Until someone is set up: "Face recognition isn't set up yet. It's in Camera, Settings, Privacy and cloud."</td><td>Face recognition set up</td></tr>
+<tr><td><b>use my phone camera</b><span class="ph">use / switch to my / the phone camera &middot; use / switch to my / the phone as [the / a / my] camera / webcam &middot; make / let my phone the / be the / my camera / webcam</span></td><td>Sets Camera source to Phone camera: "Okay, I'll use your phone's camera. On the phone, open CRT Bot and tap “Use this phone as your PC's camera”." (Section 15)</td><td>The phone on the live link</td></tr>
+<tr><td><b>use the PC camera</b><span class="ph">use / switch to the / my / this PC / computer / desktop camera / webcam &middot; use / switch to my webcam [again] &middot; stop using / switch off my / the phone camera</span></td><td>"Okay, back to this PC's camera."</td><td>Nothing</td></tr>
+<tr class="grp"><td colspan="3">Calibration (Section 12)</td></tr>
+<tr><td><b>calibrate my camera</b><span class="ph">calibrate [my / the] camera / webcam / tracking &middot; start / open [the] camera calibration</span></td><td>Opens Calibrate camera with every chapter. "Calibrate my camera" is new.</td><td>Nothing</td></tr>
+<tr><td><b>calibrate my swipes</b><span class="ph">calibrate [my] swipe / swipes / wave / waves / swipes and waves &middot; learn my swipes / swipe / waves</span></td><td>Chapter 4 (Angles and speed) alone: learns how far and how fast you swipe and how you wave. New.</td><td>Nothing</td></tr>
+<tr><td><b>calibrate my hands</b> / <b>calibrate my face</b><span class="ph">calibrate [my] hand / hands / gestures / signs &middot; calibrate [my] face / expressions / emotions</span></td><td>Chapter 2 or Chapter 10 alone.</td><td>Nothing</td></tr>
+<tr><td><b>improve tracking now</b><span class="ph">improve [the / my] [camera / hand] tracking [now] &middot; make [the / my] tracking smarter / better</span></td><td>One safe self-improve pass.</td><td>Nothing</td></tr>
+<tr class="grp"><td colspan="3">Camera games (Section 10)</td></tr>
+<tr><td><b>let's play rock paper scissors</b><span class="ph">[let's] play rock paper scissors [with the camera / webcam / hands] &middot; camera / hand rock paper scissors</span></td><td>Starts the camera game while camera games are on; otherwise his spoken game answers, as before.</td><td>Camera games not Off</td></tr>
+<tr><td><b>Simon says / staring contest</b><span class="ph">[let's] play Simon says &middot; Simon says game &middot; [let's] have / do / play a staring contest</span></td><td>Starts that game.</td><td>Camera games not Off</td></tr>
+<tr><td><b>camera peekaboo</b><span class="ph">[play] peekaboo / hide and seek with the camera &middot; camera peekaboo / hide and seek</span></td><td>The camera version; plain "peekaboo" keeps the desktop game.</td><td>Camera games not Off</td></tr>
+<tr><td><b>copy me / guess my face</b><span class="ph">[let's] play copy me &middot; [let's] do the mirror dance &middot; [let's] play charades / guess my face &middot; face charades</span></td><td>Starts that game. In charades, say your guess ("is it happy?"): while a game waits for an answer, what you say goes to the game.</td><td>Camera games not Off</td></tr>
+<tr><td><b>test my reaction speed / finger math</b><span class="ph">[let's] play a reaction game / test &middot; test my reflexes &middot; [let's] play finger math &middot; math with my fingers</span></td><td>Starts that game.</td><td>Camera games not Off</td></tr>
+<tr><td><b>let's draw in the air</b><span class="ph">[let's] draw / doodle / write in the air &middot; air drawing &middot; save the drawing &middot; what did I draw &middot; show the AI my drawing</span></td><td>Starts air drawing; saves a doodle as a picture; asks the AI what you drew.</td><td>Camera games not Off</td></tr>
+<tr><td><b>stop the game</b><span class="ph">stop / end / quit [the] [camera] game &middot; game over &middot; I quit / give up</span></td><td>Ends the game.</td><td>A game running</td></tr>
+<tr><td><b>show my game scores</b><span class="ph">show / open my game scores / scoreboard / trophies &middot; camera games</span></td><td>Opens the Games panel with scores and trophies.</td><td>Nothing</td></tr>
+<tr class="grp"><td colspan="3">Gestures hub (new December 27; all of them in Section 16)</td></tr>
+<tr><td><b>make thumbs up pause the music</b><span class="ph">make / set / change / have &lsaquo;gesture&rsaquo; &hellip; &middot; &lsaquo;gesture&rsaquo; should &hellip; &middot; also make &hellip; &middot; add &lsaquo;action&rsaquo; to &lsaquo;gesture&rsaquo;</span></td><td>Changes or adds what a gesture does, any time or in one context ("&hellip; when presenting").</td><td>Must name a gesture <span class="nv">not verified live</span></td></tr>
+<tr><td><b>turn off the peace sign</b><span class="ph">turn / switch on / off &lsaquo;gesture&rsaquo; [for windows / during music] &middot; enable / disable &hellip; &middot; stop &lsaquo;gesture&rsaquo; from &hellip;</span></td><td>Turns a gesture or some of its actions off or on.</td><td><span class="nv">not verified live</span></td></tr>
+<tr><td><b>switch gestures to gaming</b><span class="ph">use the &lsaquo;name&rsaquo; gestures &middot; gesture profile &lsaquo;name&rsaquo; &middot; save my gestures as &lsaquo;name&rsaquo;</span></td><td>Switches or saves a gesture profile.</td><td><span class="nv">not verified live</span></td></tr>
+<tr><td><b>open the gesture menu</b><span class="ph">quick gestures &middot; practice thumbs up &middot; let's practice my gestures &middot; what does wave do</span></td><td>Quick menu, practice, or says what a gesture does.</td><td><span class="nv">not verified live</span></td></tr>
+</table>
+
+<div class="how"><b>Tokens:</b> Understanding every phrase is free. Show-and-ask runs on your home model, so it uses no cloud tokens either. "Show me how this works" makes a wiki lesson on this PC first. Only when the wikis lack the object does it send the object's name, as text, to voice control, which answers with whatever AI it normally uses. <span class="inf">inference</span></div>
+<p class="small">The camera now has 24 camera phrase groups and 29 camera-game phrase groups, read from <code>cameraCommands.ts</code>. The Omnex Complete How-To Guide lists all 476 built-in commands.</p>
+</section>
+
+<section class="flow">
+<h2 id="gestures">4. Every gesture and the gesture manager</h2>
+<p>Gestures use the hand model on this PC. It follows up to two hands (finger counts and heart hands need both; Section 10). "Left" and "right" mean <b>your</b> left and right, as in a mirror. With more than one person in view, only the main user's hands count, unless you pick otherwise (Section 14).</p>
+
+<h3>When gestures work</h3>
+<ul class="tight">
+<li><b>Gestures = Whenever Omnex runs:</b> all the time, even with Omnex minimized to the tray.</li>
+<li><b>Gestures = Only while I use it:</b> while <b>Watch me</b> is ticked on the Camera page.</li>
+<li><b>During a call with CRT Bot:</b> always, unless Calls is Off. This holds even when Gestures is Off.</li>
+<li><b>Gestures = Off</b> <span class="def">default: Off</span>: never, except during a call.</li>
+<li><b>Mouse mode on:</b> every other gesture pauses (Section 13).</li>
+</ul>
+
+<div class="how"><b>New December 27:</b> the <b>Gestures hub</b> on the Live tab shows the same gestures grouped by activity, with practice, reliability badges, several actions per gesture, context, profiles and a quick menu (Ctrl+Alt+G). It edits the same settings as this tab. See Section 16.</div>
+
+<h3>The Gestures tab (new)</h3>
+<p>Camera &rarr; <b>Gestures</b> lists every gesture the camera acts on outside games: the 8 hand gestures, 18 signs and moves, finger counts 1&ndash;5 and your taught gestures. That is 31 built-in gestures plus yours. Face shortcuts stay on the Face &amp; body tab. Games ignore these settings: in a game, your hands do what the game says. Everything stays on this PC.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Panel or control</th><th>What it does</th></tr></thead>
+<tr><td><b>What your hands do</b></td><td>A plain list of every active gesture that does something, with gestures that do the same thing on one line ("Swipe right or Point right: next song (next step in a tour)"). It also has the <b>Gestures</b> switch: Off / Only while I use it / Whenever Omnex runs. With nothing active it says "No gesture does anything right now." By voice: "what do my gestures do".</td></tr>
+<tr><td><b>Your swipes and waves</b></td><td>What calibration learned about how far and how fast you swipe and how you wave, or "not learned yet". <b>Calibrate swipes</b> runs Chapter 4 (Angles and speed) alone; <b>Forget</b> goes back to the defaults. Each gesture's own sensitivity still counts (Section 12).</td></tr>
+<tr><td><b>Hands-free mouse</b></td><td>Finger mouse on, Head mouse on, and a link to its settings (Section 13).</td></tr>
+<tr><td><b>Search</b></td><td>"Search: &lsquo;pause&rsquo;, &lsquo;swipe&rsquo;, &lsquo;thumbs&rsquo;&hellip;". It filters both lists by name, kind or what a gesture does. Every word must match.</td></tr>
+<tr><td><b>Try it</b> / Stop Try-it</td><td>Do a gesture in front of the camera. The row it saw lights up for 4 s with "Seen! Would run: &hellip;", and the status line says "Saw: &hellip; Would run: &hellip; Nothing ran." Nothing runs while you try, and it works even with Gestures set to Off. It needs the camera on ("Try-it needs the camera." with a <b>Turn camera on</b> button).</td></tr>
+<tr><td><b>&#10024; Teach a new gesture</b></td><td>Opens the teaching window (Section 12). A taught gesture joins the Active list, kind "Taught", running the command you typed.</td></tr>
+<tr><td><b>Restore defaults</b></td><td>Asks first, then puts every built-in gesture back as it came: shown, on, default action and sensitivity. Taught gestures stay as they are. "<i>N</i> deleted." shows how many built-ins are hidden.</td></tr>
+<tr><td><b>Active</b> (<i>n</i>) &middot; "these run"</td><td>Gestures that run. "Nothing is active. Enable a gesture below." when empty.</td></tr>
+<tr><td><b>Disabled</b> (<i>n</i>) &middot; "these do nothing"</td><td>Gestures that do nothing. Drag a row from one list to the other, or use its button.</td></tr>
+</table>
+
+<h3>One gesture's row</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Tick box</b></td><td>On or off. Unticking moves it to Disabled.</td></tr>
+<tr><td><b>Kind</b></td><td>Hand gesture, Hand sign, Fingers, Head, Body, Air drawing or Taught.</td></tr>
+<tr><td><b>What it does now</b></td><td>In plain words, or "Does nothing yet".</td></tr>
+<tr><td><b>Disable</b> / <b>Enable</b></td><td>Moves it to the other list.</td></tr>
+<tr><td><b>Edit</b> &rarr; <b>Action</b></td><td><b>Default</b>, a built-in action (Next song, Previous song, Pause or play music, Stop Omnex talking, Wake Omnex (listen), Yes, No, Like, Dislike, Mouse mode on / off, Nothing) or <b>Voice command&hellip;</b>: type any command as you'd say it ("open music") and press Save or Enter.</td></tr>
+<tr><td><b>Edit</b> &rarr; <b>Sensitivity</b></td><td>Default, Careful, Normal or Easy. Hand gestures: Default follows Gesture sensitivity in Settings. Signs and finger counts: "How sure the camera must be" (Careful 0.85, Normal 0.65, Easy and Default add no check). Taught gestures: "How long you hold it" (Careful 0.9 s, Normal and Default 0.6 s, Easy 0.35 s). Air drawings: "How clearly you must draw the shape" (Careful 0.65, Normal 0.55, Easy 0.45; Default follows the Tune setting). Head and body moves: fixed.</td></tr>
+<tr><td><b>Edit</b> &rarr; <b>Delete</b></td><td>A built-in hides until Restore defaults. A taught gesture shows <b>Delete for good</b>, asks first, and removes the gesture and its examples.</td></tr>
+</table>
+<div class="how"><b>Context rules stay.</b> During the What's New tour, swipes and points move the tour. While Omnex asks a question, thumbs up, OK and the air-drawn check mean <b>yes</b>, thumbs down and the air-drawn X mean <b>no</b>, and finger counts pick options. A gesture keeps that meaning only while its action is still Default. The old <b>Sign and move commands</b> setting (Off / A few / Many) and its custom map were moved into these per-gesture settings with no change in behavior. Gestures taught under the old "A few" load switched off: press <b>Enable</b> to use them.</div>
+
+<h3>The built-in gestures and their defaults</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Gesture</th><th style="width:16%">Kind</th><th>Default action</th></tr></thead>
+<tr><td>Wave</td><td>Hand gesture</td><td>Wake Omnex so it listens.</td></tr>
+<tr><td>Thumbs up</td><td>Hand gesture</td><td>Yes when Omnex asks; otherwise like (the answer or the song).</td></tr>
+<tr><td>Thumbs down</td><td>Hand gesture</td><td>No when Omnex asks; otherwise dislike.</td></tr>
+<tr><td>Open palm</td><td>Hand gesture</td><td>Pause or play music; stops Omnex talking.</td></tr>
+<tr><td>Swipe right, Point right</td><td>Hand gesture</td><td>Next song (next step in a tour).</td></tr>
+<tr><td>Swipe left, Point left</td><td>Hand gesture</td><td>Previous song (back in a tour).</td></tr>
+<tr><td>OK sign</td><td>Hand sign</td><td>Yes when Omnex asks.</td></tr>
+<tr><td>Peace / V, Rock on, Pinch, Three fingers, Heart hands</td><td>Hand sign</td><td>Nothing until you give it an action. (The peace sign's screenshot is off for now.)</td></tr>
+<tr><td>Look left, Look right, Look up</td><td>Head</td><td>Nothing until you give it an action.</td></tr>
+<tr><td>Arms up, Clap, Lean in, Lean back, Stand up</td><td>Body</td><td>Nothing until you give it an action.</td></tr>
+<tr><td>Air-drawn check</td><td>Air drawing</td><td>Yes when Omnex asks.</td></tr>
+<tr><td>Air-drawn X</td><td>Air drawing</td><td>No when Omnex asks; otherwise cancel.</td></tr>
+<tr><td>Air-drawn circle / arrow</td><td>Air drawing</td><td>Say that again / next.</td></tr>
+<tr><td colspan="3" class="small"><b>Air drawings work everywhere</b> <span class="nv">not verified live</span>: hold the pen sign (index finger up, or a pinch) still for a moment, draw the shape, then lift. Other hand gestures wait while you draw. Each shape runs its row's action, and Try-it shows them without running anything. Arrows must point right.</td></tr>
+<tr><td>1 finger &hellip; 5 fingers</td><td>Fingers</td><td>Picks option 1&ndash;5 when Omnex asks.</td></tr>
+</table>
+
+<h3>How to make the eight hand gestures</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Gesture</th><th style="width:30%">How to make it</th><th style="width:28%">Default, in more detail</th><th>CRT Bot <span class="on">companion on only</span></th></tr></thead>
+<tr><td><b>Wave</b></td><td>Open hand, fingers up, moved side to side. It needs about three changes of direction in 1.6 s, without travelling far.</td><td>Wakes the companion and starts voice control listening, even when the companion is off.</td><td>Wakes up and waves back <span class="an">waving</span> (with Mirror on)</td></tr>
+<tr><td><b>Thumbs up</b></td><td>Fist with the thumb pointing up. Hold it still.</td><td>When "Want details?" or "want me to look?" is waiting: the full answer. Otherwise it rates what the "Thumbs up / down rates" setting says (Section 10).</td><td>Yes: <span class="an">thumbsup</span>. Like: <span class="an">pet</span>, and its brain likes the move it was just showing.</td></tr>
+<tr><td><b>Thumbs down</b></td><td>Fist with the thumb pointing down. Hold it still.</td><td>A dislike skips a song.</td><td>No: <span class="an">shrug</span>. Dislike: <span class="an">sorry</span>.</td></tr>
+<tr><td><b>Open palm</b> (stop)</td><td>Open hand, fingers up, held still toward the camera.</td><td>While voice control talks or works: stop talking (like Esc). Otherwise: play / pause media.</td><td>&mdash;</td></tr>
+<tr><td><b>Point right / left</b></td><td>Index finger out to your right or left, other fingers curled. Hold it still.</td><td>Next / previous song; next / back in the tour.</td><td>&mdash;</td></tr>
+<tr><td><b>Swipe right / left</b></td><td>Open hand (or pointing hand) moved quickly to your right or left, in one direction.</td><td>Same as the points.</td><td>&mdash;</td></tr>
+</table>
+
+<h3>Timing and false triggers</h3>
+<ul class="tight">
+<li><b>Held gestures</b> (thumbs, palm, point) must stay the same shape and nearly still for the hold time. The hold time comes from the gesture's sensitivity: 700 ms at the left end of the Gesture sensitivity slider, 250 ms at the right end. The default (0.3) gives about 565 ms.</li>
+<li><b>Swipes</b> must cross about a fifth of the picture's width within 0.45 s at the default sensitivity. After "calibrate my swipes", the distance (60&ndash;130 % of normal) and the time (0.45, 0.6 or 0.75 s) are your own, and the distance shrinks when your hand looks smaller.</li>
+<li><b>Waves</b> need three direction changes at the default. Above 0.6 sensitivity, two are enough. Calibration can set your own number.</li>
+<li>After any gesture, nothing fires for 1.2 s. The same gesture can't fire twice in a row until your hand changes shape.</li>
+</ul>
+
+<h3>Holding something up</h3>
+<p>With <b>Notice when I hold something up</b> on <span class="def">default: off</span>, the hand model also looks for a hand gripping something in the upper part of the picture. The hand must hold still for 1.5 s and must not be making a gesture. CRT Bot then pulls out binoculars <span class="an">binoculars</span> and says <i>"Want me to look at what you're holding? Give me a thumbs up."</i> A thumbs up or "tell me more" within 30 s makes it look and answer. It offers at most once every 2 minutes. This needs Sees you to be running, and Show-and-ask must not be Off.</p>
+</section>
+
+<section>
+<h2 id="reacts">5. CRT Bot reactions</h2>
+<p>CRT Bot reacts to what the camera sees only while the desktop companion is on <span class="on">companion on only</span>. Detection is "a person is there". It never recognizes who you are.</p>
+
+<h3>On the desktop</h3>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-waving.png" alt="waving"><div><b>You sit down: it greets you</b>It wakes, waves and says a hello such as "Hi! Welcome back." or "Hey, there you are!". It never repeats the last one. <span class="an">wake</span> <span class="an">waving</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-watch.png" alt="looking"><div><b>It looks at you</b>Its eyes follow your face. When no face is seen for 1.5 s, they follow the mouse again.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-idle.png" alt="upright"><div><b>You tilt your head: he stays upright</b>The head-tilt mirror was removed. Mirror me now only waves back and smiles back, and CRT Bot never leans sideways.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-happy.png" alt="happy"><div><b>You smile: it smiles back</b>Needs Expressions on and Mirror me. Every other expression has its own reaction (Section 10). <span class="an">happy</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-thumbsup.png" alt="thumbsup"><div><b>Thumbs up to a question: yes</b>It answers yes for you and gives a thumbs up. <span class="an">thumbsup</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-shrug.png" alt="shrug"><div><b>Thumbs down to a question: no</b>It answers no for you and shrugs. <span class="an">shrug</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-pet.png" alt="pet"><div><b>Thumbs up otherwise: like</b>It plays its petted hearts, and its brain picks the move it was showing more often. <span class="an">pet</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-sorry.png" alt="sorry"><div><b>Thumbs down otherwise: dislike</b>It looks sorry, and its brain picks that move less often. <span class="an">sorry</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-binoculars.png" alt="binoculars"><div><b>You hold something up</b>It looks through binoculars and offers to look. <span class="an">binoculars</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-wake.png" alt="wake"><div><b>You wave</b>It wakes up, waves back (Mirror me) and starts listening. <span class="an">wake</span></div></div>
+</div>
+
+<h3>The greeting rules</h3>
+<ul class="tight">
+<li>You count as "there" after your face is seen for 1.2 s.</li>
+<li>You count as gone after 20 s without your face. Nothing happens when you leave. It does not pause or lock anything.</li>
+<li>It greets you only if you were gone for at least a minute. A glance away doesn't count.</li>
+<li>It greets you at most once every 10 minutes. The first time you sit down after Omnex starts counts as a return.</li>
+<li>It needs Sees you running, Greet me when I sit down on, and the companion on.</li>
+</ul>
+
+<h3>In a call</h3>
+<p>The call starts with CRT Bot waving. It looks at you and stays upright (no head-tilt mirror), and its screen moves with Omnex's voice while it talks. With <b>Mirror me</b> on <span class="def">default: on</span>, it answers your gestures:</p>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-waving.png" alt="waving"><div><b>Wave</b>It waves back. <span class="an">waving</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-thumbsup.png" alt="thumbsup"><div><b>Thumbs up</b>Thumbs up back. <span class="an">thumbsup</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-facepalm.png" alt="facepalm"><div><b>Thumbs down</b>Facepalm. <span class="an">facepalm</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-surprised.png" alt="surprised"><div><b>Open palm</b>Surprised. <span class="an">surprised</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-pointing.png" alt="pointing"><div><b>Point left or right</b>It points too. <span class="an">pointing</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-jump.png" alt="jump"><div><b>Swipe left or right</b>It jumps. <span class="an">jump</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-happy.png" alt="happy"><div><b>Smile</b>It smiles back, at most every 4 s. Needs Expressions on. Other expressions get their reactions in calls and Studio view too (Section 10). <span class="an">happy</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-talking.png" alt="talking"><div><b>Omnex speaks</b>Its screen follows the voice level. <span class="an">talking</span></div></div>
+</div>
+<p class="small">Gestures in a call also do their normal job from Section 4. A thumbs up still answers yes or likes, for example.</p>
+
+<h3>In photos and recordings</h3>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-new-victory.png" alt="victory"><div><b>Photo-bomb</b>With "CRT Bot photo-bombs photos" on, it strikes a victory pose in the bottom-right corner of the photo. <span class="an">victory</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-idle.png" alt="corner"><div><b>In the corner of clips</b>With "CRT Bot in the corner of clips" on, it stands in the bottom-left corner of the recording. Studio view always shows it there.</div></div>
+</div>
+</section>
+
+<section class="flow">
+<h2 id="how">6. How it works under the hood</h2>
+<p>The webcam runs inside the Omnex window. One shared camera stream feeds every feature. The vision models run on this PC. Files are written by Omnex's own Rust code into one folder.</p>
+
+<div class="flow-d">
+<div class="b k"><b>Webcam</b>One shared stream. Each feature borrows it by name and gives it back. With no users, it turns off.</div>
+<div class="b l"><b>Vision loop</b>Face detector, hand model (two hands), face landmarker (two faces, expressions) and, when needed, the pose model. Runs 1&ndash;15 times a second.</div>
+<div class="b l"><b>Show-and-ask</b>One picture goes to your home vision model in the Eyes slot.</div>
+<div class="b l"><b>Recording</b>Webcam, screen, CRT Bot and captions are drawn into one video. The mic goes to the local hearing model.</div>
+<div class="b f"><b>Camera folder</b>Clips, photos, scans and captions. Default Videos\Omnex. Never synced.</div>
+</div>
+
+<h3>What runs where</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Feature</th><th style="width:34%">What does the work</th><th style="width:26%">Where</th><th>Internet</th></tr></thead>
+<tr><td>Presence and mirroring</td><td>Face detector (BlazeFace short range); face landmarker for expressions</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
+<tr><td>Gestures, noticing a held object</td><td>Hand landmarker (21 points per hand)</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
+<tr><td>Show-and-ask, read this, text to Notes</td><td>Your home vision model in the Eyes slot</td><td>This PC. Omnex refuses any model that is not local.</td><td>No</td></tr>
+<tr><td>Page straightening</td><td>Omnex's own math: it finds the page's corners and warps it flat</td><td>This PC</td><td>No</td></tr>
+<tr><td>QR codes and barcodes</td><td>The ZXing decoder bundled with Omnex (Windows' web view has no built-in barcode reader)</td><td>This PC</td><td>No</td></tr>
+<tr><td>Captions</td><td>The local hearing model, 5 seconds of sound at a time</td><td>This PC</td><td>No</td></tr>
+<tr><td>Recording</td><td>A drawing canvas recorded to WebM (VP9 or VP8, 5 Mbit/s, up to 30 fps)</td><td>This PC</td><td>No</td></tr>
+</table>
+
+<h3>The vision models</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Model</th><th class="num" style="width:11%">Size</th><th>Used for</th></tr></thead>
+<tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look, head tilt. It finds a face box and six points (eyes, nose, mouth, ears). It also picks the main user when more than one person is in view. "No face recognition unless you set it up."</td></tr>
+<tr><td>Hand landmarker</td><td class="num">7.8 MB</td><td>Gestures and noticing something held up.</td></tr>
+<tr><td>Face landmarker (expressions)</td><td class="num">3.8 MB</td><td>Every expression, blinks and winks, face shortcuts, up to two faces. It downloads only when Expressions are on.</td></tr>
+<tr><td>Hand-sign model (gesture recognizer, new)</td><td class="num">8.4 MB</td><td>Joins the vote for signs in hand games (Section 11). 8,373,440 bytes. A Tracking setting, on by default.</td></tr>
+<tr><td>Pose landmarker lite</td><td class="num">5.8 MB</td><td>Body moves, slouching, the pose uses and pose games. 5,777,746 bytes. It runs only when needed by default.</td></tr>
+<tr><td>Pose landmarker full (new, optional)</td><td class="num">9.4 MB</td><td>Only if you pick the Full body model: more accurate body moves than Lite, a little slower. Needs 4+ processor cores.</td></tr>
+<tr><td>Pose landmarker heavy (new, optional)</td><td class="num">30.7 MB</td><td>Only if you pick the Heavy body model: the most accurate body moves, for a fast PC (8+ cores, else Full).</td></tr>
+<tr><td>Face matcher (image embedder, new, optional)</td><td class="num">10.9 MB</td><td>Only if you set up face recognition: compares a face with the pictures you set up, on this PC (Section 14).</td></tr>
+</table>
+<p class="small">The three optional models don't count toward "Get the vision models" or PC setup. Each downloads the first time you pick it, checked the same way.</p>
+<ul class="tight">
+<li>They download once, the first time they are needed or when you press <b>Get the vision models</b>. The <b>Downloads bar</b> shows each one.</li>
+<li>Omnex downloads them only from Google MediaPipe's official model site, also after redirects. It checks each file's exact size and SHA-256 fingerprint. A file that doesn't match is deleted.</li>
+<li>They are saved in <code>&lt;install folder&gt;\Omnex camera models</code> when an install folder is picked on the Installs page. Otherwise they go to Omnex's app data folder, under <code>camera-models</code>.</li>
+<li>The engine that runs them (MediaPipe Tasks Vision, a 13.8 MB WebAssembly file) ships inside Omnex. It loads only when the camera needs it.</li>
+<li>If a model can't load (for example while offline), the vision loop waits 30 s and tries again.</li>
+</ul>
+
+<h3>Speed and the graphics card</h3>
+<table class="sm">
+<thead><tr><th style="width:44%">Situation</th><th>Checks per second</th></tr></thead>
+<tr><td>Gestures on, or the Camera page's Watch me, or a call</td><td>10</td></tr>
+<tr><td>Only Sees you, in the background</td><td>2</td></tr>
+<tr><td>Voice first, while voice control listens, thinks or speaks</td><td>1</td></tr>
+</table>
+<p><b>When the graphics card is busy</b> <span class="def">default: Voice first</span>: <b>Voice first, camera adapts</b> runs the vision models on the processor, so the graphics card stays free for voice. It also slows the camera to once a second while voice is busy. <b>Camera first</b> runs them on the graphics card and falls back to the processor if that fails. The loop ticks from a background worker, so it keeps going while Omnex is minimized.</p>
+</section>
+
+<section class="flow">
+<h3>Files</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Kind</th><th style="width:44%">Name</th><th>Notes</th></tr></thead>
+<tr><td>Clip</td><td><code>Omnex clip 2026-12-26 14-05-09.webm</code></td><td>Written every 3 s while recording.</td></tr>
+<tr><td>Captions</td><td><code>Omnex clip 2026-12-26 14-05-09.srt</code></td><td>Beside its clip. Saved only if at least one caption was heard.</td></tr>
+<tr><td>Photo</td><td><code>Omnex photo 2026-12-26 14-06-30.png</code></td><td>Also used by Scan &rarr; Save picture.</td></tr>
+<tr><td>Scan</td><td><code>Omnex scan 2026-12-26 14-07-12.pdf</code></td><td>One A4 page.</td></tr>
+</table>
+<ul class="tight">
+<li>The folder is <b>Videos\Omnex</b> unless you pick another one (Settings &rarr; Folder and models &rarr; Change&hellip;). Without a Videos folder, Omnex uses its app data folder.</li>
+<li>Omnex writes and opens only these file types, and only inside that folder.</li>
+<li>Because a clip is saved in 3-second pieces, a crash should keep everything up to the last few seconds. <span class="inf">inference</span></li>
+<li>The scanned page's text goes into <b>Notes</b> as a new note. Notes is Omnex's normal notes feature.</li>
+</ul>
+
+<h3>Privacy</h3>
+<div class="two">
+<div class="card best"><h4>What protects you</h4>
+<ul class="tight">
+<li><b>A red light every time.</b> The Camera page tag, the Companion page panel and the desktop companion's pill all show when the camera is on, for any feature.</li>
+<li><b>One button stops it all.</b> Force camera off stops the camera, tracking, recording and calls, and keeps them off across restarts.</li>
+<li><b>No face recognition unless you set it up.</b> Otherwise only "a person is there", a face box and six points. If you set it up, only numbers that describe your face pictures are kept, on this PC, never synced or sent, and <b>Delete all face data</b> removes them (Section 14).</li>
+<li><b>Watching starts off.</b> Sees you and Gestures are Off until you change them. Expressions and noticing held objects are off too.</li>
+<li><b>Local by default.</b> Every feature's "Pictures processed" setting starts as Local only.</li>
+</ul></div>
+<div class="card best"><h4>What stays on this PC</h4>
+<ul class="tight">
+<li><b>Files never sync.</b> Your webcam choice and the folder are stored as this-PC-only settings, and the files stay in the folder.</li>
+<li><b>Show-and-ask stays home.</b> The picture goes only to a local model. Omnex refuses cloud models for it.</li>
+<li><b>Cloud only by hand.</b> "Copy for AI Chat" copies a picture only when you press it, and only if you allowed the cloud.</li>
+<li><b>Only while Omnex runs.</b> Closing Omnex turns the camera off. Minimized to the tray, "whenever Omnex runs" features keep watching.</li>
+</ul></div>
+</div>
+<p class="small">The presence and gesture loop works on live video frames and keeps only the results: face boxes, hand points and gestures. The code saves no pictures from it. <span class="inf">inference</span></p>
+</section>
+
+<section>
+<h2 id="settings">7. Settings reference</h2>
+<p>Camera &rarr; <b>Settings</b> now has seven sub-tabs, one category at a time: <b>General</b>, <b>Tracking</b>, <b>Hands-free mouse</b>, <b>Privacy &amp; cloud</b>, <b>Storage &amp; models</b>, <b>Companion reactions</b> and <b>Coming later</b>. The last one you opened is remembered on this PC. Other settings live on the <b>Gestures</b> tab (Section 4), the <b>Face &amp; body</b> tab (Section 10), the preview column and Scan &amp; record &rarr; Record. The game settings are on the Games tab. The Companion page's Camera panel repeats the most common ones. Changes take effect at once.</p>
+
+<div class="shot"><div class="bar"><span class="p">General</span><span>Tracking</span><span>Hands-free mouse</span><span>Privacy &amp; cloud</span><span>Storage &amp; models</span><span>Companion reactions</span><span>Coming later</span></div></div>
+
+<h3>General &rarr; When the camera may be on</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Feature</th><th style="width:40%">Camera may be on: choices</th><th>Default</th></tr></thead>
+<tr><td><b>Sees you (presence, mirroring)</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td></tr>
+<tr><td><b>Gestures</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td></tr>
+<tr><td><b>Expressions and face moves</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td></tr>
+<tr><td><b>Show-and-ask</b></td><td>Off / Only while I use it / Whenever Omnex runs (notices things you hold up)</td><td>Only while I use it</td></tr>
+<tr><td><b>Scanning</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
+<tr><td><b>Recording and photos</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
+<tr><td><b>Calls</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
+<tr><td><b>Camera games</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
+</table>
+<p class="small"><b>Only while I use it</b> means a button, the Camera page (Watch me for Sees you and Gestures) or a voice command. <b>Whenever Omnex runs</b> keeps watching while Omnex is minimized to the tray; closing Omnex turns the camera off.</p>
+
+<h3>General &rarr; Gestures and speed, Force camera off</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Gesture sensitivity</b></td><td>0.3 ("Few false triggers")</td><td>A slider from 0 to 1. Below 0.4: "Few false triggers: clear, briefly held gestures". 0.4 to 0.7: "Balanced". Above 0.7: "Quick: reacts to short gestures". It sets the hold time (700 to 250 ms), the swipe length and the wave count. Each gesture can have its own sensitivity on the Gestures tab.</td></tr>
+<tr><td><b>When the graphics card is busy</b></td><td>Voice first, camera adapts</td><td>Or <b>Camera first</b> (Section 6). With Voice first, gestures now keep 5 checks a second while voice is busy (Section 12).</td></tr>
+<tr><td><b>Force camera off</b></td><td>&mdash;</td><td>A note that the header button stops the camera and all tracking and keeps it off, even after a restart, until <b>Turn camera on</b>.</td></tr>
+</table>
+
+<h3>Tracking</h3>
+<p>Five panels: <b>Tracking</b> (Tracking speed, Air pen down, Smoothing, Fast-move response, Fill short gaps, A drawing ends after, Sign decisions over, the hand-sign model, Live debug overlay), <b>Auto-improver</b>, <b>Tracking health</b>, <b>Self-improve</b> and <b>Calibration and setups</b>. Sections 11 and 12 cover them. The Omnex Tracking Accuracy Guide explains each one.</p>
+
+<h3>Hands-free mouse</h3>
+<p>Mode, Turn on and off with, Auto-off, Speed, Smoothing, Acceleration, Dead zone, Scroll speed, Head mouse clicks with, and Calibrate the corners. Section 13 lists each one with its default.</p>
+
+<h3>Privacy &amp; cloud</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>More than one person</b></td><td>Only me (main user lock)</td><td>Who can use gestures and mouse mode: Only me (main user lock), People I set up (face recognition), Guest mode, or Anyone. Also guest manners, and face recognition setup (Section 14).</td></tr>
+<tr><td><b>Where pictures are processed</b></td><td>Local only</td><td>Per feature: Local only, Local + cloud when I ask, or Cloud allowed. Camera games always run on this PC. Sees you, Gestures and Expressions run here and, with Cloud allowed only, send an unsure reading to the cloud at most every 30 s. Show-and-ask, Scanning and Recording ask the local model first: "when I ask" offers a cloud button, and "Cloud allowed" falls back on its own. Any choice but Local only also adds <b>Copy for AI Chat</b> under Show-and-ask answers.</td></tr>
+<tr><td><b>Cloud model for the camera</b></td><td>Empty</td><td>Shows when any feature allows the cloud. "provider::model"; empty = your default chat model (it must be a cloud model).</td></tr>
+</table>
+<p class="small">The panel ends with: "No face recognition unless you set it up under More than one person: otherwise only &lsquo;a person is there&rsquo;."</p>
+
+<h3>Storage &amp; models</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Recordings and photos</b></td><td>Videos\Omnex</td><td><b>Change&hellip;</b> picks another folder. The <b>Videos\Omnex</b> link goes back to the default. Never synced; listed in the Library.</td></tr>
+<tr><td><b>Vision models</b></td><td>Not downloaded</td><td>Each model shows "Ready", its download size, or "Optional, <i>size</i> when picked". <b>Get the vision models</b> downloads the required ones (about 26 MB, once). Once they are ready, the button reads <b>Check the vision models</b>. The optional ones are the Full (9.4 MB) and Heavy (30.7 MB) body models and the face matcher (10.9 MB); each downloads only when you pick it.</td></tr>
+</table>
+
+<h3>Companion reactions</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Greet me when I sit down</b></td><td>On</td><td>Wake, wave and hello when you arrive (Section 5). With face recognition on, only people it knows are greeted.</td></tr>
+<tr><td><b>Mirror me</b> (wave back, smile back)</td><td>On</td><td>The playful copying on the desktop and in calls.</td></tr>
+<tr><td><b>Notice when I hold something up</b></td><td>Off</td><td>Offers to look at what you hold (Section 4).</td></tr>
+<tr><td><b>Show-and-ask answers</b></td><td>Short + "Want details?"</td><td>Or <b>Full explanation</b>. Face reactions (speaking, how often, long moods) are on the Face &amp; body tab.</td></tr>
+</table>
+
+<h3>Coming later</h3>
+<p>Two notes: the phone as a camera, and Omnex as a camera in Discord or Zoom (Section 9). <b>Note:</b> the phone note is out of date. The phone camera now works through <b>Camera source</b> (Section 15).</p>
+
+<h3>Preview column and Record</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>Where</th></tr></thead>
+<tr><td><b>Camera source</b></td><td>This PC's camera</td><td>Preview column. Stays on this PC (Section 15).</td></tr>
+<tr><td><b>Camera</b></td><td>The first webcam</td><td>Preview column. Stays on this PC.</td></tr>
+<tr><td><b>Size</b></td><td>1280 &times; 720</td><td>Preview column</td></tr>
+<tr><td><b>Frame rate</b></td><td>30 fps</td><td>Preview column</td></tr>
+<tr><td><b>Record the screen too</b></td><td>Off</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>Microphone</b></td><td>On</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>Live captions</b></td><td>.srt beside the clip</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>CRT Bot in the corner of clips</b></td><td>Off</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>CRT Bot photo-bombs photos</b></td><td>Off</td><td>Scan &amp; record &rarr; Record</td></tr>
+</table>
+
+<h3>New settings on other tabs</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>Where and what</th></tr></thead>
+<tr><td><b>Head-move sensitivity</b></td><td>Same as the expression sensitivity until set</td><td>Face &amp; body &rarr; Your expressions. Nod, shake and looks. Calibration Chapter 11 sets it.</td></tr>
+<tr><td><b>Body model</b></td><td>Lite (fastest)</td><td>Face &amp; body &rarr; Body and pose. Lite, Full or Heavy (most accurate). Full (9.4 MB) and Heavy (30.7 MB) download once and are checked. A slow PC steps down to Lite.</td></tr>
+<tr><td><b>Per-gesture on/off, action, sensitivity</b></td><td>On, Default, Default</td><td>Gestures tab (Section 4).</td></tr>
+<tr><td><b>Gestures while voice is busy</b></td><td>5 a second</td><td>Companion page &rarr; Tune everything &rarr; Camera tracking (1&ndash;10). Six more new tracking knobs sit there (Section 12).</td></tr>
+</table>
+
+<h3>Companion page &rarr; Home &rarr; Camera</h3>
+<p>Here, <b>Sees you</b>, <b>Expressions</b> and <b>Gestures</b> each offer Off, While I use it and Whenever Omnex runs, and <b>Show-and-ask</b> has its own choice. They are the same settings as on the Camera page. The panel also has Say hi when I sit down, Mirror me (wave back, smile back, wink back), Notice when I hold something up, the <b>Look at this</b> button and <b>Open the Camera page</b>.</p>
+</section>
+
+<section class="flow">
+<h2 id="trouble">8. Troubleshooting</h2>
+<p>Quoted lines in italics are the messages Omnex shows.</p>
+<table class="sm">
+<thead><tr><th style="width:33%">Problem</th><th>What to do</th></tr></thead>
+<tr class="grp"><td colspan="2">The camera won't start</td></tr>
+<tr><td><i>"Omnex isn't allowed to use the camera."</i></td><td>Windows Settings &rarr; Privacy &amp; security &rarr; Camera. Turn on Camera access and Let desktop apps access your camera. Then press Turn camera on.</td></tr>
+<tr><td><i>"No webcam found."</i></td><td>Plug the webcam in, or pick another one in the Camera list.</td></tr>
+<tr><td><i>"The webcam is busy in another app."</i></td><td>Close the app that holds it (a call app, or OBS with the webcam as a source). For OBS, capture the Omnex window instead (Section 9).</td></tr>
+<tr><td><i>"The camera was force-stopped. Press &ldquo;Turn camera on&rdquo; to use it again."</i></td><td>Someone pressed Force camera off. Press <b>Turn camera on</b> on the Camera page. The block survives a restart until you do.</td></tr>
+<tr><td>The camera turned off when I left the page</td><td>That is on purpose. Set Sees you or Gestures to Whenever Omnex runs to keep watching.</td></tr>
+<tr class="grp"><td colspan="2">Presence and gestures</td></tr>
+<tr><td>Watch me is greyed out</td><td>Set Sees you or Gestures to anything but Off, and turn the camera on.</td></tr>
+<tr><td>CRT Bot doesn't greet me</td><td>Check four things: the companion is on, Greet me when I sit down is on, Sees you is running, and you were away at least a minute. It greets at most once every 10 minutes.</td></tr>
+<tr><td>Gestures don't fire</td><td>Use good light and keep your whole hand in view. Hold the shape still a little longer, or move the sensitivity slider right. For the open palm, point your fingers up. Up to two hands are followed.</td></tr>
+<tr><td>Gestures fire by accident</td><td>Move the sensitivity slider left. At 0 a held gesture needs 700 ms.</td></tr>
+<tr><td>CRT Bot is leaning sideways or stuck</td><td>Press <b>&#8634; Reset</b> on the Companion page. He stands straight, wakes, shows himself, walks back onto the main screen and waves. The head-tilt mirror that leaned him was removed.</td></tr>
+<tr><td>CRT Bot doesn't smile back</td><td>Set Expressions to anything but Off and keep Mirror me (Copy light expressions) on.</td></tr>
+<tr><td>A camera game won't start</td><td>Camera games must not be Off (Camera &rarr; Settings). "Let's play rock paper scissors" starts the camera game only while camera games are on; peekaboo and hide and seek need "with the camera".</td></tr>
+<tr><td>Posture or stretch breaks do nothing</td><td>They need Sees you on Whenever Omnex runs, and When the pose model runs not set to Never.</td></tr>
+<tr><td>The status line shows an error about a model</td><td>The model couldn't download or load. Check the internet and the Downloads bar. The loop tries again after 30 s. If a file <i>"didn't match the official file, so it was deleted"</i>, press Get the vision models again.</td></tr>
+<tr><td>The camera feels slow while I talk</td><td>Voice first slows it to once a second while voice is busy. Pick Camera first if you'd rather keep it fast.</td></tr>
+<tr class="grp"><td colspan="2">Show-and-ask and scans</td></tr>
+<tr><td><i>"Pick a home model in Settings &rarr; General &rarr; Voice control (Local AI)."</i></td><td>No home model is set. Set one, and put a vision model in the Eyes slot (Voice page &rarr; Models).</td></tr>
+<tr><td><i>"Local eyes and voice only use a home model on this computer. Pick a local model."</i></td><td>The Eyes slot points at a cloud AI. Show-and-ask only uses local models. Pick a local one.</td></tr>
+<tr><td><i>"&hellip; can't see pictures."</i></td><td>The home model is text-only. Pick a vision model, for example a Qwen VL, Gemma 3 or LLaVA model.</td></tr>
+<tr><td><i>"Show-and-ask is off."</i></td><td>Set Show-and-ask to Only while I use it.</td></tr>
+<tr><td>"Read this" does something else</td><td>Show-and-ask is Off, so the phrase isn't sent to the camera. Turn it on.</td></tr>
+<tr><td><i>"No page edges found&hellip;"</i></td><td>Hold the whole page flat in view, against something darker than the paper.</td></tr>
+<tr><td><i>"No code found. Hold it closer and steadier."</i></td><td>Fill more of the picture with the code and hold still. It reads one code at a time.</td></tr>
+<tr><td>"Scan this page" scanned too early</td><td>The voice command scans right away. Hold the page up first, or use the Scan page button.</td></tr>
+<tr class="grp"><td colspan="2">Recording</td></tr>
+<tr><td><i>"The screen wasn't shared, so only the webcam is recorded."</i></td><td>Pick a screen or window in the Windows sharing box when it appears.</td></tr>
+<tr><td>No captions</td><td>Turn the microphone on, and make sure Live captions isn't Off. Local hearing must work (try voice control). Very quiet sound is skipped. With no captions heard, no .srt file is saved.</td></tr>
+<tr><td>My clip stopped</td><td>Leaving the Camera page finishes the clip. Stay on the page while recording.</td></tr>
+<tr><td>A voice command says <i>"&hellip; is off. Turn it on in Camera, Settings."</i></td><td>That feature's "Camera may be on" is Off. Change it in Camera &rarr; Settings &rarr; General.</td></tr>
+<tr class="grp"><td colspan="2">Gestures tab, mouse, people and the phone (new) <span class="nv">not verified live</span></td></tr>
+<tr><td>A gesture does nothing</td><td>Camera &rarr; Gestures: is it in <b>Active</b>, with an action other than Nothing? Press <b>Try it</b> and do it: "Would run: nothing" means it has no action yet. Also check the Gestures switch at the top and who may use gestures (Section 14). A gesture taught under the old "A few" setting loads switched off: press <b>Enable</b>.</td></tr>
+<tr><td>A gesture is missing from the lists</td><td>It was deleted. Press <b>Restore defaults</b> (taught gestures stay as they are), or clear the search box.</td></tr>
+<tr><td>Swipes miss</td><td>Say "calibrate my swipes", or set Swipe left / right to Easy on the Gestures tab.</td></tr>
+<tr><td>Mouse mode won't turn on</td><td>It refuses while the camera is forced off, while Gestures is Off, during a camera game, and on macOS and Linux. Hold the palm fully still for 2 s, or say "mouse mode on".</td></tr>
+<tr><td>The cursor misses the screen edges</td><td>Settings &rarr; Hands-free mouse &rarr; Calibrate the corners, using the outer corners of all your screens. Or raise Speed.</td></tr>
+<tr><td>The cursor shakes</td><td>Raise Smoothing or Dead zone.</td></tr>
+<tr><td>The head mouse clicks while I talk</td><td>Set Head mouse clicks with to Long blink.</td></tr>
+<tr><td>Mouse mode turned off by itself</td><td>It saw no hand (finger) or face (head) for the Auto-off time <span class="def">default: 10 s</span>. Raise Auto-off.</td></tr>
+<tr><td>Gestures stopped when a friend sat down</td><td>Guest mode, or the main user lock picked them. Say "only me" or "anyone can use gestures".</td></tr>
+<tr><td><i>"Nobody you set up is recognized right now, so gestures are paused."</i></td><td>Face recognition can't match you: better light, face the camera, set How strict to Easy, or <b>Remove</b> yourself and set it up again in your usual light.</td></tr>
+<tr><td><i>"Waiting for your phone&hellip;"</i></td><td>On the phone: Home &rarr; CRT Bot &rarr; <b>Use this phone as your PC's camera</b>, with Tailscale on or on the same Wi-Fi. The phone needs Android 9 or newer.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="next">9. Not yet available</h2>
+<p>These parts of the plan were left for later. The app says so on Scan &amp; record &rarr; Call and under Settings &rarr; Coming later. (The Coming later note about the phone camera is out of date: see Section 15.)</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Feature</th><th style="width:34%">Why it waits</th><th>What to do for now</th></tr></thead>
+<tr><td><b>Calls with your phone or Mac</b></td><td>The private link between your devices can't stream video yet. The phone app would also need video-call support.</td><td>Use a normal video-call app between your devices.</td></tr>
+<tr><td><b>Calls with other people</b> (browser link)</td><td>They need a reachable call server to connect people.</td><td>Use Studio view with OBS's virtual camera in Discord, Zoom or Meet (below).</td></tr>
+<tr><td><b>Omnex as a camera in other apps</b></td><td>Windows needs a camera driver for that, and Omnex doesn't install one.</td><td>Studio view plus OBS (below).</td></tr>
+
+<tr><td><b>A camera button in the companion window's chat box</b></td><td>That area belongs to another part of the build.</td><td>Use Companion page &rarr; Camera &rarr; Look at this, or say "what is this?".</td></tr>
+</table>
+
+<h3>Use CRT Bot in Discord, Zoom or Meet with OBS</h3>
+<ol class="steps">
+<li>In Omnex, open <b>Camera &rarr; Scan &amp; record &rarr; Call</b>, press <b>Call CRT Bot</b>, then <b>Studio view</b>. It shows you with CRT Bot in the bottom-left corner.</li>
+<li>In OBS, add a source: <b>+ &rarr; Window Capture</b>, and pick the Omnex window. Don't add the webcam itself in OBS, because Omnex is using it.</li>
+<li>In OBS, press <b>Start Virtual Camera</b>.</li>
+<li>In Discord, Zoom or Meet, pick <b>OBS Virtual Camera</b> as your camera.</li>
+</ol>
+<p class="small">Steps 2 to 4 describe OBS's own buttons, as the app's hint names them. They were not tried for this guide.</p>
+
+<h3>Now built (no longer "later")</h3>
+<ul class="tight">
+<li><b>The phone as a camera:</b> built (Section 15).</li>
+<li><b>Lessons from "show me how this works":</b> built as short wiki lessons with a spoken quiz (Section 2).</li>
+<li><b>Camera games on the phone camera:</b> built: rock paper scissors, Simon says and "show me fingers" (Section 15).</li>
+<li><b>Face recognition:</b> once "never", now an opt-in you set up yourself, local only (Section 14).</li>
+</ul>
+
+<h3>Not planned</h3>
+<ul class="tight">
+<li><b>Puppet or avatar mode</b> (CRT Bot copying your face live, as an OBS overlay): the owner said no. He stays his own character; mirroring stays at waving and smiling back.</li>
+<li><b>More characters:</b> no. CRT Bot only.</li>
+<li><b>Lock when you leave:</b> no. The "Away / back" pose use pauses music and voice when you leave, only when you turn it on (Section 10).</li>
+<li><b>Camera effects:</b> you said no. Posture reminders and stretch breaks are opt-in pose uses, each off until you turn it on (Section 10).</li>
+<li><b>Focus and wellbeing</b> (focus sessions, eye strain, daily recap, hydration): skipped and not decided. It will be asked again before anything is built.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="coming">10. Face, signs, poses and the camera games</h2>
+<p>Camera Parts 2 and 3 are built and can be tested. CRT Bot now reads every expression on your list, hand signs on two hands, body poses and head moves, and plays eight camera games. Most settings are on the Camera page's <b>Face &amp; body</b> tab (it was called Face &amp; moves); the games and their settings are on the Camera page's <b>Games</b> tab and the Companion page's <b>Games</b> card. The 33 new CRT Bot animations are now played by the camera.</p>
+<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there" unless you set up face recognition (Section 14). Nothing here was tested on the desktop with a real webcam (Section 17).</p>
+
+<h3>Your face: every expression and his reaction</h3>
+<p>Turn it on with <b>Read my expressions (Face &amp; body tab)</b>: Off / While I use it / Whenever Omnex runs. <span class="def">default: Off</span> Light expressions are copied back (a mirror); strong ones get a friend-style answer. Reactions show on the desktop companion, the Companion page stage, the call and Studio view, recordings and photo-bombs.</p>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-smileback.png" alt="smileback"><div><b>Smile (copied)</b>He beams back: "Nice smile!" <span class="an">smileback</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-laughback.png" alt="laughback"><div><b>Laugh (smile level 2, answered)</b>"Ha! What's so funny?" <span class="an">laughback</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-gasp.png" alt="gasp"><div><b>Surprise (answered)</b>"Whoa! What happened?" <span class="an">gasp</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-comfort.png" alt="comfort"><div><b>Sad or frowning (answered)</b>"Hey, I'm here for you." <span class="an">comfort</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-calmdown.png" alt="calmdown"><div><b>Angry or annoyed (answered)</b>"Deep breath. You've got this." <span class="an">calmdown</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-yawnback.png" alt="yawnback"><div><b>Tired, yawning, eyes closed</b>"You look sleepy." / "Resting your eyes?" <span class="an">yawnback</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-peekaround.png" alt="peekaround"><div><b>Looking away (answered)</b>"Whatcha looking at?" <span class="an">peekaround</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-winkback.png" alt="winkback"><div><b>Wink (copied)</b>"Winking right back!" <span class="an">winkback</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-kissback.png" alt="kissback"><div><b>Kiss (copied)</b>"Aww, mwah!" <span class="an">kissback</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-tongueback.png" alt="tongueback"><div><b>Tongue out (copied, a best guess)</b>"Bleh! Two can play that game." <span class="an">tongueback</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-nodyes.png" alt="nodyes"><div><b>Nod; talking</b>Nods back "Yes!"; while you talk he nods along without a word. <span class="an">nodyes</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-shakeno.png" alt="shakeno"><div><b>Head shake (copied)</b>"Okay, not that." <span class="an">shakeno</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-browraise.png" alt="browraise"><div><b>Eyebrow raise; mouth open</b>"Hmm?" <span class="an">browraise</span>; an open mouth gets "Ooh!" <span class="an">gasp</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-peeksearch.png" alt="peeksearch"><div><b>Covering your face (answered)</b>"Hey, where did you go?" <span class="an">peeksearch</span></div></div>
+</div>
+<p class="small">Blink and wink counts are read too; the staring contest uses them. Each line shown is one of three he picks from.</p>
+
+<h3>Expression settings (Face &amp; body tab)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Setting</th><th style="width:20%">Default</th><th>Choices and what it does</th></tr></thead>
+<tr><td><b>Copy light expressions</b></td><td>On</td><td>Smile back, wink back, nod back. The same switch as Mirror me.</td></tr>
+<tr><td><b>Speaking (He says something)</b></td><td>Sometimes</td><td>Sometimes / Always a line / Bubble only / Never.</td></tr>
+<tr><td><b>How often</b></td><td>Smart cooldown</td><td>Smart cooldown (each expression waits 20 s, any two reactions are 6 s apart, a repeat waits twice as long each time, up to 2 minutes) / Every time / Rarely.</td></tr>
+<tr><td><b>Sensitivity</b></td><td>Careful (0.25)</td><td>A slider from only clear faces to catch small ones.</td></tr>
+<tr><td><b>Long moods</b></td><td>Gentle check-in</td><td>Gentle check-in / Suggest something / Just adapt / Off. A long mood is five readings of sad, tired or annoyed within 4 minutes, at least 2 minutes apart; after an answer he waits 20 minutes.</td></tr>
+<tr><td><b>Thumbs up / down rates</b></td><td>Depends on what's happening</td><td>Or the last AI answer / the playing song / his current move. Depends: while a chat is on screen it rates the last AI answer; on a playing song, thumbs up saves it to "songs you like" and thumbs down skips it; otherwise it rates his move.</td></tr>
+<tr><td><b>Face shortcuts</b></td><td>A few</td><td>Off / A few (nod or smile = yes, shake or frown = no, raised eyebrows = tell me more) / Many + custom (any of 14 expressions to any command).</td></tr>
+<tr><td><b>Private mood log</b></td><td>Off</td><td>Daily counts only, never pictures, this PC only, never synced.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h3>Hand signs, body poses and head moves</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Group</th><th style="width:50%">What it detects</th><th>Notes</th></tr></thead>
+<tr><td><b>Hand signs</b></td><td>Fist (rock), palm (paper), peace (scissors), OK, rock-on, point, pinch, three fingers, heart hands (two hands), thumbs up and down; finger counts 1&ndash;10 across two hands. Plus wave, open palm and swipes (Section 4).</td><td>Panel "Hand signs and moves": needs Gestures on.</td></tr>
+<tr><td><b>Body and pose</b></td><td>Lean in, lean back, stand up, walk away, come back, stretch, arms up, clap, dance or bob, slouching.</td><td>Pose landmarker: Lite (5.8 MB) by default; Full (9.4 MB) or Heavy (30.7 MB) with the new <b>Body model</b> setting.</td></tr>
+<tr><td><b>Head moves</b></td><td>Nod, shake, look left / right / up / down, head bob to music.</td><td>CRT Bot himself never leans sideways.</td></tr>
+</table>
+
+<h3>Sign and move commands: now on the Gestures tab</h3>
+<p>The old <b>Sign and move commands</b> setting (Off / A few / Many + custom) is gone. Each sign, move and finger count is now its own row on Camera &rarr; <b>Gestures</b>, with on / off, an action (a built-in action or any voice command) and a sensitivity (Section 4). Your old choice and custom map carried over with no change in behavior. The defaults match the old "A few": finger counts 1&ndash;5 pick an option while a list or question waits, OK confirms (yes), and the peace sign does nothing (its screenshot is off for now). The 18 signs and moves you can give an action: OK, peace, rock-on, pinch, three fingers, heart hands, look left / right / up, arms up, clap, lean in / back, stand up, and the air-drawn check, X, circle and arrow. Signs and moves wait 3 s between two commands.</p>
+
+<h3>Pose uses</h3>
+<p>Panel "Body and pose" on the Face &amp; body tab. Each one is off until you turn it on, and each needs <b>Sees you</b> set to <b>Whenever Omnex runs</b>.</p>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-posturetip.png" alt="posturetip"><div><b>Posture reminders</b>When you slouch, he sits up straight and points at you. <span class="an">posturetip</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-stretchlead.png" alt="stretchlead"><div><b>Stretch breaks</b>A 1-minute guided stretch he checks. Every 30 min, 1 h (default), 1.5 h or 2 h. <span class="an">stretchlead</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-headphones.png" alt="away"><div><b>Away / back</b>He pauses music and voice when you leave, and gives a recap when you're back.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-dancealong.png" alt="dancealong"><div><b>Dance along</b>When music plays and you dance, he dances along. <span class="an">dancealong</span></div></div>
+</div>
+<p><b>When the pose model runs</b> <span class="def">default: Only when needed</span>: Only when needed (a pose game or a pose use) / With the camera / Never.</p>
+</section>
+
+<section class="flow">
+<h3>The 8 camera games</h3>
+<p><b>Start a game</b> from the Companion page's <b>Games</b> card (quick buttons Rock paper scissors, Simon says and Staring contest, plus <b>More games&hellip;</b> for the full panel), from the <b>Games</b> ring in his right-click menu, or by voice. Camera games must not be Off (Camera &rarr; Settings, "Camera games": Off / Only while I use it, default Only while I use it). Say <i>"stop the game"</i> to end one; Force camera off ends any game at once.</p>
+<table class="sm">
+<thead><tr><th style="width:17%">Game</th><th style="width:43%">How it works</th><th style="width:22%">Say</th><th>His moves</th></tr></thead>
+<tr><td><b>Rock paper scissors (2 players)</b></td><td>Best of five. "Rock&hellip; paper&hellip; scissors&hellip; shoot!", then he reads your hand and shows his throw on his screen. With two players he referees.</td><td>"let's play rock paper scissors" (or "&hellip; with the camera")</td><td><span class="an">countdown</span> <span class="an">rps_rock</span> <span class="an">rps_paper</span> <span class="an">rps_scissors</span> <span class="an">windance</span> <span class="an">soreloser</span> <span class="an">tiegame</span></td></tr>
+<tr><td><b>Simon says</b></td><td>He orders a hand sign, head move, face or body move; only "Simon says" orders count. One mistake ends it; the score is your rounds.</td><td>"let's play Simon says"</td><td><span class="an">simonpoint</span></td></tr>
+<tr><td><b>Staring contest (2 players)</b></td><td>The first to blink or look away loses. His eyes water after 12&ndash;40 s.</td><td>"let's have a staring contest"</td><td><span class="an">staredown</span> <span class="an">wateryeyes</span></td></tr>
+<tr><td><b>Peekaboo / hide and seek</b></td><td>Hide your face behind your hands five times, then leave the picture while he counts and stay hidden as long as you can.</td><td>"peekaboo with the camera", "camera hide and seek"</td><td><span class="an">peeksearch</span> <span class="an">peekfound</span></td></tr>
+<tr><td><b>Copy me / mirror dance</b></td><td>He shows six moves for you to copy, then you lead and he mirrors you for 20 s.</td><td>"let's play copy me", "mirror dance"</td><td><span class="an">copyme</span></td></tr>
+<tr><td><b>Guess my face (charades)</b></td><td>Both ways, three turns each: you act and he guesses, then he acts and you guess by saying it ("is it happy?") or making the same face.</td><td>"guess my face", "let's play charades"</td><td><span class="an">guessing</span></td></tr>
+<tr><td><b>Reaction speed (2 players)</b></td><td>Five rounds: hand down, wait for "Go!", then show your open hand. A hand before "Go!" is a false start.</td><td>"test my reaction speed"</td><td><span class="an">flashready</span></td></tr>
+<tr><td><b>Finger math</b> and <b>air drawing</b></td><td>Finger math: ten sums, answered with 1&ndash;10 fingers (a held count counts). Air drawing: pen down with your index finger up or a pinch (a setting); capitals and lowercase letters; doodle tools in Section 11. Modes: shapes and numbers, letters and words, free doodle (save it, or show the AI), air commands (check = yes, X = cancel, circle = repeat, arrow = next).</td><td>"let's play finger math", "let's draw in the air", "save the drawing", "what did I draw?"</td><td><span class="an">drawguess</span></td></tr>
+</table>
+<p class="small">Wins, streaks and trophies use <span class="an">trophy</span>. "Let's play rock paper scissors" starts the camera game while camera games are on; otherwise his spoken game answers as before. The camera peekaboo and hide and seek need "with the camera" (or "camera &hellip;"), so the older desktop games keep their phrases.</p>
+
+<h3>Game settings (Games card &rarr; More games&hellip;)</h3>
+<table class="sm">
+<thead><tr><th style="width:28%">Setting</th><th style="width:22%">Default</th><th>Choices</th></tr></thead>
+<tr><td><b>Players</b></td><td>Just me</td><td>Just me / Two players (he referees rock paper scissors, the staring contest and reaction speed)</td></tr>
+<tr><td><b>Rock paper scissors brain</b></td><td>Fair</td><td>Fair / Smart (learns you) / Cheeky (peeks, and admits it)</td></tr>
+<tr><td><b>Simon says difficulty</b></td><td>Normal</td><td>Easy / Normal / Hard (traps, time and steps per order)</td></tr>
+<tr><td><b>Game view</b></td><td>Small game card</td><td>Small game card (Neon, next to him) / Full game window / Just him. With the desktop companion off, the card shows as a full game window.</td></tr>
+<tr><td><b>Game talk</b></td><td>Hype</td><td>Hype / Chill / Silent (bubbles)</td></tr>
+<tr><td><b>Camera speed in games</b></td><td>Full speed</td><td>Full speed (15 checks a second) / Balanced (8) / Light (4)</td></tr>
+</table>
+
+<h3>Scores and trophies</h3>
+<p>A local scoreboard, never synced: wins and streaks per game, a daily challenge (shown on the Games card), and he remembers ("Rematch? You won 5 to 3 yesterday."). Say <i>"show my game scores"</i>. Twelve pixel trophies:</p>
+<table class="sm">
+<thead><tr><th style="width:20%">Trophy</th><th style="width:30%">How</th><th style="width:20%">Trophy</th><th>How</th></tr></thead>
+<tr><td>First win</td><td>Win any camera game</td><td>Iron eyes</td><td>Don't blink for 30 seconds</td></tr>
+<tr><td>Hot streak</td><td>Win 3 in a row</td><td>Lightning</td><td>React in under 300 ms</td></tr>
+<tr><td>On fire</td><td>Win 5 in a row</td><td>Finger whiz</td><td>Solve 10 finger sums in one game</td></tr>
+<tr><td>Rock star</td><td>Win 10 rock paper scissors rounds</td><td>Face reader</td><td>Guess his face in charades</td></tr>
+<tr><td>Simon's favorite</td><td>Reach round 10 in Simon says</td><td>Air artist</td><td>Save an air doodle</td></tr>
+<tr><td>Arcade explorer</td><td>Play all 8 games</td><td>Daily player</td><td>Finish 3 daily challenges</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h3>The camera in the 13 newer games (new)</h3>
+<p>Thirteen more companion games arrived on December 26 (full list in the Companion guide, Section 20). These use the camera:</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Game</th><th style="width:16%">Camera</th><th>How the camera is used</th></tr></thead>
+<tr><td><b>Dance battle</b></td><td>Needed (pose model)</td><td>He shows a move; you copy it on the beat and the pose model scores it perfect, good or miss. Faster when he's stronger. Moves work sitting. Say <i>"let's have a dance battle"</i>.</td></tr>
+<tr><td><b>Freeze dance</b></td><td>Needed (pose model)</td><td>Dance while the music plays, freeze when it stops; three wobbles and you're out. With "Freeze: pause my music" on he pauses and resumes your music, else he plays his own beat. Say <i>"let's play freeze dance"</i>.</td></tr>
+<tr><td><b>Boxing / dodge</b></td><td>Needed (pose model)</td><td>Targets pop up over your picture: punch them fast. When he throws a pixel at one side or high, lean away or duck. Each landed punch and clean dodge scores. Say <i>"let's box"</i>.</td></tr>
+<tr><td><b>Tic-tac-toe</b>, <b>Connect 4</b></td><td>Optional</td><td>Point at a square or column with your index finger and hold (with camera games on); or click or say it.</td></tr>
+<tr><td><b>Math sprint</b></td><td>Optional</td><td>Hold the answer up on your fingers (answers stay 0&ndash;10 then); or say, type or click.</td></tr>
+<tr><td><b>Memory sequence</b></td><td>Optional</td><td>Four hand signs instead of the color pads, when picked and camera games are on.</td></tr>
+</table>
+<p class="small">The camera-free games (trivia, guess the song, hangman, word chain, riddles, 20 questions, sliding puzzle) work with camera games off. All 22 games share the scores, trophies, the Adaptive opponent strength and the local leaderboards.</p>
+
+<h3>His moods react to your face (new)</h3>
+<p>CRT Bot now has 29 emotions with a mood system (Companion guide, Section 23). With Expressions on, your face moves his mood: he mirrors light expressions and answers stronger ones like a friend, and the mood then shows in his idle, walk and talk until it fades.</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Your face</th><th style="width:26%">Mirror (copied)</th><th>Friend-style answer</th></tr></thead>
+<tr><td>Smile</td><td>joyful</td><td>joyful</td></tr>
+<tr><td>Laugh</td><td>silly</td><td>joyful</td></tr>
+<tr><td>Surprise</td><td>scared</td><td>curious</td></tr>
+<tr><td>Sad</td><td>sad</td><td>loving</td></tr>
+<tr><td>Angry</td><td>angry</td><td>nervous</td></tr>
+<tr><td>Tired / yawn / eyes closed</td><td>tired</td><td>tired / sleepy-grumpy / curious</td></tr>
+<tr><td>Looking away</td><td>bored</td><td>lonely</td></tr>
+<tr><td>Wink / kiss</td><td>smug / loving</td><td>shy</td></tr>
+<tr><td>Tongue out</td><td>silly</td><td>silly</td></tr>
+<tr><td>Nod / head shake</td><td>confident / annoyed</td><td>proud / confused</td></tr>
+<tr><td>Eyebrow raise / mouth open</td><td>suspicious / excited</td><td>curious</td></tr>
+</table>
+<p class="small">The weight of the face trigger and every other mood knob are in Tune everything &rarr; Moods. Spoken corrections ("no, I'm not sad") still teach the auto-improver (Section 11).</p>
+
+<h3>The 5 gap fixes</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Fix</th><th>What it does now</th></tr></thead>
+<tr><td><b>1. Local or cloud on every feature</b></td><td>"Pictures processed" works on all of them (local stays the default). Sees you, Gestures and Expressions send an unsure reading to a cloud vision model only with <b>Cloud allowed</b>, at most every 30 s. Show &amp; ask, Scan and Record ask the local model first: <b>Local + cloud when I ask</b> offers a button (<b>Ask a cloud AI</b>, <b>Read it with a cloud AI</b>), and <b>Cloud allowed</b> falls back on its own. The <b>Cloud model for the camera</b> field takes "provider::model" (empty = your default chat model; it must be a cloud model).</td></tr>
+<tr><td><b>2. Every expression</b></td><td>The full list above, not only smiles.</td></tr>
+<tr><td><b>3. Thumbs up / down</b></td><td>The "Thumbs up / down rates" setting above.</td></tr>
+<tr><td><b>4. "Whenever Omnex runs"</b></td><td>Now also for Show-and-ask (noticing held-up objects) and Expressions, which is its own feature row. Scan, Record, Calls and Camera games stay Off / Only while I use it.</td></tr>
+<tr><td><b>5. QR codes</b></td><td><b>Read QR codes and barcodes</b> reads every code in the picture. <b>Live scan</b> keeps reading the preview and adds each new code to a list (<b>Clear the list</b> empties it).</td></tr>
+</table>
+<p>The Record tab also has a new <b>Describe this photo</b> button for the last photo, local first, with <b>Ask a cloud AI</b> as the setting allows.</p>
+<div class="how"><b>Downloads:</b> the new pose landmarker lite (5,777,746 bytes, about 5.8 MB) and the hand-sign model (8,373,440 bytes, Section 11) join the face detector, hand model and face landmarker: about 26 MB in all, downloaded once through the Downloads bar and checked by size and SHA-256.</div>
+</section>
+
+<section class="flow">
+<h2 id="track">11. Smarter tracking and the auto-improver</h2>
+<p>Camera Part 4 is built and can be tested. Hand games and air drawing now read every vision frame (up to 30 a second), smooth every hand point, keep each hand's identity, and read signs, counts and drawings with a learned reader that gets better from your own hand. Settings: <b>Camera &rarr; Settings</b>, the panels <b>Tracking</b>, <b>Auto-improver</b> and <b>Tracking health</b>. Fine knobs: Companion page &rarr; <b>Tune everything</b> &rarr; <b>Camera tracking</b> (50 settings).</p>
+
+<h3>Try this first (about 5 minutes)</h3>
+<ol class="steps">
+<li><b>Teach me your hand.</b> Camera &rarr; Settings &rarr; Tracking &rarr; <b>Hands quick start (calibrate)</b>, or say <i>"teach me your hand"</i>. About 30 s. For the full version, use Calibrate camera (Section 12).</li>
+<li><b>Turn on the debug overlay.</b> Tick <b>Live debug overlay on the preview</b> in the Tracking panel, then tick <b>Watch me</b> under the preview. You see the hand skeleton, the fingertip trail, the sign it reads and its score.</li>
+<li><b>Draw.</b> Say <i>"let's draw in the air"</i>. Try shapes and numbers, then letters, then a doodle (peace = next color, rock-on = thicker, open palm = eraser, thumbs down = undo, thumbs up = "what did I draw?"). If it misreads, say <i>"no, it's a B"</i>.</li>
+<li><b>Play rock paper scissors and finger math.</b> <i>"let's play rock paper scissors"</i>, then <i>"let's play finger math"</i>.</li>
+<li><b>Check health.</b> Camera &rarr; Settings &rarr; <b>Tracking health</b>: confidence, examples learned per part, last retune and the accuracy trend. Press <b>Retune now</b> to apply what it learned at once.</li>
+</ol>
+
+<h3>What changed, and why</h3>
+<table class="sm">
+<thead><tr><th style="width:40%">Root cause in the old tracking</th><th>What replaced it</th></tr></thead>
+<tr><td>Air drawing sampled the hand only on the game's 10-per-second tick; hand games ran at 15 checks a second at most.</td><td>Every vision frame feeds hand games and the pen, at the <b>Tracking speed</b> (auto, up to 30 a second).</td></tr>
+<tr><td>No smoothing beyond a 50/50 average in the pen.</td><td>A One-Euro filter on every hand point (Smoothing and Fast-move response settings).</td></tr>
+<tr><td>Pen down was one picture's "point" rule, so one unsure picture broke a stroke.</td><td>A pen gate with hysteresis and short waits: separate pen-down and pen-up thresholds.</td></tr>
+<tr><td>Signs and counts needed every picture in the hold time to agree, so jitter kept resetting them.</td><td>A vote over a short window (Sign decisions over, default 300 ms), with a higher bar to start than to stay.</td></tr>
+<tr><td>The main hand was re-picked by size every picture, so two hands swapped.</td><td>A hand tracker with stable identity and short-gap filling (default 150 ms).</td></tr>
+<tr><td>Distances ignored the picture's 16:9 shape and the 3D world points.</td><td>Aspect-correct shape numbers from 3D finger angles, scaled to your palm.</td></tr>
+<tr><td>The shape matcher compared ordered paths with one template per glyph, had no lowercase, and joined multi-stroke letters in drawing order.</td><td>A $Q point-cloud recognizer with shapes, digits, A&ndash;Z and a&ndash;z, a corner tie-break and your own templates.</td></tr>
+<tr><td>Rock paper scissors took the first majority after "shoot" minus 200 ms, often the pumping fist.</td><td><b>ThrowReader</b>: reads every frame from "shoot" and counts the throw once your hand settles on it (still about 150 ms, 70 % agreement).</td></tr>
+<tr><td>Simon says and copy me saw a sign only when its event fired; a sign already held never fired again.</td><td>They read the voted sign every frame, so a held sign counts.</td></tr>
+</table>
+<p class="small">Signs and counts are read by nearest match on finger-angle features, from built-in examples of a synthetic hand plus your own. MediaPipe's hand-sign model can join the vote (below). The hand landmarker was already the full model.</p>
+
+<h3>Teach me your hand</h3>
+<ul class="tight">
+<li><b>About 30 seconds:</b> 9 signs (open hand, fist, one finger, peace, three, four with the thumb tucked, thumbs up, OK, rock-on), which also teach finger counts 0&ndash;5, then 3 shapes (circle, square, triangle). CRT Bot says each one.</li>
+<li><b>When it runs:</b> once by itself, the first time a hand game starts (then that game starts). <b>Stop</b> skips it, and it won't ask again on its own.</li>
+<li><b>Redo it any time:</b> the Tracking panel's <b>Hands quick start (calibrate)</b>, the Games panel, or <i>"teach me your hand"</i>. What it sees becomes your own examples, and then the auto-improver retunes.</li>
+</ul>
+
+<h3>Tracking settings (Tracking panel)</h3>
+<table class="sm">
+<thead><tr><th style="width:28%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Tracking speed</b></td><td>Auto (0)</td><td>0&ndash;30 checks a second in hand games and drawing. Auto: as fast as this PC manages, up to 30. Voice still wins while you talk (at most 10 a second).</td></tr>
+<tr><td><b>Air pen down</b></td><td>Index finger up</td><td>Or <b>Pinch</b>. Hysteresis keeps strokes from breaking.</td></tr>
+<tr><td><b>Smoothing</b></td><td>1.2</td><td>Lower = steadier, a little more lag.</td></tr>
+<tr><td><b>Fast-move response</b></td><td>0.6</td><td>Higher = less lag when your hand moves fast.</td></tr>
+<tr><td><b>Fill short gaps</b></td><td>150 ms</td><td>A lost hand is filled in this long (0&ndash;400).</td></tr>
+<tr><td><b>A drawing ends after</b></td><td>1000 ms</td><td>How long the pen stays up before a drawing is read (400&ndash;2500).</td></tr>
+<tr><td><b>Sign decisions over</b></td><td>300 ms</td><td>The vote window for signs (120&ndash;800).</td></tr>
+<tr><td><b>Use the hand-sign model in hand games</b></td><td>On</td><td>MediaPipe's gesture recognizer joins the vote. An 8.4 MB download, once (8,373,440 bytes, checked by size and SHA-256).</td></tr>
+<tr><td><b>Live debug overlay on the preview</b></td><td>Off</td><td>Skeleton, fingertip trail, sign and score.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h3>Air drawing and the doodle tools</h3>
+<ul class="tight">
+<li><b>Modes</b> (pick with 1&ndash;4 fingers, or from the Games panel): shapes and numbers ("draw what I say"), letters (spell a word one letter at a time, capitals and lowercase), free doodle, and air commands (check = yes, X = cancel, circle = repeat, arrow = next).</li>
+<li>A cursor and the smoothed strokes show on the game card and window. A drawing that matched what was asked for, or that you corrected (<i>"no, it's a B"</i>), teaches the recognizer your style.</li>
+</ul>
+<table class="sm">
+<thead><tr><th style="width:24%">Doodle tool</th><th style="width:30%">Hand sign</th><th>By voice or button</th></tr></thead>
+<tr><td>Draw</td><td>Pen-down sign (index up or pinch)</td><td>&mdash;</td></tr>
+<tr><td>Eraser</td><td>Open palm</td><td>"clear the drawing" clears it all</td></tr>
+<tr><td>Next color (6 colors)</td><td>Peace</td><td>"change the color"</td></tr>
+<tr><td>Thickness (3 widths)</td><td>Rock-on</td><td>"thicker pen" / "thinner pen"</td></tr>
+<tr><td>Undo (30 steps)</td><td>Thumbs down</td><td>"undo the drawing"</td></tr>
+<tr><td>He guesses it (Pictionary)</td><td>Thumbs up</td><td>"what did I draw?" The local vision model guesses; a cloud one only if Show-and-ask allows it.</td></tr>
+<tr><td>Save / share</td><td>&mdash;</td><td>"save the drawing" (a PNG in the camera folder), "send my drawing to chat", "put my drawing in notes"</td></tr>
+</table>
+
+<h3>The auto-improver (Auto-improver panel)</h3>
+<p><b>Make the tracker smarter from what it sees</b> <span class="def">default: On</span>. It learns from four sources, each with its own switch (all on):</p>
+<ul class="tight">
+<li><b>Confirmed game answers and corrections:</b> a throw you played out, a drawing that matched, "no, it's a B".</li>
+<li><b>Calibration:</b> Teach me your hand.</li>
+<li><b>Everyday signs that clearly worked.</b></li>
+<li><b>Expression and pose corrections</b> by voice: <i>"no, I'm not sad"</i>, <i>"I'm not slouching"</i>, <i>"yes, I am tired"</i>.</li>
+</ul>
+<table class="sm">
+<thead><tr><th style="width:24%">Setting or button</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>When it retunes</b></td><td>Both</td><td>Off / After each game / Nightly when idle / Both. The retune is plain code: it searches thresholds, smoothing, pen settings, templates, expression offsets and pose strictness against your saved examples.</td></tr>
+<tr><td><b>AI helper labels hard cases</b></td><td>On</td><td>When a hand reading nearly ties between two signs, a small picture is kept with the hand's shape numbers. After a game or with the nightly retune, the local vision model says which sign it was; a cloud model only where that feature's setting allows it (games always stay local). The answer becomes an example.</td></tr>
+<tr><td><b>Storage</b></td><td>Hand points only</td><td>Or <b>Points + frames for 7 days</b>. Frames are deleted right after labeling unless kept. Force camera off: nothing new is kept.</td></tr>
+<tr><td><b>Retune now</b></td><td>&mdash;</td><td>Applies what it learned at once.</td></tr>
+<tr><td><b>Export profile</b> / <b>Import profile&hellip;</b></td><td>&mdash;</td><td>Save or load the learned tracking profile as a file.</td></tr>
+<tr><td><b>Reset what it learned</b></td><td>&mdash;</td><td>Pick <b>What to forget</b>: Everything, Hand signs, Finger counts, Drawings (shapes, letters), Expressions or Body poses. It asks first.</td></tr>
+</table>
+<p class="small"><b>Where the data lives:</b> the learned profile is in the Omnex window's local storage (<code>omnex.camera.tracking.v1</code>, about 1.5 MB at most); AI-helper frames are in IndexedDB (<code>omnex-tracking</code>). Both stay on this PC and are never synced, like the game scores.</p>
+
+<h3>Tracking health and the debug overlay</h3>
+<ul class="tight">
+<li><b>Tracking health</b> panel: checks a second (or "idle"), <b>Reading confidence</b> (how sure the hand reader is, on average), examples learned for each part, AI helper frames (waiting and kept), <b>Last retune</b> with new examples since, and an <b>Accuracy trend</b> table (signs, counts and drawings, before &rarr; after each retune). Accuracy is each of your own examples checked against all the others.</li>
+<li><b>Live debug overlay</b> on the Camera preview: the hand skeleton, the fingertip trail, the recognized sign and its score.</li>
+</ul>
+
+<h3>Accuracy so far</h3>
+<div class="card warn"><h4>Computer-generated tests only</h4>These numbers come from the automated tests with synthetic hands and drawings, not from a real webcam. Real-camera accuracy is not yet measured.
+<table class="sm" style="margin-top:4px">
+<thead><tr><th style="width:40%">What</th><th>Synthetic test result</th></tr></thead>
+<tr><td>Shapes and digits</td><td>100 %</td></tr>
+<tr><td>Capital letters</td><td>95 %</td></tr>
+<tr><td>Lowercase letters</td><td>98.6 %</td></tr>
+<tr><td>Hand signs and finger counts</td><td>100 % (the old reader: 72 % and 48 %)</td></tr>
+</table></div>
+
+<h3>Camera tracking knobs (Tune everything)</h3>
+<p>The <b>Camera tracking</b> group has 50 settings (31 from Part 4, 19 from Part 4b), including: use what the auto-improver learned, hand detection and tracking confidence, same-hand jump limit, gap fill follow-through, pen-down and pen-up scores and waits, pinch distances, sign vote to start and to stay, finger count hold, matches compared, unknown-shape distance, the weight of your examples and of the hand-sign model, drawing match and corner weight, air command match, rock paper scissors read window, settle time and agreement, calibration timing, the hard-case margin and spacing, and the idle minutes before a nightly retune.</p>
+</section>
+
+<section>
+<h2 id="calib">12. Self-improving tracking and Calibrate camera</h2>
+<p>Camera Part 4b and the advanced camera calibrator are built and can be tested. Tracking now trains a small network on your own examples, asks only when it is unsure, and keeps a change only if it scores better. <b>Calibrate camera</b> walks you through 12 chapters, and <b>Teach a new gesture</b> adds a hand shape of your own as a command.</p>
+
+<h3>Where to find it</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Place</th><th>What is there</th></tr></thead>
+<tr><td>Camera page header</td><td><b>&#127919; Calibrate camera</b> and <b>&#10024; Teach a new gesture</b></td></tr>
+<tr><td>Camera &rarr; Settings &rarr; Tracking</td><td>The <b>Self-improve</b> panel (Improve tracking now, version history, Seeing tips) and the <b>Calibration and setups</b> panel (setups, Calibration pictures, Your gestures, Recalibrate this). The Tracking panel's button is now <b>Hands quick start (calibrate)</b>, the old 30-second Teach me your hand.</td></tr>
+<tr><td>Companion page</td><td>The <b>Seeing</b> card has Calibrate camera.</td></tr>
+<tr><td>Setup wizard</td><td>Calibrate camera, next to Calibrate voice &amp; commands.</td></tr>
+<tr><td>Camera &rarr; Gestures</td><td><b>Your swipes and waves</b>: <b>Calibrate swipes</b> (Chapter 4 alone) and <b>Forget</b>; <b>&#10024; Teach a new gesture</b>.</td></tr>
+<tr><td>Voice</td><td><i>"calibrate my camera"</i>, <i>"open camera calibration"</i> or <i>"calibrate my webcam"</i> (everything); <i>"calibrate my hands"</i>, <i>"calibrate my face"</i>, <i>"calibrate my swipes"</i> (one chapter); <i>"improve tracking now"</i>; and <i>"teach me your hand"</i> (the hands quick start).</td></tr>
+</table>
+
+<h3>Tutorial: Calibrate camera</h3>
+<ol class="steps">
+<li>Press <b>&#127919; Calibrate camera</b> on the Camera page. Pick who is calibrating (profiles per person) and the <b>Length</b>: Quick (20 steps, "about 6 minutes"), Normal (74 steps, "about 23 minutes") or Thorough (204 steps, "about an hour"). The window's hints now come from the camera tool's own steps.</li>
+<li>CRT Bot demonstrates each step and says what to do. A green outline on the preview shows where to put your hand or body; when you are inside it, the step <b>captures by itself</b>.</li>
+<li>Each item must reach about <b>95 %</b> on a quick self-check before moving on. An item that still fails after 5 tries (3 for faces and drawings) is flagged and skipped for now.</li>
+<li>A bad take: <b>Redo</b> clears this step's takes, and <b>Back</b> now drops the takes of the step it returns to. Unclear pictures are also held back by themselves; the summary shows <b>Held back</b>.</li>
+<li>Stop any time with <b>Stop</b>. What you did applies at once (keep-only-if-better), with a before / after summary. Next time it offers to continue where you left off.</li>
+<li>Run one chapter alone with <b>Run alone</b>, or by voice ("calibrate my hands"). A chapter with no steps at your length runs at the next length that has some. A chapter shows <b>Needs a refresh</b> when it drifted.</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:26%">Chapter</th><th>What it collects</th></tr></thead>
+<tr><td>1. Setup and baseline</td><td>Light, distance and angle with tips; your relaxed face and good posture as the baseline; other light and accessories.</td></tr>
+<tr><td>2. Hand signs</td><td>Every sign held until it reads right, with each hand.</td></tr>
+<tr><td>3. Distances and places</td><td>Close, far and standing; left, right, high and low in the picture, with the green outline.</td></tr>
+<tr><td>4. Angles and speed</td><td>Tilted, turned, side-on and back of the hand; slow and fast waves and swipes. It now learns your swipe distance, swipe time and wave turns.</td></tr>
+<tr><td>5. Finger counts</td><td>0 to 5 on each hand, and 6 to 10 with both.</td></tr>
+<tr><td>6. Mix-up drills</td><td>Pairs that get confused, side by side; skipped when you already do them clearly.</td></tr>
+<tr><td>7. Air pen and shapes</td><td>Pen practice, shapes and air commands at different sizes and speeds.</td></tr>
+<tr><td>8. Digits and capitals</td><td>0&ndash;9 and A&ndash;Z in your own style, in short rounds.</td></tr>
+<tr><td>9. Small letters</td><td>a&ndash;z in your own style.</td></tr>
+<tr><td>10. Expressions</td><td>Each face at slight, medium and strong, and with your head turned.</td></tr>
+<tr><td>11. Body and head</td><td>Posture, game moves, standing up, leaving and coming back, head moves at different speeds. It now sets <b>Head-move sensitivity</b> only, and your punch, dodge and freeze tune boxing and freeze dance.</td></tr>
+<tr><td>12. Blind test</td><td>Random signs, counts, faces and letters it didn't train on: your true accuracy and what needs work. It learns nothing, its game rounds included. After other chapters in the same run, their takes apply first, so it grades the reader you have now.</td></tr>
+</table>
+<ul class="tight">
+<li><b>Setups:</b> each camera plus light level (bright, normal, dim) keeps its own learned data. The setup in use is picked automatically once the light has held steady for a minute; a new setup starts as a copy of the closest one. Confirmed hand examples now also go to your other setups, at a lower weight. <b>Merge into the one in use</b> or <b>Delete</b> in the Calibration and setups panel.</li>
+<li><b>Calibration pictures:</b> <b>Points only</b> (default) or <b>Points + hand and face pictures</b>, kept on this PC (<b>Delete the kept pictures</b>). Kept hand pictures are now read again before each self-improve pass and become examples when they clearly fit.</li>
+<li><b>Afterwards:</b> now and then it asks about a natural moment ("were you smiling just now?"); drift detection now watches every chapter but the blind test and marks one whose accuracy fell (new light, new camera, a big Omnex update) with <b>Recalibrate this</b>; a once-a-day "next chapter" nudge comes only if reminders are on (default never).</li>
+<li>Everything is per person and per setup, on this PC, never synced.</li>
+</ul>
+
+<h3>Tutorial: Teach a new gesture</h3>
+<ol class="steps">
+<li>Press <b>&#10024; Teach a new gesture</b> on the Camera page header or the Gestures tab, or say "teach a new gesture".</li>
+<li>Name it and pick the command it should run.</li>
+<li>Show it about five times from a few distances and places. Each one is held until it reads as itself and not as a built-in sign.</li>
+<li>It is saved for the person calibrating and joins the <b>Active</b> list on the Gestures tab (kind "Taught"), running your command. Change its action or sensitivity there (Careful 0.9 s, Normal 0.6 s, Easy 0.35 s hold), or <b>Delete for good</b>. It also shows under <b>Your gestures</b> (Calibration and setups), where you can <b>Forget</b> it.</li>
+</ol>
+<div class="how"><b>The 15 calibration limits, fixed.</b> The Omnex Tracking Accuracy Guide listed 15 limits. 13 are now fixed and 2 partly: protected example pools (80 calibration takes and corrections plus 40 everyday examples per sign), learned swipes and waves, 5 gesture checks a second while voice is busy, unclear pictures held back, Run alone never empty, a separate head-move sensitivity, drift for every chapter, a backlight check, the newer games learning, kept pictures re-read, the Full and Heavy body models, punch, dodge and freeze scored, a truly blind test, an outline that fits the picture, and true length hints. That guide's Section 9 has the details. Not tested with a real webcam <span class="nv">not verified live</span>.</div>
+</section>
+
+<section class="flow">
+<h3>Self-improving tracking (Part 4b)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Piece</th><th>What it does</th></tr></thead>
+<tr><td><b>Your own network</b></td><td>A tiny neural network trained on this PC on your examples for signs, finger counts and pen up / down. It runs beside the nearest-match reader; for each sign or count, whichever is measurably better on held-out examples "owns" it (the nearest match keeps a tie).</td></tr>
+<tr><td><b>Smart labeling</b></td><td>It asks "Was that a 3?" only when unsure: at most 3 times a session, 90 s apart, never while you talk, while your hand moves fast or in a timed game round. Auto-labels come from agreement (both readers, the hand-sign model and the vote agree, the hand held still a second, the pose wrist matches).</td></tr>
+<tr><td><b>Teacher</b></td><td>The local vision model labels undecided frames (cloud only where that feature allows it); its answers train the network at a weight of 0.6.</td></tr>
+<tr><td><b>Variations</b></td><td>Each example is varied (small rotations, scale, jitter, mirroring where valid).</td></tr>
+<tr><td><b>Stronger seeing</b></td><td>A scene check for light, distance and angle with plain tips ("move a bit closer", "more light") under <b>Seeing</b>; a zoomed re-check around each hand; in poor light or far away it adjusts by itself.</td></tr>
+<tr><td><b>Safe self-improve</b></td><td>Your examples are split for good into training and held-out parts. Each candidate (thresholds, drawing templates, the networks) is kept only if it beats what runs now; live accuracy is watched after each change, with an <b>automatic rollback</b> if it drops. The last 8 versions are kept.</td></tr>
+<tr><td><b>Self-improve panel</b></td><td><b>Improve tracking now</b>; "Version <i>n</i> in use" with why and when; accuracy per game and per sign; examples learned this week; the <b>Version history</b> with <b>Use this one</b>; <b>Reset the networks</b>. Reset, export and import of everything stay in the Auto-improver panel.</td></tr>
+</table>
+<p class="small">Fine knobs: Tune everything &rarr; Camera tracking, now 50 settings (questions per session, least time between questions, ask confidence and margin, and more).</p>
+
+<h3>Results so far</h3>
+<div class="card warn"><h4>Synthetic tests only</h4>Computer-generated hands and examples, not a real webcam.
+<table class="sm" style="margin-top:4px">
+<thead><tr><th style="width:44%">What</th><th>Synthetic result</th></tr></thead>
+<tr><td>Your network vs the nearest-match reader</td><td>100 % vs 91.2 %</td></tr>
+<tr><td>Signs after a self-improve pass</td><td>79 % &rarr; 93 %</td></tr>
+<tr><td>Thresholds after a pass</td><td>71 % &rarr; 79 %</td></tr>
+<tr><td>Rollback</td><td>A demo where live accuracy dropped after a change rolled back by itself</td></tr>
+</table></div>
+
+<h3>Known gaps</h3>
+<ul class="tight">
+<li>Punch, dodge and freeze moves are collected but not yet scored from calibration.</li>
+<li>Kept pictures are not yet used to train an image model.</li>
+<li>The 13 newer games don't feed examples yet.</li>
+<li>The outline can look stretched on wide pictures.</li>
+<li>"Calibrate my camera" is not one of the phrases; say "open camera calibration" or "calibrate my webcam".</li>
+</ul>
+</section>
+
+<section>
+<h2 id="mouse">13. The hands-free mouse <span class="nv">not verified live</span></h2>
+<p>Control the real mouse with your hand or your head. There are two modes, and you can switch between them: the <b>finger mouse</b> and the <b>head mouse</b>. It never turns on by surprise. Everything runs on this PC. It works on Windows for now. On macOS and Linux the buttons are disabled with "It isn't supported on this OS yet." It was not tested with a real cursor, real hands or mixed-DPI screens.</p>
+
+<h3>Turn it on and off</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Way</th><th>How</th></tr></thead>
+<tr><td><b>Hold gesture</b></td><td>Hold an <b>open palm</b> up for 2 seconds <span class="def">default: Open palm held 2 s</span>. The Gestures tab shows "Keep holding&hellip; <i>n</i>%". You can pick <b>Fist held 2 s</b> or <b>No gesture (voice and buttons only)</b> instead. The palm's own quick action (pause music) fires on the way to 2 s, so turning mouse mode on with the palm undoes that pause.</td></tr>
+<tr><td><b>Voice</b></td><td>"mouse mode on" / "mouse mode off", "turn on the hands free mouse", "start the camera mouse", "finger mouse", "head mouse", "stop mouse mode".</td></tr>
+<tr><td><b>Buttons</b></td><td>Camera &rarr; Gestures &rarr; Hands-free mouse: <b>Finger mouse on</b>, <b>Head mouse on</b>, <b>Turn mouse mode off</b>.</td></tr>
+<tr><td><b>Any gesture</b></td><td>Give it the action <b>Mouse mode on / off</b> on the Gestures tab. It is the one action that still runs while mouse mode is on.</td></tr>
+<tr><td><b>Turns off by itself</b></td><td>After the Auto-off time <span class="def">default: 10 s</span> without your hand (finger mouse) or face (head mouse); the panel counts down "I can't see you: off in <i>n</i> s". Also on Force camera off, and within a second if the camera stops sending pictures.</td></tr>
+</table>
+<p class="small">It refuses to turn on while the camera is forced off, while Gestures is set to Off, during a camera game, or where it isn't supported. With guest mode active, the hold gesture pauses too (Section 14).</p>
+
+<h3>The finger mouse</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Do this</th><th>The mouse does</th></tr></thead>
+<tr><td>Point with your index finger</td><td>Moves the cursor.</td></tr>
+<tr><td>Pinch (thumb + index) and let go</td><td>Click.</td></tr>
+<tr><td>Pinch and hold (350 ms or more)</td><td>Drag until you let go.</td></tr>
+<tr><td>Pinch your thumb and middle finger</td><td>Right-click.</td></tr>
+<tr><td>Index and middle fingers up together, then move up or down</td><td>Scroll.</td></tr>
+</table>
+<p class="small">The cursor holds still while a click starts. While you pinch, it steers from the middle of the pinch, so it doesn't jump toward your thumb.</p>
+
+<h3>The head mouse</h3>
+<p>Move your head, nose first, to move the cursor. Keep your face in view. The click is a setting, <b>Head mouse clicks with</b>:</p>
+<table class="sm">
+<thead><tr><th style="width:26%">Choice</th><th style="width:30%">Click</th><th>Right-click</th></tr></thead>
+<tr><td><b>Long blink</b> <span class="def">default: Long blink</span></td><td>Close your eyes for 0.45&ndash;1.2 s</td><td>1.2&ndash;2.5 s. Ordinary blinks don't count.</td></tr>
+<tr><td><b>Blink</b></td><td>Every blink clicks</td><td>A longer blink.</td></tr>
+<tr><td><b>Open your mouth</b></td><td>Open it briefly (0.25&ndash;1 s)</td><td>1&ndash;2.5 s. Talking can click too, so pick a long blink if you talk to Omnex meanwhile.</td></tr>
+<tr><td><b>Hold still (dwell)</b></td><td>Hold the cursor still for 1.2 s</td><td>None. Move away to arm the next click.</td></tr>
+</table>
+
+<h3>While it's on</h3>
+<ul class="tight">
+<li>A click-through ring follows the cursor and shows pinch, drag, scroll and click.</li>
+<li>Every other gesture pauses. Only "Mouse mode on / off" actions pass.</li>
+<li>Camera games ignore it: the auto-off clock pauses, and any drag is let go.</li>
+<li>The camera checks up to 30 times a second (the tracking speed).</li>
+<li>Nothing moves the real cursor until the mouse is armed. Turning it off lets go of a held button.</li>
+</ul>
+
+<h3>Settings (Camera &rarr; Settings &rarr; Hands-free mouse)</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Mode</b></td><td>Finger mouse</td><td>What "mouse mode on" and the hold gesture start.</td></tr>
+<tr><td><b>Turn on and off with</b></td><td>Open palm held 2 s</td><td>Or Fist held 2 s, or No gesture (voice and buttons only).</td></tr>
+<tr><td><b>Auto-off</b></td><td>10 s</td><td>3 to 60 s without your hand or face.</td></tr>
+<tr><td><b>Speed</b></td><td>1.2&times;</td><td>0.5&times; to 3&times;. Higher reaches the edges with a smaller move.</td></tr>
+<tr><td><b>Smoothing</b></td><td>50 %</td><td>Higher is steadier, with a little more lag.</td></tr>
+<tr><td><b>Acceleration</b></td><td>1</td><td>0 to 2. Slow moves are extra precise; fast moves still go far. 0 = one to one.</td></tr>
+<tr><td><b>Dead zone</b></td><td>0.003</td><td>Tiny moves are ignored, so holding still holds still.</td></tr>
+<tr><td><b>Scroll speed</b></td><td>1</td><td>0.2 to 3, for the finger mouse.</td></tr>
+<tr><td><b>Head mouse clicks with</b></td><td>Long blink</td><td>Long blink, Blink, Open your mouth, Hold still (dwell).</td></tr>
+<tr><td><b>Calibrate the corners</b></td><td>Not calibrated</td><td>Per mode: <b>Calibrate</b> and <b>Reset</b>. Without it, a sensible default box is used.</td></tr>
+</table>
+
+<h3>Calibrate the corners</h3>
+<ol class="steps">
+<li>Camera &rarr; Settings &rarr; <b>Hands-free mouse</b> &rarr; Calibrate the corners &rarr; <b>Calibrate</b> next to the mode. Or use <b>Mouse settings and calibration</b> on the Gestures tab.</li>
+<li>Sit how you normally sit. Point your index finger at (finger mouse), or turn your head toward (head mouse), the <b>top-left</b> corner of your screens. Hold still for a second until the bar fills.</li>
+<li>Move away, then do the top-right, bottom-right and bottom-left corners. With more than one screen, use the outer corners of all of them, as one big screen. The cursor then reaches every screen.</li>
+<li>Nothing is clicked while you do this. It ends with "Finger mouse calibrated." (or Head mouse). <b>Start over</b> and <b>Cancel</b> are always there.</li>
+</ol>
+</section>
+
+<section>
+<h2 id="people">14. More than one person in view <span class="nv">not verified live</span></h2>
+<p>When more than one person is in front of the camera, Omnex now picks whose hands count. The setting is Camera &rarr; Settings &rarr; <b>Privacy &amp; cloud</b> &rarr; <b>More than one person</b>. Games still read any hand. The main-user pick was not tested with real people, and the face matcher's real accuracy is unknown (a general picture model, so expect modest results).</p>
+
+<h3>The four choices</h3>
+<table class="sm">
+<thead><tr><th style="width:28%">Choice</th><th>What it does</th></tr></thead>
+<tr><td><b>Only me (main user lock)</b> (the default)</td><td>"Only the person closest to the camera and most centered can use gestures and mouse mode. Others are ignored. No face recognition." The lock follows the same face and switches only when another face scores 1.3&times; higher for 1 s. Hands belong to the face nearest them side to side. Without faces, the biggest centered hand counts. The face detector runs for this even with Sees you off, but then he doesn't greet or look at you.</td></tr>
+<tr><td><b>People I set up (face recognition)</b></td><td>"Gestures, mouse mode and greetings only work for people you set up, and CRT Bot can greet them by name. Face data stays on this PC." Gestures and mouse mode work only while the main face matched in the last 4 s (checked about once a second). You must set up face recognition first.</td></tr>
+<tr><td><b>Guest mode</b></td><td>"When a second person shows up, gestures pause and CRT Bot keeps it down until they leave." Two or more people for 2 s = a guest; under two for 8 s = gone. The status reads "Guest mode is on now: gestures are paused until your guest leaves."</td></tr>
+<tr><td><b>Anyone</b></td><td>"Anyone in view can use gestures, like before."</td></tr>
+</table>
+<p><b>With a guest, CRT Bot is</b> <span class="def">default: Polite</span>: <b>Polite (short, bubble only)</b> (short lines in his bubble, comments at most rarely, a wave instead of a spoken hello) or <b>Quiet (no lines)</b>.</p>
+
+<h3>Face recognition: off unless you set it up</h3>
+<p>Omnex no longer says "never" to face recognition. It is now an opt-in. It stays off until you set it up, and nothing about your face is kept before that. The face detector's own description now reads "No face recognition unless you set it up."</p>
+<ol class="steps">
+<li>Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person &rarr; <b>Set up face recognition</b>.</li>
+<li>Read the first screen. It takes 15 quick pictures of your face at five angles. Only numbers that describe each picture are kept, never the pictures. They stay on this PC, never synced, never sent. "It's a convenience, not a lock: someone who looks a lot like you may pass." Press <b>Next</b>.</li>
+<li>Type a name ("Who is this?"). Sit where you usually sit, in normal light, alone in view. Press <b>Start</b>.</li>
+<li>Follow the five angles, 3 pictures each: look straight at the camera; turn your head a little to your left; a little to your right; tilt your chin up a little; tilt your chin down a little.</li>
+<li>Read the honest result: the <b>same-person score</b> (how alike your own pictures are; 1.00 = identical), the <b>match bar</b> and how many of your pictures pass it. With two or more people it also shows how often setup pictures pick the right person. With one person it says that can't be measured yet. Press <b>Save</b>, or <b>Retake</b>.</li>
+<li>Pick <b>People I set up (face recognition)</b> in the list above. Picking it before anyone is set up says "Set up face recognition first (below), then pick this."</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:28%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Add a person</b></td><td>The same dialog for the next person.</td></tr>
+<tr><td><b>Test now</b></td><td>Looks for a face and says "That's <i>name</i> (score 0.<i>nn</i>)." or "I don't know this face (closest: &hellip;, below the bar)."</td></tr>
+<tr><td><b>How strict</b></td><td>Easy, Normal <span class="def">default: Normal</span> or Strict. Strict lets fewer strangers pass but may miss you in poor light.</td></tr>
+<tr><td><b>Greet people by name</b></td><td>On by default. Greetings go only to people it knows.</td></tr>
+<tr><td><b>Remove</b> (per person)</td><td>Asks first; can't be undone. Removing the last person goes back to the main user lock.</td></tr>
+<tr><td><b>Delete all face data</b></td><td>Asks first, then removes every person from this PC.</td></tr>
+</table>
+<div class="how"><b>How it works.</b> It uses MediaPipe's Image Embedder (MobileNet V3 large, 10.9 MB, Apache 2.0), downloaded from the same official place as the other camera models and checked by size and SHA-256. It reads a crop of the face box. It is a general picture model, not a trained face-ID network, so the window says to treat it as a convenience. Only the numbers (embeddings) are stored, in this PC's local storage, never synced or sent.</div>
+
+<h3>By voice</h3>
+<ul class="tight">
+<li><b>"guest mode on"</b>, "we have company", "I have a guest": "Guest mode on. When someone else shows up, I'll pause gestures and keep it down."</li>
+<li><b>"only me"</b>, "guest mode off", "lock gestures to me": "Okay, only you: the person closest to the camera."</li>
+<li><b>"anyone can use gestures"</b>: "Okay, anyone in view can use gestures."</li>
+<li><b>"only people I know"</b>, "use face recognition": people you set up. Before anyone is set up, it says "Face recognition isn't set up yet. It's in Camera, Settings, Privacy and cloud." and opens that tab.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="phone">15. The phone as the PC's camera <span class="nv">not verified live</span></h2>
+<p>The Omnex phone app can now be a wireless second camera for this PC. Tracking, gestures, games, calibration, photos and recordings read it exactly like a webcam. The pictures go only to your own PC, over your private live link (Tailscale or home Wi-Fi), and only while the phone screen is open and the PC asks. The phone app now needs <b>Android 9 or newer</b>. None of this was tried on a real phone yet: camera rotation, the encoder, and the frame rate over Tailscale and Wi-Fi are untested.</p>
+
+<h3>Set it up</h3>
+<ol class="steps">
+<li><b>On the PC:</b> open the Camera page and turn the camera on. Under the preview, set <b>Camera source</b> to <b>Phone camera</b>. Or say "use my phone camera".</li>
+<li><b>On the phone:</b> open Omnex &rarr; Home &rarr; <b>CRT Bot</b> &rarr; <b>Use this phone as your PC's camera</b>. The screen is titled "PC's camera".</li>
+<li>Lean the phone against something, screen toward you. The phone stays awake while the screen is open.</li>
+<li>The PC's status line reads "Phone camera connected &middot; <i>N</i> pictures a second". The phone reads "Your PC is using this camera &middot; <i>N</i> pictures a second".</li>
+<li>To stop, press <b>Stop</b> on the phone, or set Camera source back to <b>This PC's camera</b>, or say "use the PC camera".</li>
+</ol>
+
+<h3>What the status lines mean</h3>
+<table class="sm">
+<thead><tr><th style="width:42%">Line</th><th>What to do</th></tr></thead>
+<tr><td>"Turn the camera on, then open Omnex on your phone: CRT Bot &rarr; Use this phone as your PC's camera."</td><td>Press <b>Turn camera on</b> under the preview.</td></tr>
+<tr><td>"Waiting for your phone. On the phone: Omnex &rarr; CRT Bot &rarr; Use this phone as your PC's camera."</td><td>Open that screen on the phone, and check that the phone reaches the PC.</td></tr>
+<tr><td>Phone: "Needs the live link to your PC (Tailscale or the same Wi-Fi)."</td><td>Turn on Tailscale or join the same Wi-Fi. The sync server alone can't carry pictures.</td></tr>
+<tr><td>Phone: "Update Omnex on your PC to use the phone as its camera."</td><td>The PC runs an older Omnex without this feature.</td></tr>
+<tr><td>Preview: "Waiting for your phone's camera&hellip;"</td><td>The PC asked, and no picture has arrived yet.</td></tr>
+</table>
+
+<h3>How it works</h3>
+<ul class="tight">
+<li>The phone sends one JPEG picture per request over the existing HTTPS live link, which already has a pinned certificate and only accepts private networks and your paired or signed-in phone.</li>
+<li>It sends the next picture only after the PC answered the last one, at most 12 a second, at 480p and quality 70.</li>
+<li>The PC keeps only the newest picture, in memory. It is never saved unless you take a photo or record.</li>
+<li>The phone asks every 2 s whether the PC wants pictures. When the PC stops asking (camera off, Force camera off, or another source), a 4 s lease runs out and the phone stops.</li>
+<li>Pictures arrive upright and unmirrored, like a webcam. The PC mirrors the preview as it does for its own camera.</li>
+</ul>
+
+<h3>Phone camera games</h3>
+<p>The phone can also play camera games on its own camera: rock paper scissors, Simon says and "show me fingers". They read your hand on the phone. The hand model downloads once (about 8 MB) and then works offline. "Also on my PC" makes CRT Bot on the PC play the same moves. The Omnex Companion Commands guide covers CRT Bot on the phone.</p>
+</section>
+
+<section>
+<h2 id="hub">16. The Gestures hub (December 27)</h2>
+<p>The top of the Camera page's first tab, <b>Live</b>, now has a big section called <b>Gestures: what you can do</b>. It answers "what can I do with my hands and face?", lets you practice, and lets you change any gesture without leaving the page. It uses the same settings as the gesture manager on the Gestures tab (Section 4), so a change in one shows in the other. The button <b>Open the full gesture manager</b> takes you there. Nothing here was tried with a real webcam yet <span class="nv">not verified live</span>.</p>
+
+<div class="how"><b>Try this first:</b> open Camera &rarr; Live, scroll to <b>Gestures: what you can do</b>, open the <b>Music</b> group, then press <b>Practice it</b> on Thumbs up and do it five times.</div>
+
+<h3>The top of the section</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Profile</b></td><td>Picks the whole gesture set: My gestures, Music, Gaming, Lessons, Presenting, or one of yours. A line under it says what the set does.</td></tr>
+<tr><td><b>Save as a new profile</b></td><td>Saves the current set under a name you type ("Name, like Movie night").</td></tr>
+<tr><td><b>Reset this profile</b> / <b>Delete this profile</b></td><td>Reset puts a built-in set back as it came. Delete removes one of yours, and My gestures comes back. Both ask first.</td></tr>
+<tr><td><b>Quick menu (Ctrl+Alt+G)</b></td><td>Opens the small gesture menu (below).</td></tr>
+<tr><td><b>Right now</b></td><td>"Automatic (&hellip;)" shows what Omnex thinks is happening. "Always: Music / Lessons / Presenting / Games / Desktop" locks it.</td></tr>
+<tr><td><b>What can I do</b> / <b>Practice</b></td><td>The two tabs: the guide and the practice area.</td></tr>
+</table>
+
+<h3>The guide, by activity</h3>
+<p>Gestures are grouped by what you are doing. One gesture can sit in several groups. A search box finds a gesture by name or job ("music", "slide", "nod", "thumbs").</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Group</th><th>What is in it</th></tr></thead>
+<tr><td><b>Music</b></td><td>Play, pause, skip and like songs.</td></tr>
+<tr><td><b>Windows &amp; PC</b></td><td>Windows, slides, keys and volume.</td></tr>
+<tr><td><b>Companion &amp; Argus</b></td><td>Wake, answer, stop talking, run commands.</td></tr>
+<tr><td><b>Lessons &amp; quizzes</b></td><td>Next step, answers and picks.</td></tr>
+<tr><td><b>Games</b></td><td>Camera games read your hands their own way.</td></tr>
+<tr><td><b>Mouse</b></td><td>Finger mouse (point to move, pinch to click, two fingers to scroll) and Head mouse (move your head, a long blink or your mouth clicks), each with <b>Start</b>.</td></tr>
+</table>
+<p>The guide covers hand gestures, taught gestures, air drawings (check, X, circle, arrow), face and body moves (nod, smile, wink, arms up, lean, clap and more) and the hands-free mouse. Each row shows the name, how to do it, what it does now, its reliability badge, an on switch and <b>Edit</b>.</p>
+
+<h3>Editing a gesture</h3>
+<ul class="tight">
+<li><b>Edit</b> opens the gesture's full action list. Tick one or more actions. Each action can run <b>Any time</b> or only in chosen contexts.</li>
+<li><b>Add an action&hellip;</b> adds a built-in action, <b>Voice command&hellip;</b> (any phrase Omnex knows) or <b>Press keys&hellip;</b> ("ctrl+s", "alt+tab"). Win+R and Win+X are refused.</li>
+<li><b>Nothing (turn it off here)</b> makes a gesture do nothing in a context.</li>
+<li>Suggested actions show unticked, so you can add them with one click.</li>
+<li><b>Sensitivity</b>: Careful has fewer mistakes; Easy reacts sooner. Face sensitivity is in Settings &rarr; Face; head and body moves are fixed.</li>
+<li><b>Practice it</b> opens the drill for that gesture. <b>Calibrate</b> (or <b>Teach it again</b> for a taught gesture) opens the right calibration chapter.</li>
+<li>New built-in actions: next and previous slide, next and previous lesson step, switch window, show desktop, minimize, maximize, volume up and down, and mute.</li>
+</ul>
+
+<h3>Multi-action gestures</h3>
+<p>A gesture now holds a list of actions instead of one. Example: Thumbs up can like the song <i>and</i> confirm. Your old single actions moved over unchanged, and a gesture with one any-time action saves exactly as before, so older Omnex versions still read it.</p>
+
+<h3>Context: actions that switch by what is happening</h3>
+<p>Omnex picks the context in this order: your lock in <b>Right now</b>, then a companion game, then the profile (Gaming = game, Lessons = lesson, Presenting = presenting), then a lesson or quiz, then music playing, then the plain desktop. In a context, a gesture runs its actions tied to that context; if it has none, it runs its any-time actions. By default, swipes, points and the air arrow change slides while presenting and change lesson steps in a lesson. The What's New tour still wins, and the yes / no rules while Omnex asks a question stay. A slideshow is not detected by itself yet: pick the Presenting profile or lock it.</p>
+
+<h3>Profiles</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Profile</th><th>What it does</th></tr></thead>
+<tr><td><b>My gestures</b></td><td>Your everyday set.</td></tr>
+<tr><td><b>Music</b></td><td>Swipes skip songs, open palm pauses, thumbs like or dislike, points change the volume.</td></tr>
+<tr><td><b>Gaming</b></td><td>Quiet hands while you play: only wave and open palm do anything.</td></tr>
+<tr><td><b>Lessons</b></td><td>Swipes move through lesson steps, thumbs and fingers answer, the circle repeats.</td></tr>
+<tr><td><b>Presenting</b></td><td>Swipes and points change slides, everything else stays off.</td></tr>
+<tr><td>Your own</td><td>Made with "Save as a new profile" or by voice.</td></tr>
+</table>
+<p class="small">Switching saves the current set under the profile you leave and loads the one you pick.</p>
+
+<h3>Practice and the drill</h3>
+<ul class="tight">
+<li>Both run in Try-it mode, so nothing actually runs. Practice needs the camera; <b>Turn camera on</b> shows when it is off.</li>
+<li><b>Free practice</b> lights up each gesture you do with a confidence percent.</li>
+<li><b>Drill it 5 times</b>: pick a gesture and do it five times, 7 seconds per try. Each try scores a pass or a miss. A miss gives a tip: no hand or face in view, more light, closer or farther, slower.</li>
+<li>4 of 5 passes = <b>Reliable!</b> Otherwise "Not there yet." Press <b>Go again</b> for another round.</li>
+</ul>
+
+<h3>Reliability badges</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Badge</th><th>Meaning</th></tr></thead>
+<tr><td><b>New</b></td><td>Fewer than 3 results ("No tries yet").</td></tr>
+<tr><td><b>Reliable</b></td><td>85% or better.</td></tr>
+<tr><td><b>OK</b></td><td>60% or better.</td></tr>
+<tr><td><b>Needs work</b></td><td>Below 60%. It suggests <b>Practice it</b> and the matching calibration chapter.</td></tr>
+</table>
+<p class="small">The score comes from drill tries and real use. A gesture that runs counts as a success, unless the next gesture undoes it within 4 seconds (for example next song, then previous song). An undo counts 1.5 times. Scores stay on this PC.</p>
+
+<h3>The quick menu (Ctrl+Alt+G)</h3>
+<ul class="tight">
+<li>A small popup in the main window: the profile picker, "Now: &hellip;", a search box, an activity filter, and each gesture's on switch and action ticks.</li>
+<li>Open it with <b>Ctrl+Alt+G</b> (while Omnex is in front), the <b>Quick menu</b> button, CRT Bot's right-click <b>Gestures</b> button, or by voice. Escape closes it.</li>
+<li>For a hotkey that works in every app, give the voice command "open the gesture menu" a shortcut in Settings &rarr; Voice control.</li>
+</ul>
+
+<h3>Voice phrases</h3>
+<p class="small">Strict on purpose: a phrase only answers when it names a gesture. Anything else falls through to other commands. No AI tokens.</p>
+<table class="sm">
+<thead><tr><th style="width:44%">Say</th><th>What it does</th></tr></thead>
+<tr><td>"make thumbs up pause the music" &middot; "thumbs down should skip the song" &middot; "make the check press control s" &middot; "make wave say open music"</td><td>Sets what a gesture does (the one ticked any-time action).</td></tr>
+<tr><td>"also make thumbs up confirm" &middot; "add next song to the peace sign"</td><td>Adds an action and keeps the others.</td></tr>
+<tr><td>"make swipe right go to the next slide when presenting"</td><td>Adds an action for one context.</td></tr>
+<tr><td>"turn off the peace sign" &middot; "turn on wave"</td><td>Turns a gesture off or on.</td></tr>
+<tr><td>"turn off swipe for windows" &middot; "turn off swipe during music" &middot; "stop thumbs up from liking songs"</td><td>Unticks some actions or turns a gesture off in one context.</td></tr>
+<tr><td>"switch gestures to gaming" &middot; "use the presenting gestures" &middot; "gesture profile music"</td><td>Switches the profile.</td></tr>
+<tr><td>"save my gestures as movie night"</td><td>Saves a new profile.</td></tr>
+<tr><td>"open the gesture menu" &middot; "quick gestures"</td><td>Opens the quick menu.</td></tr>
+<tr><td>"practice thumbs up" &middot; "let's practice my gestures"</td><td>Opens practice.</td></tr>
+<tr><td>"what does wave do"</td><td>Says what a gesture does now.</td></tr>
+</table>
+<p class="small">Not verified with a real webcam: the confidence numbers, drill timing and tips, face gestures through the gesture runner, PC actions (slides in PowerPoint, Alt+Tab, volume) and the companion's Gestures button <span class="nv">not verified live</span>.</p>
+</section>
+
+<section>
+<h2 id="found">17. Known limits and coming next</h2>
+<table class="sm">
+<thead><tr><th style="width:26%">Limit</th><th>What it means</th></tr></thead>
+<tr><td><b>Tongue out is a guess</b></td><td>The face model has no tongue reading. It is guessed from an open jaw plus a rolled lower lip, so it can miss or fire on other faces.</td></tr>
+<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders, Teach me your hand and the auto-improver help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> and 57 <b>Camera tracking</b> settings. The accuracy numbers in Section 11 are from computer-generated tests.</td></tr>
+<tr><td><b>Not tried on real hardware</b> <span class="nv">not verified live</span></td><td>The real cursor and the ring window of the hands-free mouse; pinch and blink thresholds with real hands; the face matcher's real accuracy (expected to be modest); multi-monitor reach with mixed-DPI screens; the phone camera on a real phone (rotation, encoder, frame rate over Tailscale and Wi-Fi); the calibration limits fixes with a real webcam.</td></tr>
+<tr><td><b>Face recognition is a convenience</b></td><td>It uses a general picture model, not a trained face-ID network. Someone who looks a lot like you may pass.</td></tr>
+<tr><td><b>Hands-free mouse on Windows only</b></td><td>macOS and Linux build but answer "isn't supported on this OS yet".</td></tr>
+<tr><td><b>Hands quick start covers 9 signs and 3 shapes</b></td><td>For counts 6&ndash;10, letters, expressions and poses, use Calibrate camera (Section 12).</td></tr>
+<tr><td><b>Air drawings work everywhere now</b></td><td>Since the late December 26 merge, check, X, circle and arrow run outside the game too: hold the pen sign still, draw, then lift the pen. Their rows on the Gestures tab and in the Gestures hub set what they do (Section 16).</td></tr>
+<tr><td><b>Gestures hub not tried with a webcam</b> <span class="nv">not verified live</span></td><td>Practice confidences, drill timing and tips, face gestures through the runner, the new PC actions and the companion's Gestures button were tested in code only.</td></tr>
+<tr><td><b>Slideshows are not detected by themselves</b></td><td>Pick the Presenting profile, or lock Right now to Presenting, before you present.</td></tr>
+<tr><td><b>Pose uses need background watching</b></td><td>Posture, stretch breaks, away/back and dance along need Sees you on Whenever Omnex runs.</td></tr>
+<tr><td><b>Camera games run locally</b></td><td>Camera games have no cloud choice.</td></tr>
+</table>
+
+<h3>Coming next</h3>
+<p>Everything in the camera specs is built: Part 6 (the new page and the gesture manager), the hands-free mouse, more than one person with opt-in face recognition, the phone as a camera, and the calibration limits fixes (13 fixed, 2 partly). Still planned: calls with your devices and with people, and Omnex as a camera in other apps (Section 9). Focus and wellbeing was skipped and is not decided.</p>
+
+<h3>Other notes from the code</h3>
+<p class="small">None was tested on the desktop.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Item</th><th>What the code does</th></tr></thead>
+<tr><td>Gestures in a call</td><td>During a call, gestures and presence run even when both are set to Off, as long as Calls is not Off.</td></tr>
+<tr><td>Noticing a held object</td><td>It only works while Sees you is running (in the background or with Watch me), and Show-and-ask must not be Off.</td></tr>
+<tr><td>"Show me how this works"</td><td>It names the object, then makes a wiki lesson on this PC. Only when the wikis lack it does it send a text request to voice control, whose answer may come from a cloud AI, depending on voice control's own settings. <span class="inf">inference</span></td></tr>
+<tr><td>Greeting timing</td><td>A "glance away" is anything under a minute: you count as gone after 20 s, and you must be gone 60 s for a new hello.</td></tr>
+<tr><td>Head tilt</td><td>The head-tilt mirror was removed. Mirror me now reads "wave back, smile back, wink back" on the Companion page and "Copy light expressions" on the Face &amp; body tab; they are one switch.</td></tr>
+<tr><td>Settings &rarr; Coming later</td><td>Still says the phone can't stream video. The phone camera now works through Camera source (Section 15).</td></tr>
+<tr><td>Mouse auto-off range</td><td>The slider goes from 3 to 60 s; the stored setting accepts up to 120 s.</td></tr>
+<tr><td>Voice phrase names</td><td>The camera phrases still accept the removed names Vio, Axo, Axolotl and Holo in front. This is harmless.</td></tr>
+<tr><td>Force camera off and voice</td><td>"Turn on the camera" opens the Camera page but does not lift a force-off; only the page's <b>Turn camera on</b> does.</td></tr>
+<tr><td>Windows permission</td><td>The code adds no permission handling of its own. It relies on the web view's normal camera prompt, and shows the Windows Settings path if access is blocked.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="sources">18. Sources</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i>, first at commit 4d7a64a and re-checked at commit 374f832 (December 26, 2026); Section 16 at 99ed593 (December 27, 2026). No outside sources were used.</p>
+<div class="refs">
+<p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers, Part 2 (expression reactions, the 5 gap fixes) and Part 3 (every expression and movement, camera games).</p>
+<p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code> and <code>DEVELOPMENT_LOG.md</code>: the build plan, the deferred list and the build notes.</p>
+<p>[3] <code>src/pages/CameraPage.tsx</code> and <code>src/components/camera/*</code> (ReactPanel, SettingsPanel, AskPanel, ScanPanel, RecordPanel, CallView, GameWindow, PixelTrophy): the page, its tabs and every control.</p>
+<p>[4] <code>src/lib/camera/settings.ts</code> and <code>plus.ts</code>: every setting and its default.</p>
+<p>[5] <code>src/lib/camera/face.ts</code>, <code>headMoves.ts</code>, <code>signs.ts</code>, <code>pose.ts</code>, <code>reactPlan.ts</code>, <code>reactions.ts</code>, <code>moveCmds.ts</code>, <code>stretch.ts</code>: expressions, head moves, signs, poses, reactions and commands.</p>
+<p>[6] <code>src/lib/camera/games/*</code>, <code>src/components/companion/GamesPanel.tsx</code>, <code>p2/P2Games.tsx</code>, <code>src/lib/companion/interact.ts</code>: the eight games, scores, trophies, the Games card and ring.</p>
+<p>[7] <code>src/lib/camera/cloudGate.ts</code>, <code>cloudCheck.ts</code>, <code>multiCode.ts</code>, <code>src-tauri/src/camera/cloud.rs</code>: the cloud gap fix and multi-code reading.</p>
+<p>[8] <code>src/lib/camera/presence.ts</code>, <code>gestures.ts</code>, <code>loop.ts</code>, <code>actions.ts</code>, <code>meaning.ts</code>, <code>showAsk.ts</code>, <code>scan.ts</code>, <code>record.ts</code>, <code>captions.ts</code>, <code>bot.ts</code>, <code>files.ts</code>, <code>stream.ts</code>, <code>vision.ts</code>, <code>voiceOps.ts</code>: presence, gestures, show-and-ask, scanning, recording, the force-off block and the models.</p>
+<p>[9] <code>src/lib/voice/cameraCommands.ts</code>: the exact voice phrases, games included.</p>
+<p>[10] <code>src/components/companion/CameraSection.tsx</code>, <code>src/companion/CameraDot.tsx</code>, <code>GameCard.tsx</code>: the Companion page panel, the camera light and the game card.</p>
+<p>[11] <code>src-tauri/src/camera/mod.rs</code>, <code>files.rs</code>, <code>models.rs</code>, <code>src-tauri/src/senses.rs</code>: the folder, file writing, the verified model downloads and the local-model check.</p>
+<p>[12] <code>src/lib/companion/state.ts</code>, <code>chars/crtAnims.ts</code>, <code>docs/companion-gifs/crt-cam/</code>: the 33 camera animations.</p>
+<p>[13] <code>src/lib/camera/track/*</code> (euro, handTrack, handFeat, knn, vote, penGate, dollarQ, glyphs, learn, retune, profile, aiHelp, corrections, trackSettings), <code>games/gCalib.ts</code>, <code>gDoodle.ts</code>, <code>gDraw.ts</code>, <code>rps.ts</code> (ThrowReader), <code>src/components/camera/TrackingPanel.tsx</code>, <code>CameraPreview.tsx</code>, <code>src/lib/companion/tune/tracking.ts</code>; specs Part 4, Part 4b, Part 5 and <code>docs/superpowers/specs/2026-12-26-calibration.md</code>.</p>
+<p>[14] <code>src/lib/camera/games/gDance.ts</code>, <code>gBox.ts</code>, <code>gBoard.ts</code>, <code>gSprint.ts</code>, <code>gMemory.ts</code>, <code>scores.ts</code>; <code>src/lib/companion/moodTriggers.ts</code> (CAM_MOOD); <code>docs/superpowers/specs/2026-12-26-calibration.md</code> ("Advanced camera calibration").</p>
+<p>[15] <code>src/lib/camera/track/mlp.ts</code>, <code>picker.ts</code>, <code>improve.ts</code>, <code>active.ts</code>, <code>scene.ts</code>, <code>setups.ts</code>; <code>src/lib/camera/calib/*</code>; <code>src/components/calibrate/camera/*</code>; <code>src/components/camera/ImprovePanel.tsx</code>, <code>SetupsPanel.tsx</code>; <code>src/lib/companion/tune/tracking2.ts</code>.</p>
+<p>[16] <code>docs/superpowers/specs/2026-12-26-camera.md</code> Part 6; <code>src/lib/camera/pageTabs.ts</code>, <code>gestureCfg.ts</code>, <code>gestureList.ts</code>, <code>gestureRun.ts</code>, <code>moves.ts</code>; <code>src/components/camera/GesturesPanel.tsx</code>, <code>GestureRow.tsx</code>, <code>LearnedSwipes.tsx</code>, <code>SettingsPanel.tsx</code>, <code>SettingsParts.tsx</code>: the new page, the Settings sub-tabs and the gesture manager.</p>
+<p>[17] <code>docs/superpowers/specs/2026-12-26-camera-companion-next.md</code>; <code>src/lib/camera/mouse/*</code>, <code>src/lib/camera/people/*</code>, <code>src/lib/camera/phoneCam.ts</code>; <code>src/components/camera/MousePanel.tsx</code>, <code>MouseSettings.tsx</code>, <code>PeopleSettings.tsx</code>, <code>FaceSetup.tsx</code>, <code>PhoneSource.tsx</code>; <code>src-tauri/src/camera/mouse.rs</code>, <code>phone_cam.rs</code>, <code>models.rs</code>; <code>mobile/lib/companion/webcam_screen.dart</code>, <code>games_screen.dart</code>: the hands-free mouse, more than one person and the phone camera.</p>
+<p>[18] <code>docs/superpowers/specs/2026-12-26-calibration.md</code> ("Calibration limits fixes as built"); <code>src/lib/camera/track/diverse.ts</code>, <code>labelCheck.ts</code>, <code>bodyTune.ts</code>; <code>src/lib/camera/calib/gestureLearn.ts</code>, <code>bodyLearn.ts</code>; <code>src/lib/camera/games/gameLearn.ts</code>; <code>src/lib/companion/tune/tracking3.ts</code>: the calibration fixes.</p>
+<p>[19] <code>docs/superpowers/specs/2026-12-27-gestures-hub.md</code>; <code>src/lib/camera/hub/*</code> (guide, context, ctxNow, profiles, reliability, recorder, drill, acts, quick, voiceParse, voiceRun), <code>src/lib/camera/gestureCfg.ts</code>, <code>gestureRun.ts</code>, <code>src/components/camera/hub/*</code>, <code>src/lib/voice/gestureCommands.ts</code>, <code>src/lib/companion/interact.ts</code>: the Gestures hub.</p>
+<p>[20] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+</div>
+</section>
+
+</body></html>

@@ -1,0 +1,48 @@
+<section class="flow">
+<h2 id="jobs">18. Job control and account switch</h2>
+<h3>Job control</h3>
+<p class="grp-intro">5 commands. "Jobs" are the automation queue, Improve, Build itself and code sessions.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Pause the jobs</b><span class="ph">pause my jobs / pause the tasks / pause all jobs</span></td><td>Turns automation off (the queue starts nothing new) and stops Improve if it runs.</td><td><span class="say">"Paused: the queue won't start anything new and Improve stopped."</span></td><td>{A:happy}</td><td>Code sessions keep going; it says "say &ldquo;stop the job&rdquo; to stop one".</td></tr>
+<tr><td><b>Resume the jobs</b><span class="ph">resume my jobs / unpause the tasks / continue the jobs</span></td><td>Turns automation on, resumes paused tasks and restarts Improve if this pause stopped it.</td><td><span class="say">"Resumed. The queue is running again."</span></td><td>{A:excited}</td><td></td></tr>
+<tr><td><b>Stop a job</b> {ASK}<span class="ph">stop the job / cancel this task / end my code session / cancel the running task</span></td><td>Picks the running code session, else a task it can cancel, else Improve. Asks first and waits 20 s.</td><td><span class="say">"Stop &hellip;? Yes or no."</span> Yes: <span class="say">"Stopped."</span> No: <span class="say">"Okay, I left it as it is."</span></td><td>{A:worried} on the question; {A:sorry} when stopped</td><td>Nothing to stop: <span class="say">"Nothing is running that I can stop."</span> {A:surprised}</td></tr>
+<tr><td><b>Retry failed jobs</b><span class="ph">retry the failed jobs / retry failed / run the failed tasks again</span></td><td>Retries up to 5 failed queue tasks.</td><td><span class="say">"Retrying &lsquo;&hellip;&rsquo;."</span> or <span class="say">"Retrying 3 failed tasks."</span></td><td>{A:happy}</td><td>A failed code session: open it on the Code page. None: <span class="say">"Nothing has failed. Nice!"</span></td></tr>
+<tr><td><b>Start the next job</b><span class="ph">start the next job / run the next task in the queue / next job</span></td><td>Automation off: turns it on. Else resumes a paused task, else names the next queued task.</td><td><span class="say">"Starting the queue."</span> / <span class="say">"Started &lsquo;&hellip;&rsquo;."</span> / <span class="say">"&lsquo;&hellip;&rsquo; is next. It starts as soon as a slot is free."</span></td><td>{A:excited} or {A:happy}</td><td>Empty: <span class="say">"The queue is empty."</span></td></tr>
+</table>
+
+<h3>Account switch</h3>
+<p class="grp-intro">2 commands plus the answers to its questions. Both ask first.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Switch Claude account</b> {ASK}<span class="ph">switch to my other Claude account / use my other Claude account / switch Claude accounts / switch to my other account / use my other account</span></td><td>Picks the signed-in Claude account with the most room left and asks first (20 s).</td><td><span class="say">"Switch Claude to &lt;nickname&gt; (12% used)? Yes or no."</span> Yes: <span class="say">"Done. Claude now uses &lt;nickname&gt;."</span> and the card.</td><td>{A:surprised} on the question; a cheer when done</td><td>"My other account" with no AI named means Claude. No other account: it says so with {A:sorry}. Failure: "Try it on the Accounts page."</td></tr>
+<tr><td><b>Switch ChatGPT account</b> {ASK}<span class="ph">switch to my other ChatGPT account / use my other Codex account / switch ChatGPT accounts</span></td><td>The same for ChatGPT and Codex.</td><td>As above.</td><td>as above</td><td></td></tr>
+<tr><td><b>Yes / no</b><span class="ph">yes / sure / go ahead / do it &middot; no / not now / never mind / nah</span></td><td>Answers a stop or switch question, or "Want details?".</td><td>See each command.</td><td>see each command</td><td>The question lapses after 20 s.</td></tr>
+<tr><td><b>At 98%: switch, pause or keep going</b><span class="ph">switch / switch accounts / other account &middot; pause / pause the job / hold on / wait &middot; keep going / continue / carry on / leave it</span></td><td>When a plan hits 98% while a job runs, it asks what to do and listens 30 s. Switch asks the switch question; pause pauses the jobs; keep going leaves it.</td><td>Keep going: <span class="say">"Okay, I'll keep going. I'll tell you if it runs out."</span> The card shows Switch, Pause and Keep going buttons.</td><td>{A:worried}</td><td>Shown even in quiet hours, without sound.</td></tr>
+</table>
+
+<h3>Alerts it raises by itself</h3>
+<p>While the companion is on, a watcher reads plans and jobs every 45 s. It needs no command.</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Alert</th><th style="width:44%">What it says or shows</th><th>Reaction</th></tr></thead>
+<tr><td>Near a limit</td><td>"Claude is at 90%." at each threshold (default 80 / 90 / 98%; setting "Near a limit at").</td><td>{A:worried}; from the second threshold it "sweats" ({A:worried} every 60 s while idle). Chime levels 1&ndash;3.</td></tr>
+<tr><td>Weekly 95%</td><td>"Heads up: Claude's week is at 95%."</td><td>{A:worried}</td></tr>
+<tr><td>Weekly 98%: handoff</td><td>"&hellip; time for the handoff. Write HANDOFF_NOW so the other account can carry on. Want me to open the Usage page?" Yes opens Usage &amp; Stats.</td><td>{A:worried}; shown in quiet hours</td></tr>
+<tr><td>A limit reset</td><td>"&hellip; reset. Fresh start!"</td><td>a cheer: {A:excited} then {A:happy}</td></tr>
+<tr><td>Job finished</td><td>"&lsquo;&hellip;&rsquo; finished!" with an Open it button.</td><td>a cheer</td></tr>
+<tr><td>Job failed</td><td>What went wrong in plain words and a fix, with Retry (queue tasks) and Open it.</td><td>{A:sorry}</td></tr>
+<tr><td>Job needs you</td><td>"&lsquo;&hellip;&rsquo; needs you." with Open it.</td><td>{A:worried}; shown in quiet hours</td></tr>
+<tr><td>Account switched elsewhere</td><td>"Switched Claude to &lt;nickname&gt;."</td><td>{A:surprised}</td></tr>
+<tr><td>Check-ins</td><td>Setting: every hour, or when you come back after 10+ idle minutes: usage and what is running.</td><td>{A:waving}</td></tr>
+<tr><td>Daily recap at a set time</td><td>Setting "Daily recap" = At a set time (18:00&ndash;23:00).</td><td>{A:happy}</td></tr>
+</table>
+<p class="small">Quiet hours (Voice page) hold alerts until quiet hours end ("While it was quiet: &hellip;"), except 98% and "needs you", which show without sound. Alert sounds: a soft chime per level (default) or voice only.</p>
+
+<h3>The status card and the working signs</h3>
+<ul class="tight">
+<li><b>Card:</b> a small Neon dashboard above the companion: bars per plan window with % and reset time, a "Switch to &lt;nickname&gt;" link (Yes / No), the forecast, the job list with % (click a job to open it), money, and Usage, Pause or Resume buttons. Pin keeps it; it hides after 20 s otherwise (setting "Status card"). It refreshes every 10 s while open.</li>
+<li><b>Progress sign:</b> while a job runs, it holds a sign with the job's name and % (or time running, in 5-minute steps). A countdown timer sign comes first.</li>
+<li><b>Working pose:</b> while a code session, an outside Claude Code or Codex session or Build itself runs, CRT Bot types ({A:typing}). Voice and sleep come first.</li>
+</ul>
+</section>
+

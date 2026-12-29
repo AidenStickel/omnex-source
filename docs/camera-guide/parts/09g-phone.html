@@ -1,0 +1,35 @@
+<section class="flow">
+<h2 id="phone">15. The phone as the PC's camera {NV}</h2>
+<p>The Omnex phone app can now be a wireless second camera for this PC. Tracking, gestures, games, calibration, photos and recordings read it exactly like a webcam. The pictures go only to your own PC, over your private live link (Tailscale or home Wi-Fi), and only while the phone screen is open and the PC asks. The phone app now needs <b>Android 9 or newer</b>. None of this was tried on a real phone yet: camera rotation, the encoder, and the frame rate over Tailscale and Wi-Fi are untested.</p>
+
+<h3>Set it up</h3>
+<ol class="steps">
+<li><b>On the PC:</b> open the Camera page and turn the camera on. Under the preview, set <b>Camera source</b> to <b>Phone camera</b>. Or say "use my phone camera".</li>
+<li><b>On the phone:</b> open Omnex &rarr; Home &rarr; <b>CRT Bot</b> &rarr; <b>Use this phone as your PC's camera</b>. The screen is titled "PC's camera".</li>
+<li>Lean the phone against something, screen toward you. The phone stays awake while the screen is open.</li>
+<li>The PC's status line reads "Phone camera connected &middot; <i>N</i> pictures a second". The phone reads "Your PC is using this camera &middot; <i>N</i> pictures a second".</li>
+<li>To stop, press <b>Stop</b> on the phone, or set Camera source back to <b>This PC's camera</b>, or say "use the PC camera".</li>
+</ol>
+
+<h3>What the status lines mean</h3>
+<table class="sm">
+<thead><tr><th style="width:42%">Line</th><th>What to do</th></tr></thead>
+<tr><td>"Turn the camera on, then open Omnex on your phone: CRT Bot &rarr; Use this phone as your PC's camera."</td><td>Press <b>Turn camera on</b> under the preview.</td></tr>
+<tr><td>"Waiting for your phone. On the phone: Omnex &rarr; CRT Bot &rarr; Use this phone as your PC's camera."</td><td>Open that screen on the phone, and check that the phone reaches the PC.</td></tr>
+<tr><td>Phone: "Needs the live link to your PC (Tailscale or the same Wi-Fi)."</td><td>Turn on Tailscale or join the same Wi-Fi. The sync server alone can't carry pictures.</td></tr>
+<tr><td>Phone: "Update Omnex on your PC to use the phone as its camera."</td><td>The PC runs an older Omnex without this feature.</td></tr>
+<tr><td>Preview: "Waiting for your phone's camera&hellip;"</td><td>The PC asked, and no picture has arrived yet.</td></tr>
+</table>
+
+<h3>How it works</h3>
+<ul class="tight">
+<li>The phone sends one JPEG picture per request over the existing HTTPS live link, which already has a pinned certificate and only accepts private networks and your paired or signed-in phone.</li>
+<li>It sends the next picture only after the PC answered the last one, at most 12 a second, at 480p and quality 70.</li>
+<li>The PC keeps only the newest picture, in memory. It is never saved unless you take a photo or record.</li>
+<li>The phone asks every 2 s whether the PC wants pictures. When the PC stops asking (camera off, Force camera off, or another source), a 4 s lease runs out and the phone stops.</li>
+<li>Pictures arrive upright and unmirrored, like a webcam. The PC mirrors the preview as it does for its own camera.</li>
+</ul>
+
+<h3>Phone camera games</h3>
+<p>The phone can also play camera games on its own camera: rock paper scissors, Simon says and "show me fingers". They read your hand on the phone. The hand model downloads once (about 8 MB) and then works offline. "Also on my PC" makes CRT Bot on the PC play the same moves. The Omnex Companion Commands guide covers CRT Bot on the phone.</p>
+</section>

@@ -4,11 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'chat.dart';
+import 'companion/companion_screen.dart';
 import 'code.dart';
 import 'home.dart';
 import 'hub.dart';
 import 'notes.dart';
 import 'phone_notify.dart';
+import 'phone_push.dart';
+import 'secure_session.dart';
 import 'share_intake.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
@@ -19,11 +22,17 @@ import 'stats.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'ui.dart';
+import 'wake.dart';
+import 'voice_api.dart';
+import 'voice_screen.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final cfg = await ServerConfig.load();
-  await Supabase.initialize(url: cfg.url, publishableKey: cfg.anonKey);
+  await initSupabase(cfg.url, cfg.anonKey);
+  // N204: instant alerts. A wake-up can start the app in the background; then only the receiver runs.
+  await PhonePush.init();
+  if (PhonePush.isBackgroundStart(args)) return;
   runApp(const OmnexMobile());
 }
 
@@ -46,7 +55,7 @@ class OmnexMobile extends StatefulWidget {
 }
 
 class _OmnexMobileState extends State<OmnexMobile> {
-  final _hub = Hub();
+  final _hub = Hub(pairStore: PairStore());
   StreamSubscription<AuthState>? _auth;
 
   @override
@@ -58,6 +67,10 @@ class _OmnexMobileState extends State<OmnexMobile> {
     // 5.12: background checks and notification buttons run here while the app is open.
     PhoneNotify.registerMain();
     if (Supabase.instance.client.auth.currentSession != null) _hub.start();
+    // Phone voice update: a PC paired with a code works without signing in to the sync server.
+    _hub.loadPaired().then((_) {
+      if (_hub.paired != null) _hub.start();
+    });
   }
 
   void _listen() {
@@ -67,7 +80,7 @@ class _OmnexMobileState extends State<OmnexMobile> {
         case 'start':
           _hub.start();
         case 'stop':
-          _hub.stop();
+          if (_hub.paired == null) _hub.stop();
       }
       if (mounted) setState(() {});
     });
@@ -93,7 +106,7 @@ class _OmnexMobileState extends State<OmnexMobile> {
           title: 'Omnex',
           debugShowCheckedModeBanner: false,
           theme: themeFor(p),
-          home: Supabase.instance.client.auth.currentSession == null ? const SignInScreen() : const Shell(),
+          home: Supabase.instance.client.auth.currentSession == null && _hub.paired == null ? const SignInScreen() : const Shell(),
         ),
       ),
     );
@@ -140,7 +153,7 @@ class _SignInScreenState extends State<SignInScreen> {
         if (bad != null) throw bad;
         await ServerConfig(url, anon).save();
         await Supabase.instance.dispose();
-        await Supabase.initialize(url: url, publishableKey: anon);
+        await initSupabase(url, anon);
         clientReset.value++; // listen to the new client's sign-in events
       }
       await Supabase.instance.client.auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
@@ -180,6 +193,10 @@ class _SignInScreenState extends State<SignInScreen> {
           FilledButton(onPressed: _busy ? null : _signIn, child: Padding(padding: const EdgeInsets.all(12), child: Text(_busy ? 'Signing in…' : 'Sign in'))),
           const SizedBox(height: 12),
           TextButton(onPressed: () => setState(() => _showServer = !_showServer), child: Text(_showServer ? 'Hide server' : 'Server settings')),
+          // Phone voice update: no sync server? Pair straight with the PC.
+          TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PairScreen())),
+              child: const Text('Sync server down? Pair with your PC by code')),
           if (_showServer) ...[
             TextField(controller: _server, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Sync server address')),
             const SizedBox(height: 8),
@@ -211,11 +228,14 @@ class _ShellState extends State<Shell> {
     // 5.6: the tutorial opens by itself once on a new install.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await Tutorial.due() && mounted) Tutorial.open(context, advanced: HubScope.of(context).advanced);
-      // 5.6: the widget's Ask button opens a new chat.
-      if (await WidgetService.launchedForAsk() && mounted) _ask();
+      // 5.6: the widget's Ask button opens a new chat; the CRT Bot widget opens his screen.
+      final host = await WidgetService.launchedHost();
+      if (host == 'ask' && mounted) _ask();
+      if (host == 'companion' && mounted) _openBot();
     });
     WidgetService.clicks.listen((u) {
       if (u?.host == 'ask' && mounted) _ask();
+      if (u?.host == 'companion' && mounted) _openBot();
       if (u?.host == 'notes' && mounted) setState(() => _tab = 'notes');
     });
     // 5.8.4 (N128): Share to Omnex from any app.
@@ -234,6 +254,8 @@ class _ShellState extends State<Shell> {
     };
     WidgetsBinding.instance.addPostFrameCallback((_) => PhoneNotify.takePendingApproval());
   }
+
+  void _openBot() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CompanionScreen()));
 
   Future<void> _confirmApproval(String id, String detail) async {
     final allow = await showDialog<bool>(
@@ -289,6 +311,12 @@ class _ShellState extends State<Shell> {
             avatar: Icon(hub.live ? Icons.bolt : Icons.cloud_sync, size: 16, color: hub.live ? p.ok : p.muted),
             label: Text(hub.connecting ? 'Connecting…' : (hub.live ? 'Live' : 'Sync'), style: const TextStyle(fontSize: 12)),
             onPressed: () => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => const ConnectionSheet()),
+          ),
+          // Phone voice update: "Hey Omnex" and push-to-talk.
+          IconButton(
+            tooltip: 'Voice',
+            icon: const Icon(Icons.mic_none),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VoiceScreen())),
           ),
           IconButton(
             tooltip: 'Notifications',
@@ -347,6 +375,23 @@ class ConnectionSheet extends StatelessWidget {
             Muted('PC: ${h.name} · port ${h.port}'),
             for (final a in h.addresses) Muted('${a.kind == 'tailscale' ? 'Tailscale' : 'Wi-Fi'} ${a.ip}'),
             Muted('Certificate ${h.fingerprint.substring(0, 23)}…'),
+            // N206: wake the PC from the same Wi-Fi (wake-on-LAN must be on in the PC's network card settings).
+            if (h.wake != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.power_settings_new),
+                  label: const Text('Wake PC (same Wi-Fi)'),
+                  onPressed: () async {
+                    try {
+                      await wakePc(h.wake!);
+                      if (context.mounted) toast(context, 'Wake signal sent. Your PC takes up to a minute to come up; then press Reconnect.');
+                    } catch (e) {
+                      if (context.mounted) toast(context, "Couldn't send the wake signal: $e");
+                    }
+                  },
+                ),
+              ),
             if (hub.pcVersion.isNotEmpty) Muted('Omnex ${hub.pcVersion} on the PC'),
             // 5.12: why the live link isn't up, per address.
             if (!hub.live && hub.mode != LinkMode.server)

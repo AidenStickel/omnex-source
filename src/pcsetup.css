@@ -1,0 +1,18 @@
+/* New PC setup (src/pages/PcSetupPage.tsx): on top of the shared redesign parts, theme variables only. */
+.pcs-page { display: flex; flex-direction: column; gap: 14px; max-width: 1080px; }
+.pcs-hero .st-hero-title { font-size: 20px; }
+.pcs-next ol { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.pcs-group { display: flex; flex-direction: column; gap: 0; padding: 12px 14px; }
+.pcs-group-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 6px; }
+.pcs-group-h h3 { margin: 0; }
+.pcs-row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--border); }
+.pcs-group-h + .pcs-row { border-top: 0; }
+.pcs-state { justify-self: start; white-space: nowrap; }
+.pcs-text { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.pcs-text .small { overflow-wrap: anywhere; }
+.pcs-row[data-state="ready"] .pcs-text b { font-weight: 600; }
+.pcs-share { width: min(640px, 94vw); max-height: 88vh; overflow: auto; }
+.pcs-share h3 { margin: 12px 0 6px; }
+.pcs-json { width: 100%; min-height: 110px; resize: vertical; font-size: 12px; box-sizing: border-box; }
+.pcs-missing { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 720px) { .pcs-row { grid-template-columns: 1fr auto; } .pcs-state { grid-column: 1 / -1; } }

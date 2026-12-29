@@ -1,0 +1,113 @@
+<!-- title: src/components/onepress/OnePressPanel.tsx | Best models for this PC panel -->
+<!-- title: src/components/onepress/OnePressParts.tsx | Panel parts (feature rows, run view, settings, history) -->
+<!-- title: src/components/libai/AiHome.tsx | AI hub Models page: the one-press box -->
+<!-- title: src/lib/aiHome.ts | AI hub model rows, feature labels and the five steps -->
+<!-- title: src/lib/onepress/view.ts | One-press plan summary and budget rules -->
+<!-- title: src/lib/onepress/api.ts | One-press page API (open, scan, install) -->
+<!-- title: src/lib/voice/v3/onePressActions.ts | One-press voice phrases -->
+<!-- title: src/lib/voice/v3/onePressRun.ts | One-press voice action -->
+<!-- title: src-tauri/src/onepress/specs.rs | Reading this PC -->
+<!-- title: src-tauri/src/onepress/curated.json | Built-in model list v1 -->
+<!-- title: src-tauri/src/onepress/fit.rs | Fit and speed estimates -->
+<!-- title: src-tauri/src/onepress/pick.rs | Picks per feature within the budget -->
+<!-- title: src-tauri/src/onepress/online.rs | Online check (Ollama library and Hugging Face) -->
+<!-- title: src-tauri/src/onepress/writes.rs | Settings written per feature -->
+<!-- title: src-tauri/src/onepress/logic.rs | Real speed and logic test, swap rule -->
+<!-- title: src-tauri/src/onepress/monthly.rs | Monthly ask-first check -->
+<!-- title: src-tauri/src/onepress/store.rs | One-press settings and history on this PC -->
+<!-- title: tests/ui/onePress.test.mjs | One-press tests -->
+<!-- title: tests/ui/onePressScreen.test.mjs | One-press screen tests -->
+<!-- title: src-tauri/src/onepress/tests.rs | One-press Rust tests -->
+<h3>What it is and why</h3>
+<p>One button now finds the best local AI models for this PC and sets up every local AI feature with them. You asked for "a one press button that detects your system specs, searches for all the best, smartest, and fastest models, tells you those models and their strengths and weaknesses and how they fit onto your PC, and asks if you would like to install and set them up" {R:docs/superpowers/specs/2026-12-27-one-press-local-ai.md}.</p>
+<p>The button reads your hardware, picks a model per feature from a built-in list plus an online check, and explains each pick. Nothing downloads until you press <b>Install and set up</b>. After install, a real speed and logic test swaps any model that underperforms {R:git:5a6b8b0}.</p>
+<div class="how"><b>Asking before downloads:</b> On December 27 you asked that every download wait for your OK. This flow already asks. The plan names each model, its size and the total "GB to download" before you press <b>Install and set up</b>. The monthly check only offers <b>Upgrade</b> / <b>Not now</b>. The online check reads web pages but downloads no files {R:src/components/onepress/OnePressPanel.tsx} {ASK} {NET}.</div>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See your PC as Omnex sees it: processor, threads, RAM, graphics card and its free memory, drives and free space.</li>
+<li>Get the best fitting model for each of 9 features, with strengths, weaknesses and how it fits.</li>
+<li>Untick features, pick a drive and set a size budget before anything installs.</li>
+<li>Install and wire up everything in one press: downloads, settings, then a real test.</li>
+<li>Remove old models, only the ones you tick.</li>
+<li>Get a monthly offer when a clearly better model appears.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open the <b>AI</b> hub pill, then the <b>Models</b> tab (the Local AI Center) {R:src/lib/pillHubs.ts} {R:src/components/libai/AiHome.tsx}.</li>
+<li>In the <b>Best models for this PC</b> box, press <b>Find the best models for this PC</b>. <b>Drive and budget</b> opens the same panel.</li>
+<li>Or say <span class="say">"set up my local AI"</span>, <span class="say">"find the best models for my PC"</span> or <span class="say">"check for better local models"</span> {R:src/lib/voice/v3/onePressActions.ts}. Argus says <span class="reply">"Checking this PC for the best local models. I'll show you the picks; nothing installs until you say so."</span> {R:src/lib/voice/v3/onePressRun.ts}</li>
+<li>The panel <b>Best models for this PC</b> opens and scans at once. It reads this PC and checks the Ollama library and Hugging Face for newer models {NET}. Offline, it uses the built-in list.</li>
+<li>Read <b>This PC</b>. Then read <b>The plan</b>. Its summary line gives the features on, how many change, the GB to download and the budget {R:src/lib/onepress/view.ts}.</li>
+<li>Open <b>Strengths, weaknesses and what changes</b> under any feature. It lists the settings it will set and other good fits.</li>
+<li>Untick any feature you do not want.</li>
+<li>Under <b>Where files go</b>, pick the <b>Drive for new files</b> and the <b>Size budget</b>.</li>
+<li>Under <b>Old models</b>, tick only the models you want deleted. Nothing is deleted unless ticked.</li>
+<li>Press <b>Install and set up</b>. This is the yes {ASK}. The button stays off while the plan is over budget or there is nothing to change.</li>
+<li>Watch the run: downloads go through the Downloads bar, then settings are written and read back, then the real test runs.</li>
+<li>Check <b>History</b> at the bottom for past runs.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Read this PC</b></td><td>Processor, threads, RAM, graphics card, its memory and what other programs hold, the backend (CUDA, ROCm, Vulkan, Metal or processor only), drives with free space, the OS and Ollama's models folder {R:src-tauri/src/onepress/specs.rs}.</td><td><b>Find the best models for this PC</b></td></tr>
+<tr><td><b>Built-in list</b></td><td>Version 1 has 44 entries for 9 features, with quality, size, strengths, weaknesses and license {R:src-tauri/src/onepress/curated.json}.</td><td>Automatic.</td></tr>
+<tr><td><b>Online check</b></td><td>Reads ollama.com library pages for the listed families and their next generations, and Hugging Face's newest models (notes only). Plain requests with no personal data. New sizes are marked "not rated yet" {R:src-tauri/src/onepress/online.rs}.</td><td>On each press, and the monthly check. {NET}</td></tr>
+<tr><td><b>Fit estimate</b></td><td>Estimates speed from the model's size on the card and in RAM and their bandwidth. Calibrated on your PC: qwen4:35b-a3b estimated 14.3 vs 14.2 tokens/s measured {MEAS} {R:src-tauri/src/onepress/fit.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Picks per feature</b></td><td>Scores quality plus speed against a target (quick 40, smart 8, coding 10, vision 6 tokens/s). A current model stays unless the best pick is clearly better (1.0 or more) {R:src-tauri/src/onepress/pick.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Feature checklist</b></td><td>Quick brain, smart brain, coding, hearing, speaking voice, vision, memory search, image generation and offline knowledge {R:src/lib/aiHome.ts}.</td><td>Tick or untick in <b>The plan</b>.</td></tr>
+<tr><td><b>Drive and budget</b></td><td>Defaults to the drive with the most free space and 60% of its free space {R:src-tauri/src/onepress/store.rs}.</td><td><b>Where files go</b></td></tr>
+<tr><td><b>Install and set up</b></td><td>Ollama pulls through the Downloads bar. Hearing and voice use verified downloads, a test, then a switch. Offline knowledge uses the Library's checked download. Image generation is a guided step (checks for ComfyUI or Forge).</td><td><b>Install and set up</b> {ASK}</td></tr>
+<tr><td><b>Wire up every feature</b></td><td>Quick brain sets <code>argus.quickModel</code>, <code>argus.mind.quickModel</code> and the Thinking slot. Smart brain sets <code>argus.hardModel</code>, <code>argus.mind.localModel</code> and <code>argus.handsModel</code>. Coding adds a "Best for Coding" router rule. Vision sets the Eyes slot. Memory search sets <code>kb.embedModel</code> {R:src-tauri/src/onepress/writes.rs}.</td><td>Automatic after install.</td></tr>
+<tr><td><b>Real test and swap</b></td><td>A speed prompt and 10 logic questions graded by code. Under half the estimated speed, or under the logic bar (quick and vision 6/10, smart and coding 8/10), swaps in the next-best fit. Up to 2 swaps {R:src-tauri/src/onepress/logic.rs}.</td><td>Automatic after install.</td></tr>
+<tr><td><b>Old models</b></td><td>Lists models that stop being used. Deletes only those you tick.</td><td><b>Old models</b> checkboxes</td></tr>
+<tr><td><b>Monthly check</b></td><td>Every 30 days, while on and online. Better picks become one Inbox notice with the percent gained. <b>Upgrade</b> / <b>Not now</b> in the panel {R:src-tauri/src/onepress/monthly.rs}.</td><td>Automatic; answer in the panel. {ASK}</td></tr>
+<tr><td><b>History</b></td><td>Keeps the last 20 runs on this PC.</td><td>Bottom of the panel.</td></tr>
+<tr><td><b>Voice phrases</b></td><td>Open the panel and scan. Installing still needs the button.</td><td><span class="say">"set up my local AI"</span></td></tr>
+</tbody></table>
+<p class="small">The AI hub's box also shows the five steps: Detect this PC, Find the best models, Estimate the fit, Real speed test, Set up every feature. It lists what the last run set up.</p>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Check for better models once a month<br><code>device.onepress.settings</code> (monthly)</td><td>Bottom of the <b>Best models for this PC</b> panel</td><td>On</td><td>Runs the monthly ask-first check {R:src/components/onepress/OnePressParts.tsx}.</td></tr>
+<tr><td>Default size budget<br><code>device.onepress.settings</code> (budgetGb)</td><td>Same place</td><td>Empty: 60% of the drive's free space</td><td>Caps what one run may download.</td></tr>
+<tr><td>Drive for new files<br><code>device.onepress.settings</code> (drive)</td><td><b>Where files go</b></td><td>The drive with the most free space</td><td>Where files with no folder yet go.</td></tr>
+<tr><td>Measured speeds, history, monthly state<br><code>device.onepress.measured</code>, <code>.history</code>, <code>.monthly</code></td><td>Kept by the panel</td><td>Empty</td><td>This PC only; sync never copies them.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Turn the network off. Press <b>Find the best models for this PC</b>. The panel should say "Offline: using the built-in list".</li>
+<li>Turn the network on and press <b>Scan again</b>. Check the line about Ollama and Hugging Face.</li>
+<li>Check <b>This PC</b>: Ryzen 7 5800X, RX 6600 8 GB, 64 GB RAM, and G: with the most free space.</li>
+<li>Read the plan and the total download size. Untick a feature and watch the total change.</li>
+<li>Press <b>Install and set up</b> only for a small change you approve. Watch the Downloads bar and the test.</li>
+<li>Say "set up my local AI". The panel should open and Argus should say nothing installs until you say so.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/onePress.test.mjs</code> and <code>tests/ui/onePressScreen.test.mjs</code> cover the voice phrases, the view and the panel {R:tests/ui/onePress.test.mjs} {R:tests/ui/onePressScreen.test.mjs}. <code>src-tauri/src/onepress/tests.rs</code> and <code>tests_run.rs</code> cover the fit math, picks, writes, the swap rule and a full run on a fake PC {R:src-tauri/src/onepress/tests.rs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Real Ollama pulls through the run, the Library download wait and Ollama's delete call. No real download ran while building {R:docs/superpowers/specs/2026-12-27-one-press-local-ai.md}.</li>
+<li>{NT} The live ollama.com page layout. The parser matches the December 27 page.</li>
+<li>Apple and NVIDIA speed estimates are untested. There is no such hardware here.</li>
+<li>Estimates can miss: qwen3:8b was estimated at about 15 tokens/s and measured 5.2 {MEAS}. The real test and swap rule exist for this.</li>
+<li>Ollama's nomic is assumed to give the same vectors as LM Studio's for the voice meaning ladder {ASSUME}.</li>
+<li>Each press runs the online check at once. There is no offline-only scan button {INF}.</li>
+<li>The plan the builder estimated for your PC kept qwen3:1.7b as the quick brain. The quick-brain update later made qwen3:4b the default {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["One-press local AI setup", "<b>AI</b> hub, <b>Models</b>, <b>Find the best models for this PC</b>"],
+["By voice", "<span class=\"say\">\"set up my local AI\"</span> / <span class=\"say\">\"find the best models for my PC\"</span>"],
+["Install and set up", "Press <b>Install and set up</b> in the panel (nothing downloads before this)"],
+["Drive and size budget", "<b>Where files go</b> in the panel"],
+["Monthly upgrade check", "Automatic, ask-first: <b>Upgrade</b> / <b>Not now</b> in the panel"]
+]</script>

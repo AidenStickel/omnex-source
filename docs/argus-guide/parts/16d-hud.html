@@ -1,0 +1,44 @@
+<section>
+<h2 id="hud">20. The full HUD</h2>
+<p class="grp-intro">Owner's answer 9: "Argus, HUD on" summons a transparent overlay across the monitors, and "HUD off" hides it [73]. It is built. It covers all four of your 1920 &times; 1080 screens at once [73], [75].</p>
+
+<h3>20.1 Show and hide it</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say or do</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"Argus, HUD on"</span>, <span class="say">"show me the HUD"</span>, <span class="say">"bring up the HUD"</span>, <span class="say">"full HUD"</span>, <span class="say">"suit up"</span>, <span class="say">"heads up display on"</span></td><td>The HUD appears over every monitor [73], [75].</td><td>Works with either companion [73].</td></tr>
+<tr><td><span class="say">"HUD off"</span>, <span class="say">"hide the HUD"</span>, <span class="say">"close the HUD"</span>, <span class="say">"dismiss the HUD"</span>, <span class="say">"HUD away"</span></td><td>Hides it. It also clears the panels beside Argus [73].</td><td>These phrases come first, so the older "hide the HUD" no longer means "clear the panels" [73].</td></tr>
+<tr><td><span class="say">"toggle the HUD"</span></td><td>Flips it on or off [73].</td><td></td></tr>
+<tr><td>Press <b>Esc</b> in any program</td><td>Hides it [73].</td><td>A small watcher checks Esc every 40 ms while it shows [73].</td></tr>
+<tr><td>Companion page &rarr; Argus: talk &rarr; Full HUD &rarr; <b>Show or hide the HUD</b></td><td>Flips it on or off [73].</td><td>In the "Try it" row, shown while Full HUD is on [73].</td></tr>
+</table>
+
+<h3>20.2 What it shows, monitor by monitor</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Monitor</th><th>Panels</th></tr></thead>
+<tr><td><b>Main monitor</b></td><td>The time and date on top. Argus's rings in the middle with what he is doing: "Listening", "Working on it", "Waiting on you" or "Standing by". Now playing below [73].</td></tr>
+<tr><td><b>Left of main</b></td><td>System status: Guardian bars for CPU, GPU, VRAM, RAM and drives, the network line and the status line [73].</td></tr>
+<tr><td><b>Right of main</b></td><td>Tasks and what waits on you, then the next calendar event [73].</td></tr>
+<tr><td><b>The next monitor right</b></td><td>The latest popup cards, then the weather [73].</td></tr>
+<tr><td>Fewer monitors</td><td>Groups share a screen: system on the left, the rest on the right [73].</td></tr>
+</table>
+<ul class="tight">
+<li>The time, rings, system and tasks always show [73].</li>
+<li>Now playing shows only while something plays: the welcome song, or the PC's own media [73].</li>
+<li>The calendar shows only with an event in the next day [73].</li>
+<li>Weather shows only with a city set, weather allowed and Omnex online. It is fetched at most every 20 minutes {NET} [73].</li>
+<li>The data refreshes every 2 s while the HUD shows, and stops when it hides [73].</li>
+<li>Only the HUD's buttons take clicks. Everything else clicks through to your programs [73].</li>
+<li>The look is near-black glass with thin cyan lines and corner brackets on every monitor [73].</li>
+</ul>
+
+<h3>20.3 Settings</h3>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>argus.hud</td><td>on / off</td><td>on</td><td>The "Full HUD" switch in Argus: talk</td></tr>
+<tr><td>argus.hudMotion</td><td>Subtle / Full / Still</td><td>Subtle</td><td>Subtle: slow ring turns. Full: faster rings, a scan sweep, a breathing core. Still: no motion</td></tr>
+</table>
+<p class="small">Source: [73], [75]. "Reduced motion" in Omnex Settings always means Still [73].</p>
+<div class="how"><b>Not verified on the real screens:</b> the window spanning all four monitors with mixed scaling; click-through with the cursor test; Esc from other programs; the cost of the overlay on top of games {NT} [73].</div>
+</section>

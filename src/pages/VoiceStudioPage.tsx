@@ -2,10 +2,15 @@
 // from my app"). Speak, your voices, Voice Design, instant cloning, the Voice Library, voice changer, sound
 // effects, audio isolation, speech to text and history. The account card is shared with Accounts and
 // Connections. Backend: src-tauri/src/elevenlabs.rs.
-import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { useTitleSlot } from "../components/companion/TitleSlot";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api, errorText, NAVIGATE } from "../lib/api";
+import { askYes } from "../lib/ask";
+// The free studio is big: it loads when Voice Studio opens, not at start-up (speed budgets).
+const LocalVoiceStudio = lazy(() => import("./LocalVoiceStudio").then((m) => ({ default: m.LocalVoiceStudio })));
 
 export interface ElStatus { connected: boolean; source: string | null; tier: string | null; used: number; limit: number; resetsAt: number | null; voiceSlotsUsed: number | null; voiceLimit: number | null; canClone: boolean; canProfessional: boolean; name: string | null; error: string | null; missing: string[] }
 interface Voice { voiceId: string; name: string; category: string | null; description: string | null; labels: [string, string][]; previewUrl: string | null }
@@ -211,7 +216,8 @@ function Recorder(props: { onFile: (path: string) => void }) {
 
 const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
-export function VoiceStudioPage() {
+/** The ElevenLabs studio (paid). Shown in Voice Studio's "ElevenLabs (costs money)" tab. */
+function ElevenLabsStudio() {
   const [status, reloadStatus] = useElStatus();
   const on = !!status?.connected && !status.error;
   const [voices, reloadVoices] = useVoices(on);
@@ -293,13 +299,13 @@ export function VoiceStudioPage() {
     <div className="el-off"><span className="grow small">{EL_FEATURES[perm]} {EL_FEATURES[perm]?.endsWith("s") ? "are" : "is"} off with this ElevenLabs connection.</span><button className="btn btn-sm btn-primary" onClick={() => setFixing(true)}>Fix connection</button></div>
   ) : null;
   return (
-    <div className="page voice-studio">
-      <div className="row"><h1 className="grow">Voice Studio</h1>
+    <div className="voice-studio">
+      <div className="row"><h2 className="grow">ElevenLabs</h2>
         {on && <span className="vs-credits" title="ElevenLabs characters used this period"><span className="plan-meter"><i className={pct >= 80 ? "warn" : "ok"} style={{ width: `${Math.min(100, pct)}%` }} /></span>{status!.used.toLocaleString()} / {status!.limit.toLocaleString()} chars</span>}
         <button className="btn btn-sm btn-ghost" onClick={() => void invoke("el_open_site", { page: "voicelab" })}>elevenlabs.io ↗</button>
         <button className="btn btn-sm btn-ghost" onClick={() => void invoke("el_open_folder")}>Open voice folder</button>
       </div>
-      <p className="muted">ElevenLabs inside Omnex: speak with any voice, design and clone voices, browse the Voice Library, change voices in recordings, make sound effects and transcribe audio.</p>
+      <p className="muted">ElevenLabs inside Omnex (costs money: it uses your ElevenLabs characters): speak with any voice, design and clone voices, browse the Voice Library, change voices in recordings, make sound effects and transcribe audio.</p>
       {!on && <ElevenLabsAccount onChange={() => { reloadStatus(); reloadVoices(); }} />}
       {on && (
         <>
@@ -360,7 +366,7 @@ export function VoiceStudioPage() {
                       <div className="row">
                         <button className="btn btn-sm" onClick={() => { setVoice(x.voiceId); setTab("speak"); }}>Use</button>
                         {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost" onClick={() => setEditing({ id: x.voiceId, name: x.name, description: x.description ?? "" })}>Edit</button>}
-                        {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost danger-text" onClick={() => { if (window.confirm(`Delete the voice "${x.name}" from your ElevenLabs account? This can't be undone.`)) void run(async () => { await invoke("el_voice_delete", { voiceId: x.voiceId }); reloadVoices(); }); }}>Delete</button>}
+                        {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost danger-text" onClick={() => void askYes(`Delete the voice "${x.name}" from your ElevenLabs account? This can't be undone.`).then((ok) => { if (ok) void run(async () => { await invoke("el_voice_delete", { voiceId: x.voiceId }); reloadVoices(); }); })}>Delete</button>}
                       </div>
                     )}
                   </div>
@@ -493,6 +499,26 @@ export function VoiceStudioPage() {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+/** Voice Studio: the free studio on this PC (Orpheus, Kokoro, Chatterbox) and, in its own tab, ElevenLabs (paid). */
+export function VoiceStudioPage() {
+  const [which, setWhich] = useState<"local" | "elevenlabs">(() => (sessionStorage.getItem("omnex.voiceStudioTab") === "elevenlabs" ? "elevenlabs" : "local"));
+  const pick = (w: "local" | "elevenlabs") => { setWhich(w); sessionStorage.setItem("omnex.voiceStudioTab", w); };
+  // Pill Tabs: on the Argus hub the engine switch sits on the title row and the page title is the hub's.
+  const { slot, checked } = useTitleSlot();
+  const engines = (
+    <div className="seg" role="tablist" aria-label="Voice engines">
+      <button role="tab" aria-selected={which === "local"} className={which === "local" ? "on" : ""} onClick={() => pick("local")}>Studio (free, on this PC)</button>
+      <button role="tab" aria-selected={which === "elevenlabs"} className={which === "elevenlabs" ? "on" : ""} onClick={() => pick("elevenlabs")}>ElevenLabs (costs money)</button>
+    </div>
+  );
+  return (
+    <div className="page voice-studio">
+      {slot ? createPortal(engines, slot) : checked && <div className="row"><h1 className="grow">Voice Studio</h1>{engines}</div>}
+      {which === "local" ? <Suspense fallback={<p className="muted small">Opening Voice Studio…</p>}><LocalVoiceStudio /></Suspense> : <ElevenLabsStudio />}
     </div>
   );
 }

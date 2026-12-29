@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Argus Hands: the click-through banner shown while Argus operates apps on screen (spec
+     docs/superpowers/specs/2026-12-27-argus-jarvis.md, answer 6). Rust (src-tauri/src/argus/hands.rs) makes it,
+     places it at the top of the screen being worked on and passes its text. It says how to stop Argus. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Argus is working</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      #bar { box-sizing: border-box; height: 46px; margin: 4px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 12px; background: rgba(4, 18, 26, 0.86); border: 1px solid rgba(79, 209, 255, 0.75); box-shadow: 0 0 14px rgba(79, 209, 255, 0.45); color: #dff6ff; font: 600 13px/1.25 system-ui, sans-serif; }
+      #pulse { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #4fd1ff; box-shadow: 0 0 8px #4fd1ff; animation: p 1.2s ease-in-out infinite; }
+      #t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #how { flex: none; font-weight: 500; font-size: 11px; color: #9fdcf2; }
+      @keyframes p { 50% { opacity: 0.35; transform: scale(0.8); } }
+      @media (prefers-reduced-motion: reduce) { #pulse { animation: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="bar" role="status"><i id="pulse"></i><span id="t">Argus is working on screen</span><span id="how">Say “stop” · Esc · mouse to a corner</span></div>
+    <script src="argus-hands-overlay.js"></script>
+  </body>
+</html>

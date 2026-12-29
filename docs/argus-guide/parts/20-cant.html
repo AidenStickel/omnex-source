@@ -1,0 +1,61 @@
+<section>
+<h2 id="cant">29. What Argus can't do yet</h2>
+<p class="grp-intro">This chapter is honest about the gaps. Some are deliberate safety limits. Some are not built. Many features are built but not yet tried on your real hardware.</p>
+
+<h3>29.1 Not built, or weak today</h3>
+<table class="sm">
+<thead><tr><th>Gap</th><th>Today</th></tr></thead>
+<tr><td><b>Long-term chat memory in replies</b></td><td>Follow-ups work for 5 minutes. Older talks are recorded but used only when you ask, by the owner's choice [52].</td></tr>
+<tr><td><b>Offline knowledge depth</b></td><td>Offline answers depend on the local AI and the offline Wikipedia. Live facts (news, scores, prices) need "look it up online" [56].</td></tr>
+<tr><td><b>Understanding every wording</b></td><td>80.5% of 256 test phrasings are understood. 22 of 256 still run the wrong command [66].</td></tr>
+<tr><td><b>Real smart gloves</b></td><td>Omnex is glove-ready, but no glove is built. The firmware was never compiled, Bluetooth is not built, and hands on screen does not read gloves yet (Chapter 25) [87].</td></tr>
+<tr><td><b>Fixing what awareness finds</b></td><td>By the owner's choice he only tells you: "only tell me" [73].</td></tr>
+<tr><td><b>Image generation setup</b></td><td>One-press setup gives it as a guided step. It checks for ComfyUI or Forge [82].</td></tr>
+<tr><td><b>Outlook.com mail</b></td><td>Needs OAuth, which is not built [37].</td></tr>
+<tr><td><b>Writing to your calendar</b></td><td>Voice-added events stay on this PC. They are never written back [37].</td></tr>
+<tr><td><b>Sending Discord or texts by himself</b></td><td>He copies the reply and opens the app. You press Enter [37].</td></tr>
+<tr><td><b>Sprite moves</b></td><td>Dances, tricks, catch, fetch, toss, peekaboo and the like make no visible move [4].</td></tr>
+<tr><td><b>Moods on his face</b></td><td>Mood commands have no visible face on Argus {INF} [47].</td></tr>
+<tr><td><b>Mind's quick model setting</b></td><td>Stored and shown, but no Mind code reads it yet {INF} [38].</td></tr>
+<tr><td><b>Other devices</b></td><td>Skipped by the owner's answer 16 [2].</td></tr>
+<tr><td><b>Mac and Linux</b></td><td>Hands, game keys, startup checks, sign-ins, event logs, fix steps and the notification reader work on Windows only [29], [32], [33], [36], [37].</td></tr>
+</table>
+
+<h3>29.2 Deliberate limits</h3>
+<ul class="tight">
+<li>He never buys, pays, types passwords or payment details, sends or posts, deletes, or answers permission prompts on screen [31], [32].</li>
+<li>Home Assistant leaves out locks, garage doors, alarms and scripts [25].</li>
+<li>Guardian never closes Windows, Defender, the home AI or Omnex [29].</li>
+<li>Fix steps refuse disk formatting, boot changes, Defender changes, web downloads and account changes [36].</li>
+<li>Hands only opens the 42 allowlisted Settings pages [31].</li>
+<li>Games launch only from the scanned list, never from raw speech [33].</li>
+<li>One screen task at a time [30].</li>
+</ul>
+
+<h3>29.3 Not tested on real hardware yet</h3>
+<p>The builders listed these as unverified on December 27, 2026 [2], [3]. Each one is in the code and its tests pass.</p>
+<table class="sm">
+<thead><tr><th>Part</th><th>Not yet checked on the real PC</th></tr></thead>
+<tr><td>Look</td><td>The look, speed and voice bands on the real desktop window [1].</td></tr>
+<tr><td>Talk</td><td>Voiceprint at 0.5 on the real mic; whisper thresholds; barge-in with the real voice and speakers; head turn to monitor on four monitors; panel placement; open-meteo from the app; real model timings [2].</td></tr>
+<tr><td>Control</td><td>Live SignalRGB calls; the link format; whether the API needs Pro; game detection on real folders; voice server pause and restart; the wallpaper step; all of Home Assistant [2], [25].</td></tr>
+<tr><td>Guardian</td><td>LibreHardwareMonitor data; signature timing for many items; the Security log as administrator; camera intruder logging end to end [2].</td></tr>
+<tr><td>Hands</td><td>UI Automation speed on big windows; qwen4 planner quality and speed; vision accuracy; banner on four monitors; Esc and corner feel; Riot, EA and Epic paths; Game Bar and Discord keys over full-screen games; PresentMon [2].</td></tr>
+<tr><td>Mind</td><td>Mail with Gmail and others; Phone Link and Discord notifications end to end; Code mode from voice; a real overnight run; embeddings; fix plans from real event logs; the voice flow in the running app [2].</td></tr>
+<tr><td>Conversation</td><td>Real speech timing (instant replies, "One moment", the 2&ndash;5 s strong answers); Ollama streaming in the app; camera thumbs ratings; the sit-down greeting; the nightly and weekly autopilot jobs [52].</td></tr>
+<tr><td>Camera monitor moves</td><td>The head-turn steps on four monitors with the camera on monitor 2; accidental 1&ndash;4 finger counts at desk distance; pinch versus the air pen; the glide across monitors with different scaling [2].</td></tr>
+<tr><td>Gestures</td><td>Anything with a real webcam; slides with PowerPoint; Alt+Tab and volume; the radial button in the companion window [3].</td></tr>
+<tr><td>Welcome home</td><td>Clap detection with your mic and room; the song leaking into the mic; SignalRGB restoring a Solid Color scene; the celebration at your ring size [2], [61].</td></tr>
+<tr><td>Popup cards</td><td>The look on your monitors; the window growing near a screen's top; the mouse hold; the chime volume [64].</td></tr>
+<tr><td>Hearing and understanding</td><td>Your real microphone; the two-model pick; "understand any wording" spoken through the app; qwen3:4b inside Ollama while Orpheus speaks [66], [68].</td></tr>
+<tr><td>Full HUD</td><td>Spanning four monitors with mixed scaling; click-through; Esc from other programs; cost over games [73].</td></tr>
+<tr><td>Protocols</td><td>The light accent with your SignalRGB; the sound's loudness; voice steps through the live controller [73].</td></tr>
+<tr><td>Hands on screen</td><td>Calibration over four monitors; pinch thresholds; flick speed; fist hold; tab tear-off; the overlay's GPU cost [73].</td></tr>
+<tr><td>Gesture doctor</td><td>Thresholds on real MediaPipe jitter; finding a voice label said 1&ndash;3 s late; a before and after on your own practice [83].</td></tr>
+<tr><td>Awareness</td><td>Terminal text from Windows Terminal and VS Code; real build exit codes; the crash query; drive health; the neighbor table with Docker adapters; the vision model's answer format [73].</td></tr>
+<tr><td>Ready on open and close</td><td>Real start times; ending the Ollama app and SignalRGB; LM Studio's close; the busy dialog; resuming a paused download [80].</td></tr>
+<tr><td>Smart gloves</td><td>Everything with real hardware: the firmware on an ESP32, sensor noise and ranges, pinches without touch pads, motor strength, battery, Wi-Fi delay, the firewall prompt, left and right with this webcam [87].</td></tr>
+<tr><td>One-press setup</td><td>Real downloads, deletes and the live ollama.com page layout [82].</td></tr>
+</table>
+<p class="small">Checked live: the per-program graphics memory counter and the temperature note on the RX 6600; the Windows notification database layout; open-meteo, ESPN and DuckDuckGo answers against the parsers [2].</p>
+</section>

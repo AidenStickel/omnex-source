@@ -1,0 +1,58 @@
+<section>
+<h2 id="tiers">3. Spec tiers: which PC runs which model</h2>
+<p>A model's memory need is its file size plus working memory. Working memory is the KV cache (it grows with context) and about 1 GB of runtime overhead. Plan 2&ndash;6 GB above the file size at 32K context {I}. Quantization shrinks the file. <b>Q4_K_M</b> keeps quality close to the original for most use. <b>Q5_K_M</b> is a little better. <b>Q8_0</b> is near-lossless and twice the size of Q4 {I}.</p>
+
+<h3>3.1 Memory needed by model size and quantization</h3>
+<p>File sizes marked {M} are Unsloth GGUF files on Hugging Face. Others use 0.61 / 0.71 / 1.06 GB per billion parameters for Q4 / Q5 / Q8 {E}. "Needs" adds ~2 GB for 8K context and overhead {E}.</p>
+<table class="sm">
+<thead><tr><th>Model class (example)</th><th class="num">Q4 file</th><th class="num">Q5 file</th><th class="num">Q8 file</th><th class="num">Needs at Q4</th><th class="c">Today 8 GB + 32 GB</th><th class="c">16 GB + 64 GB</th><th class="c">24 GB + 64 GB</th><th class="c">32 GB + 64 GB</th></tr></thead>
+<tr><td>1.7&ndash;2B (LFM3-1.7B, Qwen3.5-2B)</td><td class="num">~1.1</td><td class="num">~1.3</td><td class="num">~2.0</td><td class="num">~3</td><td class="c">GPU / CPU</td><td class="c">GPU</td><td class="c">GPU</td><td class="c">GPU</td></tr>
+<tr><td>4B (Qwen3.5-4B)</td><td class="num">~2.5</td><td class="num">~2.9</td><td class="num">~4.3</td><td class="num">~4.5</td><td class="c">GPU</td><td class="c">GPU</td><td class="c">GPU</td><td class="c">GPU</td></tr>
+<tr><td>8&ndash;12B (Gemma 4 12B)</td><td class="num">~4.9&ndash;7.3</td><td class="num">~5.7&ndash;8.5</td><td class="num">~8.5&ndash;12.7</td><td class="num">~7&ndash;9.5</td><td class="c">tight</td><td class="c">GPU</td><td class="c">GPU</td><td class="c">GPU</td></tr>
+<tr><td>14B dense</td><td class="num">~8.6</td><td class="num">~10.0</td><td class="num">~14.9</td><td class="num">~10.5</td><td class="c">GPU+RAM, slow</td><td class="c">GPU</td><td class="c">GPU</td><td class="c">GPU</td></tr>
+<tr><td>24B dense (Devstral Small 2)</td><td class="num">~14.6</td><td class="num">~17.0</td><td class="num">~25.4</td><td class="num">~17</td><td class="c">no</td><td class="c">GPU+RAM</td><td class="c">GPU</td><td class="c">GPU</td></tr>
+<tr><td>27B dense (Qwen3.8 / 3.6-27B)</td><td class="num">16.6&ndash;16.8 {M}</td><td class="num">~19.2</td><td class="num">28.6&ndash;29 {M}</td><td class="num">~19</td><td class="c">no</td><td class="c">GPU+RAM, slow</td><td class="c">GPU</td><td class="c">GPU, Q6+</td></tr>
+<tr><td>31B dense (Gemma 4 31B)</td><td class="num">18.3 {M}</td><td class="num">~21.8</td><td class="num">32.6 {M}</td><td class="num">~21</td><td class="c">no</td><td class="c">GPU+RAM, slow</td><td class="c">GPU, tight</td><td class="c">GPU</td></tr>
+<tr><td>26B-A4B MoE (Gemma 4)</td><td class="num">16.9 {M}</td><td class="num">~19.5</td><td class="num">26.9 {M}</td><td class="num">~19</td><td class="c">offload</td><td class="c">GPU / offload</td><td class="c">GPU</td><td class="c">GPU</td></tr>
+<tr><td>35B-A3B MoE (Qwen3.6 / Qwen4)</td><td class="num">22.1 {M}</td><td class="num">~25.5</td><td class="num">36.9 {M}</td><td class="num">~25</td><td class="c">no (RAM full); 64 GB: offload</td><td class="c">offload</td><td class="c">GPU + light offload</td><td class="c">GPU</td></tr>
+<tr><td>70B dense</td><td class="num">~42.7</td><td class="num">~49.7</td><td class="num">~74.2</td><td class="num">~45</td><td class="c">no</td><td class="c">no</td><td class="c">GPU+RAM, ~3&ndash;5 tok/s</td><td class="c">GPU+RAM, slow</td></tr>
+<tr><td>80B-A3B MoE (Qwen3-Coder-Next)</td><td class="num">48.5 {M}</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~51</td><td class="c">no</td><td class="c">offload</td><td class="c">offload</td><td class="c">offload</td></tr>
+<tr><td>117B-A5B MoE (gpt-oss-120b)</td><td class="num">65.4 {M}</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~68</td><td class="c">no</td><td class="c">no</td><td class="c">offload, tight</td><td class="c">offload</td></tr>
+<tr><td>122B-A10B MoE (Qwen3.5-122B)</td><td class="num">~70</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~73</td><td class="c">no</td><td class="c">no</td><td class="c">128 GB RAM</td><td class="c">128 GB RAM</td></tr>
+</table>
+<p class="small">Sources for {M} sizes: [@u-qwen38-27b, u-qwen36-27b, u-gemma4-31b, u-gemma4-26b, u-qwen36-35b, u-q3cn, u-gptoss]. gpt-oss-120b ships in its native MXFP4 format, so its "Q4" file is the only size [@u-gptoss]. "GPU" = fully on the card. "offload" = MoE experts in system RAM with <code>--n-cpu-moe</code>. "GPU+RAM" = dense layers split, which is slow. All fit labels are {E}.</p>
+
+<h3>3.2 Context length and the KV cache</h3>
+<ul class="tight">
+<li>Every token of context keeps keys and values in memory. Long chats, big files and retrieval passages all grow it.</li>
+<li>Set the KV cache to <b>q8_0</b> to cut it about in half with little quality loss. Ollama documents q8_0 at about half the memory of f16 and q4_0 at about a quarter [@ollama-faq].</li>
+<li>Flash attention must be on for a quantized KV cache in Ollama [@ollama-faq]. llama.cpp now defaults flash attention to <code>auto</code> [@lcpp-server].</li>
+<li>Rule of thumb for Omnex: 8K context for the quick brain, 32K for the big brain, 64K+ only for coding sessions {I}.</li>
+</ul>
+
+<h3>3.3 MoE models: run the experts from system RAM</h3>
+<p>A mixture-of-experts (MoE) model stores many expert blocks but uses only a few per token. Qwen3.6-35B-A3B has 35B parameters and uses 3B per token [@qwen36-35b]. The shared layers and the KV cache stay on the GPU. The experts can live in system RAM. Each token reads only the active experts, so RAM bandwidth is enough for useful speed {I}.</p>
+<ol class="steps">
+<li>Load the model with all layers on the GPU: <code>-ngl all</code>.</li>
+<li>Move the experts of the first N layers to the CPU: <code>--n-cpu-moe N</code>. <code>--cpu-moe</code> moves all experts. <code>-ot</code> gives regex control per tensor [@lcpp-server].</li>
+<li>Raise N until the model loads with the context you need. Lower N until speed peaks.</li>
+<li>In LM Studio, use the "offload experts to CPU" option on the model's load settings, then the GPU offload slider {I}.</li>
+</ol>
+<table>
+<thead><tr><th>MoE model</th><th>Today (8 GB + 32 GB)</th><th>24 GB + 64 GB</th><th>32 GB + 64 GB</th></tr></thead>
+<tr><td>Qwen3.6 / Qwen4 35B-A3B, Q4</td><td>Does not fit beside Omnex today (Section 3.4); ~12&ndash;20 tok/s with 64 GB {E}</td><td>~80&ndash;120 tok/s, few experts in RAM {E}</td><td>~120&ndash;160 tok/s, all on the card {E}</td></tr>
+<tr><td>Qwen3-Coder-Next 80B-A3B, Q4</td><td>does not fit</td><td>~25&ndash;40 tok/s {E}</td><td>~30&ndash;45 tok/s {E}</td></tr>
+<tr><td>gpt-oss-120b (MXFP4)</td><td>does not fit</td><td>~12&ndash;20 tok/s, RAM tight {E}</td><td>~15&ndash;22 tok/s {E}</td></tr>
+</table>
+<p class="small">Method: RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4 bandwidth, capped by the GPU share (Section 10). Unsloth recommends a draft depth of 1 for MTP when experts sit on the CPU [@unsloth-mtp].</p>
+
+<h3>3.4 The biggest and smartest model right now (32 GB RAM, RX 6600)</h3>
+<p>Omnex, the voice stack and a browser already use 27.4 of the 32 GB of RAM {M} [@omx-dec26]. That leaves ~4&ndash;5 GB for a model in RAM.</p>
+<table>
+<thead><tr><th style="width:17%">Mode</th><th style="width:27%">Model</th><th style="width:19%">Where it runs</th><th>Speed and verdict</th></tr></thead>
+<tr><td>Voice mode</td><td>Qwen3.5-4B</td><td>CPU (Orpheus owns the GPU)</td><td>~9 tok/s {M} [@omx-meas]. Keep it: it handles commands and short replies.</td></tr>
+<tr class="pick"><td>Normal mode</td><td><b>Qwen3-8B at Q4_K_M</b> (~5 GB) [@qwen3-8b]</td><td>Fully on the GPU</td><td>~25&ndash;40 tok/s {E}. Clearly smarter than the 4B, and still fast. The best pick today.</td></tr>
+<tr><td>Normal mode</td><td>A 14B at Q4 (~8.6 GB)</td><td>Split GPU + CPU</td><td>~8&ndash;15 tok/s {E}. Slow; not worth it.</td></tr>
+<tr class="dim"><td>Either</td><td>A 35B-A3B at 3-bit (~16 GB {E})</td><td>Does not fit</td><td>No room beside Omnex, voice and a browser. Wait for 64 GB.</td></tr>
+</table>
+</section>

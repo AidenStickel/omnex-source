@@ -11,6 +11,18 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.13.0", date: "2026-12-26", title: "Companion",
+    highlights: [
+      "A desktop companion: it lives on your desktop, wanders, sits on window edges and reacts to what you do. Companion → Companion on.",
+      "Pick a character and personality: Vio, Axolotl, Holo Cube or CRT Bot, hand-drawn pixel art with every animation, calm to playful.",
+      "Talk to it: say “Hey Vio” or its own name, click it, or double-click to type. Answers show in its speech bubble while it points, waves and dances.",
+      "Voice commands for fun and games: jokes, fun facts, “how are you feeling?”, tricks, high fives, rock-paper-scissors, guess the number, catch and fetch.",
+      "Timers, modes and routines: a countdown sign it holds, a 25/5 focus timer, focus, game, party and night modes, and good morning, good night, I'm back and I'm leaving.",
+      "Shared memory and custom commands: “remember that…”, “call me…” and “what do you remember about me?” use Omnex memory; “when I say…, do…” makes a custom command.",
+      "A tour of what's new with the companion: after an update it offers to show you, opens each page and points at the feature. Say “what's new” any time.",
+    ],
+  },
+  {
     version: "5.12.0", date: "2026-12-05", title: "Massive Hotfix Update",
     highlights: [
       "Massive Hotfix Update: every one of the 317 problems the 5.12 audit found is dealt with: 291 fixed, 24 improved, across AI Chat, Code, the browser extension, Server and sync, usage and automation, the phone app, storage and security.",
@@ -570,7 +582,7 @@ export const CHANGELOG: ReleaseNote[] = [
     highlights: [
       "New Omnex desktop app (Tauri 2 + React) with sidebar navigation for Overview, Chat, Projects, Automation, Local Models, Connections, Analytics and Settings.",
       "Logo intro with a synthesized startup sound. Turn either off in Settings.",
-      "Chat with a built-in mock AI that streams, stops and regenerates, with history saved to a local SQLite database.",
+      "Chat that streams, stops and regenerates, with history saved to a local SQLite database.",
       "Split view: two chats side by side, each with its own model. Open extra Omnex windows from the Chat toolbar.",
       "Delete one conversation or all of them, with confirmation.",
       "API keys are stored in Windows Credential Manager. Only a reference is kept in the database.",

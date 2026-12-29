@@ -1,0 +1,54 @@
+<section>
+<h2 id="pieces">1. What makes up your Omnex system</h2>
+<p>Your Omnex system is more than the Omnex app. It spreads over three drives and a few hidden folders. The table lists every piece, where it lives on this PC, its size, and how it is backed up and restored. The sizes come from a read-only survey on December 27, 2026 {MEAS} [22]. Nothing in the survey printed a secret.</p>
+
+<table class="sm">
+<thead><tr><th style="width:19%">Piece</th><th style="width:27%">Where it lives</th><th class="num" style="width:9%">Size</th><th style="width:22%">How to back it up</th><th style="width:23%">How to restore it</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">The Omnex app and its data</td></tr>
+<tr><td><b>Omnex app</b></td><td><code>N:\Omnex\omnex.exe</code> (installed)</td><td class="num">&ndash;</td><td>Not needed. The installer is on GitHub.</td><td>Run the latest <code>Omnex_x64-setup.exe</code>.</td></tr>
+<tr><td><b>Omnex data folder</b>: chats, settings, Argus's memory (Argus Mind), voice brain, guardian, library, skills, daily database copies</td><td><code>%APPDATA%\com.omnex.app</code> [7]</td><td class="num">129 MB</td><td>Backup button, <b>Omnex data</b> {DON}. Databases are copied as safe snapshots [2], [8].</td><td>Copy back while Omnex is closed (Section 5.8).</td></tr>
+<tr><td><b>Web view storage</b>: companion learning and lesson progress kept by the window [29]</td><td><code>%LOCALAPPDATA%\com.omnex.app\EBWebView\Default</code>: Local Storage, IndexedDB</td><td class="num">0.2 MB</td><td>Same checkbox. Only these two folders; never cookies or sign-ins [4].</td><td>Copy back with the data folder.</td></tr>
+<tr><td><b>Argus's voice recordings</b> (what voice learning trains on)</td><td><code>G:\OmnexWork\voice-data</code> [12]</td><td class="num">0 MB</td><td>Same checkbox.</td><td>Copy <code>drive-G</code> back to G:.</td></tr>
+<tr class="grp"><td colspan="5">Voice, speech and local tools on G:</td></tr>
+<tr><td><b>Voice lab</b>: Argus's voices, reference clips, voice cache, Orpheus server and model files</td><td><code>G:\OmnexWork\voicelab</code> [13], [17]</td><td class="num">14.5 GB</td><td><b>Voice lab, speech tools and models</b> {DON}. Skips node_modules, logs, tmp.</td><td>Copy back, then <code>npm install</code> in <code>orpheus-server</code>.</td></tr>
+<tr><td><b>Speech and AI tools</b>: whisper.cpp, sherpa-onnx, llama.cpp</td><td><code>G:\OmnexWork\tools</code> [14]</td><td class="num">1.2 GB</td><td>Same checkbox.</td><td>Copy back.</td></tr>
+<tr><td><b>Speech models</b>: whisper, parakeet, sherpa, speaker ID</td><td><code>G:\OmnexWork\models</code> [14]</td><td class="num">6.5 GB</td><td>Same checkbox.</td><td>Copy back.</td></tr>
+<tr><td><b>Python for the voice lab</b>, the wake-word venv, Voice Studio projects, the AI test</td><td><code>G:\OmnexWork\uv-python</code>, <code>venv-wake</code>, <code>voice-projects</code>, <code>scratch\bench</code> [12], [13], [21]</td><td class="num">0.17 GB</td><td>Same checkbox.</td><td>Copy back to the same paths. The venvs point at <code>G:\OmnexWork\uv-python</code> {INF}.</td></tr>
+<tr><td><b>G:\Apps</b>: Ollama with the fast launcher, natural voices (Kokoro), camera models</td><td><code>G:\Apps</code> [15]</td><td class="num">4.1 GB</td><td><b>G:\Apps</b> {DON}.</td><td>Copy back before you start Ollama.</td></tr>
+<tr class="grp"><td colspan="5">Desktop, wallpaper and Claude Code</td></tr>
+<tr><td><b>Wallpaper watcher</b>: script, hologram wallpapers, <code>wallpaper-normal.json</code></td><td><code>G:\OmnexWork\hologram</code> [16]</td><td class="num">3 MB</td><td><b>Wallpaper, hologram and startup shortcuts</b> {DON}.</td><td>Copy back, then put the shortcuts back (Section 5.9).</td></tr>
+<tr><td><b>Your normal wallpaper</b> (the one the watcher puts back)</td><td>The path inside <code>wallpaper-normal.json</code> (on G: here)</td><td class="num">0.4 MB</td><td>Same checkbox. Omnex reads the path from the file [1].</td><td>Copy back to the same folder.</td></tr>
+<tr><td><b>Startup shortcuts</b>: "Omnex wallpaper watcher" and "Ollama (fast AI)"</td><td>Startup folder and Start menu Programs</td><td class="num">&lt;1 MB</td><td>Same checkbox.</td><td>Copy into <code>shell:startup</code> and <code>shell:programs</code>.</td></tr>
+<tr><td><b>Omnex Stuff</b>: every Omnex PDF</td><td><code>Desktop\Omnex Stuff</code></td><td class="num">139 MB</td><td><b>Omnex Stuff folder</b> {DON}.</td><td>Copy back to the Desktop.</td></tr>
+<tr><td><b>Claude Code memory</b> for this project</td><td><code>%USERPROFILE%\.claude\projects\N--CodingStuff-Omnex\memory</code></td><td class="num">0.1 MB</td><td><b>Claude Code memory</b> {DON}.</td><td>Copy back (Section 5.10).</td></tr>
+<tr class="grp"><td colspan="5">Big or special pieces (off by default)</td></tr>
+<tr><td><b>Ollama models</b> (qwen4:35b-a3b, qwen3.5:9b, qwen3:8b, qwen3:1.7b and others)</td><td><code>%USERPROFILE%\.ollama\models</code></td><td class="num">46.7 GB</td><td><b>Ollama AI models</b> {DOFF}, or download again.</td><td>Copy back, or <code>ollama pull</code> each.</td></tr>
+<tr><td><b>LM Studio models</b></td><td><code>G:\LocalAI</code> (LM Studio's downloads folder)</td><td class="num">4.7 GB</td><td><b>LM Studio AI models</b> {DOFF}.</td><td>Copy back, then set the same folder in LM Studio.</td></tr>
+<tr><td><b>Source code</b></td><td><code>N:\CodingStuff\Omnex</code></td><td class="num">0.5 GB</td><td>Git push first. <b>Source code</b> {DOFF} adds a bundle of every branch, the uncommitted patch and untracked files [3].</td><td><code>git clone</code>, then the bundle and patch (Section 5.11).</td></tr>
+<tr><td><b>Self-hosted sync server</b> (Supabase in Docker)</td><td>Docker; data disk <code>N:\DockerData</code>; scripts in <code>selfhost\</code> [9]</td><td class="num">~1.5 MB/night</td><td>Nightly dumps already run [10]. <b>Sync server database dump</b> {DOFF} adds a fresh one.</td><td>Set up the server, then load the dump (Section 4).</td></tr>
+<tr><td><b>Secrets</b>: update signing key, server <code>.env</code>, <code>CONNECT.txt</code>, API keys in environment variables</td><td><code>%USERPROFILE%\.tauri</code>, <code>selfhost\</code>, Windows user variables</td><td class="num">&lt;1 MB</td><td>{SEC} Never automatic (Section 3).</td><td>By hand (Section 3).</td></tr>
+<tr><td><b>Developer tools</b>: Git, Node.js, Rust, Visual Studio Build Tools, Flutter, Android SDK, Docker, Tailscale</td><td>C:, <code>N:\CodingStuff\Android\sdk</code>, <code>C:\flutter</code></td><td class="num">&ndash;</td><td>Not copied. Install fresh (Section 5.3).</td><td>Install in the Section 5 order.</td></tr>
+</tbody>
+</table>
+<p class="small">Caches stay behind on purpose: <code>G:\OmnexWork</code> also holds <code>target-*</code> build caches, npm, pip, uv, pub and gradle caches, <code>hf-home</code> (3 GB of Hugging Face downloads), test copies and old worktrees. Each one rebuilds itself or downloads again {INF}. The voice lab's <code>dl</code> folder (13 GB of Orpheus model files) is included, since Argus's voice server loads its model from there [17].</p>
+
+<h3>The default backup on this PC</h3>
+<table class="sm">
+<thead><tr><th>Checkbox</th><th class="c">Start</th><th class="num">Size</th><th class="num">Files</th></tr></thead>
+<tbody>
+<tr><td>Omnex data</td><td class="c">on</td><td class="num">129 MB</td><td class="num">~75</td></tr>
+<tr><td>Voice lab, speech tools and models</td><td class="c">on</td><td class="num">22.3 GB</td><td class="num">56,484</td></tr>
+<tr><td>G:\Apps</td><td class="c">on</td><td class="num">4.1 GB</td><td class="num">1,372</td></tr>
+<tr><td>Wallpaper, hologram and startup shortcuts</td><td class="c">on</td><td class="num">3.4 MB</td><td class="num">26</td></tr>
+<tr><td>Omnex Stuff folder</td><td class="c">on</td><td class="num">139 MB</td><td class="num">57</td></tr>
+<tr><td>Claude Code memory</td><td class="c">on</td><td class="num">0.1 MB</td><td class="num">50</td></tr>
+<tr class="pick"><td><b>Default total</b></td><td></td><td class="num"><b>26.7 GB</b></td><td class="num"><b>~58,000</b></td></tr>
+<tr class="dim"><td>Ollama AI models</td><td class="c">off</td><td class="num">46.7 GB</td><td class="num">38</td></tr>
+<tr class="dim"><td>LM Studio AI models</td><td class="c">off</td><td class="num">4.7 GB</td><td class="num">3</td></tr>
+<tr class="dim"><td>Source code (bundle of 469 MB of history, plus local-only folders)</td><td class="c">off</td><td class="num">~0.5 GB</td><td class="num">&ndash;</td></tr>
+<tr class="dim"><td>Sync server database dump (estimate before it runs)</td><td class="c">off</td><td class="num">~64 MB {E}</td><td class="num">2&ndash;3</td></tr>
+</tbody>
+</table>
+<p class="small">Measured with the same exclusions the Backup button uses {MEAS} [22]. The Omnex data size was read outside the Claude sandbox; a sandboxed program sees an older copy of <code>%APPDATA%</code> {INF}. Your numbers will grow with use.</p>
+</section>

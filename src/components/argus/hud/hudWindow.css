@@ -1,0 +1,168 @@
+/* Argus's full HUD (owner's answer 9): near-black transparent glass over every monitor, thin cyan #2fe6ff lines,
+   corner brackets, calm. Motion: subtle (default: slow ring turn, soft fades), full (scan sweep, livelier rings),
+   off (still; also whenever reduced motion is on). */
+html.ah-doc,
+html.ah-doc body,
+html.ah-doc #root,
+:root.ah-doc[data-theme] body,
+:root.ah-doc[data-theme] #root {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  margin: 0;
+  overflow: hidden;
+  user-select: none;
+}
+.ah-root {
+  --ah: #2fe6ff;
+  --ah-dim: rgba(47, 230, 255, 0.45);
+  --ah-faint: rgba(47, 230, 255, 0.16);
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: #d8fbff;
+  font: 500 13px/1.4 "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  text-shadow: 0 1px 2px rgba(0, 8, 16, 0.95);
+}
+.ah-screen {
+  position: absolute;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at center, rgba(2, 10, 16, 0.18) 0%, rgba(1, 6, 10, 0.5) 100%);
+  animation: ah-fade 0.45s ease-out;
+}
+.ah-frame {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid var(--ah-faint);
+  pointer-events: none;
+}
+.ah-br { position: absolute; width: 34px; height: 34px; border: 0 solid var(--ah); pointer-events: none; }
+.ah-screen > .ah-br { width: 56px; height: 56px; }
+.ah-tl { top: 8px; left: 8px; border-top-width: 2px; border-left-width: 2px; }
+.ah-tr { top: 8px; right: 8px; border-top-width: 2px; border-right-width: 2px; }
+.ah-bl { bottom: 8px; left: 8px; border-bottom-width: 2px; border-left-width: 2px; }
+.ah-brr { bottom: 8px; right: 8px; border-bottom-width: 2px; border-right-width: 2px; }
+.ah-close {
+  position: absolute;
+  top: 26px;
+  right: 30px;
+  pointer-events: auto;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(3, 9, 14, 0.9);
+  border: 1px solid var(--ah-dim);
+  color: var(--ah);
+  font: 700 11px/1.2 "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+}
+.ah-close:hover, .ah-close:focus-visible { border-color: var(--ah); box-shadow: 0 0 10px rgba(47, 230, 255, 0.4); }
+.ah-col {
+  position: absolute;
+  top: 70px;
+  bottom: 70px;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+}
+.ah-col-left { left: 60px; }
+.ah-col-right { right: 60px; }
+.ah-col-center { left: 50%; transform: translateX(-50%); width: 420px; }
+.ah-col-main { width: 520px; justify-content: space-between; align-items: center; }
+.ah-slot { width: 100%; }
+.ah-col-main .ah-slot { display: flex; justify-content: center; }
+.ah-box {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 18px 15px;
+  background: rgba(3, 9, 14, 0.78);
+  border: 1px solid var(--ah-faint);
+  animation: ah-rise 0.5s ease-out;
+}
+.ah-box > .ah-br { width: 12px; height: 12px; top: -1px; left: -1px; }
+.ah-box > .ah-tr { left: auto; right: -1px; }
+.ah-box > .ah-bl { top: auto; bottom: -1px; }
+.ah-box > .ah-brr { top: auto; left: auto; bottom: -1px; right: -1px; }
+.ah-box > .ah-br { border-width: 0; }
+.ah-box > .ah-tl { border-top-width: 1px; border-left-width: 1px; }
+.ah-box > .ah-tr { border-top-width: 1px; border-right-width: 1px; }
+.ah-box > .ah-bl { border-bottom-width: 1px; border-left-width: 1px; }
+.ah-box > .ah-brr { border-bottom-width: 1px; border-right-width: 1px; }
+.ah-wide { width: 440px; }
+.ah-title { margin: 0 0 8px; color: var(--ah); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.ah-big { font-size: 17px; font-weight: 600; color: #effdff; }
+.ah-sub { color: #9fdcef; font-size: 12.5px; margin-top: 2px; }
+.ah-dim { color: #7fb8c9; }
+.ah-mono { font-family: "JetBrains Mono", Consolas, monospace; font-style: normal; font-size: 12px; color: #bdf3ff; }
+.ah-meter { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; margin: 5px 0; }
+.ah-bar { display: block; height: 4px; background: rgba(47, 230, 255, 0.12); position: relative; overflow: hidden; }
+.ah-bar > b { position: absolute; inset: 0 auto 0 0; background: var(--ah); box-shadow: 0 0 6px var(--ah); transition: width 0.6s ease; }
+.ah-warn .ah-bar > b, .ah-warn.ah-status { background: #ffb547; color: #ffd27a; box-shadow: 0 0 6px #ffb547; }
+.ah-warn.ah-status { background: none; box-shadow: none; }
+.ah-status { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--ah-faint); color: var(--ah); letter-spacing: 0.04em; }
+.ah-net { justify-self: end; }
+.ah-row { padding: 4px 0; border-bottom: 1px solid rgba(47, 230, 255, 0.08); }
+.ah-row:last-child { border-bottom: 0; }
+.ah-tag { margin-top: 10px; color: #ffd27a; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.ah-wait { color: #ffe3a6; }
+.ah-prog { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; margin-top: 10px; }
+.ah-clock { text-align: center; animation: ah-rise 0.5s ease-out; }
+.ah-time { font: 300 64px/1 "Space Grotesk", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em; color: #effdff; text-shadow: 0 0 18px rgba(47, 230, 255, 0.35), 0 2px 4px rgba(0, 8, 16, 0.95); }
+.ah-date { margin-top: 6px; color: var(--ah); font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; }
+.ah-core-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.ah-rings { width: 300px; height: 300px; overflow: visible; filter: drop-shadow(0 0 8px rgba(47, 230, 255, 0.45)); }
+.ah-ring { fill: none; stroke: var(--ah); stroke-width: 1; opacity: 0.8; }
+.ah-r1 { opacity: 0.35; }
+.ah-r2 { stroke-width: 2; opacity: 0.9; }
+.ah-r3 { opacity: 0.5; }
+.ah-r4 { opacity: 0.7; }
+.ah-tick { stroke: var(--ah); stroke-width: 1; opacity: 0.55; }
+.ah-core { fill: rgba(47, 230, 255, 0.18); stroke: var(--ah); stroke-width: 1.5; }
+.ah-spin { transform-box: fill-box; transform-origin: center; }
+.ah-phase { color: var(--ah); font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; }
+.ah-cards { display: flex; flex-direction: column; gap: 10px; }
+.ah-card { pointer-events: auto; }
+.ah-scan { position: absolute; left: 14px; right: 14px; top: 14px; height: 2px; background: linear-gradient(90deg, transparent, rgba(47, 230, 255, 0.5), transparent); pointer-events: none; }
+
+/* Motion: subtle (slow) and full (livelier, with the scan sweep). Off and reduced motion: still. */
+.ah-m-subtle .ah-spin-a { animation: ah-turn 90s linear infinite; }
+.ah-m-subtle .ah-spin-b { animation: ah-turn 140s linear infinite reverse; }
+.ah-m-subtle .ah-spin-c { animation: ah-turn 60s linear infinite; }
+.ah-m-full .ah-spin-a { animation: ah-turn 30s linear infinite; }
+.ah-m-full .ah-spin-b { animation: ah-turn 45s linear infinite reverse; }
+.ah-m-full .ah-spin-c { animation: ah-turn 14s linear infinite; }
+.ah-m-full .ah-core { animation: ah-breathe 3.2s ease-in-out infinite; }
+.ah-m-full .ah-scan { animation: ah-sweep 7s linear infinite; }
+.ah-ph-speaking .ah-core, .ah-ph-listening .ah-core { fill: rgba(47, 230, 255, 0.32); }
+.ah-m-off *, .ah-m-off { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ah-root *, .ah-root { animation: none !important; transition: none !important; }
+}
+@keyframes ah-turn { to { transform: rotate(360deg); } }
+@keyframes ah-breathe { 50% { opacity: 0.55; } }
+@keyframes ah-sweep { from { top: 14px; } to { top: calc(100% - 16px); } }
+@keyframes ah-fade { from { opacity: 0; } }
+@keyframes ah-rise { from { opacity: 0; transform: translateY(6px); } }
+
+/* Spotify in the now-playing panel: album art and its buttons. */
+.ah-art { float: left; width: 64px; height: 64px; margin: 2px 12px 6px 0; border: 1px solid rgba(47, 230, 255, 0.4); object-fit: cover; }
+.ah-sp { display: flex; gap: 8px; margin-top: 8px; clear: both; }
+.ah-sp button { background: rgba(47, 230, 255, 0.06); border: 1px solid rgba(47, 230, 255, 0.45); color: #bff6ff; font-size: 15px; width: 34px; height: 28px; cursor: pointer; }
+.ah-sp button:hover { background: rgba(47, 230, 255, 0.18); }
+
+/* Editing the HUD (owner, 2026-12-28): every piece drags, resizes and closes; the bar adds widgets. */
+.ah-piece { position: relative; }
+.ah-piece.ah-editing { outline: 1px dashed rgba(47, 230, 255, 0.8); outline-offset: 3px; cursor: move; pointer-events: auto; touch-action: none; }
+.ah-piece > .ah-box { height: 100%; box-sizing: border-box; overflow: hidden; }
+.ah-ed-x, .ah-editbar button, .ah-picker button, .ah-btn {
+  border: 1px solid rgba(47, 230, 255, 0.7); border-radius: 4px; background: rgba(3, 9, 14, 0.94); color: #2fe6ff;
+  font: 600 12px/1.2 "Space Grotesk", "Segoe UI", system-ui, sans-serif; padding: 4px 9px; cursor: pointer; pointer-events: auto;
+}
+.ah-ed-x { position: absolute; top: -10px; right: -10px; padding: 0 6px; font-size: 14px; z-index: 3; }
+.ah-ed-size { position: absolute; right: -4px; bottom: -4px; width: 12px; height: 12px; border-right: 2px solid #2fe6ff; border-bottom: 2px solid #2fe6ff; cursor: nwse-resize; pointer-events: auto; }
+.ah-editbar { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid #2fe6ff; border-radius: 6px; background: rgba(3, 9, 14, 0.96); color: #d8fbff; pointer-events: auto; z-index: 10; }
+.ah-picker { position: absolute; top: 100%; left: 0; margin-top: 6px; display: grid; gap: 4px; min-width: 260px; padding: 8px; border: 1px solid rgba(47, 230, 255, 0.7); border-radius: 6px; background: rgba(3, 9, 14, 0.97); }
+.ah-widget { min-width: 160px; }

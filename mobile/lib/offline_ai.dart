@@ -20,6 +20,11 @@ class PhoneAi {
   static final String _file = _url.split('/').last;
   static const _system = "You are Omnex, a helpful assistant running offline on the user's phone. Answer clearly and briefly.";
 
+  /// Phone voice 9.5: the lighter build (--dart-define=OMNEX_LITE=true, Gradle OMNEX_LITE=1) leaves the
+  /// phone AI's engine out (about 10 MB of the download). Voice commands without the PC still work.
+  static const lite = bool.fromEnvironment('OMNEX_LITE');
+  static const liteMessage = 'This lighter build of Omnex leaves out the phone AI. Install the full build to use it.';
+
   static Future<void>? _initing;
   static Future<void> _init() => _initing ??= FlutterGemma.initialize();
 
@@ -27,6 +32,7 @@ class PhoneAi {
   static final ValueNotifier<int?> progress = ValueNotifier(null);
 
   static Future<bool> installed() async {
+    if (lite) return false;
     try {
       await _init();
       return await FlutterGemma.isModelInstalled(_file);
@@ -39,6 +45,7 @@ class PhoneAi {
 
   static Future<void> download() async {
     if (progress.value != null) return;
+    if (lite) throw StateError(liteMessage);
     progress.value = 0;
     try {
       await _init();
@@ -222,6 +229,8 @@ class _PhoneAiSettingsState extends State<PhoneAiSettings> {
             Text('Downloading… $pct%'),
           ] else if (_ready == null)
             const LinearProgressIndicator()
+          else if (PhoneAi.lite)
+            const Muted(PhoneAi.liteMessage)
           else if (_ready!)
             Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
               const Text('✓ Downloaded'),

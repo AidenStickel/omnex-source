@@ -1,0 +1,128 @@
+<section class="flow">
+<h2 id="chapters">4. Calibration, chapter by chapter</h2>
+
+<h3>Quick, Normal and Thorough</h3>
+<p>Each step has a level: 1 Quick, 2 Normal, 3 Thorough. A length runs every step up to its level [3], [6]. The start screen remembers the last length you picked. A fresh install starts at Quick [6].</p>
+<table class="sm">
+<thead><tr><th style="width:27%">Chapter</th><th class="num">Quick</th><th class="num">Normal</th><th class="num">Thorough</th><th class="num">Step time (T)</th><th>Voice</th></tr></thead>
+<tr><td>1. Setup and baseline</td><td class="num">3</td><td class="num">4</td><td class="num">8</td><td class="num">1.6 min</td><td></td></tr>
+<tr><td>2. Hand signs</td><td class="num">7</td><td class="num">15</td><td class="num">19</td><td class="num">4.8 min</td><td>"calibrate my hands"</td></tr>
+<tr class="pick"><td>3. Distances and places</td><td class="num">0</td><td class="num">6</td><td class="num">13</td><td class="num">3.3 min</td><td></td></tr>
+<tr class="pick"><td>4. Angles and speed</td><td class="num">0</td><td class="num">4</td><td class="num">11</td><td class="num">2.2 min</td><td></td></tr>
+<tr><td>5. Finger counts</td><td class="num">2</td><td class="num">9</td><td class="num">16</td><td class="num">3.0 min</td><td></td></tr>
+<tr class="pick"><td>6. Mix-up drills</td><td class="num">0</td><td class="num">3</td><td class="num">10</td><td class="num">3.8 min</td><td></td></tr>
+<tr><td>7. Air pen and shapes</td><td class="num">3</td><td class="num">7</td><td class="num">15</td><td class="num">3.8 min</td><td></td></tr>
+<tr class="pick"><td>8. Digits and capitals</td><td class="num">0</td><td class="num">5</td><td class="num">36</td><td class="num">4.8 min</td><td></td></tr>
+<tr class="pick"><td>9. Small letters</td><td class="num">0</td><td class="num">1</td><td class="num">26</td><td class="num">3.5 min</td><td></td></tr>
+<tr><td>10. Expressions</td><td class="num">2</td><td class="num">7</td><td class="num">21</td><td class="num">3.5 min</td><td>"calibrate my face"</td></tr>
+<tr><td>11. Body and head</td><td class="num">2</td><td class="num">10</td><td class="num">24</td><td class="num">4.3 min</td><td></td></tr>
+<tr><td>12. Blind test</td><td class="num">1</td><td class="num">3</td><td class="num">5</td><td class="num">1.9 min</td><td></td></tr>
+<tr class="grp"><td>Total steps (step time)</td><td class="num">20 (4 min)</td><td class="num">74 (16 min)</td><td class="num">204 (40 min)</td><td class="num"></td><td>"open camera calibration"</td></tr>
+</table>
+<p class="small">Counted from <code>steps.ts</code> [3]. Step time is the sum of each step's own seconds. With 6 s per step for CRT Bot's words and "Nice!", the window now shows <b>about 6 minutes</b>, <b>about 23 minutes</b> and <b>about an hour</b>. Each tool computes its own hints [6], [24]. The highlighted chapters have no Quick steps. "Run alone" on one of them at Quick now runs it at Normal by itself (Section 9, item 5).</p>
+
+<div class="two">
+<div class="card best"><h4>Which length to use</h4>
+<ul class="tight">
+<li><b>First time:</b> Quick, then Run alone on Chapter 3 (Section 1).</li>
+<li><b>Gestures are what you use most:</b> Normal for Chapters 2, 3, 4 and 6. Chapter 4 now learns your swipes and waves.</li>
+<li><b>Finger math, counting:</b> Chapter 5 at Thorough (both hands, 6&ndash;10).</li>
+<li><b>Air drawing and letters:</b> Chapters 7&ndash;9 at Thorough, in short sittings.</li>
+<li><b>Everything, once:</b> Thorough over a few days. Stop any time. It resumes where you left off.</li>
+</ul></div>
+<div class="card best"><h4>Two old traps, now fixed</h4>
+<ul class="tight">
+<li><b>Blind test in the same run</b> used to grade the old reader. Now the earlier chapters apply first, and its game rounds never learn [24].</li>
+<li><b>A Thorough run used to push out its own early examples.</b> Calibration takes now sit in a protected pool of up to 80 per sign, and the least varied one goes first [24].</li>
+</ul></div>
+</div>
+
+<h3>How a run works</h3>
+<ol class="steps">
+<li><b>Start screen.</b> Pick <b>Who's calibrating</b>, <b>Length</b> and <b>Remind me</b> (Never {DEF:Never} or "When it would help (at most weekly)"). Each chapter shows when you last calibrated it, a <b>Today's pick</b> badge, a <b>Needs a refresh</b> badge and a <b>Run alone</b> button [6].</li>
+<li><b>Each step.</b> CRT Bot says and shows the step first. The camera starts listening only after he finishes. The header shows the chapter, "Step <i>n</i> of <i>N</i>" and the minutes left [6].</li>
+<li><b>Hand signs and counts: the per-item target.</b> You hold for 1.5 s, and Omnex keeps 6 pictures spread over the hold. It tests each picture against everything learned so far plus this session's earlier holds, never against the hold itself. The item passes at 95 %. One hold is enough when every picture already reads right. Otherwise it asks again with a variation ("Again, turned a little."), up to 5 holds, then flags the item [4], [5].</li>
+<li><b>The outline.</b> Steps with a place draw a box on the mirrored preview. It turns amber with a tip ("Come a bit closer.", "Move your hand to the left.") until your hand fits. Then it turns green and captures by itself. Your hand's height must be within 40 % of the box's size, and its center within 12 % of the picture [3].</li>
+<li><b>Faces and drawings</b> retry up to 3 times. A drawing gives up after 15 s [4], [5].</li>
+<li><b>Controls.</b> <b>Back</b> goes one step back and drops that step's takes, so you record it again. <b>Redo</b> clears this step's takes. <b>Skip</b> marks it skipped. <b>Next</b> moves on [6].</li>
+<li><b>Stop (or Esc, or closing).</b> Everything collected so far applies at once: hand shapes become examples, and one safe self-improve pass runs. A summary shows before &rarr; after. Next time the start screen offers "Continue (step 18 of 42)" [5], [6].</li>
+</ol>
+<div class="how"><b>Back vs Redo.</b> Both now throw a bad take away: Redo for the step you are on, Back for the step before. Takes applied on an earlier Stop stay learned [6], [24]. Calibration also checks each picture against your earlier examples. A picture nearer to another sign's examples than its own is held back, and the summary shows <b>Held back</b> with a count (Section 9, item 4).</div>
+<div class="how"><b>Apply on stop, in detail.</b> On each Stop, every chapter with new takes is applied, and only the new takes count. Chapters applied within 5 s share one self-improve pass. A chapter that fails reports "Couldn't apply" and stays uncalibrated, and the others still apply. Running again adds to what was learned. It never wipes [5], [6].</div>
+</section>
+
+<section class="flow">
+<h3 style="break-before:page">The 12 chapters</h3>
+<p class="small">Steps are listed as Quick / Normal / Thorough. "Takes" is how many holds or tries one step allows. Hand items stop at 95 % or 5 holds [3], [4], [5].</p>
+<div class="two">
+<div class="card"><h4>1. Setup and baseline &middot; 3 / 4 / 8</h4>
+<b>Teaches:</b> the scene check (6 s), your good posture (6 s), your relaxed face, the size of your open hand next to your face. At Thorough: dim light, bright light, and your glasses, watch, rings or headphones.<br>
+<b>Do it well:</b> sit as you really sit. Keep a truly relaxed face: any expression that comes on now is learned as a "no". Skip the light steps if you cannot change the light.<br>
+<b>Good:</b> "Light, distance and angle look good!", score 70 or more. <b>Bad:</b> a tip line; fix it and press Redo.<br>
+<span class="small">The dim and bright steps last 20 s. Their takes are tagged with the light, so they count fully in that light's setup with the same camera. They also stay in the setup that was in use (Section 9, item 5, partly fixed).</span></div>
+
+<div class="card"><h4>2. Hand signs &middot; 7 / 15 / 19</h4>
+<b>Teaches:</b> open hand, fist, one finger, peace, three, thumbs up and four (thumb tucked). Normal adds thumbs down, OK, rock on, pinch, and four signs with your other hand. Thorough adds four more with the other hand.<br>
+<b>Do it well:</b> make each sign the way you make it day to day, at your normal distance. Hold still. Use your gesture hand first.<br>
+<b>Takes:</b> 1&ndash;5 holds of 1.5 s. <b>Good:</b> "Nice!" after 1&ndash;2 holds. <b>Bad:</b> "I'll keep learning this one." means flagged under Needs more work.</div>
+
+<div class="card"><h4>3. Distances and places &middot; 0 / 6 / 13</h4>
+<b>Teaches:</b> close (hand about 34 % of the picture height), far (about 10 %) and standing; left, right, high and low (normal size, about 20 %).<br>
+<b>Do it well:</b> follow the tip text. Lean back for "far" the way you do in your chair. For standing, stand where you would stand to use gestures.<br>
+<b>Good:</b> the box turns green within a few seconds. <b>Bad:</b> it stays amber; follow the tip text. The box now sits on your hand on 4:3 and 16:9 cameras (Section 9, item 14).</div>
+
+<div class="card"><h4>4. Angles and speed &middot; 0 / 4 / 11</h4>
+<b>Teaches:</b> open hand tilted, peace turned away, fist side-on, the back of the open hand, one finger tilted, thumbs up side-on. Also waves (normal, slow, fast) and swipes (normal, fast), 8 s each.<br>
+<b>Do it well:</b> turn the hand only as far as you would in real use.<br>
+<b>Good:</b> "Swipes and waves caught" goes up, or its note says the settings in use already read you best. <b>Bad:</b> "I missed that one." The palm's path is recorded either way. On apply, Omnex picks the swipe distance, swipe time and wave turns that catch your takes best with no false gestures. Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b> shows what it learned. Voice: "calibrate my swipes" (Section 9, item 2).</div>
+
+<div class="card"><h4>5. Finger counts &middot; 2 / 9 / 16</h4>
+<b>Teaches:</b> Quick: 2 and 4. Normal: 0&ndash;5, plus 6, 8 and 10 with both hands. Thorough: 1&ndash;5 with the other hand, plus 7 and 9.<br>
+<b>Do it well:</b> for 6&ndash;10, hold one open hand and one counting hand, both fully in view and apart. Omnex learns the hand that reads higher as the "five".<br>
+<b>Takes:</b> one hand: 1&ndash;5 holds; two hands: one 1.5 s hold. <b>Bad:</b> "I need to see both hands".</div>
+
+<div class="card"><h4>6. Mix-up drills &middot; 0 / 3 / 10</h4>
+<b>Teaches:</b> four vs open hand, OK vs pinch, peace vs three (Normal); one finger vs thumbs up, fist vs thumbs up, and drawn B/8, Z/2, 3/W, O/0, 5/S (Thorough).<br>
+<b>Do it well:</b> exaggerate the difference: thumb tucked hard for four, a clear gap for pinch.<br>
+<b>Takes:</b> 2 rounds of A, B, A, B, up to 2 holds each. A pair is skipped at once when your last 12 examples of each already read 95 % apart.</div>
+</div>
+</section>
+
+<section class="flow">
+<div class="two">
+<div class="card"><h4>7. Air pen and shapes &middot; 3 / 7 / 15</h4>
+<b>Teaches:</b> pen down then up; pen practice (trace a zigzag); circle. Normal adds square, triangle, check and X. Thorough adds star, heart, diamond, arrow, small and big, fast and slow.<br>
+<b>Do it well:</b> on the trace, keep your fingertip within 7 % of the line and the pen down the whole way. Draw big. Lift the pen and wait 1 s to finish.<br>
+<b>Good:</b> "Smooth! Nice." (fewer than 10 % of frames broke the stroke). <b>Bad:</b> "I'll make the pen steadier for you."</div>
+
+<div class="card"><h4>8. Digits and capitals &middot; 0 / 5 / 36 &nbsp;&middot;&nbsp; 9. Small letters &middot; 0 / 1 / 26</h4>
+<b>Teaches:</b> your own style of 0&ndash;9, A&ndash;Z and a&ndash;z (Normal: 3, 7, A, B, E and a).<br>
+<b>Do it well:</b> draw each the way you normally do. A drawing ends once the pen stays up for <b>A drawing ends after</b> {DEF:1000 ms}. For letters with several strokes (E, F, H, 4, t, x), keep the gaps short, or raise it to about 1500 ms while you calibrate [9].<br>
+<b>Takes:</b> 3 tries, 15 s each. Every try is learned. Omnex keeps up to 8 calibration drawings and 6 everyday ones of each letter, dropping the least varied first [11], [24].</div>
+
+<div class="card"><h4>10. Expressions &middot; 2 / 7 / 21</h4>
+<b>Teaches:</b> smile and surprise (Quick); sad, angry, laugh, raised brows and a slight smile (Normal); strong and slight versions, head turned left, right and down, tired, wink, kiss, tongue, eyes closed and looking away (Thorough).<br>
+<b>Do it well:</b> overdo it a little; for "slight", use your everyday version. The first 40 % of each hold is ignored while you get into the face.<br>
+<b>Good:</b> your score reaches 80 % of the bar. <b>Takes:</b> 3 tries (slight and neutral: 1).</div>
+
+<div class="card"><h4>11. Body and head &middot; 2 / 10 / 24</h4>
+<b>Teaches:</b> nod and shake (Quick); looks left and right, slouch, lean in and back, arms up, stand up and sit down (Normal); speeds, looks up and down, clap near and far, stretch, dance, punch, dodge, freeze, leave and come back (Thorough).<br>
+<b>Do it well:</b> step back so your shoulders are in view. Do head moves a few times within 8 s.<br>
+<b>Note:</b> head moves tune only <b>Head-move sensitivity</b> now (Section 9, item 6). Punch, dodge and freeze are now measured: boxing and freeze dance use 75 % of your punch speed and dodge distance and 130 % of your freeze stillness (item 12). For body moves, try <b>Body model</b> Full (item 11).</div>
+
+<div class="card"><h4>12. Blind test &middot; 1 / 3 / 5</h4>
+<b>Teaches:</b> nothing. It reads random items with what runs now: 6 signs and counts (Quick); plus 8 items with faces and 3 rock paper scissors rounds (Normal); plus 3 drawn letters and 3 Simon rounds (Thorough). Items are seeded by the day.<br>
+<b>Do it well:</b> end any run with it, or run it alone. In a run, the earlier chapters apply first. Wait for the prompt, then hold: each item is read over 1.5 s after 1.5 s to settle.<br>
+<b>Good:</b> 90 % or more. <b>Note:</b> its game rounds never teach now (Section 9, item 13).</div>
+</div>
+
+<h3>How many takes, and from where</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">What you calibrate</th><th style="width:24%">Distances</th><th>Takes that pay off {INF}</th></tr></thead>
+<tr><td>Signs you use as gestures (palm, point, thumbs)</td><td>Your seat, leaning back, standing</td><td>Chapter 2 plus Chapter 3 at Thorough, once per light setup you use.</td></tr>
+<tr><td>Finger counts</td><td>Your seat</td><td>Chapter 5 at Thorough; repeat counts that show under Needs more work.</td></tr>
+<tr><td>Confusable pairs</td><td>Your seat</td><td>Chapter 6 until every pair says "Skipping". It skips only when they already read 95 % apart.</td></tr>
+<tr><td>Letters</td><td>Your seat</td><td>Thorough once; then let the drawing game and "no, it's a B" add the rest.</td></tr>
+<tr><td>Faces</td><td>Your seat, head straight and turned</td><td>Chapter 1 (neutral) plus Chapter 10 at Normal, in any order with Chapter 11.</td></tr>
+</table>
+</section>

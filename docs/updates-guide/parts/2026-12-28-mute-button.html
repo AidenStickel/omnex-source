@@ -1,0 +1,58 @@
+<!-- title: src/lib/voice/v3/mute.ts | The real mute (saysMute, muteMic, clearMute, restoreMute) -->
+<!-- title: src/companion/MicButton.tsx | The mic button beside the companion -->
+<!-- title: tests/ui/muteMic.test.mjs | Mute tests -->
+<h3>What it is and why</h3>
+<p>There is now a mic button beside Argus and CRT Bot. You asked for it on December 28, because Omnex hides its voice bar, with the Mic off button, while the companion is out {R:src/components/VoiceControl.tsx}.</p>
+<p>It also fixes "stop listening". With "Always listen" on, which is the default, the mic came back by itself within 10 seconds {R:src/lib/companion/mainBridge.ts}. Now only you can turn it back on {R:src/lib/voice/v3/mute.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See at a glance whether the mic is on.</li>
+<li>Mute before a video or a call, so Argus hears nothing.</li>
+<li>Bring back the wake phrase with one click.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Find the small mic button at the lower right of the companion.</li>
+<li>Click it. It turns red and says <b>Muted</b>.</li>
+<li>Click it again. The wake phrase works again.</li>
+<li>Or right-click the companion and choose <b>Mute mic</b> or <b>Unmute mic</b>.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Mic button</b></td><td>Shows on or muted. One click changes it {R:src/companion/MicButton.tsx}.</td><td>Beside the companion while voice control is on.</td></tr>
+<tr><td><b>Mute by voice</b></td><td>Closes the mic after a short reply.</td><td><span class="say">"stop listening"</span>, <span class="say">"mute my mic"</span> or <span class="say">"turn off my mic"</span></td></tr>
+<tr><td><b>Real mute</b></td><td>The mic is closed. The wake phrase, claps, follow-ups, games and "Always listen" can't open it {R:src/lib/voice/v3/mute.ts}.</td><td>Automatic while muted.</td></tr>
+<tr><td><b>Stays muted</b></td><td>A mute lasts through a restart of Omnex, including an automatic update.</td><td>Automatic.</td></tr>
+<tr><td><b>Unmute</b></td><td>Opens the mic and brings the wake phrase back.</td><td>The button, the right-click menu, the voice bar, or the voice hotkey, which also starts listening.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>There is no new setting to choose. Omnex remembers the mute on this PC only (<code>device.voice.muted</code>). The default is not muted. "That's all" and "go to sleep" still end the talk without muting.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Click the mic button. Say the wake phrase and clap twice. Nothing should happen.</li>
+<li>Wait 15 seconds and try again. It should stay muted.</li>
+<li>Click the button again and say the wake phrase. It should answer.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/muteMic.test.mjs</code> checks muting, unmuting, restarts, the phrases, the menu and the button {R:tests/ui/muteMic.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The button has not been clicked on the real desktop with a real mic yet.</li>
+<li>While muted, you can't unmute by voice.</li>
+<li>The camera's recorder has its own microphone switch. This button doesn't change it.</li>
+<li>This does not yet stop Argus from answering videos while the mic is on. That fix is separate.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Mute or unmute the mic", "Click the mic button beside the companion, or right-click it and choose <b>Mute mic</b>"],
+["Mute by voice", "\"stop listening\" or \"turn off my mic\""]
+]</script>

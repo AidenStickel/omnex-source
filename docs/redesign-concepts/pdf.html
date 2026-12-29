@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex redesign: 5 complete concepts</title>
+<style>
+@page { size: 11in 8.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1d1f24; font-size: 10.5pt; line-height: 1.4; }
+.pg { width: 11in; height: 8.5in; padding: 0.35in 0.45in; page-break-after: always; position: relative; overflow: hidden; }
+.pg:last-child { page-break-after: auto; }
+h1 { font-size: 26pt; margin: 0 0 4px; letter-spacing: -.02em; }
+h2 { font-size: 16pt; margin: 0; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; }
+h2 .n { color: #6d5cff; }
+h2 small { font-size: 10.5pt; color: #5b6070; font-weight: 400; }
+h3 { font-size: 9.5pt; margin: 0 0 3px; color: #6d5cff; text-transform: uppercase; letter-spacing: .06em; }
+.sub { color: #5b6070; }
+.box { background: #f3f2ff; border-left: 4px solid #6d5cff; padding: 8px 12px; margin: 10px 0; }
+.shot { display: block; width: 9.3in; margin: 8px auto 0; border-radius: 6px; border: 1px solid #c9c9d6; }
+.cap { font-size: 9.5pt; color: #3e4250; margin-top: 6px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 6px; }
+ul { margin: 0; padding-left: 16px; }
+li { margin: 1px 0; font-size: 9.5pt; }
+.foot { position: absolute; bottom: 0.2in; left: 0.45in; right: 0.45in; font-size: 8pt; color: #8a8f9c; display: flex; justify-content: space-between; }
+.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; }
+.thumbs div { font-size: 9pt; font-weight: 600; }
+.thumbs img { width: 100%; border-radius: 4px; border: 1px solid #c9c9d6; display: block; margin-bottom: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+th { text-align: left; background: #ececf3; padding: 5px 7px; font-size: 8.6pt; }
+td { border-top: 1px solid #e2e2ea; padding: 5px 7px; vertical-align: top; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.dots { letter-spacing: 1px; color: #6d5cff; white-space: nowrap; }
+.dots i { color: #d5d3e6; font-style: normal; }
+.k { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; margin-top: 10px; }
+.kv { display: grid; grid-template-columns: 92px 1fr; gap: 6px 10px; font-size: 9.4pt; }
+.kv b { color: #6d5cff; font-size: 8.6pt; text-transform: uppercase; letter-spacing: .05em; padding-top: 1px; }
+.map { columns: 3; column-gap: 14px; font-size: 8.6pt; }
+.map div { break-inside: avoid; margin-bottom: 6px; }
+.map b { display: block; font-size: 8.8pt; }
+.map span { color: #4b4f5c; }
+.themes { display: flex; gap: 10px; margin-top: 4px; }
+.th { flex: 1; border: 1px solid #d9d9e3; border-radius: 6px; overflow: hidden; }
+.th .sw { display: flex; height: 30px; }
+.th .sw i { flex: 1; }
+.th span { display: block; padding: 4px 7px; font-size: 8.6pt; font-weight: 600; }
+.th small { font-weight: 400; color: #5b6070; }
+.hero { width: 100%; border-radius: 6px; border: 1px solid #c9c9d6; display: block; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+.pair img { width: 100%; border-radius: 5px; border: 1px solid #c9c9d6; display: block; }
+.pair .t { font-size: 9.5pt; font-weight: 600; margin: 6px 0 2px; display: flex; align-items: center; gap: 8px; }
+.pair .t .sw { display: inline-flex; }
+.pair .t .sw i { width: 14px; height: 14px; border-radius: 3px; margin-right: 2px; border: 1px solid rgba(0,0,0,.15); }
+.refs { font-size: 8.4pt; color: #4b4f5c; }
+.refs p { margin: 2px 0; }
+.tag { display: inline-block; font-size: 8pt; font-weight: 700; color: #6d5cff; border: 1px solid #c9c2ff; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+.big { font-size: 13pt; }
+.pick { border: 2px solid #6d5cff; border-radius: 8px; padding: 10px 14px; background: #faf9ff; }
+table.tight td, table.tight th { padding: 3px 7px; font-size: 8.6pt; }
+.kept { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; }
+.kept div { border: 1px solid #d9d9e3; border-radius: 6px; padding: 8px 10px; font-size: 9.3pt; }
+</style>
+</head>
+<body>
+<div id="doc"></div>
+<script>
+const SCREENS = [
+  ["home", "Overview (Home)"], ["chat", "AI Chat"], ["code", "Code"], ["voice", "Voice"], ["companion", "Companion (Live Stage kept)"], ["settings", "Settings"], ["map", "The menu and the page map"],
+];
+const C = [
+  { n: 1, name: "Carbon Calm", tag: "refined Carbon: calm and chat-first, like the Claude app", insp: "Claude / ChatGPT apps",
+    style: "Charcoal page (#161616), darker sidebar (#101010), one violet accent (#8b5cf6). Plus Jakarta Sans 14 px for the interface; Georgia serif for AI answers. Roomy spacing (24–40 px), soft cards with 14 px corners, thin lines, no glow. Density: comfortable.",
+    menu: "Grouped left sidebar (252 px): New chat, Search (Ctrl K), then 8 groups. The group you are in opens; the others fold to one line. Under the open group: recent chats or sessions. Ctrl B folds it to a 64 px icon rail. Footer: you, What's New, Settings.",
+    layout: "Header + view tabs + one calm column. Every page has a title, one line, up to two buttons, then tabs. Rule: the sidebar picks the page; tabs pick the view inside it.",
+    best: "Everyday chat and calm work. Closest to today's Omnex, so the smallest change.",
+    themes: [["Carbon", "dark · default", ["#101010", "#161616", "#1c1c1c", "#ececec", "#8b5cf6"]], ["Paper", "warm light", ["#f1efe9", "#faf9f6", "#ffffff", "#24211c", "#7c3aed"]], ["Midnight", "navy dark", ["#0b0f19", "#0f1420", "#151b2a", "#e6eaf3", "#6f8dff"]]],
+    themed: ["chat", ["paper", "Paper"], ["midnight", "Midnight"]],
+    caps: {
+      home: ["Overview: a greeting, one stat strip, then two calm columns: Briefing and Continue on the left; Your AIs and Coding sessions on the right.", ["Only the Home group is open in the sidebar; 7 groups fold to one line.", "View tabs (Today, Activity, Devices) replace extra widgets.", "One accent color; status colors only on tags."]],
+      chat: ["AI Chat like the Claude app: a centered column, serif answers, a soft rounded composer. Recent chats sit under the open Chat group.", ["The chat title and model line replace a busy top bar.", "Tables and tool lines sit inside the answer.", "The composer keeps Web, About you and Smart pick on one row."]],
+      code: ["Code: the session in the center (steps, permission card, composer) and Changes on the right. The Omnex sessions list sits under Build.", ["Tabs: Session, Changes, Terminal, Files, Run.", "Allow and Deny stay inside the transcript.", "Open pull request is the one main button."]],
+      voice: ["Voice: the command bar, the 3 servers, 8 tiles, Last command with timings, Waiting for your OK, and Most used this week.", ["Tiles are small and quiet; Commands is selected.", "Tabs reach Commands, Listening, Voices and Activity.", "Same content as today's Voice page, calmer."]],
+      companion: ["Companion: the Live Stage layout kept as is (header, 5 tabs, 3 columns of panels), restyled in Carbon Calm. CRT Bot with its Neon bubble.", ["Nothing moved; only colors, corners and spacing changed.", "The new “Always listen for my wake word” switch sits under How to call it.", "The sidebar shows Voice → Companion."]],
+      settings: ["Settings → Appearance: theme cards (Carbon, Paper, Midnight), accent colors, Sidebar mode, Density, AI answer font, Text size and Start-up.", ["Groups are tabs at the top; search finds any setting.", "Settings lives in the sidebar footer, always one click away.", "Rows are label + one line + one control."]],
+      map: ["The page map: the sidebar folded to the icon rail (Ctrl B) and the All pages view: 41 pages in 8 groups plus the sidebar footer.", ["Each group card lists its pages; nothing is lost.", "Three ways to move: sidebar, Ctrl K, Ctrl 1 to 8.", "Groups: Home, Chat, Build, Voice, Knowledge, Automate, Track, Setup."]],
+    } },
+  { n: 2, name: "Linear Pro", tag: "dense, quiet and built for the keyboard", insp: "Linear / Notion",
+    style: "Graphite page (#101012), indigo-violet accent (#7466ff). Segoe UI 13 px; mono IDs (CODE-38). 6–8 px corners, 27–38 px rows, status circles instead of colored boxes. Density: compact (about 30% more on screen).",
+    menu: "Compact sidebar (226 px): workspace switcher, Inbox, Favorites (star any page), then Workspace sections that fold: Work, Knowledge, Voice, Automation, Insights, Integrations, Install. Every page has a shortcut (G then a letter) and Ctrl K opens a command menu.",
+    layout: "Master-detail. A thin breadcrumb bar with view tabs and Filter / Display, then list | detail | properties. Settings replace the sidebar with their own list (Back to Omnex, Esc).",
+    best: "Power use: triage many sessions, tasks and commands fast, mostly from the keyboard.",
+    themes: [["Graphite", "dark · default", ["#0b0b0d", "#101012", "#151518", "#e3e3e8", "#7466ff"]], ["Snow", "light", ["#f6f6f8", "#ffffff", "#f3f3f6", "#1b1b20", "#5b50e8"]], ["Ink", "blue dark", ["#080c12", "#0c1118", "#111823", "#dfe7f2", "#3d8bff"]]],
+    themed: ["code", ["snow", "Snow"], ["ink", "Ink"]],
+    caps: {
+      home: ["Overview as one triage list: Needs you, Running and Done today across Code, Queue, Voice, Limits and Downloads. The detail shows the selected item.", ["Mono keys (CODE-38, AUTO-12) make items easy to name.", "Properties and Your AIs sit in the right column.", "J / K move, A allows, Enter opens."]],
+      chat: ["AI Chat: chats grouped by day and project on the left, the thread in the middle, chat properties on the right (AI, model, account, tokens, cost, limits).", ["View tabs filter by AI: Claude, ChatGPT, Gemini, Local.", "Messages are rows with a name and time, like comments.", "Shortcuts listed under the properties."]],
+      code: ["Code: sessions grouped by status with keys (OMX-214), the session with tabs, steps, a diff and the permission card, and Git properties on the right.", ["Allow (A) and Deny (D) have keys.", "Environments are part of the same list.", "Branch, worktree, changes and tests at a glance."]],
+      voice: ["Voice: every command in one list (Waiting first, then Most used). The detail shows “morning brief”: phrases, steps, timings and recent runs.", ["Tags show who made each command.", "Listening status sits in the properties.", "T tests the selected command."]],
+      companion: ["Companion: the Live Stage layout kept, restyled compact: a breadcrumb bar, the 5 tabs as a segmented row, and the 3 columns of panels.", ["Same panels and order as today.", "The name line moves to the tab row.", "Test it has the T shortcut."]],
+      settings: ["Settings → Appearance with its own list on the left: theme cards (Graphite, Snow, Ink), Interface options and Sidebar, plus a live preview of the density.", ["Settings take over the sidebar; Esc goes back.", "Groups: Account, App, System.", "The preview shows the change before you leave."]],
+      map: ["The page map: Settings → Sidebar lists all 41 pages by section with drag handles, stars for Favorites and their G shortcuts, plus the Ctrl K command menu.", ["Nothing is lost: every page is in one section.", "Star a page to pin it in Favorites.", "Type a few letters in Ctrl K to jump anywhere."]],
+    } },
+  { n: 3, name: "Launcher", tag: "bold and media-rich, like a game launcher", insp: "Steam / gaming launchers",
+    style: "Steam Night navy (#1b2838) under a near-black top bar (#171a21), sky blue (#66c0f4) and a green action button. Outfit for headings and uppercase tabs; Segoe UI body. 3–4 px corners, art banners with gradients and big marks, the companion as art. Density: medium, big tiles.",
+    menu: "Big top tabs: Home, Chat, Build, Library, Store, Stats. A sub-tab row shows the tab's pages. A library list on the left shows what is inside the tab (chats, sessions, commands, settings groups). Settings, Profile, Accounts, Connections and Server sit under your name, top right.",
+    layout: "Hero banner + a big action button with a stat bar (like Steam's Play bar) + shelves of media tiles. Detail pages add a right column of info panels.",
+    best: "A fun, visual Omnex: AIs, sessions and documents as tiles you can see at a glance.",
+    themes: [["Steam Night", "navy · default", ["#171a21", "#1b2838", "#16202d", "#dfe3e6", "#66c0f4"]], ["Ember", "charcoal + orange", ["#120f0d", "#1d1815", "#241d19", "#efe6de", "#ff8a3d"]], ["Neon Arcade", "purple + pink", ["#0d0919", "#150f26", "#1c1533", "#efe9ff", "#ff4fd8"]]],
+    themed: ["home", ["ember", "Ember"], ["arcade", "Neon Arcade"]],
+    caps: {
+      home: ["Home: a hero banner with the briefing and CRT Bot, a Resume button with a stat bar, then shelves: Your AIs (limits as tiles) and Continue.", ["The library list shows Favorites, Running now, Needs you and Recent.", "Big green button = the next thing to do.", "Home has a badge with 3 items that need you."]],
+      chat: ["AI Chat: the chat list on the left, a Claude art banner with the title, the thread, and info panels (this chat, limits, memory) on the right.", ["Sub-tabs reach Multi-AI, Images, History, Voice, Voice Studio and Companion.", "Compare in Multi-AI sits on the banner.", "Composer with Smart pick and a big Send."]],
+      code: ["Code: an environment page like a Steam game page: art, a New session button with Running, Changes and Tests, the live steps, and panels for sessions, files and PRs.", ["The library list groups sessions by environment.", "Automation jobs sit in the same list.", "Allow is the green button."]],
+      voice: ["Voice: a listening banner with a live wave, Test my voice with timings, 8 voice areas as tiles and panels, Waiting for your OK and Recent activity.", ["The library list holds every command: waiting, yours, built in.", "Servers show as status chips.", "Commands shows a “3 waiting” badge."]],
+      companion: ["Companion: the Live Stage layout kept (header, 5 tabs, 3 columns), restyled with an amber art strip and Steam-style panels.", ["CRT Bot in its own color on the strip.", "Test it is the green button.", "The chat list stays on the left, like every Chat page."]],
+      settings: ["Settings (under your name): theme covers (Steam Night, Ember, Neon Arcade), Menu, Motion and sound, Downloads bar and Text options.", ["The library list shows the 10 settings groups.", "Sub-tabs: Settings, Profile, Accounts, Connections, Server.", "Each theme changes art, buttons and the Downloads bar."]],
+      map: ["The page map: hovering any top tab opens one mega menu with every tab's pages, plus your name's menu. Shown over the dimmed Home page.", ["7 columns, 41 pages, nothing lost.", "Each column has its own art color.", "Voice is highlighted as the hovered page."]],
+    } },
+  { n: 4, name: "Notion Workspace", tag: "soft and calm; every page is a document", insp: "Notion",
+    style: "Soft dark page (#191919), sidebar (#202020), warm off-white text, soft colored tags. Segoe UI 14.5 px with 38 px bold page titles. 6 px corners, page covers, few boxes, lots of white space. Density: roomy.",
+    menu: "A page tree: Search, Home, Inbox, then Favorites (any page or document), Workspace (7 top pages) and Behind the scenes (4). Each top page nests its pages under a triangle. New page at the bottom.",
+    layout: "Document canvas: cover, icon, title, properties, then blocks: callouts, to-do lists, toggles, code blocks and inline tables with views (Table, Board, Timeline). Settings open as a window over the page.",
+    best: "Writing, notes and projects; reading long answers; a quiet workspace.",
+    themes: [["Soft dark", "default", ["#202020", "#191919", "#252525", "#e3e3e1", "#8f73f0"]], ["Paper", "white", ["#f8f8f7", "#ffffff", "#f4f4f2", "#37352f", "#7c5cdb"]], ["Sepia", "warm", ["#efe5d3", "#f7f0e3", "#fbf6ec", "#3f3122", "#a35d24"]]],
+    themed: ["home", ["paper", "Paper"], ["sepia", "Sepia"]],
+    caps: {
+      home: ["Overview as a page: a soft cover, “Good morning, Alex”, a briefing callout, a Running and waiting table, Your AIs and Recent pages.", ["The table has Table, Board and Timeline views.", "Tags use soft colors, not bright boxes.", "Favorites can hold documents, like Omnex 6.0 plan."]],
+      chat: ["AI Chat as a document: the chat title, properties (AI, account, project), your messages as soft blocks, answers as plain text, and a floating composer.", ["Type / for blocks and commands.", "The tree shows AI Chat open with Multi-AI, Images and History.", "Reads like a note you can keep."]],
+      code: ["Code as a page: properties (status, agent, branch, changes, tests), the plan as a to-do list, changed files as toggles with a code block, and the permission callout.", ["The plan checks itself off as the agent works.", "Files fold; only the open one shows its diff.", "Allow sits in a yellow callout."]],
+      voice: ["Voice: a cover, the listening line, a Last command callout, and Commands as an inline table with views (All, Made by you, Made by Omnex, Waiting).", ["Every command is a row you can sort and filter.", "Status and Made by are soft tags.", "Servers sit under the table."]],
+      companion: ["Companion: the Live Stage layout kept (header, 5 tabs, 3 columns), restyled with soft panels and the page icon. Voice → Companion in the tree.", ["Panels lose their borders; the layout stays.", "Tabs look like Notion views.", "CRT Bot and its Neon bubble unchanged."]],
+      settings: ["Settings open as a window over the page: My account and Omnex groups on the left; Appearance with Soft dark, Paper and Sepia, page font, full width, small text, covers and sidebar.", ["Close the window to get back where you were.", "Page font: Default, Serif or Mono.", "Like Notion's settings window."]],
+      map: ["The page map: an All pages document with the full tree, Workspace and Behind the scenes, every top page open with its pages nested.", ["41 pages in 11 top pages.", "“opens Queue” and similar notes show where a top page leads.", "The sidebar tree shows Projects open."]],
+    } },
+  { n: 5, name: "Command Center", tag: "everything live at a glance, driven by Ctrl K", insp: "Claude / ChatGPT composer + monitoring dashboards",
+    style: "Ops dark (#0a0d12) with a faint grid, teal accent (#2dd4bf). Space Grotesk for headings and numbers, Cascadia Mono for labels, Segoe UI body 13 px. 10 px cards, sparklines and ring gauges. Density: medium-high.",
+    menu: "No sidebar. A slim top bar with 6 hubs (Home, Chat, Build, Know, My AI, System), each a dropdown, a big command box (Ctrl K) and live pills (sync, GPU). A page strip shows the hub's pages as chips. The hubs follow today's Seven places, with Browse folded into Home and Build.",
+    layout: "Dashboard cards on a 12-column grid. Each page is a set of cards you can rearrange (Customize). The widest view of the five: no sidebar takes space.",
+    best: "Watching many things at once: limits, sessions, downloads and voice.",
+    themes: [["Ops dark", "teal · default", ["#0d1117", "#0a0d12", "#10151c", "#e3e9f1", "#2dd4bf"]], ["Daylight", "light", ["#ffffff", "#f2f4f8", "#ffffff", "#0f172a", "#2563eb"]], ["Amber", "terminal", ["#0f0d09", "#0b0a07", "#13110c", "#f2e8d5", "#f59e0b"]]],
+    themed: ["home", ["daylight", "Daylight"], ["amber", "Amber"]],
+    caps: {
+      home: ["Overview: 6 live numbers with sparklines, then cards: Briefing, Coding sessions as a small board, Your AIs as rings, Tokens this week, Queue, Devices, Continue, Downloads and What's new.", ["Customize moves, hides and resizes cards.", "Status pills (sync, GPU) live in the top bar.", "The Home hub is highlighted."]],
+      chat: ["AI Chat: the conversation in a big card, with Model and limits, This chat (tokens, cost, context) and Quick actions as cards on the right.", ["Ring gauges for the 5 h window and week.", "Context used shows how full the chat is.", "Page chips reach Multi-AI, Images, Voice, Companion, Voice Studio and History."]],
+      code: ["Code: Sessions, environments and pull requests on the left; the transcript, changes with diff, permission card, plan and checks, and a live terminal as cards.", ["The composer spans the bottom.", "Checks: build, tests, Clippy, branch.", "Open pull request in the page strip."]],
+      voice: ["Voice: 6 live numbers (heard, understood, done, accuracy, commands, test score), a listening wave, Waiting for your OK, the Commands table and commands per hour.", ["Servers as pills under the wave.", "Approve waiting commands right on the card.", "Listening status in the page strip."]],
+      companion: ["Companion: the Live Stage layout kept (header, 5 tabs, 3 columns), restyled as Command Center cards with mono labels.", ["Tabs sit at the right of the name line.", "Companion on, What's new and Test it in the page strip.", "Same panels and order as today."]],
+      settings: ["Settings as a dashboard: one big search box, then cards for Appearance, General, Privacy & spending, Live sync, Updates & about, Data, Voice and Companion, Downloads bar and Keyboard.", ["The most-used controls are on the cards.", "Theme swatches: Ops dark, Daylight, Amber.", "Settings lives in the System hub."]],
+      map: ["The page map: Ctrl K with nothing typed shows every hub and page in 6 columns, with G shortcuts. Type to filter; Tab picks a hub; > runs a command.", ["41 pages, nothing lost.", "The same box searches chats and voice commands.", "Each hub button in the top bar opens its column as a menu."]],
+    } },
+];
+const RULES = {"1":["The sidebar picks the page; tabs pick the view inside it.","One title, one line, at most two buttons per page.","One accent color; status colors only on small tags.","Chat answers in a serif; everything else in Plus Jakarta Sans."],"2":["Every page is list | detail | properties.","Every action has a key; hints show next to buttons.","Items have short IDs (CODE-38) you can say or type.","Settings take over the sidebar; Esc goes back."],"3":["Every page starts with art and one big action button.","The library list always shows what is inside the current tab.","Shelves of tiles, never long tables, on Home, Store and Stats.","Your name (top right) holds Settings, Profile, Accounts, Connections, Server."],"4":["Every page is a document: icon, title, properties, blocks.","Lists are inline tables with views (Table, Board, Timeline).","Top pages open their group in the tree; triangles show pages inside.","Settings open as a window over the page you are on."],"5":["Every page is a grid of cards you can rearrange.","Six hubs in the top bar; each opens a menu of its pages.","Ctrl K finds any page, chat, setting or command.","Live numbers, sparklines and rings instead of long text."]};
+const MAPS = {
+  1: [["Home", "Overview, Inbox, Slack, Weekly report"], ["Chat", "AI Chat, Multi-AI, Images, History"], ["Build", "Code, Browser tasks, GitHub, Developer"], ["Voice", "Voice, Voice Studio, Companion"], ["Knowledge", "Projects, Notes, Documents, PDF reader, Library"], ["Automate", "Queue & autopilot, Workflows, Schedules, Improve, Build itself"], ["Track", "Limits & resets, Spending & charts, AI status, Storage"], ["Setup", "Connections, Local models, AI models, AI skills, Apps, Downloads, Server, Accounts"], ["Sidebar footer", "Settings, Profile, What's New, Roadmap"]],
+  2: [["Top", "Inbox"], ["Favorites (shortcuts)", "AI Chat, Code, Voice, Weekly report"], ["Work", "Overview, AI Chat, Multi-AI, Images, History, Code, Browser tasks"], ["Knowledge", "Projects, Notes, Documents, PDF reader, Library"], ["Voice", "Voice, Voice Studio, Companion"], ["Automation", "Queue & autopilot, Workflows, Schedules, Improve, Build itself"], ["Insights", "Limits & resets, Spending & charts, AI status, Weekly report, Storage"], ["Integrations", "Connections, Accounts, GitHub, Slack"], ["Install", "Apps, AI models, Local models, AI skills, Downloads, Server"], ["Bottom", "Settings, Profile, Developer, What's New, Roadmap"]],
+  3: [["Home", "Overview, Inbox, Weekly report, What's New, Roadmap"], ["Chat", "AI Chat, Multi-AI, Images, History, Voice, Voice Studio, Companion"], ["Build", "Code, Browser tasks, GitHub, Developer, Queue & autopilot, Workflows, Schedules"], ["Library", "Projects, Notes, Documents, PDF reader, Library, Slack"], ["Store", "Apps, AI models, Local models, AI skills, Downloads"], ["Stats", "Limits & resets, Spending & charts, AI status, Storage, Improve, Build itself"], ["Your name (top right)", "Settings, Profile, Accounts, Connections, Server"]],
+  4: [["Overview", "▸ Inbox, Weekly report"], ["AI Chat", "▸ Multi-AI, Images, History"], ["Code", "▸ Browser tasks, GitHub, Developer"], ["Voice", "▸ Voice Studio, Companion"], ["Projects", "▸ Notes, Documents, PDF reader, Library"], ["Automation (Queue & autopilot)", "▸ Workflows, Schedules"], ["Improve", "▸ Build itself"], ["Usage (Limits & resets)", "▸ Spending & charts, AI status, Storage"], ["Connections", "▸ Accounts, Slack, Server, Local models"], ["Installs (Apps)", "▸ AI models, AI skills, Downloads"], ["Settings", "▸ Profile, What's New, Roadmap"]],
+  5: [["Home", "Overview, Inbox, Weekly report, Slack"], ["Chat", "AI Chat, Multi-AI, Images, Voice, Companion, Voice Studio, History"], ["Build", "Code, Browser tasks, GitHub, Developer, Queue & autopilot, Workflows, Schedules"], ["Know", "Projects, Notes, Documents, PDF reader, Library"], ["My AI", "Connections, Local models, AI models, AI skills, Improve, Build itself, Limits & resets, Spending & charts, AI status, Accounts"], ["System", "Settings, Server, Storage, Apps, Downloads, Profile, What's New, Roadmap"]],
+};
+const MENU = { 1: "Grouped sidebar, folds to icons", 2: "Compact sidebar + Favorites + shortcuts", 3: "Big top tabs + library list", 4: "Collapsible page tree", 5: "Top bar hubs + Ctrl K" };
+const LAYOUT = { 1: "Header + tabs + one column", 2: "Master-detail (list | detail | properties)", 3: "Hero + action bar + tile shelves", 4: "Document canvas with blocks", 5: "Dashboard cards (12-column grid)" };
+let page = 0;
+const foot = (l) => `<div class="foot"><span>Omnex · Redesign concepts · ${l}</span><span>${++page}</span></div>`;
+const out = [];
+
+// ---------- cover ----------
+out.push(`<div class="pg">
+  <h1>Omnex redesign: 5 complete concepts</h1>
+  <div class="sub">Every page, one system, one menu. Real Omnex screens with mock data. December 26, 2026. Concepts only: nothing is built yet. Pick one, or mix.</div>
+  <div class="box"><b>Purpose:</b> Show 5 complete redesigns of the whole Omnex app so you can pick a style, a menu and a page layout.<br>
+  <b>EX:</b> Each concept is one full design system: its own style, one menu used on every page, one page layout pattern, a map of all 41 pages, and 3 color themes. The five differ in all three things you asked to see: Carbon Calm (grouped sidebar, header + tabs), Linear Pro (compact sidebar, master-detail), Launcher (Steam-like top tabs, hero + tiles), Notion Workspace (page tree, documents) and Command Center (top bar + Ctrl K, dashboard cards). The Companion Live Stage, the Steam Strip Downloads bar and the Neon bubble stay in all five, restyled only.</div>
+  <div class="cols">
+    <div><h3>Your answers every concept follows</h3><ul>
+      <li><b>Fixes:</b> less clutter, one look on every page, easier to find things, a modern look.</li>
+      <li><b>Every page</b> redesigned in one consistent system, with <b>one menu</b> on every page.</li>
+      <li><b>About today's page count:</b> all 41 pages kept, grouped into 6 to 11 places.</li>
+      <li><b>Several themes:</b> each concept has a dark default and 2 alternatives.</li>
+      <li><b>Inspiration:</b> Claude / ChatGPT apps, Linear / Notion, Steam / launchers.</li>
+      <li><b>Kept:</b> Companion Live Stage, Downloads bar (Steam Strip), CRT Bot Neon bubble.</li>
+    </ul></div>
+    <div><h3>What each concept section contains</h3><ul>
+      <li><b>Summary:</b> style, menu, layout pattern, page map and 3 themes.</li>
+      <li><b>7 screens:</b> Overview, AI Chat, Code, Voice, Companion, Settings, and the menu / page map.</li>
+      <li><b>Themes:</b> one screen in the 2 other themes.</li>
+      <li>The Downloads bar sits at the bottom of every screen.</li>
+      <li>Then a <b>comparison table</b> and <b>How to pick</b>.</li>
+      <li><b>Mock data:</b> “Alex”, “Main account”, chats, numbers and sizes are made up [1]–[6].</li>
+    </ul></div>
+  </div>
+  <div class="thumbs">${C.map((c) => `<div><img src="shots/c${c.n}-home.png">${c.n} · ${c.name}</div>`).join("")}</div>
+  <h3 style="margin-top:12px">The five at a glance</h3>
+  <table class="tight"><tr><th>Concept</th><th>Menu (same on every page)</th><th>Page layout</th><th>Themes (dark default first)</th></tr>
+    ${C.map((c) => `<tr><td>${c.n} · ${c.name}</td><td>${MENU[c.n]}</td><td>${LAYOUT[c.n]}</td><td>${c.themes.map((t) => t[0]).join(", ")}</td></tr>`).join("")}
+  </table>
+  ${foot("Cover")}
+</div>`);
+
+// ---------- what stays ----------
+out.push(`<div class="pg">
+  <h2>What stays, and the 41 pages <small>the same in every concept</small></h2>
+  <div class="kept">
+    <div><img src="shots/c1-companion.png" style="width:100%;border-radius:4px;border:1px solid #ddd"><b>Companion page “Live Stage”</b><br>Header with the name line, Companion on, What's new, Test it; tabs Home, Lessons, Knowledge, Skills, Memory; 3 columns of panels [3]. Only colors, corners and spacing change.</div>
+    <div><img src="shots/c3-home.png" style="width:100%;border-radius:4px;border:1px solid #ddd"><b>Downloads bar “Steam Strip”</b><br>Three zones across the bottom: Get more, the current download (name, %, line, speed, time left, +5 more), Auto-updates and Pause [4]. Restyled per concept.</div>
+    <div><img src="shots/c5-companion.png" style="width:100%;border-radius:4px;border:1px solid #ddd"><b>CRT Bot and the Neon bubble</b><br>The glowing bubble in the character's own color (CRT Bot amber), with what you said and its answer [5]. Unchanged in all five.</div>
+  </div>
+  <h3 style="margin-top:14px">The 41 pages every map covers [1], [2]</h3>
+  <div style="font-size:9.3pt;columns:3;column-gap:18px">
+    <b>Home and chat:</b> Overview, Inbox, Weekly report, Slack, AI Chat, Multi-AI, Images, History.<br>
+    <b>Build:</b> Code, Browser tasks, GitHub, Developer.<br>
+    <b>Knowledge:</b> Projects, Notes, Documents, PDF reader, Library.<br>
+    <b>Voice:</b> Voice, Voice Studio, Companion.<br>
+    <b>Automation:</b> Queue & autopilot, Workflows, Schedules, Improve, Build itself.<br>
+    <b>Usage:</b> Limits & resets, Spending & charts, AI status, Storage.<br>
+    <b>Setup:</b> Connections, Local models, AI models, AI skills, Apps, Downloads, Server, Accounts.<br>
+    <b>System:</b> Settings, Profile, What's New, Roadmap.
+  </div>
+  <div class="box" style="margin-top:12px"><b>Not counted:</b> Developer tools (only in developer mode), the hidden Messages page and the old ChatGPT page. They stay reachable as today. A check script confirms each concept's map lists all 41 pages exactly once (docs/redesign-concepts/check-maps.mjs).</div>
+  <h3>Assumptions and inferences</h3><ul>
+    <li>All numbers, chats, sessions, sizes and times are mock values. The profile “Alex” and “Main account” are made up.</li>
+    <li>The inspiration apps are described from general knowledge of their layouts, not from screenshots of them.</li>
+    <li>Ratings in the comparison table are my judgment, not measurements.</li>
+    <li>Concept 5's six hubs follow today's Seven places [2], with Browse folded into Home (Slack) and Build (Browser tasks).</li>
+  </ul>
+  ${foot("What stays")}
+</div>`);
+
+// ---------- each concept ----------
+for (const c of C) {
+  out.push(`<div class="pg">
+    <h2><span class="n">${c.n}</span> ${c.name} <small>${c.tag}</small></h2>
+    <div class="k">
+      <div>
+        <img class="hero" src="shots/c${c.n}-home.png">
+        <h3 style="margin-top:10px">Themes</h3>
+        <div class="themes">${c.themes.map(([n, d, cols]) => `<div class="th"><div class="sw">${cols.map((x) => `<i style="background:${x}"></i>`).join("")}</div><span>${n} <small>${d}</small></span></div>`).join("")}</div>
+      </div>
+      <div>
+        <div class="kv"><b>Style</b><span>${c.style}</span><b>Menu</b><span>${c.menu}</span><b>Layout</b><span>${c.layout}</span><b>Inspired by</b><span>${c.insp}</span><b>Best for</b><span>${c.best}</span></div>
+        <h3 style="margin-top:10px">Page map · all 41 pages</h3>
+        <div class="map">${MAPS[c.n].map(([g, p]) => `<div><b>${g}</b><span>${p}</span></div>`).join("")}</div>
+      </div>
+    </div>
+    <div class="box" style="margin-top:12px"><h3>Rules on every page</h3><div class="cols" style="margin-top:2px">${[0, 1].map((k) => `<ul>${RULES[c.n].slice(k * 2, k * 2 + 2).map((r) => `<li>${r}</li>`).join("")}</ul>`).join("")}</div></div>
+    ${foot(`Concept ${c.n} · ${c.name} · summary`)}
+  </div>`);
+  for (const [s, title] of SCREENS) {
+    const [cap, notes] = c.caps[s];
+    out.push(`<div class="pg">
+      <h2><span class="n">${c.n}</span> ${c.name} <small>${title}</small></h2>
+      <img class="shot" src="shots/c${c.n}-${s}.png">
+      <div class="cap">${cap}</div>
+      <div class="cols3">${notes.map((n) => `<div><ul><li>${n}</li></ul></div>`).join("")}</div>
+      ${foot(`Concept ${c.n} · ${c.name} · ${title}`)}
+    </div>`);
+  }
+  const [ts, a, b] = c.themed;
+  const sw = (name) => { const t = c.themes.find((x) => x[0] === name); return t ? `<span class="sw">${t[2].map((x) => `<i style="background:${x}"></i>`).join("")}</span>` : ""; };
+  out.push(`<div class="pg">
+    <h2><span class="n">${c.n}</span> ${c.name} <small>themes · ${SCREENS.find((x) => x[0] === ts)[1]} re-themed</small></h2>
+    <div class="pair">
+      <div><img src="shots/c${c.n}-${ts}-${a[0]}.png"><div class="t">${sw(a[1])}${a[1]}</div><div class="cap" style="margin:0">${c.themes.find((x) => x[0] === a[1])[1]}.</div></div>
+      <div><img src="shots/c${c.n}-${ts}-${b[0]}.png"><div class="t">${sw(b[1])}${b[1]}</div><div class="cap" style="margin:0">${c.themes.find((x) => x[0] === b[1])[1]}.</div></div>
+    </div>
+    <div class="cols" style="margin-top:14px">
+      <div><h3>How themes work here</h3><ul><li>A theme changes colors only. Menu, layout and spacing stay the same.</li><li>Settings → Appearance shows all 3 as cards (see the Settings screen).</li><li>The Downloads bar and the companion stage follow the theme.</li></ul></div>
+      <div><h3>Default</h3><ul><li><b>${c.themes[0][0]}</b> (${c.themes[0][1]}) is the default on first start.</li><li>Every theme keeps one accent color and quiet status colors.</li><li>More themes can be added later with the same color slots.</li></ul></div>
+    </div>
+    <h3 style="margin-top:12px">Color slots</h3>
+    <table><tr><th>Theme</th>${["Menu", "Page", "Cards", "Text", "Accent"].map((s) => `<th>${s}</th>`).join("")}</tr>
+      ${c.themes.map(([n, d, cols]) => `<tr><td>${n} <span style="font-weight:400;color:#5b6070">· ${d}</span></td>${cols.map((x) => `<td><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${x};border:1px solid rgba(0,0,0,.2);vertical-align:-2px;margin-right:6px"></span>${x}</td>`).join("")}</tr>`).join("")}
+    </table>
+    ${foot(`Concept ${c.n} · ${c.name} · themes`)}
+  </div>`);
+}
+
+// ---------- comparison ----------
+const dots = (n) => `<span class="dots">${"●".repeat(n)}<i>${"●".repeat(5 - n)}</i></span>`;
+const R = [[5, 5, 4, 4, 3, "Low"], [4, 5, 4, 5, 5, "Medium"], [3, 4, 4, 4, 2, "High"], [5, 4, 3, 4, 3, "Medium"], [3, 4, 5, 5, 5, "Medium"]];
+const BEST = ["Everyday chat; the smallest change from today", "Power use and fast triage from the keyboard", "A fun, visual Omnex with art and tiles", "Writing, notes, projects and long reading", "Watching many live things at once"];
+out.push(`<div class="pg">
+  <h2>Comparison <small>more dots = better; ratings are my judgment</small></h2>
+  <table style="margin-top:12px">
+    <tr><th>Concept</th><th>Menu</th><th>Page layout</th><th>Calm (less clutter)</th><th>Consistency</th><th>Findability</th><th>Modern feel</th><th>Keyboard use</th><th>Build effort</th><th>Best for</th></tr>
+    ${C.map((c, i) => `<tr><td>${c.n} · ${c.name}</td><td>${MENU[c.n]}</td><td>${LAYOUT[c.n]}</td><td>${dots(R[i][0])}</td><td>${dots(R[i][1])}</td><td>${dots(R[i][2])}</td><td>${dots(R[i][3])}</td><td>${dots(R[i][4])}</td><td>${R[i][5]}</td><td>${BEST[i]}</td></tr>`).join("")}
+  </table>
+  <div class="cols" style="margin-top:16px">
+    <div><h3>Quick reads</h3><ul>
+      <li><b>Calmest:</b> 1 Carbon Calm and 4 Notion Workspace.</li>
+      <li><b>Fastest to find a page:</b> 5 Command Center (Ctrl K shows the whole map), then 1, 2 and 3.</li>
+      <li><b>Most on screen:</b> 2 Linear Pro (compact) and 5 Command Center (no sidebar).</li>
+      <li><b>Most fun:</b> 3 Launcher.</li>
+      <li><b>Closest to today:</b> 1 Carbon Calm keeps a left sidebar and Carbon colors.</li>
+    </ul></div>
+    <div><h3>What every concept fixes</h3><ul>
+      <li><b>Too cluttered:</b> fewer boxes per page, one accent color, folded menus.</li>
+      <li><b>Inconsistent:</b> one header, one menu and one layout rule on every page.</li>
+      <li><b>Hard to find things:</b> 41 pages in clear groups, plus Ctrl K everywhere.</li>
+      <li><b>Dated / plain:</b> modern type, spacing, art or charts, and 3 themes each.</li>
+    </ul></div>
+  </div>
+  <h3 style="margin-top:12px">AI Chat in all five</h3>
+  <div class="thumbs" style="margin-top:4px">${C.map((c) => `<div><img src="shots/c${c.n}-chat.png">${c.n} · ${c.name}</div>`).join("")}</div>
+  <div class="box" style="margin-top:10px"><b>Build effort</b> is an estimate: Low = mostly CSS on today's layout; Medium = a new menu and page frame; High = new art for many pages.</div>
+  ${foot("Comparison")}
+</div>`);
+
+// ---------- how to pick ----------
+out.push(`<div class="pg">
+  <h2>How to pick <small>reply with a number, or mix parts</small></h2>
+  <div class="pick" style="margin-top:12px"><span class="big"><b>Reply with the concept number</b>, for example: <b>“3”</b>.</span><br>
+  Or mix: <b>“Menu from 2, style from 1, themes from 4”</b>. You can also name a layout: <b>“layout from 5”</b>.</div>
+  <div class="cols" style="margin-top:14px">
+    <div><h3>The parts you can mix</h3>
+      <table><tr><th>Part</th><th>Options</th></tr>
+        <tr><td>Menu</td><td>1 grouped sidebar · 2 compact sidebar + Favorites · 3 top tabs + library list · 4 page tree · 5 top bar hubs + Ctrl K</td></tr>
+        <tr><td>Page layout</td><td>1 header + tabs · 2 master-detail · 3 hero + tiles · 4 document canvas · 5 dashboard cards</td></tr>
+        <tr><td>Style</td><td>1 Carbon, serif answers · 2 dense graphite · 3 bold art · 4 soft document · 5 ops grid</td></tr>
+        <tr><td>Themes</td><td>Any concept's 3 themes, or a mix (for example Carbon + Paper + Ember)</td></tr>
+        <tr><td>Density</td><td>Comfortable (1, 4) · Medium (3, 5) · Compact (2)</td></tr>
+      </table></div>
+    <div><h3>Mixes that work well</h3><ul>
+      <li><b>Menu 1 + layout 2:</b> today's feel, with faster lists on Code, Voice and History.</li>
+      <li><b>Menu 2 + style 1:</b> keyboard-first, but Carbon colors and serif answers.</li>
+      <li><b>Menu 5 + layout 1:</b> no sidebar, calm pages.</li>
+      <li><b>Concept 3 for Home only:</b> art on Home and Store; calm pages elsewhere.</li>
+    </ul>
+    <h3 style="margin-top:10px">Mixes to avoid</h3><ul>
+      <li>Layout 3 (art) with style 2 (dense): the tiles lose their point.</li>
+      <li>Menu 4 (page tree) with layout 5 (cards): two different mental models.</li>
+    </ul></div>
+  </div>
+  <div class="cols" style="margin-top:12px">
+    <div><h3>Suggested next steps after you pick</h3><ul>
+      <li>I turn the pick into a build plan in docs/roadmap.json.</li>
+      <li>Build the menu and the page frame first, then pages group by group.</li>
+      <li>Keep today's look as an option in Settings → Appearance for one release.</li>
+    </ul></div>
+    <div><h3>What does not change</h3><ul>
+      <li>Page names and page ids, so links, Ctrl + number, notifications and voice commands keep working [1].</li>
+      <li>The Companion Live Stage, the Downloads bar and the Neon bubble layouts.</li>
+      <li>Simple and Advanced mode: Simple still folds advanced pages.</li>
+    </ul></div>
+  </div>
+  <div class="refs" style="margin-top:12px"><h3>References</h3>
+    <p>[1] Omnex, “src/lib/hubs.ts” and “src/components/Sidebar.tsx,” Omnex source code, 2026.</p>
+    <p>[2] Omnex, “src/lib/places.ts” (Seven places), Omnex source code, 2026.</p>
+    <p>[3] Omnex, “src/pages/CompanionPage.tsx” and “docs/companion-concepts/p1a.png” (Live Stage), 2026.</p>
+    <p>[4] Omnex, “src/downloadsBar.css” and “docs/Omnex_Downloads_5_Concepts.pdf” (Steam Strip), 2026.</p>
+    <p>[5] Omnex, “src/companion/companionWindow.css” (Neon bubble), 2026.</p>
+    <p>[6] Omnex, “src/pages/OverviewPage.tsx,” “VoicePage.tsx,” “CodePage.tsx” and “SettingsPage.tsx,” 2026; format after “docs/Omnex_50_Layout_Designs.pdf.”</p>
+  </div>
+  ${foot("How to pick")}
+</div>`);
+
+document.getElementById("doc").innerHTML = out.join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,743 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex Backup and New PC Guide</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+.glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
+
+/* ---- New PC setup guide ---- */
+.st { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 6px; vertical-align: 1px; line-height: 1.4; white-space: nowrap; }
+.st.ok { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.st.miss { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.st.opt { color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.st.off { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.req { font-weight: 700; color: #8a1c1c; } .rec { font-weight: 700; color: #1b4fa0; } .opt2 { color: #4a4f5c; }
+table.tiers td:first-child { font-weight: 700; width: 17%; color: #16181d; }
+table.tiers td { font-size: 8.2pt; }
+table.comp { table-layout: fixed; }
+table.comp td, table.comp th { font-size: 7.6pt; padding: 2.5px 4px; overflow-wrap: anywhere; line-height: 1.3; }
+table.comp col.a { width: 18%; } table.comp col.b { width: 33%; } table.comp col.c { width: 13%; } table.comp col.d { width: 13%; } table.comp col.e { width: 23%; }
+.path { font-family: Consolas, monospace; font-size: 7.9pt; color: #24324d; white-space: nowrap; }
+.step-n { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; border-radius: 8px; background: #257de0; color: #fff; font-size: 7.6pt; font-weight: 700; margin-right: 4px; }
+
+/* ---- Backup and New PC guide ---- */
+table.fix td { font-size: 7.9pt; padding: 2.5px 4px; line-height: 1.3; }
+table.fix th { font-size: 7.7pt; }
+table.fix td:first-child { font-weight: 600; color: #16181d; }
+pre { font-size: 7.4pt; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Omnex Backup and New PC Guide</h1><div class="meta">Back up your whole Omnex system, Argus included, and move it to a new PC exactly as it is today &middot; read from the Omnex code (branch <i>overhaul</i>) and a read-only survey of this PC &middot; December 27, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one step-by-step guide to back up the entire Omnex system onto an external drive and rebuild it on a new PC as an exact clone.<br>
+<b>EX:</b> Plug in an external drive, open <b>Settings &rarr; Backup</b>, press <b>Back up now</b> and pick the drive; Omnex copies everything it needs (about 27 GB on this PC) into one dated folder with a manifest, checksums and restore notes. Three secrets never go in automatically: the update signing key, the sync server's <code>.env</code> and <code>CONNECT.txt</code>. Copy those by hand (Section 3). On the new PC, follow Section 5 in order, then tick every box in Section 7.</div>
+
+<div class="kpis">
+<div class="kpi"><b>26.7 GB</b><span>What the Backup button copies by default on this PC <span class="meas">measured</span></span></div>
+<div class="kpi"><b>+51 GB</b><span>AI models (Ollama 46.7 GB, LM Studio 4.7 GB), off by default <span class="meas">measured</span></span></div>
+<div class="kpi"><b>10</b><span>Checkboxes: 6 on by default, 4 off</span></div>
+<div class="kpi"><b>0</b><span>Files deleted or moved on this PC by a backup</span></div>
+</div>
+
+<p class="small">Labels: <span class="meas">measured</span> = measured on the owner's PC on December 27, 2026 [22]. <span class="inf">inference</span> = a conclusion drawn from the code or the files, not stated in them. <span class="inf">assumption</span> = an assumption about your setup; check it. <span class="nv">not verified</span> = in the code and its tests, not yet tried on a real new PC. <span class="st miss">secret: by hand</span> = a secret you copy by hand. <span class="st ok">on by default</span> / <span class="st off">off by default</span> = a Backup checkbox's starting state. Sizes use 1 GB = 1024 MB, the way Omnex shows them. Menu paths use &rarr;. Numbers in brackets, such as [1], point to the References at the end.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. What makes up your Omnex system</span><span class="dots"></span><span class="pg" data-pg="pieces">2</span></div>
+<div><span class="t">2. Back up with Settings &rarr; Backup</span><span class="dots"></span><span class="pg" data-pg="button">5</span></div>
+<div><span class="t">3. The signing key and other secrets</span><span class="dots"></span><span class="pg" data-pg="secrets">8</span></div>
+<div><span class="t">4. The sync server, Tailscale and the Mac</span><span class="dots"></span><span class="pg" data-pg="sync">10</span></div>
+<div><span class="t">5. The new PC, step by step</span><span class="dots"></span><span class="pg" data-pg="newpc">12</span></div>
+<div><span class="t">6. The graphics card settings</span><span class="dots"></span><span class="pg" data-pg="gpu">15</span></div>
+<div><span class="t">7. Check everything after the restore</span><span class="dots"></span><span class="pg" data-pg="verify">16</span></div>
+<div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">17</span></div>
+<div><span class="t">9. The one-page quick checklist</span><span class="dots"></span><span class="pg" data-pg="quick">18</span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">19</span></div>
+</div>
+
+<h3>The whole move on one page</h3>
+<ol class="steps">
+<li><b>Plug in an external drive</b> with at least 30 GB free, or 85 GB with the AI models. A USB SSD is fastest.</li>
+<li><b>Open Settings &rarr; Backup.</b> Wait for the sizes to fill in. Tick the AI models if you want them on the drive.</li>
+<li><b>Press Back up now</b>, pick the drive in File Explorer, check the size line, and press <b>Start backup</b> (Section 2).</li>
+<li><b>Copy the secrets by hand</b> into a <code>secrets</code> folder on the same drive (Section 3).</li>
+<li><b>Push your code to GitHub</b> (<code>git push --all</code>) so the new PC can clone it.</li>
+<li><b>On the new PC</b>, give the drives the letters G: and N:, install the tools in the order of Section 5, and copy the folders back.</li>
+<li><b>Install Omnex</b>, copy its data folder back, and open it.</li>
+<li><b>Restore the sync server</b> if the new PC hosts it, and point the Mac and the phone at it (Section 4).</li>
+<li><b>Re-run the local AI speed and logic test</b> on the new graphics card (Section 6).</li>
+<li><b>Tick every box</b> in Section 7. Keep the old PC untouched until all of them pass.</li>
+</ol>
+</section>
+
+<section>
+<h2 id="pieces">1. What makes up your Omnex system</h2>
+<p>Your Omnex system is more than the Omnex app. It spreads over three drives and a few hidden folders. The table lists every piece, where it lives on this PC, its size, and how it is backed up and restored. The sizes come from a read-only survey on December 27, 2026 <span class="meas">measured</span> [22]. Nothing in the survey printed a secret.</p>
+
+<table class="sm">
+<thead><tr><th style="width:19%">Piece</th><th style="width:27%">Where it lives</th><th class="num" style="width:9%">Size</th><th style="width:22%">How to back it up</th><th style="width:23%">How to restore it</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="5">The Omnex app and its data</td></tr>
+<tr><td><b>Omnex app</b></td><td><code>N:\Omnex\omnex.exe</code> (installed)</td><td class="num">&ndash;</td><td>Not needed. The installer is on GitHub.</td><td>Run the latest <code>Omnex_x64-setup.exe</code>.</td></tr>
+<tr><td><b>Omnex data folder</b>: chats, settings, Argus's memory (Argus Mind), voice brain, guardian, library, skills, daily database copies</td><td><code>%APPDATA%\com.omnex.app</code> [7]</td><td class="num">129 MB</td><td>Backup button, <b>Omnex data</b> <span class="st ok">on by default</span>. Databases are copied as safe snapshots [2], [8].</td><td>Copy back while Omnex is closed (Section 5.8).</td></tr>
+<tr><td><b>Web view storage</b>: companion learning and lesson progress kept by the window [29]</td><td><code>%LOCALAPPDATA%\com.omnex.app\EBWebView\Default</code>: Local Storage, IndexedDB</td><td class="num">0.2 MB</td><td>Same checkbox. Only these two folders; never cookies or sign-ins [4].</td><td>Copy back with the data folder.</td></tr>
+<tr><td><b>Argus's voice recordings</b> (what voice learning trains on)</td><td><code>G:\OmnexWork\voice-data</code> [12]</td><td class="num">0 MB</td><td>Same checkbox.</td><td>Copy <code>drive-G</code> back to G:.</td></tr>
+<tr class="grp"><td colspan="5">Voice, speech and local tools on G:</td></tr>
+<tr><td><b>Voice lab</b>: Argus's voices, reference clips, voice cache, Orpheus server and model files</td><td><code>G:\OmnexWork\voicelab</code> [13], [17]</td><td class="num">14.5 GB</td><td><b>Voice lab, speech tools and models</b> <span class="st ok">on by default</span>. Skips node_modules, logs, tmp.</td><td>Copy back, then <code>npm install</code> in <code>orpheus-server</code>.</td></tr>
+<tr><td><b>Speech and AI tools</b>: whisper.cpp, sherpa-onnx, llama.cpp</td><td><code>G:\OmnexWork\tools</code> [14]</td><td class="num">1.2 GB</td><td>Same checkbox.</td><td>Copy back.</td></tr>
+<tr><td><b>Speech models</b>: whisper, parakeet, sherpa, speaker ID</td><td><code>G:\OmnexWork\models</code> [14]</td><td class="num">6.5 GB</td><td>Same checkbox.</td><td>Copy back.</td></tr>
+<tr><td><b>Python for the voice lab</b>, the wake-word venv, Voice Studio projects, the AI test</td><td><code>G:\OmnexWork\uv-python</code>, <code>venv-wake</code>, <code>voice-projects</code>, <code>scratch\bench</code> [12], [13], [21]</td><td class="num">0.17 GB</td><td>Same checkbox.</td><td>Copy back to the same paths. The venvs point at <code>G:\OmnexWork\uv-python</code> <span class="inf">inference</span>.</td></tr>
+<tr><td><b>G:\Apps</b>: Ollama with the fast launcher, natural voices (Kokoro), camera models</td><td><code>G:\Apps</code> [15]</td><td class="num">4.1 GB</td><td><b>G:\Apps</b> <span class="st ok">on by default</span>.</td><td>Copy back before you start Ollama.</td></tr>
+<tr class="grp"><td colspan="5">Desktop, wallpaper and Claude Code</td></tr>
+<tr><td><b>Wallpaper watcher</b>: script, hologram wallpapers, <code>wallpaper-normal.json</code></td><td><code>G:\OmnexWork\hologram</code> [16]</td><td class="num">3 MB</td><td><b>Wallpaper, hologram and startup shortcuts</b> <span class="st ok">on by default</span>.</td><td>Copy back, then put the shortcuts back (Section 5.9).</td></tr>
+<tr><td><b>Your normal wallpaper</b> (the one the watcher puts back)</td><td>The path inside <code>wallpaper-normal.json</code> (on G: here)</td><td class="num">0.4 MB</td><td>Same checkbox. Omnex reads the path from the file [1].</td><td>Copy back to the same folder.</td></tr>
+<tr><td><b>Startup shortcuts</b>: "Omnex wallpaper watcher" and "Ollama (fast AI)"</td><td>Startup folder and Start menu Programs</td><td class="num">&lt;1 MB</td><td>Same checkbox.</td><td>Copy into <code>shell:startup</code> and <code>shell:programs</code>.</td></tr>
+<tr><td><b>Omnex Stuff</b>: every Omnex PDF</td><td><code>Desktop\Omnex Stuff</code></td><td class="num">139 MB</td><td><b>Omnex Stuff folder</b> <span class="st ok">on by default</span>.</td><td>Copy back to the Desktop.</td></tr>
+<tr><td><b>Claude Code memory</b> for this project</td><td><code>%USERPROFILE%\.claude\projects\N--CodingStuff-Omnex\memory</code></td><td class="num">0.1 MB</td><td><b>Claude Code memory</b> <span class="st ok">on by default</span>.</td><td>Copy back (Section 5.10).</td></tr>
+<tr class="grp"><td colspan="5">Big or special pieces (off by default)</td></tr>
+<tr><td><b>Ollama models</b> (qwen4:35b-a3b, qwen3.5:9b, qwen3:8b, qwen3:1.7b and others)</td><td><code>%USERPROFILE%\.ollama\models</code></td><td class="num">46.7 GB</td><td><b>Ollama AI models</b> <span class="st off">off by default</span>, or download again.</td><td>Copy back, or <code>ollama pull</code> each.</td></tr>
+<tr><td><b>LM Studio models</b></td><td><code>G:\LocalAI</code> (LM Studio's downloads folder)</td><td class="num">4.7 GB</td><td><b>LM Studio AI models</b> <span class="st off">off by default</span>.</td><td>Copy back, then set the same folder in LM Studio.</td></tr>
+<tr><td><b>Source code</b></td><td><code>N:\CodingStuff\Omnex</code></td><td class="num">0.5 GB</td><td>Git push first. <b>Source code</b> <span class="st off">off by default</span> adds a bundle of every branch, the uncommitted patch and untracked files [3].</td><td><code>git clone</code>, then the bundle and patch (Section 5.11).</td></tr>
+<tr><td><b>Self-hosted sync server</b> (Supabase in Docker)</td><td>Docker; data disk <code>N:\DockerData</code>; scripts in <code>selfhost\</code> [9]</td><td class="num">~1.5 MB/night</td><td>Nightly dumps already run [10]. <b>Sync server database dump</b> <span class="st off">off by default</span> adds a fresh one.</td><td>Set up the server, then load the dump (Section 4).</td></tr>
+<tr><td><b>Secrets</b>: update signing key, server <code>.env</code>, <code>CONNECT.txt</code>, API keys in environment variables</td><td><code>%USERPROFILE%\.tauri</code>, <code>selfhost\</code>, Windows user variables</td><td class="num">&lt;1 MB</td><td><span class="st miss">secret: by hand</span> Never automatic (Section 3).</td><td>By hand (Section 3).</td></tr>
+<tr><td><b>Developer tools</b>: Git, Node.js, Rust, Visual Studio Build Tools, Flutter, Android SDK, Docker, Tailscale</td><td>C:, <code>N:\CodingStuff\Android\sdk</code>, <code>C:\flutter</code></td><td class="num">&ndash;</td><td>Not copied. Install fresh (Section 5.3).</td><td>Install in the Section 5 order.</td></tr>
+</tbody>
+</table>
+<p class="small">Caches stay behind on purpose: <code>G:\OmnexWork</code> also holds <code>target-*</code> build caches, npm, pip, uv, pub and gradle caches, <code>hf-home</code> (3 GB of Hugging Face downloads), test copies and old worktrees. Each one rebuilds itself or downloads again <span class="inf">inference</span>. The voice lab's <code>dl</code> folder (13 GB of Orpheus model files) is included, since Argus's voice server loads its model from there [17].</p>
+
+<h3>The default backup on this PC</h3>
+<table class="sm">
+<thead><tr><th>Checkbox</th><th class="c">Start</th><th class="num">Size</th><th class="num">Files</th></tr></thead>
+<tbody>
+<tr><td>Omnex data</td><td class="c">on</td><td class="num">129 MB</td><td class="num">~75</td></tr>
+<tr><td>Voice lab, speech tools and models</td><td class="c">on</td><td class="num">22.3 GB</td><td class="num">56,484</td></tr>
+<tr><td>G:\Apps</td><td class="c">on</td><td class="num">4.1 GB</td><td class="num">1,372</td></tr>
+<tr><td>Wallpaper, hologram and startup shortcuts</td><td class="c">on</td><td class="num">3.4 MB</td><td class="num">26</td></tr>
+<tr><td>Omnex Stuff folder</td><td class="c">on</td><td class="num">139 MB</td><td class="num">57</td></tr>
+<tr><td>Claude Code memory</td><td class="c">on</td><td class="num">0.1 MB</td><td class="num">50</td></tr>
+<tr class="pick"><td><b>Default total</b></td><td></td><td class="num"><b>26.7 GB</b></td><td class="num"><b>~58,000</b></td></tr>
+<tr class="dim"><td>Ollama AI models</td><td class="c">off</td><td class="num">46.7 GB</td><td class="num">38</td></tr>
+<tr class="dim"><td>LM Studio AI models</td><td class="c">off</td><td class="num">4.7 GB</td><td class="num">3</td></tr>
+<tr class="dim"><td>Source code (bundle of 469 MB of history, plus local-only folders)</td><td class="c">off</td><td class="num">~0.5 GB</td><td class="num">&ndash;</td></tr>
+<tr class="dim"><td>Sync server database dump (estimate before it runs)</td><td class="c">off</td><td class="num">~64 MB <span class="est">estimate</span></td><td class="num">2&ndash;3</td></tr>
+</tbody>
+</table>
+<p class="small">Measured with the same exclusions the Backup button uses <span class="meas">measured</span> [22]. The Omnex data size was read outside the Claude sandbox; a sandboxed program sees an older copy of <code>%APPDATA%</code> <span class="inf">inference</span>. Your numbers will grow with use.</p>
+</section>
+
+<section>
+<h2 id="button">2. Back up with Settings &rarr; Backup</h2>
+<p>The Backup button does exactly what this guide describes, in one go [1], [4], [6]. It only copies. It never deletes, moves or changes a file on this PC [2]. Files it can't read are listed, and the backup carries on [2].</p>
+
+<h3>2.1 Before you start</h3>
+<ol class="steps">
+<li>Plug in the external drive. Format it as <b>NTFS</b> if it is new. exFAT also works, but NTFS keeps file times and long paths better <span class="inf">inference</span>.</li>
+<li>Make sure the drive has room: about 30 GB for the default backup, about 85 GB with both AI model folders <span class="meas">measured</span>.</li>
+<li>Leave Omnex open. The databases are copied as consistent snapshots while Omnex runs [2], [23].</li>
+<li>For the <b>Sync server database dump</b>, Docker Desktop must be running with the sync server up [3].</li>
+</ol>
+
+<h3>2.2 The screens, in order</h3>
+<div class="shot"><span class="ttl">Settings &rarr; Backup &rarr; Back up everything</span><br>
+A short note says what the backup is for. Below it are ten checkboxes. Each shows its size and file count as Omnex measures it, for example <i>Voice lab, speech tools and models (22.3 GB &middot; 56,484 files)</i>. A folder that is missing shows <i>not found on this PC</i>. The line <b>Total</b> adds up the ticked items. <b>Never included</b> opens the list of secrets you copy by hand.
+<div class="bar"><span>&#9745; Omnex data</span><span>&#9745; Voice lab&hellip;</span><span>&#9745; G:\Apps</span><span>&#9745; Wallpaper&hellip;</span><span>&#9745; Omnex Stuff</span><span>&#9745; Claude Code memory</span><span>&#9744; Ollama models</span><span>&#9744; LM Studio models</span><span>&#9744; Source code</span><span>&#9744; Sync server dump</span><span class="p">Back up now&hellip;</span></div></div>
+<ol class="steps">
+<li><b>Wait for the sizes.</b> The button reads <i>Measuring&hellip;</i> until every folder is measured. Large folders take a few seconds each <span class="inf">inference</span>.</li>
+<li><b>Tick what you want.</b> Omnex remembers your ticks on this PC [6].</li>
+<li><b>Press Back up now&hellip;</b> File Explorer's folder picker opens with the title <i>Where should the Omnex backup go?</i> [1]. Pick the external drive (for example <code>E:\</code>) <span class="inf">assumption</span>.</li>
+<li><b>Read the size line.</b> Omnex shows the backup size and the free space on that drive. If it won't fit, it says so and offers <b>Pick another folder</b> [4]. It also refuses a folder that the backup itself copies, such as one inside <code>G:\OmnexWork\voicelab</code> [1], [4].</li>
+<li><b>Press Start backup.</b> A progress bar, a text bar such as <code>[████████░░░░░░░░░░░░] 40%</code>, the bytes and files copied, the time left, and the file being copied appear. <b>Cancel</b> stops it [6].</li>
+<li><b>Read the result.</b> It shows the files and size copied, the time taken and the folder. A list opens for any file it couldn't copy. <b>Open backup folder</b> opens it in File Explorer [1].</li>
+</ol>
+<div class="how"><b>Room check.</b> Omnex asks for the backup size plus 5% plus 512 MB before it starts [4]. When Windows can't report the free space, Omnex lets you start and shows a note <span class="inf">inference</span>.</div>
+
+<h3>2.3 What each checkbox copies</h3>
+<table class="sm">
+<thead><tr><th style="width:21%">Checkbox</th><th>What it copies (and skips)</th></tr></thead>
+<tbody>
+<tr><td><b>Omnex data</b> <span class="st ok">on by default</span></td><td>The whole data folder [7], with each SQLite database (<code>omnex.db</code>, the daily copies, search and other <code>.db</code> files) copied by <code>VACUUM INTO</code> through a read-only connection. The write-ahead log is folded in, so no <code>-wal</code> or <code>-shm</code> files are copied [2], [23]. Also the web view's Local Storage and IndexedDB, <code>G:\OmnexWork\voice-data</code>, and a custom voice recordings folder if you picked one [12]. Skips the phone link's key pair: the new PC makes a new one, and the phone pairs again [11].</td></tr>
+<tr><td><b>Voice lab, speech tools and models</b> <span class="st ok">on by default</span></td><td><code>G:\OmnexWork\voicelab</code>, <code>tools</code>, <code>models</code>, <code>voice-projects</code>, <code>uv-python</code>, <code>venv-wake</code> and <code>scratch\bench</code>. Skips <code>node_modules</code>, <code>logs</code>, <code>tmp</code>, <code>__pycache__</code>, <code>*.log</code> and <code>*.tmp</code> [4].</td></tr>
+<tr><td><b>G:\Apps</b> <span class="st ok">on by default</span></td><td>Ollama (with <code>start-ollama-fast.cmd</code>), the Kokoro voices and the camera models. Skips <code>*.log</code> [4], [15].</td></tr>
+<tr><td><b>Wallpaper, hologram and startup shortcuts</b> <span class="st ok">on by default</span></td><td><code>G:\OmnexWork\hologram</code>, the normal wallpaper named in <code>wallpaper-normal.json</code>, <code>Omnex wallpaper watcher.lnk</code> (Startup) and <code>Ollama (fast AI).lnk</code> (Start menu) [1], [16].</td></tr>
+<tr><td><b>Omnex Stuff folder</b> <span class="st ok">on by default</span></td><td><code>Desktop\Omnex Stuff</code> with its New and Old folders.</td></tr>
+<tr><td><b>Claude Code memory</b> <span class="st ok">on by default</span></td><td><code>%USERPROFILE%\.claude\projects\N--CodingStuff-Omnex\memory</code> and a global <code>CLAUDE.md</code> if you have one. Claude Code's settings and sign-in stay behind.</td></tr>
+<tr><td><b>Ollama AI models</b> <span class="st off">off by default</span></td><td><code>%USERPROFILE%\.ollama\models</code> (or the folder in <code>OLLAMA_MODELS</code>). Skips half-finished downloads [1].</td></tr>
+<tr><td><b>LM Studio AI models</b> <span class="st off">off by default</span></td><td>The folder named by <code>downloadsFolder</code> in <code>%USERPROFILE%\.lmstudio\settings.json</code> (here <code>G:\LocalAI</code>) [1].</td></tr>
+<tr><td><b>Source code</b> <span class="st off">off by default</span></td><td>For the folder shown (here <code>N:\CodingStuff\Omnex</code>; <b>Change&hellip;</b> picks another): <code>omnex.bundle</code> with every branch and its history, <code>uncommitted.patch</code>, <code>git-info.txt</code> (branches, remotes with any password removed, status, worktrees), untracked files, and the git-ignored private folders <code>docs\screenshots</code>, <code>docs\voice-samples</code> and <code>selfhost\supabase.ref</code> [3], [20], [24]. Skips <code>target</code>, <code>node_modules</code>, <code>dist</code>, <code>builds</code> and <code>.claude\worktrees</code>.</td></tr>
+<tr><td><b>Sync server database dump</b> <span class="st off">off by default</span></td><td>Runs <code>docker exec supabase-db pg_dumpall -U postgres --clean</code>, a read-only dump, into <code>sync-server\omnex-sync-db.sql</code>. A dump under 4 KB counts as failed, the same rule as <code>backup.sh</code> [3], [10], [25]. Also copies the newest nightly <code>omnex-db-*.sql.gz</code> and <code>omnex-files-*.tar.gz</code>, but never their <code>env-*</code> copies. The dump holds every account's sign-in data; keep the drive safe.</td></tr>
+</tbody>
+</table>
+
+<h3>2.4 What the backup folder holds</h3>
+<pre>E:\Omnex-Backup-2026-12-27-1405\        (date and time of the backup; -2, -3... if it exists)
+  manifest.json        what was copied from where, sizes, skipped files, Omnex version
+  RESTORE.md           restore steps for exactly the parts in this backup
+  checksums.sha256     SHA-256 of every copied file up to 1 MB
+  omnex-data\app-data\           -> %APPDATA%\com.omnex.app
+  omnex-data\webview\            -> %LOCALAPPDATA%\com.omnex.app\EBWebView\Default
+  drive-G\OmnexWork\...          -> G:\OmnexWork\...   (voicelab, tools, models, hologram, voice-data...)
+  drive-G\Apps\                  -> G:\Apps
+  shortcuts\Startup, shortcuts\Start Menu
+  omnex-stuff\                   -> Desktop\Omnex Stuff
+  claude-code\                   -> %USERPROFILE%\.claude
+  ai-models\ollama, ai-models\lm-studio        (when ticked)
+  source\git, source\local-only                (when ticked)
+  sync-server\                                 (when ticked)</pre>
+<p>Folders from G: keep their full path under <code>drive-G</code>. Restoring them means copying everything inside <code>drive-G</code> to <code>G:\</code> [4]. Check the small files any time with <code>sha256sum -c checksums.sha256</code> in Git Bash, run inside the backup folder [5].</p>
+<div class="card warn"><h4>Copy-only, with these rules</h4><ul class="tight">
+<li>It never overwrites a file. Each backup gets a new folder [1], [2].</li>
+<li>Cancel leaves the part copied so far in the backup folder. Delete that folder yourself if you don't want it [6].</li>
+<li>Links (symbolic links and junctions) are listed, not followed [2].</li>
+<li>Secrets are refused by name in Rust, whatever the plan says: <code>omnex.key</code>, <code>CONNECT.txt</code>, <code>.env</code> and <code>.env.*</code>, <code>*.key</code>, <code>key.pem</code>, <code>id_ed25519</code>, <code>id_rsa</code> and <code>credentials.json</code> [2].</li>
+</ul></div>
+
+<h3>2.5 The same backup by hand</h3>
+<p>Use this when Omnex won't open. <code>robocopy</code> ships with Windows [26]. Replace <code>E:\Omnex-Backup-manual</code> with your drive <span class="inf">assumption</span>.</p>
+<ol class="steps">
+<li><b>Close Omnex fully:</b> tray icon &rarr; <b>Exit</b>. A cleanly closed SQLite database can be copied as plain files <span class="inf">inference</span> [23].</li>
+<li>Run these in PowerShell, one at a time:</li>
+</ol>
+<pre>$B = "E:\Omnex-Backup-manual"
+robocopy "$env:APPDATA\com.omnex.app" "$B\omnex-data\app-data" /E /COPY:DAT /DCOPY:T /R:1 /W:1 /XD mobile-link
+robocopy "$env:LOCALAPPDATA\com.omnex.app\EBWebView\Default\Local Storage" "$B\omnex-data\webview\Local Storage" /E /R:1 /W:1
+robocopy "$env:LOCALAPPDATA\com.omnex.app\EBWebView\Default\IndexedDB" "$B\omnex-data\webview\IndexedDB" /E /R:1 /W:1
+foreach ($f in "voicelab","tools","models","voice-projects","uv-python","venv-wake","voice-data","hologram","scratch\bench") {
+  robocopy "G:\OmnexWork\$f" "$B\drive-G\OmnexWork\$f" /E /COPY:DAT /DCOPY:T /R:1 /W:1 /XD node_modules logs tmp __pycache__ /XF *.log *.tmp }
+robocopy "G:\Apps" "$B\drive-G\Apps" /E /COPY:DAT /DCOPY:T /R:1 /W:1 /XF *.log
+robocopy "$env:USERPROFILE\Desktop\Omnex Stuff" "$B\omnex-stuff" /E /R:1 /W:1
+robocopy "$env:USERPROFILE\.claude\projects\N--CodingStuff-Omnex\memory" "$B\claude-code\projects\N--CodingStuff-Omnex\memory" /E
+Copy-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Omnex wallpaper watcher.lnk" "$B\"
+Copy-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Ollama (fast AI).lnk" "$B\"
+# Optional, big:
+robocopy "$env:USERPROFILE\.ollama\models" "$B\ai-models\ollama\models" /E /R:1 /W:1
+robocopy "G:\LocalAI" "$B\ai-models\lm-studio" /E /R:1 /W:1</pre>
+<div class="card warn"><h4>Never use /MIR or /PURGE</h4><p>Those robocopy switches delete files in the destination that the source lacks [26]. Pointed the wrong way, they delete your originals. <code>/E</code> only copies.</p></div>
+<p>Add the source code and the sync server by hand with Sections 4 and 5.11. Copy the normal wallpaper too: its path is the <code>path</code> line in <code>G:\OmnexWork\hologram\wallpaper-normal.json</code> [16].</p>
+</section>
+
+<section>
+<h2 id="secrets">3. The signing key and other secrets</h2>
+<p>Some files are keys and passwords. The Backup button refuses them by name [2]. You copy them by hand, so you always know where they are. Put them in a folder named <code>secrets</code> on the backup drive, or better, on a second drive that you store apart from it <span class="inf">inference</span>.</p>
+
+<div class="card warn"><h4>Read this before you copy a secret</h4><ul class="tight">
+<li>Anyone with the <b>update signing key</b> can sign an Omnex update that every installed copy trusts [27]. Losing it means no update you publish will install on existing copies <span class="inf">inference</span> [27].</li>
+<li>Anyone with the sync server's <code>.env</code> can read every account on your server [9].</li>
+<li>Keep the drive in a safe place. Never upload these files, email them, or put them in a synced cloud folder.</li>
+<li>Never commit them. The repository is public. <code>.gitignore</code> already blocks <code>*.key</code>, <code>.env</code> and <code>CONNECT.txt</code> [19], [20].</li>
+</ul></div>
+
+<table class="sm">
+<thead><tr><th style="width:24%">Secret</th><th style="width:30%">Where it is</th><th style="width:22%">Why you need it</th><th>Put it back on the new PC</th></tr></thead>
+<tbody>
+<tr><td><b>Update signing key</b> <span class="st miss">secret: by hand</span></td><td><code>%USERPROFILE%\.tauri\omnex.key</code> (and its password, if you set one)</td><td>Signs every Omnex release and the Mac updates [19], [27].</td><td>Same folder: <code>%USERPROFILE%\.tauri\omnex.key</code>. Release scripts look there [19].</td></tr>
+<tr><td><b>Sync server settings</b> <span class="st miss">secret: by hand</span></td><td><code>N:\CodingStuff\Omnex\selfhost\supabase\docker\.env</code></td><td>Database password, JWT secret and service key. With it, the restored server issues the same public key, so devices keep working <span class="inf">inference</span> [9].</td><td>Same path, after setup downloads Supabase (Section 4.3).</td></tr>
+<tr><td><b>Connection file</b> <span class="st miss">secret: by hand</span></td><td><code>N:\CodingStuff\Omnex\selfhost\CONNECT.txt</code></td><td>The server's address and public key for the sign-in card [9].</td><td>Same path.</td></tr>
+<tr><td><b>Nightly server backups' env copies</b> <span class="st miss">secret: by hand</span></td><td><code>selfhost\backups\env-*</code></td><td>Old copies of <code>.env</code>, made by <code>backup.sh</code> [10].</td><td>Optional; copy with the rest of <code>selfhost\backups</code>.</td></tr>
+<tr><td><b>API keys in environment variables</b> <span class="st miss">secret: by hand</span></td><td>Windows user variables (here <code>ELEVENLABS_API_KEY</code> and <code>ELEVENLABS_API_KEY_NEW</code>)</td><td>Voice tools read them <span class="inf">inference</span>.</td><td>System Properties &rarr; Environment Variables &rarr; New. Copy the values from the old PC's same window.</td></tr>
+<tr><td><b>Passwords and sign-ins</b></td><td>Windows Credential Manager, your browser, AI apps</td><td>Omnex keeps provider keys in the Windows credential store [30].</td><td>Sign in again on the new PC. Your Omnex vault keys come back through sync with your sync passphrase [9].</td></tr>
+</tbody>
+</table>
+
+<h3>Copy them, step by step</h3>
+<ol class="steps">
+<li>Open File Explorer and make <code>E:\secrets</code> <span class="inf">assumption</span>.</li>
+<li>Copy <code>%USERPROFILE%\.tauri\omnex.key</code> into it. Copy <code>omnex.key.pub</code> too if it is there.</li>
+<li>Copy <code>selfhost\supabase\docker\.env</code> into it and rename the copy <code>selfhost.env</code>.</li>
+<li>Copy <code>selfhost\CONNECT.txt</code> into it.</li>
+<li>Write the names (not the values) of your user environment variables in a text file there. Copy each value by hand when you set it on the new PC.</li>
+<li>Write down your Omnex account email, your sync passphrase location (a password manager), and your Tailscale login method. Never store the passphrase itself next to the keys <span class="inf">inference</span>.</li>
+</ol>
+<p class="small">A second copy of the signing key on another drive, kept elsewhere, protects against a lost or broken backup drive <span class="inf">inference</span>.</p>
+</section>
+
+<section>
+<h2 id="sync">4. The sync server, Tailscale and the Mac</h2>
+<p>Your PC and Mac sync Omnex through your own server: self-hosted Supabase in Docker on the PC, reached only inside your tailnet [9]. The phone uses the same server [9]. The server's data lives in Docker's disk image on <code>N:\DockerData</code>. Never copy, move or delete that image while Docker runs <span class="inf">inference</span>. The safe way to carry the data is a database dump [9], [10], [25].</p>
+
+<div class="flow-d">
+<div class="b k"><b>Mac, phone, PC</b>Omnex signs in to the server address</div>
+<div class="b f"><b>Tailscale</b>Private network between your devices [28]</div>
+<div class="b f"><b>Tailscale Serve</b>HTTPS at https://your-pc.your-tailnet.ts.net [28]</div>
+<div class="b l"><b>Supabase</b>API gateway on port 8000 [9]</div>
+<div class="b l"><b>PostgreSQL</b>Container <code>supabase-db</code> [3]</div>
+</div>
+
+<h3>4.1 The backups you already have</h3>
+<ul class="tight">
+<li><b>Nightly at 2:30 AM</b>, the Task Scheduler task "Omnex sync server backup" runs <code>selfhost/backup.sh</code> [10]. It writes <code>omnex-db-&lt;stamp&gt;.sql.gz</code>, <code>omnex-files-&lt;stamp&gt;.tar.gz</code> and an <code>env-&lt;stamp&gt;</code> copy into <code>selfhost\backups</code>, keeping 14 [10].</li>
+<li>On this PC the newest dumps are about 1.4 MB each <span class="meas">measured</span>. The folder shows no dumps from December 7 to 24; the PC or Docker was likely off then <span class="inf">inference</span>.</li>
+<li>In Omnex, <b>Server &rarr; Backups</b> turns the nightly backup on and picks a second folder for copies [18].</li>
+</ul>
+
+<h3>4.2 Back up the server</h3>
+<p><b>The easy way:</b> tick <b>Sync server database dump</b> in Settings &rarr; Backup. It needs Docker running [3]. <b>By hand</b>, in Git Bash from the repo folder:</p>
+<pre>cd /n/CodingStuff/Omnex/selfhost
+bash backup.sh                                  # a fresh dump, files and env copy in selfhost/backups
+cp -r backups /e/Omnex-Backup-manual/sync-server   # E: is your backup drive</pre>
+<p class="small"><code>backup.sh</code> deletes its own backups past the newest 14 [10]. Run it with <code>OMNEX_BACKUP_NO_ROTATE=1</code> in front to keep every one [10]. Copy <code>.env</code> and <code>CONNECT.txt</code> by hand (Section 3).</p>
+
+<h3>4.3 Restore the server on the new PC</h3>
+<p>Do this only when the new PC replaces the old one as the server. Follow <b>Server &rarr; Setup guide</b> in Omnex for the full setup [18].</p>
+<ol class="steps">
+<li>Turn on WSL 2: in an administrator PowerShell, run <code>wsl --install</code>, then restart [18].</li>
+<li>Install Docker Desktop and Git. In Docker Desktop &rarr; Settings &rarr; Resources, put the disk image on N: (for example <code>N:\DockerData</code>), the same as the old PC <span class="inf">assumption</span>.</li>
+<li>Clone the source code to <code>N:\CodingStuff\Omnex</code> (Section 5.11).</li>
+<li>Run <code>powershell -ExecutionPolicy Bypass -File selfhost\setup-windows.ps1</code>. The first run downloads 2&ndash;3 GB [9]. <span class="net">internet once</span></li>
+<li>Stop the stack (<code>bash selfhost/stop.sh</code>), put your saved <code>.env</code> back in <code>selfhost\supabase\docker\</code> and <code>CONNECT.txt</code> in <code>selfhost\</code>, then start it again (<code>bash selfhost/start.sh</code>). The old JWT secret makes the public key match the one your devices already have <span class="inf">inference</span> [9].</li>
+<li>Load the data. Either use the fresh dump:
+<pre># In Git Bash (PowerShell 5.1 pipes can change the text encoding):
+docker exec -i supabase-db psql -U postgres -d postgres &lt; /e/Omnex-Backup-2026-12-27-1405/sync-server/omnex-sync-db.sql</pre>
+or copy the nightly files into <code>selfhost\backups</code> and run <code>bash selfhost/restore.sh &lt;stamp&gt;</code>. It makes a safety copy first, restores the database and stored files, and keeps the row numbers ahead of what devices saw [10].</li>
+<li>Expect messages about roles that already exist. <code>restore.sh</code> ignores those and reports any real error [10].</li>
+<li>Run <code>powershell -ExecutionPolicy Bypass -File selfhost\schedule-backup-windows.ps1</code> to bring back the nightly task [10].</li>
+</ol>
+
+<h3>4.4 Tailscale and the server address</h3>
+<ol class="steps">
+<li>Install Tailscale on the new PC and sign in with the same login as your other devices [18].</li>
+<li>In the Tailscale admin console, remove the old PC once the new one works. Then rename the new PC to the old PC's machine name. The server address <code>https://your-pc.your-tailnet.ts.net</code> then stays the same, and the Mac and phone need no change <span class="inf">inference</span> [28].</li>
+<li>Turn on HTTPS: Omnex <b>Server &rarr; Tailscale &rarr; HTTPS certificate &rarr; Turn on</b>, then <b>Serve &middot; sync server: On</b> [18]. Never use Tailscale Funnel or port forwarding for the sync server [18].</li>
+<li>Turn on Tailscale's <b>Run unattended</b>, and set Windows sleep to <b>Never</b> when plugged in [18].</li>
+</ol>
+
+<h3>4.5 The Mac and the phone</h3>
+<ul class="tight">
+<li><b>Same address</b> (you renamed the machine): press <b>Server &rarr; Sync server &rarr; Check server</b> on the Mac. Sign-in, Data, Files and Live sync should all work [18].</li>
+<li><b>New address:</b> on the Mac, <b>Server &rarr; Sync server &rarr; Change server</b>, paste the address and public key from <code>CONNECT.txt</code>, sign in with the same account and enter your sync passphrase [18].</li>
+<li>After a restore from a dump, press <b>Resync this device</b> on each computer. Each one uploads what the dump was missing [10].</li>
+<li><b>Phone:</b> the new PC makes a new link certificate, so the phone pairs again: <b>Server &rarr; Phone and PCs</b>, turn on the live link and pair [11], [18].</li>
+</ul>
+</section>
+
+<section>
+<h2 id="newpc">5. The new PC, step by step</h2>
+<p>Go in this order. Each step needs the ones before it. Keep the old PC as it is until Section 7 passes. The versions below are the ones on the old PC on December 27, 2026 <span class="meas">measured</span> [22]; newer versions should work <span class="inf">inference</span>.</p>
+
+<h3>5.1 Windows</h3>
+<ol class="steps">
+<li>Finish Windows setup and run Windows Update until it finds nothing.</li>
+<li>Install the graphics driver from the card maker (AMD Adrenalin for a Radeon card).</li>
+<li>Use the same Windows user name as the old PC if you can. Shortcuts and some scripts hold full paths under <code>%USERPROFILE%</code> <span class="inf">inference</span>.</li>
+<li>Set power: <b>Settings &rarr; System &rarr; Power</b>, sleep <b>Never</b> when plugged in (the server PC must stay awake) [18].</li>
+</ol>
+
+<h3>5.2 Drive letters: G: and N:</h3>
+<p>Omnex, the voice lab and every script use fixed paths: <code>G:\OmnexWork</code>, <code>G:\Apps</code>, <code>N:\CodingStuff\Omnex</code> and <code>N:\Omnex</code> [12], [13], [14], [15]. The voice code even looks for <code>G:\OmnexWork</code> by name [12], [14].</p>
+<ol class="steps">
+<li>Press Win+X &rarr; <b>Disk Management</b>.</li>
+<li>Right-click the big work drive &rarr; <b>Change Drive Letter and Paths</b> &rarr; <b>G:</b>. Do the same for the code drive &rarr; <b>N:</b>.</li>
+<li>With one drive only, make two partitions, or keep <code>G:</code> as the only extra drive and use <code>subst N: G:\N</code> at sign-in <span class="inf">inference</span>. Real letters are simpler.</li>
+<li>Give the external backup drive a letter that is free, such as <code>E:</code> <span class="inf">assumption</span>.</li>
+</ol>
+
+<h3>5.3 Developer tools (in this order)</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Tool</th><th style="width:14%">Old PC</th><th>How</th></tr></thead>
+<tbody>
+<tr><td><b>Git for Windows</b></td><td>2.56.1</td><td><code>winget install Git.Git</code>. Includes Git Bash, which the server scripts need [10].</td></tr>
+<tr><td><b>Visual Studio Build Tools</b> (C++ workload)</td><td>2026, on N:</td><td>Needed by Rust on Windows. The old PC moved it to <code>N:\CodingStuff\VisualStudio</code> with <code>N:\CodingStuff\Move-DevTools.ps1</code> <span class="meas">measured</span>.</td></tr>
+<tr><td><b>Rust</b> (rustup)</td><td>1.100.1</td><td><code>winget install Rustlang.Rustup</code>, then <code>rustup default stable</code>.</td></tr>
+<tr><td><b>Node.js</b></td><td>26.13.1</td><td><code>winget install OpenJS.NodeJS</code>.</td></tr>
+<tr><td><b>Flutter</b> (phone app)</td><td>3.50.1 in <code>C:\flutter</code></td><td>Only to build Omnex Mobile. Unzip to <code>C:\flutter</code> and add <code>C:\flutter\bin</code> to Path.</td></tr>
+<tr><td><b>Android SDK</b></td><td><code>N:\CodingStuff\Android\sdk</code></td><td>Android Studio or the command-line tools. Set the user variable <code>ANDROID_HOME</code> to that folder <span class="meas">measured</span>.</td></tr>
+<tr><td><b>Claude Code</b></td><td>winget</td><td><code>winget install Anthropic.ClaudeCode</code> <span class="inf">assumption</span>, then sign in. Memory comes back in 5.10.</td></tr>
+</tbody>
+</table>
+
+<h3>5.4 Docker Desktop and Tailscale</h3>
+<ol class="steps">
+<li>Docker Desktop (old PC: 29.10.1): install, accept its terms, wait for <i>Engine running</i>. Set the disk image location on N: [9]. <span class="net">internet once</span></li>
+<li>Tailscale (old PC: 1.104.7): install and sign in with the same login (Section 4.4).</li>
+</ol>
+
+<h3>5.5 Ollama and LM Studio</h3>
+<ol class="steps">
+<li>Copy <code>drive-G\Apps</code> from the backup to <code>G:\Apps</code> first. It holds Ollama itself (0.40.26), installed in <code>G:\Apps\Ollama</code> <span class="meas">measured</span>. Run <code>G:\Apps\Ollama\ollama app.exe</code> once, or reinstall Ollama into that folder.</li>
+<li>Models: copy <code>ai-models\ollama\models</code> to <code>%USERPROFILE%\.ollama\models</code> with Ollama closed, or download them again:
+<pre>ollama pull qwen4:35b-a3b
+ollama pull qwen3.5:9b
+ollama pull qwen3:8b
+ollama pull qwen3:1.7b</pre>
+These four are the ones tested on December 27 [21]. Run <code>ollama list</code> on the old PC to see every other model you have.</li>
+<li>Install LM Studio. Copy <code>ai-models\lm-studio</code> to <code>G:\LocalAI</code>. In LM Studio, <b>My Models</b> &rarr; change the models folder to <code>G:\LocalAI</code> [1].</li>
+</ol>
+
+<h3>5.6 The G: folders</h3>
+<ol class="steps">
+<li>Copy everything inside the backup's <code>drive-G</code> folder to <code>G:\</code>. In PowerShell: <code>robocopy E:\Omnex-Backup-2026-12-27-1405\drive-G G:\ /E /COPY:DAT /DCOPY:T</code> [26].</li>
+<li>Rebuild the voice server's packages: <code>cd G:\OmnexWork\voicelab\orpheus-server</code>, then <code>npm install</code> (they were skipped) [4]. <span class="net">internet once</span></li>
+<li>Start the voices once with <code>G:\OmnexWork\voicelab\start-all-voice-servers.cmd</code> and the cloning server with <code>start-orpheus-clone-llama-gpu.cmd</code> [17]. Omnex can also start them for you <span class="inf">inference</span>.</li>
+</ol>
+
+<h3>5.7 Omnex itself</h3>
+<ol class="steps">
+<li>Download <code>Omnex_x64-setup.exe</code> from the latest release on GitHub and run it. Pick <code>N:\Omnex</code> as the install folder, like the old PC <span class="meas">measured</span>.</li>
+<li>Open Omnex once so it makes its folders. Then close it fully: tray icon &rarr; <b>Exit</b>.</li>
+<li>Or build it from source after 5.11: <code>npm install</code>, then <code>npm run tauri build</code>. Releases need the signing key (Section 3) [19].</li>
+</ol>
+
+<h3>5.8 The Omnex data folder</h3>
+<ol class="steps">
+<li>With Omnex closed, copy <code>omnex-data\app-data\*</code> into <code>%APPDATA%\com.omnex.app\</code> and replace the files [7].</li>
+<li>Delete any <code>omnex.db-wal</code> and <code>omnex.db-shm</code> left in <code>%APPDATA%\com.omnex.app</code> from the first start. The snapshot already holds everything [2], [23] <span class="inf">inference</span>.</li>
+<li>Copy <code>omnex-data\webview\Local Storage</code> and <code>IndexedDB</code> into <code>%LOCALAPPDATA%\com.omnex.app\EBWebView\Default\</code> [29].</li>
+<li>If you picked your own voice recordings folder, copy <code>omnex-data\voice-data-custom</code> back to it [12].</li>
+<li>Open Omnex. Sign in to your Omnex account if it asks, and enter your sync passphrase [9].</li>
+</ol>
+<div class="how"><b>Why snapshots matter.</b> A live SQLite database keeps recent changes in its <code>-wal</code> file. A plain copy of the main file alone can miss them or come out damaged [23]. The Backup button's <code>VACUUM INTO</code> copy folds them in [2].</div>
+
+<h3>5.9 The wallpaper watcher and startup shortcuts</h3>
+<ol class="steps">
+<li>Press Win+R, type <code>shell:startup</code>, and copy <code>shortcuts\Startup\Omnex wallpaper watcher.lnk</code> there. It runs <code>powershell -WindowStyle Hidden -File G:\OmnexWork\hologram\omnex-wallpaper-watch.ps1</code> at sign-in <span class="meas">measured</span> [16].</li>
+<li>Press Win+R, type <code>shell:programs</code>, and copy <code>shortcuts\Start Menu\Ollama (fast AI).lnk</code> there. It runs <code>G:\Apps\Ollama\start-ollama-fast.cmd</code> <span class="meas">measured</span> [15].</li>
+<li>Make sure your normal wallpaper is back at the path in <code>wallpaper-normal.json</code> [16].</li>
+<li>The hologram wallpaper spans 4 screens at 7680&times;1080 [16]. On a different monitor layout, pick another hologram wallpaper in Argus Control or edit the script <span class="inf">inference</span>.</li>
+</ol>
+
+<h3>5.10 Claude Code and its memory</h3>
+<ol class="steps">
+<li>Copy <code>claude-code\projects</code> into <code>%USERPROFILE%\.claude\projects</code>. The folder name <code>N--CodingStuff-Omnex</code> comes from the path <code>N:\CodingStuff\Omnex</code>, so keep the repo at that path <span class="inf">inference</span>.</li>
+<li>Copy <code>claude-code\CLAUDE.md</code> to <code>%USERPROFILE%\.claude\</code> if the backup has one.</li>
+<li>Start a session with <code>powershell -ExecutionPolicy Bypass -File scripts\handoff-status.ps1</code>, as the project notes say [19].</li>
+</ol>
+
+<h3>5.11 The source code</h3>
+<ol class="steps">
+<li><code>git clone &lt;your GitHub repository&gt; N:\CodingStuff\Omnex</code>. <span class="net">internet once</span></li>
+<li>Bring back branches that were never pushed: <code>git fetch E:\Omnex-Backup-2026-12-27-1405\source\git\omnex.bundle "refs/heads/*:refs/remotes/backup/*"</code> [24]. Check them with <code>git branch -r</code>.</li>
+<li>Bring back uncommitted work: <code>git apply --3way ...\source\git\uncommitted.patch</code>, then copy <code>source\git\untracked\*</code> and <code>source\local-only\*</code> into the checkout [3].</li>
+<li><code>npm install</code>, then the checks: <code>npm run build</code>; in <code>src-tauri</code>, <code>cargo test</code> and <code>cargo clippy --all-targets</code> [19].</li>
+</ol>
+
+<h3>5.12 The sync server, the Mac and the phone</h3>
+<p>Follow Section 4.3 to 4.5. Use the New PC setup checklist (<b>Installs &rarr; New PC setup</b>) to find anything still missing; <b>Copy my setup</b> on the old PC lists what was installed there [18].</p>
+</section>
+
+<section>
+<h2 id="gpu">6. The graphics card settings</h2>
+<p>The old PC has an AMD Radeon RX 6600 with 8 GB <span class="meas">measured</span> [22]. Two launchers set one AMD-specific switch: <code>GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM=1</code> [15], [17].</p>
+<table class="sm">
+<thead><tr><th style="width:30%">Where</th><th>What it does there</th></tr></thead>
+<tbody>
+<tr><td><code>G:\Apps\Ollama\start-ollama-fast.cmd</code> ("Ollama (fast AI)")</td><td>Starts Ollama with "faster card memory for AI". The launcher says it is best when the model fits on the 8 GB card, and to use the normal Ollama shortcut for bigger models such as qwen4 [15].</td></tr>
+<tr><td><code>G:\OmnexWork\voicelab\start-orpheus-clone-llama-gpu.cmd</code></td><td>Runs Argus's cloning voice (Orpheus 3B) on the card through llama.cpp's Vulkan backend, on <code>127.0.0.1:8094</code> [17].</td></tr>
+</tbody>
+</table>
+<p>llama.cpp reads the switch in its Vulkan backend. Games and drivers ignore it [15]. It is not a Windows or driver setting, and the user environment has no copy of it <span class="meas">measured</span>.</p>
+
+<h3>Keep it or drop it</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">New graphics card</th><th>What to do</th></tr></thead>
+<tbody>
+<tr class="pick"><td><b>AMD Radeon</b> (Vulkan)</td><td>Keep both launchers as they are. Test with and without the switch once (below), since the gain depends on the card <span class="inf">inference</span>.</td></tr>
+<tr><td><b>NVIDIA GeForce</b></td><td>Ollama uses CUDA on NVIDIA, so the switch does nothing there <span class="inf">inference</span>. Use the normal Ollama shortcut. For the voice server, use a CUDA build of llama.cpp and remove <code>--device Vulkan0</code> <span class="inf">inference</span>.</td></tr>
+<tr><td><b>Intel Arc</b> or other Vulkan cards</td><td>Try both ways with the test below. Keep the faster one <span class="inf">inference</span>.</td></tr>
+<tr><td><b>More memory</b> (12&ndash;24 GB)</td><td>Bigger models fit on the card. Re-check which model is the smart default <span class="inf">inference</span>.</td></tr>
+</tbody>
+</table>
+
+<h3>Re-run the local AI speed and logic test</h3>
+<p>The December 27 test is <code>G:\OmnexWork\scratch\bench\aitest.py</code>. It comes back with the voice lab checkbox [4], [21]. Run it with Ollama open, the normal way and then with the fast launcher, and compare.</p>
+<table class="sm">
+<thead><tr><th>Model (old PC)</th><th class="num">Speed</th><th class="num">Logic (10 questions)</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>qwen4:35b-a3b</td><td class="num">14.2 tok/s</td><td class="num">10/10</td><td>Smart answers, lessons, summaries</td></tr>
+<tr><td>qwen3.5:9b</td><td class="num">8.1 tok/s</td><td class="num">10/10</td><td>Fits the 8 GB card</td></tr>
+<tr><td>qwen3:8b</td><td class="num">5.2 tok/s</td><td class="num">10/10</td><td>Slow beside the voice server</td></tr>
+<tr><td>qwen3:1.7b</td><td class="num">131.8 tok/s</td><td class="num">8/10</td><td>Quick voice replies</td></tr>
+</tbody>
+</table>
+<p class="small">Results from the December 27 test with 64 GB RAM and the RX 6600 [21]. On the new PC, write the new numbers next to these. If the smart model is now slower than about 10 tokens a second, pick a smaller one in Omnex's model slots <span class="inf">inference</span>. The voice server shares the card: Orpheus made speech at 0.6&times; real time with the card to itself [21].</p>
+</section>
+
+<section>
+<h2 id="verify">7. Check everything after the restore</h2>
+<p>Tick each box on the new PC. Keep the old PC untouched until every box is ticked.</p>
+<div class="two">
+<div>
+<h4>Omnex and Argus</h4>
+<ul class="check">
+<li>Omnex opens with your chats, projects and settings.</li>
+<li>Argus appears and speaks in his voice (Atlas). A first line may take a few seconds while the voice server warms up [21].</li>
+<li>Argus remembers: ask what you talked about yesterday. Argus Mind keeps conversations in the database [8].</li>
+<li>Voice control hears you, and the voice brain keeps your fixes: say a phrase you corrected before [12].</li>
+<li>Voice learning sees your recordings (Voice page) [12].</li>
+<li>The companion's lessons show your progress [29].</li>
+<li>Settings &rarr; Backup shows sizes for every checkbox.</li>
+</ul>
+<h4>Local AI</h4>
+<ul class="check">
+<li><code>ollama list</code> shows your models; a chat with qwen3:1.7b answers.</li>
+<li>LM Studio lists its models from <code>G:\LocalAI</code>.</li>
+<li>The AI test's numbers are written down (Section 6).</li>
+</ul>
+</div>
+<div>
+<h4>Sync, phone and desktop</h4>
+<ul class="check">
+<li>Docker shows the <code>supabase-*</code> containers running.</li>
+<li>Server &rarr; Sync server &rarr; Check server: Sign-in, Data, Files and Live sync all work [18].</li>
+<li>A note made on the Mac shows up on the PC.</li>
+<li>The phone pairs again and runs a prompt [11].</li>
+<li>The nightly backup task exists in Task Scheduler [10].</li>
+<li>Opening Omnex switches to the hologram wallpaper; closing it puts your normal wallpaper back [16].</li>
+<li>"Ollama (fast AI)" is in the Start menu.</li>
+</ul>
+<h4>Code</h4>
+<ul class="check">
+<li><code>git status</code> shows your restored uncommitted work.</li>
+<li><code>npm run build</code>, <code>cargo test</code> and <code>cargo clippy --all-targets</code> pass [19].</li>
+<li>Claude Code knows the project (it reads the memory folder).</li>
+<li><code>%USERPROFILE%\.tauri\omnex.key</code> is in place.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2 id="trouble">8. Troubleshooting</h2>
+<table class="fix">
+<thead><tr><th style="width:30%">What you see</th><th>What to do</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="2">During the backup</td></tr>
+<tr><td>"This won't fit"</td><td>Untick the AI models (about 51 GB) or pick a bigger drive [4].</td></tr>
+<tr><td>"The backup can't go inside a folder it copies"</td><td>You picked a folder on G: inside a copied folder. Pick the external drive [1].</td></tr>
+<tr><td>Some files "couldn't be copied"</td><td>A program held them open. Close the voice servers, Ollama or LM Studio, then run the backup again. The list in <code>manifest.json</code> names each file [2], [5].</td></tr>
+<tr><td>"database snapshot failed"</td><td>Another program locked that database. Close it, or close Omnex and use the by-hand way for that folder (Section 2.5) [2].</td></tr>
+<tr><td>"dump failed" or "the dump is only N bytes"</td><td>Docker or the <code>supabase-db</code> container isn't running. Start Docker Desktop, wait for the containers, and run it again [3].</td></tr>
+<tr><td>The git bundle is missing</td><td>Git isn't on the Path for Omnex. Install Git and restart Omnex [3].</td></tr>
+<tr><td>The Total line stays at "still measuring"</td><td>A huge folder is being counted. Wait, or untick it.</td></tr>
+<tr class="grp"><td colspan="2">On the new PC</td></tr>
+<tr><td>Omnex opens empty</td><td>The data went to the wrong folder, or Omnex was open during the copy. Exit Omnex, copy <code>omnex-data\app-data</code> to <code>%APPDATA%\com.omnex.app</code> again, and delete stray <code>-wal</code>/<code>-shm</code> files [7].</td></tr>
+<tr><td>Omnex shows an old copy of the data</td><td>It was started from inside a sandboxed app, which sees a virtual copy of <code>%APPDATA%</code> <span class="inf">inference</span>. Start Omnex from the Start menu.</td></tr>
+<tr><td>Argus is silent</td><td>Start the voice servers (Section 5.6). Check that <code>G:\OmnexWork\voicelab\dl</code> came back; the voice model loads from there [17].</td></tr>
+<tr><td>Speech isn't heard</td><td>Check <code>G:\OmnexWork\tools</code> and <code>G:\OmnexWork\models</code> exist at those exact paths [14].</td></tr>
+<tr><td>Python errors in the voice lab</td><td><code>G:\OmnexWork\uv-python</code> is missing or the drive isn't G:. The venvs point at that path [13] <span class="inf">inference</span>.</td></tr>
+<tr><td>The wallpaper doesn't switch</td><td>The startup shortcut is missing, or the drive isn't G:. Run the watcher's script by hand to see its error [16].</td></tr>
+<tr><td>Docker says "unable to start"</td><td>Turn on WSL 2 and virtualization in the BIOS. Restart [18].</td></tr>
+<tr><td>The Mac can't reach the server</td><td>Same Tailscale login on both? Serve on? The address changed? Rename the new PC to the old name, or use Change server on the Mac (Section 4.5) [18].</td></tr>
+<tr><td>The Mac signs in but shows no keys</td><td>Enter your sync passphrase. The vault is encrypted with it [9].</td></tr>
+<tr><td>The phone won't connect</td><td>The link certificate is new. Pair the phone again [11].</td></tr>
+<tr><td>Releases fail to sign</td><td><code>%USERPROFILE%\.tauri\omnex.key</code> is missing or in the wrong folder (Section 3) [19].</td></tr>
+<tr><td>Local AI is slow</td><td>Re-run the AI test with and without the fast launcher. Pick the model that fits the card (Section 6) [21].</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="quick">9. The one-page quick checklist</h2>
+<div class="two">
+<div>
+<h4>On the old PC</h4>
+<ul class="check">
+<li>External drive plugged in, NTFS, 30 GB free (85 GB with models).</li>
+<li>Settings &rarr; Backup: sizes filled in, models ticked if wanted.</li>
+<li>Back up now &rarr; pick the drive &rarr; size line OK &rarr; Start backup.</li>
+<li>"Backup done", with no skipped files or only known ones.</li>
+<li>Docker running? Tick the sync server dump too.</li>
+<li>Secrets copied by hand to <code>secrets</code>: <code>omnex.key</code>, <code>.env</code>, <code>CONNECT.txt</code>, env variable names.</li>
+<li><code>git push --all</code> done.</li>
+<li><code>ollama list</code> written down.</li>
+<li>Drive ejected safely.</li>
+</ul>
+<h4>Never</h4>
+<ul class="tight">
+<li>Never copy <code>N:\DockerData</code> while Docker runs.</li>
+<li>Never use robocopy <code>/MIR</code> or <code>/PURGE</code>.</li>
+<li>Never put secrets in the repo or a cloud folder.</li>
+<li>Never wipe the old PC before Section 7 passes.</li>
+</ul>
+</div>
+<div>
+<h4>On the new PC</h4>
+<ul class="check">
+<li>Windows updated, graphics driver installed.</li>
+<li>Drives lettered G: and N:.</li>
+<li>Git, Build Tools, Rust, Node.js (Flutter and Android SDK if you build the phone app).</li>
+<li>Docker Desktop (disk on N:) and Tailscale.</li>
+<li><code>drive-G</code> copied to <code>G:\</code>; <code>npm install</code> in <code>orpheus-server</code>.</li>
+<li>Ollama models and LM Studio models back.</li>
+<li>Omnex installed to <code>N:\Omnex</code>, opened once, exited.</li>
+<li><code>app-data</code> &rarr; <code>%APPDATA%\com.omnex.app</code>; web view folders back.</li>
+<li>Startup and Start menu shortcuts back.</li>
+<li>Claude Code memory back; repo cloned to <code>N:\CodingStuff\Omnex</code>; bundle and patch applied.</li>
+<li>Secrets back: <code>omnex.key</code>, <code>.env</code>, <code>CONNECT.txt</code>, env variables.</li>
+<li>Sync server set up and restored; nightly task scheduled.</li>
+<li>Tailscale name, Serve and HTTPS on; Mac checked; phone paired.</li>
+<li>AI test re-run; GPU switch kept or dropped.</li>
+<li>Every box in Section 7 ticked.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2 id="refs">References</h2>
+<h3>Assumptions and what was not verified</h3>
+<ul class="tight small">
+<li><span class="nv">not verified</span> The Backup button was tested with unit tests on temporary folders only (copy, exclusions, secrets, SQLite snapshot of a live WAL database, git bundle, folder names, plan, fits check, manifest) [1]&ndash;[5]. No real backup of the owner's data was run while building it, and no restore onto a real new PC has been done.</li>
+<li><span class="nv">not verified</span> The sync server dump through <code>docker exec</code> was not run during testing. It is the same command <code>backup.sh</code> runs nightly [10].</li>
+<li><span class="inf">assumption</span> The external drive is <code>E:</code> in the examples. The new PC can use the drive letters G: and N:.</li>
+<li><span class="inf">inference</span> Renaming the new PC in Tailscale to the old name keeps the server address; this follows from how Tailscale names machines [28] and was not tried here.</li>
+<li><span class="inf">inference</span> The effect of <code>GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM</code> on non-AMD cards comes from how Ollama picks its GPU backend, not from a test.</li>
+<li>Sizes are from December 27, 2026 and grow with use <span class="meas">measured</span> [22].</li>
+</ul>
+
+<h3>Sources</h3>
+<div class="refs">
+<p>[1] Omnex project, "Settings &rarr; Backup: folders, measuring, start, cancel, manifest writing," <i>src-tauri/src/fullbackup/mod.rs</i>, Dec. 2026.</p>
+<p>[2] Omnex project, "Full backup copying, exclusions, secret list, SQLite snapshots and checksums," <i>src-tauri/src/fullbackup/copy.rs</i>, Dec. 2026.</p>
+<p>[3] Omnex project, "Sync server dump and git state," <i>src-tauri/src/fullbackup/extra.rs</i>, Dec. 2026.</p>
+<p>[4] Omnex project, "Backup plan from the checkboxes, exclusions, size and fits check," <i>src/lib/backup/plan.ts</i>, Dec. 2026.</p>
+<p>[5] Omnex project, "manifest.json and RESTORE.md," <i>src/lib/backup/manifest.ts</i>, Dec. 2026.</p>
+<p>[6] Omnex project, "Backup card and Settings group," <i>src/components/backup/BackupCard.tsx</i> and <i>src/pages/SettingsPage.tsx</i>, Dec. 2026.</p>
+<p>[7] Omnex project, "Data folder (OMNEX_DATA_DIR or the app data folder)," <i>src-tauri/src/versions.rs</i>; identifier com.omnex.app, <i>src-tauri/tauri.conf.json</i>, Dec. 2026.</p>
+<p>[8] Omnex project, "Daily database backups with VACUUM INTO," <i>src-tauri/src/backup.rs</i>, <i>src-tauri/src/storage/db.rs</i>; Argus Mind memory, <i>src-tauri/src/argus/mind_mem.rs</i>, Dec. 2026.</p>
+<p>[9] Omnex project, "Omnex self-hosted sync server," <i>selfhost/README.md</i>, Dec. 2026.</p>
+<p>[10] Omnex project, <i>selfhost/backup.sh</i>, <i>selfhost/restore.sh</i> and <i>selfhost/schedule-backup-windows.ps1</i>, Dec. 2026.</p>
+<p>[11] Omnex project, "Phone link certificate," <i>src-tauri/src/link.rs</i>, Dec. 2026.</p>
+<p>[12] Omnex project, "Voice brain and voice recordings folder," <i>src-tauri/src/voice3/mod.rs</i>; Voice Studio projects, <i>src-tauri/src/voice_studio/mod.rs</i>, Dec. 2026.</p>
+<p>[13] Omnex project, "Voice lab folders and Python," <i>src-tauri/src/installs/voicelab.rs</i>, <i>src-tauri/src/installs/downloads.rs</i>, Dec. 2026.</p>
+<p>[14] Omnex project, "Speaker ID with sherpa-onnx and the speech models," <i>src-tauri/src/argus_talk/voiceprint.rs</i>, Dec. 2026.</p>
+<p>[15] Local file on the owner's PC, <i>G:\Apps\Ollama\start-ollama-fast.cmd</i>, Dec. 2026.</p>
+<p>[16] Local file on the owner's PC, <i>G:\OmnexWork\hologram\omnex-wallpaper-watch.ps1</i> and <i>wallpaper-normal.json</i>, Dec. 27, 2026.</p>
+<p>[17] Local files on the owner's PC, <i>G:\OmnexWork\voicelab\start-orpheus-clone-llama-gpu.cmd</i> and <i>start-all-voice-servers.cmd</i>, Dec. 2026.</p>
+<p>[18] Omnex project, <i>Omnex New PC Setup Guide</i>, docs/Omnex_New_PC_Setup_Guide.pdf, and <i>src/pages/PcSetupPage.tsx</i>, Dec. 2026.</p>
+<p>[19] Omnex project, "Notes for Claude Code," <i>CLAUDE.md</i>, and <i>Omnex Account Switch Guide</i>, docs/Omnex_Account_Switch_Guide.pdf, Dec. 2026.</p>
+<p>[20] Omnex project, <i>.gitignore</i> and <i>selfhost/.gitignore</i>, Dec. 2026.</p>
+<p>[21] Omnex project, "Local AI speed and logic test," <i>G:\OmnexWork\scratch\bench\aitest.py</i>, results of Dec. 27, 2026.</p>
+<p>[22] Read-only survey of the owner's PC (folder sizes, tool versions, graphics card), Dec. 27, 2026. No secret values were read or printed.</p>
+<p>[23] SQLite, "VACUUM," sqlite.org. [Online]. Available: <span class="url">https://www.sqlite.org/lang_vacuum.html</span></p>
+<p>[24] Git, "git-bundle," git-scm.com. [Online]. Available: <span class="url">https://git-scm.com/docs/git-bundle</span></p>
+<p>[25] PostgreSQL Global Development Group, "pg_dumpall," postgresql.org. [Online]. Available: <span class="url">https://www.postgresql.org/docs/current/app-pg-dumpall.html</span></p>
+<p>[26] Microsoft, "robocopy," Microsoft Learn. [Online]. Available: <span class="url">https://learn.microsoft.com/windows-server/administration/windows-commands/robocopy</span></p>
+<p>[27] Tauri, "Updater," v2.tauri.app. [Online]. Available: <span class="url">https://v2.tauri.app/plugin/updater/</span></p>
+<p>[28] Tailscale, "Tailscale Serve," tailscale.com. [Online]. Available: <span class="url">https://tailscale.com/kb/1312/serve</span></p>
+<p>[29] Omnex project, "Companion learning and lesson progress kept in the window's Local Storage," <i>src/lib/companion/memory/learn.ts</i>, <i>src/lib/companion/lessons/progress.ts</i>, Dec. 2026.</p>
+<p>[30] Omnex project, "Credential vault (Windows Credential Manager)," <i>src-tauri/src/security.rs</i>, Dec. 2026.</p>
+<p>[31] IEEE Standards Association, <i>IEEE SA - IEEE Style Manual</i>, IEEE, 2021.</p>
+</div>
+</section>
+
+</body></html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Companion Part 1d: a tiny click-through overlay window (the laser dot, the pixel it throws back, the block
+     tower on the taskbar, and the camera's hands-free mouse ring around the cursor). Rust
+     (src-tauri/src/companion/play.rs, camera/mouse.rs) makes it, moves it and passes its state. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Omnex overlay</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      #dot { position: absolute; inset: 0; display: none; }
+      #dot.laser { display: block; border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #ff2a2a 22% 52%, rgba(255, 42, 42, 0.35) 56%, transparent 72%); }
+      #dot.pixel { display: block; background: #ff3b3b; box-shadow: inset -3px -3px 0 #a81c1c, inset 3px 3px 0 #ffb0b0; image-rendering: pixelated; }
+      #tower { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; align-items: center; }
+      #tower i { display: block; width: 30px; height: 9px; margin-top: 1px; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.3), inset 2px 2px 0 rgba(255, 255, 255, 0.35); }
+      #ring { position: absolute; inset: 0; display: none; }
+      #ring.on { display: block; }
+      #ring b { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #4fd1ff; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 0 12px rgba(79, 209, 255, 0.7); box-sizing: border-box; transition: transform 0.12s, border-color 0.12s, background 0.12s; }
+      #ring.pinch b, #ring.click b { transform: scale(0.7); background: rgba(79, 209, 255, 0.35); }
+      #ring.drag b { border-color: #ffa53c; background: rgba(255, 165, 60, 0.35); transform: scale(0.75); }
+      #ring.scroll b { border-style: dashed; }
+      #ring i { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 600 11px/1.3 system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 2px #000; font-style: normal; }
+    </style>
+  </head>
+  <body>
+    <div id="dot"></div>
+    <div id="tower"></div>
+    <div id="ring"><b></b><i></i></div>
+    <script src="companion-overlay.js"></script>
+  </body>
+</html>

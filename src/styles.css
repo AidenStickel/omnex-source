@@ -32,13 +32,6 @@
   --shadow: 0 10px 30px rgba(40, 20, 80, 0.12);
   color-scheme: light;
 }
-:root[data-theme="oled"] {
-  --bg: #000000;
-  --bg-elev: #07060b;
-  --bg-elev-2: #0f0c18;
-  --border: #1f1a30;
-  --user-bubble: #1a1230;
-}
 
 * {
   box-sizing: border-box;
@@ -891,9 +884,6 @@ label.row.toggle > input {
 .badge-local {
   color: var(--ok);
   border-color: color-mix(in srgb, var(--ok) 50%, transparent);
-}
-.badge-mock {
-  color: var(--text-muted);
 }
 .model-picker {
   max-width: 260px;

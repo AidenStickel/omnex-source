@@ -12,9 +12,26 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- Phone voice update: "Hey Omnex" hands-free runs in a foreground service that uses the microphone
+         (off by default; a notification shows while it listens). SET_ALARM: timers in the Clock app. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Phone voice 9.5: "call Mom" and "text Sam" by voice. Android asks for each the first time it's
+         used, and nothing is dialled or sent before the spoken or tapped confirm (lib/local_voice.dart).
+         Without them the dialer or messages app opens filled in instead. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <!-- Phone companion: CRT Bot's camera games (hands are read on the phone) and, only from the
+         "Be the PC's camera" screen, the phone as the PC's camera over the private live link. Android asks first. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <!-- 5.12: no backups or device transfers of app data: it holds the sync-server sign-in. -->
     <application
-        android:label="Omnex"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
@@ -71,6 +88,18 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/omnex_meters_widget_info" />
         </receiver>
+        <!-- Phone companion: CRT Bot on the home screen (OmnexBotWidgetProvider.kt). -->
+        <receiver android:exported="false" android:name=".OmnexBotWidgetProvider">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/omnex_bot_widget_info" />
+        </receiver>
+        <!-- Phone voice update: keeps Omnex listening for "Hey Omnex" with the screen off. -->
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:foregroundServiceType="microphone"
+            android:exported="false" />
         <!-- 5.9: lets the phone AI use the GPU where the phone has it (optional). -->
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
@@ -92,6 +121,33 @@
         <intent>
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
+        </intent>
+        <!-- Phone voice update: timers and the dialer from voice commands. -->
+        <intent>
+            <action android:name="android.intent.action.SET_TIMER"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL"/>
+            <data android:scheme="tel"/>
+        </intent>
+        <!-- Phone voice 9.5: opening apps, alarms, music, directions and messages by voice. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SET_ALARM"/>
+        </intent>
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="google.navigation"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="smsto"/>
         </intent>
     </queries>
 </manifest>

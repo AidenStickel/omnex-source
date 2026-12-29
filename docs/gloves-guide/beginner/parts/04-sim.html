@@ -1,0 +1,53 @@
+<section>
+<h2 id="sim">4. Before you buy: try "Simulate a glove"</h2>
+<p>Omnex has two pretend gloves built in. They let you see the whole flow, the finger bars, pairing state and calibration, before you spend a cent [10], [14]. It takes five minutes.</p>
+
+<div class="side">
+<div>
+<ol class="big">
+<li>Open Omnex. Go to <b>Settings</b>, then the <b>Gloves</b> group [10]. You can also say <span class="say">"glove settings"</span> [12].</li>
+<li>Make sure <b>Use smart gloves</b> is ticked. It is on by default.</li>
+<li>Tick <b>Simulate a glove</b>.</li>
+<li>Two cards appear under <b>Gloves</b>: "Simulated left glove" and "Simulated right glove". They need no pairing.</li>
+<li>Watch the five bars, labeled <b>T I M R P</b> (thumb, index, middle, ring, pinky). The pretend hands open, pinch, open, make a fist and open again every 6 seconds [14].</li>
+<li>The word next to the bars changes: <b>Open</b>, <b>Pinch (index)</b>, <b>Fist</b> or <b>Relaxed</b>.</li>
+<li>Press <b>Calibrate</b> on one of them. Follow the seven steps on screen. You will do the same steps with the real glove in Chapter 8.</li>
+<li>Press <b>Test buzz</b>. The card says what the simulated glove "felt".</li>
+<li>Untick <b>Simulate a glove</b> when you are done.</li>
+</ol>
+</div>
+<div class="mock">
+<div class="h">Smart gloves</div>
+<div class="r"><span class="box on"></span>Use smart gloves</div>
+<div class="r" style="margin-left:14px"><span class="box"></span>Gloves over Wi-Fi</div>
+<div class="r" style="margin-left:14px"><span class="box on"></span>Simulate a glove</div>
+<div class="r" style="margin-left:14px"><span class="box on"></span>Use glove fingers for gestures and the mouse</div>
+<div class="r" style="margin-left:14px"><span class="box on"></span>Buzz on grab, click and drop</div>
+<div class="r" style="margin-left:14px"><span class="box"></span>Swap left and right</div>
+<div class="m">Listening on this PC only (port 9876). Turn on Gloves over Wi-Fi for real gloves.</div>
+<div class="h" style="margin-top:6px">Gloves</div>
+<div style="border:1px solid #3a404c;border-radius:5px;padding:5px 7px">
+<div class="r" style="justify-content:space-between"><span><b>Simulated right glove</b> <span class="m">Right glove &middot; Simulated</span></span><span class="m">100 packets/s</span></div>
+<svg viewBox="0 0 230 56" width="230" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="9">
+<g fill="#2a2e37"><rect x="2" y="2" width="20" height="40" rx="3"/><rect x="28" y="2" width="20" height="40" rx="3"/><rect x="54" y="2" width="20" height="40" rx="3"/><rect x="80" y="2" width="20" height="40" rx="3"/><rect x="106" y="2" width="20" height="40" rx="3"/></g>
+<g fill="#5b8def"><rect x="2" y="22" width="20" height="20" rx="2"/><rect x="28" y="12" width="20" height="30" rx="2"/><rect x="54" y="34" width="20" height="8" rx="2"/><rect x="80" y="36" width="20" height="6" rx="2"/><rect x="106" y="37" width="20" height="5" rx="2"/></g>
+<g fill="#9aa1ae" text-anchor="middle"><text x="12" y="53">T</text><text x="38" y="53">I</text><text x="64" y="53">M</text><text x="90" y="53">R</text><text x="116" y="53">P</text></g>
+<text x="138" y="28" fill="#e4e7ee">Pinch (index)</text></svg>
+<div><span class="btn">Calibrate</span><span class="btn">Test buzz</span></div>
+</div>
+<div class="m" style="margin-top:5px">Only paired gloves can control this PC.</div>
+</div>
+</div>
+<p class="small">The box on the right is a drawing of the Settings &rarr; Gloves card, made from the Omnex source [10]. It is not a screenshot. Your theme colors may differ.</p>
+
+<h3>What you just learned</h3>
+<ul class="tight">
+<li>The bars show each finger from 0 (straight, empty bar) to 1 (curled, full bar).</li>
+<li>Before calibration, the bars show the glove's raw numbers. After calibration, an open hand reads near empty and a fist near full on every finger [11].</li>
+<li>Omnex reads the glove with plain code. It uses no AI tokens and no internet [14].</li>
+</ul>
+<div class="tip"><b>Like it? Then order the parts.</b> If the simulated glove does not appear, check that <b>Use smart gloves</b> is ticked and that your Omnex build includes Settings &rarr; Gloves (branch <i>overhaul</i>, December 2026 or later) [10].</div>
+
+<h3>For the curious: the simulator script</h3>
+<p>Omnex also ships a script that pretends to be a real glove on the network. It tests pairing too. Run it from the Omnex folder in a terminal: <code>node scripts/glove-sim.mjs</code>. A glove named "glove-sim-R" then appears as "Found, not paired" [15]. This step is optional.</p>
+</section>

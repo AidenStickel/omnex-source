@@ -1,0 +1,29 @@
+/* The clickable preview's own frame (not part of any look). */
+body.viewer { margin:0; background:#050607; color:#cfd6dc; font:13px "Segoe UI",system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; }
+.vbar { width:100%; height:48px; display:flex; align-items:center; gap:12px; padding:0 16px; box-sizing:border-box; border-bottom:1px solid #1b2024; background:#0a0c0e; position:sticky; top:0; z-index:5; }
+.vbar a { color:#8fdff0; text-decoration:none; white-space:nowrap; }
+.vbar b { color:#fff; white-space:nowrap; }
+.vdim { color:#6f7a83; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.vsp { flex:1; }
+.vhubs { display:flex; gap:2px; }
+.vhubs a { padding:4px 8px; border-radius:6px; color:#9aa5ad; }
+.vhubs a.on { background:#12343c; color:#2fe6ff; }
+.vt { padding:4px 10px; border:1px solid #234; border-radius:6px; }
+.vstage { margin:8px auto; position:relative; overflow:hidden; border-radius:6px; box-shadow:0 10px 40px rgba(0,0,0,.6); }
+.vscale { width:1440px; height:900px; transform-origin:0 0; }
+body.bare { display:block; background:#000; }
+body.bare .vbar { display:none; }
+body.bare .vstage { margin:0; border-radius:0; box-shadow:none; width:1440px; height:900px; }
+/* index */
+.ix { width:min(1500px,96vw); padding:24px 0 60px; }
+.ix h1 { color:#fff; font-size:26px; margin:0 0 4px; }
+.ix p { color:#8a959e; margin:0 0 18px; max-width:900px; line-height:1.5; }
+.ix-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(440px,1fr)); gap:20px; }
+.ix-card { background:#0b0e10; border:1px solid #1b2226; border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.ix-th { width:416px; height:260px; overflow:hidden; border-radius:6px; position:relative; display:block; }
+.ix-th > div { width:1440px; height:900px; transform:scale(.28889); transform-origin:0 0; pointer-events:none; }
+.ix-card h2 { margin:2px 0 0; color:#fff; font-size:16px; }
+.ix-card .meta { color:#8a959e; font-size:12px; }
+.ix-links { display:flex; flex-wrap:wrap; gap:4px; }
+.ix-links a { color:#8fdff0; text-decoration:none; font-size:12px; padding:3px 8px; border:1px solid #1d2a30; border-radius:6px; }
+.ix-a { position:absolute; inset:0; z-index:5; }

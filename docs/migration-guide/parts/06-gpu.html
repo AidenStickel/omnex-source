@@ -1,0 +1,80 @@
+<section>
+<h2 id="gpu">6. The graphics card settings</h2>
+<p>The old PC has an AMD Radeon RX 6600 with 8 GB {MEAS} [22]. Two launchers set one AMD-specific switch: <code>GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM=1</code> [15], [17].</p>
+<table class="sm">
+<thead><tr><th style="width:30%">Where</th><th>What it does there</th></tr></thead>
+<tbody>
+<tr><td><code>G:\Apps\Ollama\start-ollama-fast.cmd</code> ("Ollama (fast AI)")</td><td>Starts Ollama with "faster card memory for AI". The launcher says it is best when the model fits on the 8 GB card, and to use the normal Ollama shortcut for bigger models such as qwen4 [15].</td></tr>
+<tr><td><code>G:\OmnexWork\voicelab\start-orpheus-clone-llama-gpu.cmd</code></td><td>Runs Argus's cloning voice (Orpheus 3B) on the card through llama.cpp's Vulkan backend, on <code>127.0.0.1:8094</code> [17].</td></tr>
+</tbody>
+</table>
+<p>llama.cpp reads the switch in its Vulkan backend. Games and drivers ignore it [15]. It is not a Windows or driver setting, and the user environment has no copy of it {MEAS}.</p>
+
+<h3>Keep it or drop it</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">New graphics card</th><th>What to do</th></tr></thead>
+<tbody>
+<tr class="pick"><td><b>AMD Radeon</b> (Vulkan)</td><td>Keep both launchers as they are. Test with and without the switch once (below), since the gain depends on the card {INF}.</td></tr>
+<tr><td><b>NVIDIA GeForce</b></td><td>Ollama uses CUDA on NVIDIA, so the switch does nothing there {INF}. Use the normal Ollama shortcut. For the voice server, use a CUDA build of llama.cpp and remove <code>--device Vulkan0</code> {INF}.</td></tr>
+<tr><td><b>Intel Arc</b> or other Vulkan cards</td><td>Try both ways with the test below. Keep the faster one {INF}.</td></tr>
+<tr><td><b>More memory</b> (12&ndash;24 GB)</td><td>Bigger models fit on the card. Re-check which model is the smart default {INF}.</td></tr>
+</tbody>
+</table>
+
+<h3>Re-run the local AI speed and logic test</h3>
+<p>The December 27 test is <code>G:\OmnexWork\scratch\bench\aitest.py</code>. It comes back with the voice lab checkbox [4], [21]. Run it with Ollama open, the normal way and then with the fast launcher, and compare.</p>
+<table class="sm">
+<thead><tr><th>Model (old PC)</th><th class="num">Speed</th><th class="num">Logic (10 questions)</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>qwen4:35b-a3b</td><td class="num">14.2 tok/s</td><td class="num">10/10</td><td>Smart answers, lessons, summaries</td></tr>
+<tr><td>qwen3.5:9b</td><td class="num">8.1 tok/s</td><td class="num">10/10</td><td>Fits the 8 GB card</td></tr>
+<tr><td>qwen3:8b</td><td class="num">5.2 tok/s</td><td class="num">10/10</td><td>Slow beside the voice server</td></tr>
+<tr><td>qwen3:1.7b</td><td class="num">131.8 tok/s</td><td class="num">8/10</td><td>Quick voice replies</td></tr>
+</tbody>
+</table>
+<p class="small">Results from the December 27 test with 64 GB RAM and the RX 6600 [21]. On the new PC, write the new numbers next to these. If the smart model is now slower than about 10 tokens a second, pick a smaller one in Omnex's model slots {INF}. The voice server shares the card: Orpheus made speech at 0.6&times; real time with the card to itself [21].</p>
+</section>
+
+<section>
+<h2 id="verify">7. Check everything after the restore</h2>
+<p>Tick each box on the new PC. Keep the old PC untouched until every box is ticked.</p>
+<div class="two">
+<div>
+<h4>Omnex and Argus</h4>
+<ul class="check">
+<li>Omnex opens with your chats, projects and settings.</li>
+<li>Argus appears and speaks in his voice (Atlas). A first line may take a few seconds while the voice server warms up [21].</li>
+<li>Argus remembers: ask what you talked about yesterday. Argus Mind keeps conversations in the database [8].</li>
+<li>Voice control hears you, and the voice brain keeps your fixes: say a phrase you corrected before [12].</li>
+<li>Voice learning sees your recordings (Voice page) [12].</li>
+<li>The companion's lessons show your progress [29].</li>
+<li>Settings &rarr; Backup shows sizes for every checkbox.</li>
+</ul>
+<h4>Local AI</h4>
+<ul class="check">
+<li><code>ollama list</code> shows your models; a chat with qwen3:1.7b answers.</li>
+<li>LM Studio lists its models from <code>G:\LocalAI</code>.</li>
+<li>The AI test's numbers are written down (Section 6).</li>
+</ul>
+</div>
+<div>
+<h4>Sync, phone and desktop</h4>
+<ul class="check">
+<li>Docker shows the <code>supabase-*</code> containers running.</li>
+<li>Server &rarr; Sync server &rarr; Check server: Sign-in, Data, Files and Live sync all work [18].</li>
+<li>A note made on the Mac shows up on the PC.</li>
+<li>The phone pairs again and runs a prompt [11].</li>
+<li>The nightly backup task exists in Task Scheduler [10].</li>
+<li>Opening Omnex switches to the hologram wallpaper; closing it puts your normal wallpaper back [16].</li>
+<li>"Ollama (fast AI)" is in the Start menu.</li>
+</ul>
+<h4>Code</h4>
+<ul class="check">
+<li><code>git status</code> shows your restored uncommitted work.</li>
+<li><code>npm run build</code>, <code>cargo test</code> and <code>cargo clippy --all-targets</code> pass [19].</li>
+<li>Claude Code knows the project (it reads the memory folder).</li>
+<li><code>%USERPROFILE%\.tauri\omnex.key</code> is in place.</li>
+</ul>
+</div>
+</div>
+</section>

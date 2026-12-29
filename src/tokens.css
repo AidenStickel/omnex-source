@@ -1,0 +1,40 @@
+/* Redesign 2026-12: design tokens for Linear Pro (docs/redesign-concepts/c2.css) and Notion Workspace (c4.css).
+   lib/themes.ts sets data-look, data-variant and data-shell on <html>; data-theme is "dark" or "light" so the
+   older Light overrides still apply to Snow, Paper and Sepia. Every page reads the legacy names (--bg, --border,
+   --accent ...) and the professional layer in carbon.css reads --cp-*; both come from the --rd-* tokens here. */
+@font-face {
+  font-family: "Omnex Carbon Icons";
+  src: url("./assets/carbon-icons.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+2726, U+2699, U+29C9, U+1F5BC, U+21C4, U+21C9, U+27F3, U+21BB, U+21BA, U+21B6, U+2605, U+1F4C4, U+1F6E1, U+26A1, U+25A4, U+1F310, U+1F399, U+2302, U+2709, U+25A5, U+25A0, U+2328, U+26D4, U+2B22, U+2B21, U+2738, U+2733, U+273A, U+25B6, U+1F44D, U+1F44E, U+2601, U+2B73, U+2913, U+23F3, U+25C9, U+25CE, U+2442, U+1F5B1, U+271A, U+2630, U+2261, U+1F4C1, U+1F5C2, U+2665, U+1F49C, U+1F512, U+26F3, U+2315, U+25E7, U+25EB, U+25A6, U+1F4A1, U+1F514, U+1F515, U+25C6, U+25C8, U+1F511, U+23F0, U+23F1, U+1F3A8, U+1F5D1, U+1F4CC, U+2611, U+2610, U+1F4F1, U+1F4BB, U+275A, U+1F41E, U+1F4AC, U+1F525, U+25D0, U+25D1, U+25D4, U+23FB, U+1F4CE, U+1F4E5, U+2B06, U+21C5, U+270B, U+1F6E0, U+1F4BC, U+1F4D8, U+1F52C, U+2618, U+26C1, U+26D3, U+1F917, U+275D, U+2600, U+1F464, U+1F9EA, U+2615, U+1F5E3, U+1F50A, U+270E, U+270F, U+1F4DD, U+1F3A4, U+1F4CA, U+1F4C8, U+1F50D, U+231B, U+2728, U+1F916, U+1F9E0, U+1F4CB, U+1F517, U+1F680, U+2B50, U+1F4C5, U+1F552, U+1F4B0, U+1F3E0, U+1F4C2, U+1F4C3, U+1F5A5, U+1F504, U+1F3B5, U+1F508, U+2B07, U+FE0F;
+}
+
+/* ---------- Linear Pro ---------- */
+:root[data-look="linear"][data-variant="graphite"] { --rd-bg: #101012; --rd-side: #0b0b0d; --rd-surface: #151518; --rd-surface2: #1b1b1f; --rd-hover: #1d1d22; --rd-line: #212126; --rd-line2: #2c2c33; --rd-text: #e3e3e8; --rd-muted: #8d8d98; --rd-dim: #6a6a76; --rd-acc: #7466ff; --rd-acc2: #a198ff; --rd-accbg: rgba(116, 102, 255, .14); --rd-ok: #4cc38a; --rd-warn: #f0b429; --rd-bad: #ef5f5f; }
+:root[data-look="linear"][data-variant="snow"] { --rd-bg: #ffffff; --rd-side: #f6f6f8; --rd-surface: #ffffff; --rd-surface2: #f3f3f6; --rd-hover: #ececf1; --rd-line: #ececf0; --rd-line2: #dcdce2; --rd-text: #1b1b20; --rd-muted: #5f5f6b; --rd-dim: #858591; --rd-acc: #5b50e8; --rd-acc2: #4f44d6; --rd-accbg: rgba(91, 80, 232, .09); --rd-ok: #1f8a57; --rd-warn: #a8680a; --rd-bad: #d93f3f; }
+:root[data-look="linear"][data-variant="ink"] { --rd-bg: #0c1118; --rd-side: #080c12; --rd-surface: #111823; --rd-surface2: #16202d; --rd-hover: #182332; --rd-line: #1b2636; --rd-line2: #263447; --rd-text: #dfe7f2; --rd-muted: #8796ab; --rd-dim: #627187; --rd-acc: #3d8bff; --rd-acc2: #7fb1ff; --rd-accbg: rgba(61, 139, 255, .15); --rd-ok: #3fc59a; --rd-warn: #e9b44c; --rd-bad: #f06a6a; }
+/* ---------- Notion Workspace ---------- */
+:root[data-look="notion"][data-variant="soft"] { --rd-bg: #191919; --rd-side: #202020; --rd-surface: #252525; --rd-surface2: #2c2c2c; --rd-hover: #2c2c2c; --rd-line: #2f2f2f; --rd-line2: #3b3b3b; --rd-text: #e3e3e1; --rd-muted: #9b9b98; --rd-dim: #7a7a77; --rd-acc: #8f73f0; --rd-acc2: #b3a0ff; --rd-accbg: rgba(143, 115, 240, .16); --rd-ok: #6fbf8f; --rd-warn: #d9a54a; --rd-bad: #e06c6c; --rd-cover: linear-gradient(120deg, #2b2440 0%, #1f2b3a 55%, #22302a 100%); }
+:root[data-look="notion"][data-variant="paper"] { --rd-bg: #ffffff; --rd-side: #f8f8f7; --rd-surface: #ffffff; --rd-surface2: #f4f4f2; --rd-hover: #efefed; --rd-line: #ececea; --rd-line2: #dfdfdc; --rd-text: #37352f; --rd-muted: #6f6e69; --rd-dim: #8f8e8a; --rd-acc: #7c5cdb; --rd-acc2: #6a48d4; --rd-accbg: rgba(124, 92, 219, .1); --rd-ok: #3a8a5c; --rd-warn: #9a6614; --rd-bad: #d44c47; --rd-cover: linear-gradient(120deg, #e9e1fb 0%, #dbe9f5 55%, #e1f0e4 100%); }
+:root[data-look="notion"][data-variant="sepia"] { --rd-bg: #f7f0e3; --rd-side: #efe5d3; --rd-surface: #fbf6ec; --rd-surface2: #f1e8d7; --rd-hover: #e9dcc5; --rd-line: #e6d9c2; --rd-line2: #d8c7aa; --rd-text: #3f3122; --rd-muted: #7a6550; --rd-dim: #977f63; --rd-acc: #a35d24; --rd-acc2: #93501b; --rd-accbg: rgba(163, 93, 36, .1); --rd-ok: #4f7f3a; --rd-warn: #8f630c; --rd-bad: #b4463b; --rd-cover: linear-gradient(120deg, #e9d8b8 0%, #dfd2bd 55%, #d6dcc4 100%); }
+
+/* ---------- shared: legacy names and the professional layer's knobs ---------- */
+html:root[data-look] {
+  --rd-r: 8px; --rd-r-sm: 6px; --rd-fs: 13px; --rd-font: "Omnex Carbon Icons", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; --rd-mono: "Cascadia Mono", Consolas, monospace;
+  --bg: var(--rd-bg); --bg-elev: var(--rd-surface); --bg-elev-1: var(--rd-surface); --bg-elev-2: var(--rd-surface2); --border: var(--rd-line); --text: var(--rd-text); --text-muted: var(--rd-muted); --text-dim: var(--rd-dim);
+  --accent: var(--rd-acc); --accent-soft: var(--rd-acc2); --accent-deep: color-mix(in srgb, var(--rd-acc) 22%, var(--rd-bg)); --accent-contrast: #fff;
+  --danger: var(--rd-bad); --ok: var(--rd-ok); --warn: var(--rd-warn); --warning: var(--rd-warn); --success: var(--rd-ok); --user-bubble: var(--rd-surface2);
+  --shadow: 0 8px 24px rgba(0, 0, 0, .28); --popup-bg: var(--rd-surface); --glass: var(--rd-surface); --glass-strong: var(--rd-surface); --glass-blur: none;
+  --cp-bg-color: var(--rd-bg); --cp-bg: var(--rd-bg); --cp-surface: var(--rd-surface); --cp-surface-2: var(--rd-surface2); --cp-line: var(--rd-line); --cp-input: var(--rd-surface);
+  --cp-text: var(--rd-text); --cp-muted: var(--rd-muted); --cp-accent: var(--rd-acc); --cp-accent-soft: var(--rd-acc2); --cp-r: var(--rd-r); --cp-shadow: none; --cp-blur: none;
+  --cp-font: var(--rd-fs); --cp-hero: none; --cp-meter: var(--rd-acc2); --cp-warn: var(--rd-warn); --cp-bad: var(--rd-bad); --cp-bar-off: var(--rd-line); --cp-sel: var(--rd-hover);
+  --cp-sel-text: var(--rd-text); --cp-side: var(--rd-side); --cp-side-r: 0; --cp-icon: var(--rd-muted); --cp-nav-active: var(--rd-hover); --cp-hover: var(--rd-hover); --cp-tile: var(--rd-surface2);
+  --cp-avatar: var(--rd-surface2); --cp-popup: var(--rd-surface); --cp-bubble: var(--rd-surface2); --cp-h3-case: none; --cp-h3-ls: 0; --cp-h3-size: 13px; --cp-h3-color: var(--rd-text);
+  --cp-content: transparent; --cp-content-r: 0;
+}
+html:root[data-look][data-theme="light"] { --shadow: 0 8px 24px rgba(20, 20, 40, .1); color-scheme: light; }
+html:root[data-look][data-theme="dark"] { color-scheme: dark; }
+html:root[data-look="notion"] { --rd-r: 6px; --rd-r-sm: 5px; --rd-fs: 14px; --cp-h3-size: 14px; --rd-font: "Omnex Carbon Icons", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+html:root[data-look] body { font-family: var(--rd-font); font-size: var(--rd-fs); letter-spacing: 0; font-variant-emoji: text; }
+/* The Code page and Chat panel (code.css) draw from their own --x-* names; point them at the tokens too. */
+html:root[data-look] .cx { --x-bg: var(--rd-bg); --x-side: var(--rd-side); --x-surface: var(--rd-surface); --x-surface2: var(--rd-surface2); --x-line: var(--rd-line); --x-line2: var(--rd-line2); --x-dim: var(--rd-dim); --x-sel: var(--rd-hover); --x-hover: var(--rd-hover); --x-pop: var(--rd-surface); --x-ok: var(--rd-ok); --x-warn: var(--rd-warn); --x-bad: var(--rd-bad); --x-r: var(--rd-r-sm); }

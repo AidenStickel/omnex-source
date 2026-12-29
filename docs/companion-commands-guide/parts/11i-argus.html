@@ -1,0 +1,66 @@
+<section>
+<h2 id="argus">33. Argus: the hologram companion</h2>
+<p class="grp-intro">Built on December 27, 2026. Argus is a second companion you can pick instead of CRT Bot. It is a calm, serious hologram made of glowing cyan rings. It is an original design. Argus is also its wake word: say <span class="say">"Hey Argus"</span>. Only one companion is out at a time. The look, the speed and the voice bands on the real desktop window were not checked yet {NV}.</p>
+
+<h3>Switch between CRT Bot and Argus</h3>
+<ul class="tight">
+<li><b>On the Companion page:</b> open the <b>Character</b> card and pick <b>Argus</b>. This saves the setting <code>companion.character = "hologram"</code>.</li>
+<li><b>By voice:</b> <span class="say">"switch the companion to Argus"</span>, <span class="say">"become Argus"</span> or <span class="say">"turn into the hologram"</span>. Say <span class="say">"become CRT Bot"</span> to switch back.</li>
+<li>Every companion command takes "Argus" as the name in front: <span class="say">"Argus, come here"</span>.</li>
+</ul>
+
+<h3>Size</h3>
+<ul class="tight">
+<li>The ring can be 120 to 400 px wide. The default is <b>400 px</b>.</li>
+<li>Set it with the <b>Size</b> slider in the Character card (steps of 10 px).</li>
+<li>Say <span class="say">"get bigger"</span> or <span class="say">"get smaller"</span>. Each step goes through 120, 160, 200, 250, 300, 350 and 400 px.</li>
+</ul>
+
+<h3>Its voice: Atlas</h3>
+<ul class="tight">
+<li>Argus speaks with <b>Atlas</b>, a British male character voice (<code>char:atlas</code>) on the local Orpheus voice server.</li>
+<li>While Argus is the companion, all of Omnex speaks in that voice.</li>
+<li>Switching back to CRT Bot, or turning the companion off, brings back the voice you had before.</li>
+<li>Change it in the Character card's <b>Its voice</b> row. Leave it empty to keep the Voice page's voice.</li>
+<li>If you pick another voice on the Voice page while Argus is out, your pick stays.</li>
+<li>Measured after the RAM upgrade: Atlas makes about 0.6 seconds of speech per second of work. That is slower than real time, so lessons and Argus's spoken answers make the next sentence while the last one plays.</li>
+</ul>
+
+<h3>How it looks and moves</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">State</th><th style="width:16%">Color</th><th>What you see</th></tr></thead>
+<tr><td><b>Idle</b> ("Busy HUD")</td><td>Cyan</td><td>The "Pulse Core" rings: an outer tick ring, a thin circle, 4 big segmented arcs, 72 radial bars, a dashed ring and a glowing core. The rings turn, small dots orbit the thin circle and an arc sweeps the inner circle.</td></tr>
+<tr><td><b>Listening</b></td><td>Teal</td><td>The rings tighten a little. Ripples move inward with your voice, and the radial bars follow your mic level.</td></tr>
+<tr><td><b>Thinking</b> ("Radar sweep")</td><td>Bright blue</td><td>A bright arc sweeps the big arc ring with a fading tail.</td></tr>
+<tr><td><b>Speaking</b></td><td>Cyan-white</td><td>The rings unfold into a glowing many-strand "wave ring". Its peaks follow the voice's sound bands. Stressed syllables flash the core and give a small pop. It folds back when it stops.</td></tr>
+<tr><td><b>Error</b></td><td>Amber</td><td>The same rings in amber.</td></tr>
+<tr><td><b>Wake and sleep</b></td><td></td><td>Waking draws the layers in one by one, lights the core and sends out a small pulse. Sleep plays it backward and leaves a small dot.</td></tr>
+<tr><td><b>Drag and drop</b></td><td></td><td>It tilts toward the drag and leaves a faint light trail. Dropping it sends out a shockwave ripple. It cannot be thrown.</td></tr>
+</table>
+<ul class="tight">
+<li>The tone of a line (calm, neutral, excited or apologetic) changes only the speed and strength of the motion.</li>
+<li>A thin dark edge under every line keeps it readable on dark and light wallpapers.</li>
+<li>It draws at about 60 frames a second while awake and about 8 while asleep.</li>
+<li>Argus does not walk, use physics, play with toys or do sprite tricks. Cards, signs, lyrics, file drops and screen reactions still work.</li>
+<li>A click wakes it, or starts listening when it is awake.</li>
+<li>Its speech bubble and its chat page are cyan.</li>
+</ul>
+
+<h3>Its menu and its settings</h3>
+<ul class="tight">
+<li><b>Right-click menu:</b> Talk, Hide, Sleep and Settings. CRT Bot's longer menu (Pet, Play, Games, Gestures, Feed) is not shown for Argus.</li>
+<li><b>Character card:</b> an animated Argus tile, <b>Size</b> and <b>Its voice</b>.</li>
+<li><b>Live Stage:</b> becomes an Argus preview with state buttons, a tone picker, a size slider and a light-wallpaper check.</li>
+<li><b>Chat column:</b> shows a small Argus.</li>
+<li><b>Argus cards</b> on Companion &rarr; Home (lazy, each with <b>All settings</b>):</li>
+</ul>
+<table class="sm">
+<thead><tr><th style="width:20%">Card</th><th>What it holds (defaults in bold)</th></tr></thead>
+<tr><td><b>Argus: talk</b></td><td>Shows only while Argus is the character. How proactive it is (<b>speaks up when it matters</b> / very proactive / only when asked), personality (<b>adapts to me</b> / butler / professional), morning briefing, evening wrap-up and status report switches, weather and &deg;F or &deg;C, conversation without the wake word (8 s of silence ends it), only my voice, whisper mode, HUD panels, and monitors (<b>stay where I put it</b> / follow my attention / home and visit).</td></tr>
+<tr><td><b>Control</b></td><td>SignalRGB switch, protocol buttons and the game auto-switch. All settings: colors, effects, brightness, voice pulse, the SignalRGB API port, the protocol editor, the AI for new protocols, Gaming and AI performance, game folders, and Home Assistant.</td></tr>
+<tr><td><b>Guardian</b></td><td>The PC line, hogs with Close and "Always allow", and switches for health, security, away and gaming (<b>all on</b>). All settings: limits, temperature source note, allow list, security checks, sign-in status, away minutes (<b>10</b>), "Guard the PC now" and the log.</td></tr>
+<tr><td><b>Hands and games</b></td><td>Screen mode (<b>work fully on its own</b> / ask before risky steps / just explain), the hard limits, Esc and corner stops, model, step limit (<b>15</b>), in-game voice, Discord keys, FPS tool, and the game list with Launch buttons.</td></tr>
+<tr><td><b>Argus mind</b></td><td>Memory (<b>on</b>; search, browse by day, delete), inbox (email, calendar feed, Discord and texts), live answers, research, the build agent, own skills, self-improvement (<b>overnight with approval</b>) and the cloud (<b>hard questions only</b>).</td></tr>
+</table>
+<p class="small">Nothing in these cards was tried on the real desktop yet {NV}. The local models Argus uses: <b>qwen4:35b-a3b</b> for quality (measured 14.2 tokens a second, 10 of 10 on the logic test) and <b>qwen3:1.7b</b> for quick answers (131.8 tokens a second). LM Studio's qwen3.5-4b always thinks first, so Argus never uses it for spoken answers.</p>
+</section>

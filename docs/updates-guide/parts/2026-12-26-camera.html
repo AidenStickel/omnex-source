@@ -1,0 +1,231 @@
+<!-- title: src/pages/CameraPage.tsx | Camera page -->
+<!-- title: src/lib/camera/settings.ts | Camera settings and defaults (when, where, webcam, recording) -->
+<!-- title: src/lib/camera/plus.ts | Camera expression, sign, pose and game settings -->
+<!-- title: src/lib/voice/cameraCommands.ts | Camera and camera-game voice phrases -->
+<!-- title: src/lib/voice/v3/calibrateActions.ts | Calibration voice phrases -->
+<!-- title: src/components/camera/AskPanel.tsx | Show-and-ask panel -->
+<!-- title: src/components/camera/ScanPanel.tsx | Scan panel -->
+<!-- title: src/components/camera/RecordPanel.tsx | Record panel -->
+<!-- title: src/components/camera/CallView.tsx | Call view and Studio view -->
+<!-- title: src/components/camera/ReactPanel.tsx | Face and body panel -->
+<!-- title: src/components/camera/CameraGames.tsx | Camera games panel -->
+<!-- title: src/components/camera/SettingsParts.tsx | Camera settings parts (vision models) -->
+<!-- title: src/components/camera/TrackingPanel.tsx | Tracking settings panel -->
+<!-- title: src/components/camera/ImprovePanel.tsx | Self-improve panel -->
+<!-- title: src/lib/camera/track | Camera tracking core (filters, readers, recognizers) -->
+<!-- title: src/lib/camera/calib/steps.ts | Calibrate camera: the 12 chapters -->
+<!-- title: src/lib/camera/calib/gesture.ts | Teach a new gesture -->
+<!-- title: src/lib/voice/calib/voiceSteps.ts | Calibrate voice and commands: the 7 sections -->
+<!-- title: src/components/calibrate/CalibrateDialog.tsx | Calibration window -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<h3>What it is and why</h3>
+<p>Omnex can now see you through your webcam. The Camera page gives CRT Bot eyes: he greets you, reads gestures and faces, answers what you hold up, scans pages, records clips and takes calls {R:git:b1d9527}. Everything runs on this PC by default. The watching features start switched off {R:src/lib/camera/settings.ts}.</p>
+<p>The camera grew through the day in parts. Parts 2 and 3 added expressions, every hand sign and body move, and eight camera games {R:git:2227288}. CRT Bot got 33 new camera animations {R:git:2d049bb}. Parts 4 and 4b made hand tracking smarter and self-improving {R:git:7462c27} {R:git:a3d051f}. <b>Calibrate camera</b> and <b>Calibrate voice &amp; commands</b> teach Omnex your own hands, face and voice {R:docs/superpowers/specs/2026-12-26-calibration.md}. You asked for two safety fixes the same day. You said "for now disable screenshot system for camera", so the peace sign no longer takes screenshots {R:git:f434d0d}. You asked for a button that "force shuts off camera tracking and camera itself", which became <b>Force camera off</b> {R:git:83ea1fa}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Have CRT Bot greet you when you sit down, look at you, and wave or smile back.</li>
+<li>Control things with a wave, thumbs up or down, open palm, point or swipe.</li>
+<li>Hold up an object and ask "what is this?" or "read this". The local vision model answers.</li>
+<li>Scan a page into a straightened PDF or a note. Read every QR code and barcode in view.</li>
+<li>Record clips with live captions, take photos with CRT Bot photo-bombing, and call CRT Bot face to face.</li>
+<li>Let CRT Bot react to your expressions like a friend.</li>
+<li>Play eight camera games with CRT Bot, with scores, streaks and trophies.</li>
+<li>Draw shapes, numbers and letters in the air, and doodle with hand-sign tools.</li>
+<li>Teach Omnex your own hand, face and voice, and add a hand shape of your own as a command.</li>
+<li>Stop every camera feature at once with one button.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>First start</h4>
+<ol class="steps">
+<li>Open the <b>Camera</b> hub pill {R:src/lib/pillHubs.ts}. The camera turns on while the page is open, and a red <b>Camera on</b> tag shows on the preview {R:src/pages/CameraPage.tsx}.</li>
+<li>Allow Windows camera access if asked. If the page says Omnex is not allowed, open Windows Settings, Privacy &amp; security, Camera, and allow desktop apps.</li>
+<li>Open the hub's gear, then <b>Storage &amp; models</b>. Press <b>Get the vision models</b> {R:src/components/camera/SettingsParts.tsx}. This is a one-time download {NET}.</li>
+<li>Open <b>General</b>. Set <b>Sees you (presence, mirroring)</b> and <b>Gestures</b> to <b>Only while I use it</b> or <b>Whenever Omnex runs</b>. Both start <b>Off</b> {R:src/lib/camera/settings.ts}.</li>
+<li>For show-and-ask and "read this", put a local vision model in the <b>Eyes</b> slot (Voice page, Models) {R:docs/camera-guide/parts/01-quick.html}.</li>
+</ol>
+<h4>Show and ask</h4>
+<ol class="steps">
+<li>On the <b>Live</b> tab, hold an object up and press <b>What is this?</b>, <b>Read this</b> or <b>Show me how this works</b> {R:src/components/camera/AskPanel.tsx}. Or type your own question.</li>
+<li>Or say <span class="say">"what is this"</span>, <span class="say">"what am I holding"</span>, <span class="say">"read this"</span> or <span class="say">"show me how this works"</span> {R:src/lib/voice/cameraCommands.ts}.</li>
+<li>A short answer ends with "Want details?". Say <span class="say">"tell me more"</span> or give a thumbs up for the full answer.</li>
+</ol>
+<h4>Scan, record and call</h4>
+<ol class="steps">
+<li>Open <b>Scan &amp; record</b>, <b>Scan</b>. Hold a page flat against something darker. Press <b>Scan page</b>, then <b>Save as PDF</b>, <b>Text to Notes</b> or <b>Save picture</b> {R:src/components/camera/ScanPanel.tsx}. Or say <span class="say">"scan this page"</span>.</li>
+<li>Press <b>Read QR codes and barcodes</b>, or <b>Live scan</b> to keep adding new codes to a list. Or say <span class="say">"read this QR code"</span>.</li>
+<li>Open <b>Record</b>. Press <b>Start recording</b> or <b>Take photo</b> {R:src/components/camera/RecordPanel.tsx}. Or say <span class="say">"start recording"</span>, <span class="say">"stop recording"</span>, <span class="say">"take a photo"</span>. Files go to <code>Videos\Omnex</code> and are never synced.</li>
+<li>Open <b>Call</b> and press <b>Call CRT Bot</b>, or say <span class="say">"call CRT Bot"</span>. Press <b>Talk</b> to speak. <b>Studio view</b> shows you full size with CRT Bot in the corner, for OBS. Press Esc to end {R:src/components/camera/CallView.tsx}.</li>
+</ol>
+<h4>Expressions, signs and body</h4>
+<ol class="steps">
+<li>Open <b>Face &amp; body</b>. Turn on <b>Your expressions</b>, <b>Hand signs and moves</b> and the <b>Body and pose</b> uses you want {R:src/components/camera/ReactPanel.tsx}. Each starts off.</li>
+<li>Smile, laugh, look surprised or yawn. CRT Bot copies light expressions and answers strong ones.</li>
+<li>If he misreads you, say <span class="say">"no, I'm not sad"</span>. The tracker learns from it {R:src/lib/voice/cameraCommands.ts}.</li>
+</ol>
+<h4>Camera games</h4>
+<ol class="steps">
+<li>Open <b>Games</b>, or right-click CRT Bot and use the <b>Games</b> ring {R:src/components/camera/CameraGames.tsx}.</li>
+<li>Or say <span class="say">"let's play rock paper scissors"</span>, <span class="say">"let's play Simon says"</span>, <span class="say">"staring contest"</span>, <span class="say">"camera peekaboo"</span>, <span class="say">"let's play copy me"</span>, <span class="say">"guess my face"</span>, <span class="say">"test my reaction speed"</span>, <span class="say">"let's play finger math"</span> or <span class="say">"let's draw in the air"</span>.</li>
+<li>The first hand game runs <b>Teach me your hand</b> once (about 30 seconds). Say <span class="say">"stop the game"</span> to end a game. Say <span class="say">"show my game scores"</span> for scores and trophies.</li>
+</ol>
+<h4>Air drawing and the doodle</h4>
+<ol class="steps">
+<li>Say <span class="say">"let's draw in the air"</span>. Pick a mode with 1 to 4 fingers: shapes and numbers, letters, free doodle, or air commands {R:docs/camera-guide/parts/09c-track.html}.</li>
+<li>Draw with the index finger up (or pinch). In the doodle: peace changes color, rock-on changes thickness, open palm erases, thumbs down undoes, thumbs up asks <span class="say">"what did I draw"</span>.</li>
+<li>Say <span class="say">"save the drawing"</span>, <span class="say">"send my drawing to chat"</span> or <span class="say">"put my drawing in notes"</span>. Say <span class="say">"no, it's a B"</span> to correct a letter.</li>
+</ol>
+<h4>Calibrate camera</h4>
+<ol class="steps">
+<li>Press <b>Calibrate camera</b> on the Camera hub's title row (Advanced mode), or say <span class="say">"calibrate my camera"</span> or <span class="say">"open camera calibration"</span> {R:src/lib/voice/v3/calibrateActions.ts}.</li>
+<li>Pick who is calibrating and the length: Quick (about 6 minutes), Normal (about 23 minutes) or Thorough (about an hour).</li>
+<li>CRT Bot shows each step. A green outline on the preview shows where to put your hand; the step captures by itself {R:src/components/calibrate/CalibrateDialog.tsx}.</li>
+<li>Use <b>Skip</b>, <b>Redo</b>, <b>Back</b> or <b>Stop</b>. What you did applies at once, kept only if it scores better.</li>
+<li>Run one chapter alone with <b>Run alone</b>, or say <span class="say">"calibrate my hands"</span>, <span class="say">"calibrate my face"</span> or <span class="say">"calibrate my swipes"</span> {R:src/lib/voice/cameraCommands.ts}.</li>
+</ol>
+<h4>Teach a new gesture</h4>
+<ol class="steps">
+<li>Press <b>Teach a new gesture</b> on the Camera page, or say <span class="say">"teach a new gesture"</span> {R:src/lib/camera/calib/gesture.ts}.</li>
+<li>Name it and pick the command it runs. Show it about five times from a few distances.</li>
+<li>It joins the gesture list as a taught gesture.</li>
+</ol>
+<h4>Calibrate voice &amp; commands</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub, <b>Voice</b> tab, and press <b>Calibrate voice &amp; commands</b>. Or say <span class="say">"calibrate my voice"</span> {R:src/lib/voice/v3/calibrateActions.ts}.</li>
+<li>Work through the sections. Each gets a score; a before and after reveal shows at the end {R:src/lib/voice/calib/voiceSteps.ts}.</li>
+<li>Say <span class="say">"new profile for Sam"</span> to add a person. Say <span class="say">"it's Sam"</span> to switch to their profile.</li>
+</ol>
+<h4>Force camera off</h4>
+<ol class="steps">
+<li>Press the red <b>Force camera off</b> button on the Camera hub's title row {R:src/pages/CameraPage.tsx}. In Simple mode it shows as a red power icon only.</li>
+<li>The camera, presence and gesture tracking, every game loop, a recording and a call all stop. The camera stays off, even after a restart.</li>
+<li>Press <b>Turn camera on</b> to allow it again. Saying "turn on the camera" opens the page but does not lift a force-off {R:docs/whats-new-dec25-26/parts/05-camera.html}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Part 1: the Camera page and the basics</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Webcam picker</b></td><td>Picks the webcam, size (640&times;480, 1280&times;720, 1920&times;1080) and frame rate (15 to 60 fps).</td><td>Under the preview.</td></tr>
+<tr><td><b>Camera-on light</b></td><td>A red tag on the preview and a blinking pill on the desktop companion whenever any feature uses the camera.</td><td>Automatic.</td></tr>
+<tr><td><b>When and where per feature</b></td><td>Each feature has "camera may be on" (Off, Only while I use it, Whenever Omnex runs) and "pictures processed" (Local only, Local + cloud when I ask, Cloud allowed). Games always stay local {R:src/lib/camera/settings.ts}.</td><td>Settings, <b>General</b> and <b>Privacy &amp; cloud</b>.</td></tr>
+<tr><td><b>Local vision</b></td><td>MediaPipe models in WebAssembly, downloaded once and checked by SHA-256 {R:git:b1d9527}.</td><td><b>Get the vision models</b> {NET}.</td></tr>
+<tr><td><b>Presence</b></td><td>CRT Bot greets you when you sit down, looks at you and mirrors waves and smiles.</td><td><b>Sees you</b> setting.</td></tr>
+<tr><td><b>Gestures</b></td><td>Wave, thumbs up and down, open palm, point and swipe both ways.</td><td><b>Gestures</b> setting.</td></tr>
+<tr><td><b>Show and ask</b></td><td>What is this, read this, show me how this works, and your own question, through the Eyes slot.</td><td><b>Live</b> tab, or by voice.</td></tr>
+<tr><td><b>Scan</b></td><td>Finds and straightens a page; saves a PDF, a PNG or a note; reads every QR code and barcode; live scan list.</td><td><b>Scan &amp; record</b>, <b>Scan</b>.</td></tr>
+<tr><td><b>Record</b></td><td>Clips with live .srt captions from the local hearing model, photos, screen recording, CRT Bot photo-bombs and corner overlay.</td><td><b>Scan &amp; record</b>, <b>Record</b>.</td></tr>
+<tr><td><b>Call and Studio view</b></td><td>A full-window call with CRT Bot. Studio view puts you full size with CRT Bot in the corner for OBS.</td><td><span class="say">"call CRT Bot"</span>.</td></tr>
+</tbody></table>
+<h4>Parts 2 and 3: expressions, signs, body and games</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Expressions</b></td><td>Reads smile and laugh (two levels), surprise, sad, angry, tired, yawn, looking away, wink, kiss, tongue out, nod, head shake, eyebrows, mouth open, talking, covering the face, eyes closed, blinks {R:git:2227288}.</td><td><b>Face &amp; body</b>, <b>Your expressions</b>.</td></tr>
+<tr><td><b>Expression reactions</b></td><td>CRT Bot copies light ones and answers stronger ones on the desktop, the stage, calls, recordings and photos.</td><td>Automatic once on.</td></tr>
+<tr><td><b>Hand signs</b></td><td>Rock, paper, scissors, finger counts 1 to 10 on two hands, OK, peace, rock-on, point, pinch, heart hands.</td><td><b>Hand signs and moves</b>.</td></tr>
+<tr><td><b>Head moves</b></td><td>Nod, shake, look directions and bob.</td><td>Same.</td></tr>
+<tr><td><b>Body and pose</b></td><td>Lean in or back, stand up, walk away and back, stretch, arms up, clap, dance, slouch. Uses: posture tips, stretch breaks, away and back, dance along. Each off until on.</td><td><b>Body and pose</b>.</td></tr>
+<tr><td><b>Eight camera games</b></td><td>Rock paper scissors (fair, smart or cheeky; 2 players), Simon says (easy, normal, hard), staring contest, peekaboo / hide and seek, copy me / mirror dance, guess my face, reaction speed, finger math and air drawing.</td><td><b>Games</b> tab, Games ring, or by voice.</td></tr>
+<tr><td><b>Scoreboard</b></td><td>Streaks, pixel trophies, a daily challenge and "he remembers". Stays on this PC.</td><td><span class="say">"show my game scores"</span>.</td></tr>
+<tr><td><b>33 camera animations</b></td><td>New CRT Bot one-shots for expressions (smile back, gasp, comfort, wink back, nod yes, shake no) and games (countdown, rock paper scissors hands, win dance, sore loser, staredown, trophy) {R:git:2d049bb}. He never leans or rotates.</td><td>Automatic in reactions and games.</td></tr>
+<tr><td><b>Five gap fixes</b></td><td>The local or cloud choice works on every feature; "Whenever Omnex runs" for Show and ask and Expressions; thumbs target setting; every code in a picture; live scan.</td><td>Settings.</td></tr>
+</tbody></table>
+<h4>Parts 4 and 4b: tracking that learns</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Smarter hand tracking</b></td><td>Smooths every hand point, keeps each hand's identity, fills short gaps, and votes over a short window before deciding a sign {R:src/lib/camera/track}.</td><td>Automatic.</td></tr>
+<tr><td><b>Learned hand reader</b></td><td>Reads signs and counts by nearest match on finger angles, from built-in examples plus your own.</td><td>Automatic.</td></tr>
+<tr><td><b>Air drawing recognizer</b></td><td>Shapes, digits, A to Z and a to z, plus your own style.</td><td><span class="say">"let's draw in the air"</span>.</td></tr>
+<tr><td><b>Teach me your hand</b></td><td>A 30-second quick start: 9 signs and 3 shapes.</td><td><span class="say">"teach me your hand"</span>.</td></tr>
+<tr><td><b>Auto-improver</b></td><td>Retunes thresholds, smoothing and templates from your confirmed examples, after each game and nightly when idle. Plain code {R:git:7462c27}.</td><td>Settings, <b>Tracking</b>; <span class="say">"improve the tracking"</span>.</td></tr>
+<tr><td><b>Your own network</b></td><td>A tiny neural network trained on this PC on your signs, counts and pen state. It owns a sign only where it measures better {R:git:a3d051f}.</td><td>Automatic.</td></tr>
+<tr><td><b>Smart questions</b></td><td>Asks "Was that a 3?" only when unsure: at most 3 times a session, 90 seconds apart, never while you talk.</td><td>Automatic.</td></tr>
+<tr><td><b>Safe self-improve</b></td><td>Keeps a change only if it beats what runs now, watches live accuracy and rolls back on a drop. Keeps the last 8 versions.</td><td>Settings, <b>Tracking</b>, <b>Self-improve</b> {R:src/components/camera/ImprovePanel.tsx}.</td></tr>
+<tr><td><b>Seeing tips</b></td><td>Checks light, distance and angle and gives plain tips ("move a bit closer", "more light").</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Calibration and safety</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Calibrate camera</b></td><td>12 chapters: Setup and baseline; Hand signs; Distances and places; Angles and speed; Finger counts; Mix-up drills; Air pen and shapes; Digits and capitals; Small letters; Expressions; Body and head; Blind test {R:src/lib/camera/calib/steps.ts}.</td><td><b>Calibrate camera</b>.</td></tr>
+<tr><td><b>Adaptive holds</b></td><td>Each item must reach about 95% on a self-check. One that still fails after a few tries is flagged and skipped.</td><td>During calibration.</td></tr>
+<tr><td><b>Blind test</b></td><td>Random items it did not train on give your true accuracy. It learns nothing.</td><td>Chapter 12.</td></tr>
+<tr><td><b>Setups and profiles</b></td><td>Learned data is kept per person and per setup (camera plus light level), picked automatically.</td><td>Settings, <b>Tracking</b>, <b>Calibration and setups</b>.</td></tr>
+<tr><td><b>Drift detection</b></td><td>Marks a chapter that got worse (new light, new camera) with <b>Recalibrate this</b> {R:git:499cbf5}.</td><td>Automatic.</td></tr>
+<tr><td><b>Teach a new gesture</b></td><td>Adds a hand shape of your own, mapped to any command {R:git:a3a963c}.</td><td><span class="say">"teach a new gesture"</span>.</td></tr>
+<tr><td><b>Calibrate voice &amp; commands</b></td><td>Seven sections: Mic check; Wake word; Speech accuracy; Commands in your words; Companion, games and camera; Voice reply; Quick test (a 1-minute scorecard) {R:git:ce4d0cc}.</td><td><span class="say">"calibrate my voice"</span>.</td></tr>
+<tr><td><b>Shared calibration window</b></td><td>Quick, Normal or Thorough; Skip, Redo, Back, Stop; progress saved per step and per person; one section a day; reminders (never, by default).</td><td>Both calibration tools.</td></tr>
+<tr><td><b>Force camera off</b></td><td>Stops every camera feature at once and stays off until <b>Turn camera on</b>.</td><td>Red button on the Camera page.</td></tr>
+<tr><td><b>Peace sign screenshots off</b></td><td>The built-in peace-sign screenshot command is off. A custom mapping can still use it {R:git:f434d0d}.</td><td>Automatic.</td></tr>
+<tr><td><b>Companion Reset</b></td><td>Puts the companion straight, awake, visible and back on the main screen with a wave. He no longer leans after a head tilt {R:git:83ea1fa}.</td><td><b>Reset</b> on the <b>Argus</b> hub's title row.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Camera may be on<br><code>camera.when.&lt;feature&gt;</code></td><td>Settings, <b>General</b></td><td>Sees you, Gestures, Expressions: Off. Show-and-ask, Scan, Record, Calls, Games: Only while I use it</td><td>When each feature may use the camera {R:src/lib/camera/settings.ts}.</td></tr>
+<tr><td>Pictures processed<br><code>camera.where.&lt;feature&gt;</code></td><td>Settings, <b>Privacy &amp; cloud</b></td><td>Local only</td><td>Local only, Local + cloud when I ask, Cloud allowed.</td></tr>
+<tr><td>Webcam size and rate<br><code>camera.width</code>, <code>.height</code>, <code>.fps</code></td><td>Under the preview</td><td>1280&times;720 at 30 fps</td><td>The webcam picks the closest it can.</td></tr>
+<tr><td>Say hi; mirror me<br><code>camera.greet</code>, <code>camera.mirror</code></td><td>Settings; Companion Camera panel</td><td>On; On</td><td>Greets when you sit down; waves and smiles back.</td></tr>
+<tr><td>Notice held objects<br><code>camera.noticeHeld</code></td><td>Same</td><td>Off</td><td>Offers to look at something you hold up.</td></tr>
+<tr><td>Answer length<br><code>camera.detail</code></td><td>Settings</td><td>Short</td><td>Short with "Want details?", or full.</td></tr>
+<tr><td>Gesture sensitivity<br><code>camera.sensitivity</code></td><td>Settings, <b>General</b></td><td>0.3</td><td>Low means fewer false triggers and longer holds.</td></tr>
+<tr><td>GPU priority<br><code>camera.gpu</code></td><td>Same</td><td>Voice first</td><td>The camera slows while voice is busy, or camera first.</td></tr>
+<tr><td>Recording<br><code>camera.captions</code>, <code>.recordMic</code>, <code>.recordScreen</code></td><td><b>Record</b></td><td>.srt; mic on; screen off</td><td>Caption style and what is recorded.</td></tr>
+<tr><td>Photo-bomb; CRT Bot in corner<br><code>camera.photobomb</code>, <code>.botInCorner</code></td><td><b>Record</b></td><td>Off; Off</td><td>CRT Bot in photos and clips.</td></tr>
+<tr><td>Recordings folder<br><code>device.camera.folder</code></td><td>Settings, <b>Storage &amp; models</b></td><td><code>Videos\Omnex</code></td><td>This PC only.</td></tr>
+<tr><td>Speaking; how often<br><code>camera.speak</code>, <code>camera.often</code></td><td><b>Face &amp; body</b></td><td>Sometimes; smart cooldown</td><td>How CRT Bot answers expressions {R:src/lib/camera/plus.ts}.</td></tr>
+<tr><td>Face sensitivity; long moods<br><code>camera.faceSens</code>, <code>camera.longMood</code></td><td>Same</td><td>0.25 (careful); gentle check-in</td><td>How strong an expression must be; what he does about a long mood.</td></tr>
+<tr><td>Mood log<br><code>camera.moodLog</code></td><td>Same</td><td>Off</td><td>Daily counts, local only.</td></tr>
+<tr><td>Thumbs target<br><code>camera.thumbs</code></td><td>Same</td><td>Context</td><td>What thumbs rate: context, the last AI answer, the song or his move.</td></tr>
+<tr><td>Pose uses<br><code>camera.posture</code>, <code>.stretch</code>, <code>.awayBack</code>, <code>.danceAlong</code></td><td><b>Body and pose</b></td><td>All off; stretch every 60 min</td><td>Posture tips, stretch breaks, away and back, dance along.</td></tr>
+<tr><td>Game settings<br><code>camera.rpsBrain</code>, <code>.simon</code>, <code>.gameTalk</code>, <code>.players</code></td><td><b>Games</b></td><td>Fair; normal; hype; 1</td><td>Game style, difficulty, talk and players.</td></tr>
+</tbody></table>
+<p>Tracking has about 50 more fine knobs in <b>Tune everything</b>, <b>Camera tracking</b>, on the Companion page {R:docs/camera-guide/parts/09c-track.html}. The learned tracking profile stays in the window's local storage and is never synced.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open <b>Camera</b>. Check the red tag. Get the vision models.</li>
+<li>Tick <b>Watch me</b> under the preview. Wave, then hold a thumbs up. The gesture name should show on the preview.</li>
+<li>Hold up a mug and say <span class="say">"what is this"</span>. Then say <span class="say">"tell me more"</span>.</li>
+<li>Scan a letter and save it as a PDF. Take a photo with photo-bomb on.</li>
+<li>Say <span class="say">"let's play rock paper scissors"</span> and play three rounds.</li>
+<li>Run <b>Calibrate camera</b> at Quick length. Check the before and after summary.</li>
+<li>Say <span class="say">"calibrate my voice"</span> and finish the Quick test section.</li>
+<li>Press <b>Force camera off</b>. Restart Omnex. Check the camera stays off until <b>Turn camera on</b>.</li>
+</ol>
+<p>{AUTO} Tracking tests pin accuracy floors on synthetic hands and drawings: <code>tests/ui/cameraTrack.test.mjs</code>, <code>cameraKnn.test.mjs</code>, <code>cameraDollarQ.test.mjs</code>, <code>cameraLearn.test.mjs</code> {R:tests/ui/cameraLearn.test.mjs}. The calibration window and voice tool: <code>calibrate.test.mjs</code>, <code>calibrateScreen.test.mjs</code>, <code>voiceCalibrate.test.mjs</code> {R:tests/ui/calibrate.test.mjs}. The page: <code>cameraScreen.test.mjs</code> {R:tests/ui/cameraScreen.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>Accuracy numbers come from synthetic test hands, not a real webcam. Signs and counts score 100% there, capitals 95%, small letters 98.6% {R:docs/camera-guide/parts/09c-track.html}. Real-camera accuracy is not measured yet.</li>
+<li>{NT} Most of Parts 2 to 4b, the calibration chapters and the voice calibration have not been run end to end with the real webcam and mic {INF}.</li>
+<li>Force camera off was checked live {R:git:83ea1fa}.</li>
+<li>Calls with your phone, Mac or other people, and a real virtual camera, are not built. The phone as a camera came in the next update.</li>
+<li>Show and ask, "read this" and Text to Notes need a local vision model in the Eyes slot. Omnex has no separate text-reading engine.</li>
+<li>Since the Pill Tabs redesign, the <b>Calibrate camera</b> button shows on the Camera page only in Advanced mode. In Simple mode, use the voice phrase or the Companion page's <b>Seeing</b> card {R:src/pages/CameraPage.tsx}.</li>
+<li>Calibration data is per person and per setup, on this PC. It does not follow you to another computer.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Camera page", "<b>Camera</b> hub pill"],
+["Presence and gestures", "Camera hub gear, <b>General</b>, set <b>Sees you</b> and <b>Gestures</b>"],
+["Show and ask", "<span class=\"say\">\"what is this\"</span> / <span class=\"say\">\"read this\"</span>"],
+["Scan a page", "<span class=\"say\">\"scan this page\"</span>"],
+["Record and photos", "<span class=\"say\">\"start recording\"</span> / <span class=\"say\">\"take a photo\"</span>"],
+["Call CRT Bot", "<span class=\"say\">\"call CRT Bot\"</span>"],
+["Expression reactions", "<b>Face &amp; body</b>, <b>Your expressions</b>"],
+["Camera games", "<span class=\"say\">\"let's play rock paper scissors\"</span>, or the <b>Games</b> tab"],
+["Air drawing", "<span class=\"say\">\"let's draw in the air\"</span>"],
+["Calibrate camera", "<b>Calibrate camera</b>, or <span class=\"say\">\"calibrate my camera\"</span>"],
+["Teach a new gesture", "<span class=\"say\">\"teach a new gesture\"</span>"],
+["Calibrate voice and commands", "<span class=\"say\">\"calibrate my voice\"</span>"],
+["Force camera off", "Red <b>Force camera off</b> button on the Camera page"]
+]</script>

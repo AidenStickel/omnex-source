@@ -7,6 +7,7 @@ import { behind, newer, platformLabel, type FleetStatus } from "../FleetPrompt";
 import { ago } from "../../lib/server";
 import { Card, Copy, Line, Prop, SIco, Switch, Tag, Tile, useAction } from "./common";
 import { SIcon } from "./icons";
+import { PhonePairCard } from "./PhonePair";
 import type { SetPrimary } from "../../pages/ServerPage";
 
 type MobileStatus = { host: boolean; waiting: number; accepted: number; rejected: number; lastAt: number | null; automationOn: boolean; dryRun: boolean };
@@ -136,6 +137,8 @@ export function DevicesTab({ version, setPrimary }: { version: string; setPrimar
           <p className="muted small">On the phone: install the APK (button at the top right), turn on Tailscale, then sign in with your Omnex account. Notices from this computer show as normal Android notifications.</p>
         </Card>
       </div>
+
+      {st?.host && <PhonePairCard linkOn={!!link?.running} addresses={link?.addresses ?? []} />}
 
       <Card
         title="Your devices"

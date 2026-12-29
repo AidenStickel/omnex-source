@@ -1,0 +1,27 @@
+<section class="flow">
+<h2 id="trouble">12. Troubleshooting</h2>
+<table class="sm">
+<thead><tr><th style="width:20%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead>
+<tbody class="grpb"><tr class="grp"><td colspan="3">The model ignores the skill</td></tr>
+<tr><td>Answers without loading the skill</td><td>The description does not match the request, or the model skipped it; small models often do [@pi-skills]</td><td>Force it: <code>/skill:name</code> (Pi) [@pi-skills], <code>$name</code> (LM Studio plugin) [@lms-plugin-readme], a mention (OpenCode) [@oc-skills]. Rewrite the description with the words you type.</td></tr>
+<tr><td>Skill not listed at all</td><td>Wrong folder, a <code>name</code> that does not match the folder, or no <code>description</code></td><td>Check the folder list for your agent (Sections 6&ndash;8). OpenCode does not advertise skills without a description [@oc-skills]. Restart the agent after adding a skill.</td></tr>
+<tr><td>Home session does not see a skill</td><td>Home sessions use Omnex's own Claude config folder [@omx-home]</td><td>Install it with <b>One project only&hellip;</b> for that environment (Guide B1).</td></tr>
+<tr><td>Loads it, then does something else</td><td>SKILL.md too long or too vague for the model</td><td>Shorten it, number the steps, add one example (Section 11). Or use a bigger model.</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Tool calls fail</td></tr>
+<tr><td>Tool call printed as text</td><td>The model's output could not be parsed as a tool call; LM Studio then returns it as plain text [@lms-tools]</td><td>Use a model with the hammer badge (native tool use) [@lms-tools]. Lower the temperature {I}.</td></tr>
+<tr><td>"Model does not support tools"</td><td>The model or its chat template lacks tool support</td><td>Pick a tool-trained model; in Ollama, check that it returns <code>tool_calls</code> [@ol-tools].</td></tr>
+<tr><td>Loops on the same tool</td><td>The model lost the goal, often after the context filled</td><td>Stop, raise the context or start a fresh session with a short summary {I}.</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Context overflow</td></tr>
+<tr><td>Ollama forgets the start of the task</td><td>Default 4k context under 24 GB VRAM [@ol-ctx]</td><td><code>OLLAMA_CONTEXT_LENGTH=64000</code> or the app slider; check <code>ollama ps</code> [@ol-ctx].</td></tr>
+<tr><td>LM Studio cuts replies or errors on long tasks</td><td>Model loaded with a short context</td><td><code>lms load &lt;model&gt; --context-length=N</code> [@lms-cli]; above about 25k for Claude Code [@lms-cc].</td></tr>
+<tr><td>Everything slows down</td><td>A long context spilled from the GPU to RAM</td><td>Use fewer skills at once, a smaller quant or a shorter context; Ollama shows the GPU/CPU split under PROCESSOR [@ol-ctx].</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Scripts blocked</td></tr>
+<tr><td>LM Studio plugin will not run a script</td><td>Command running is off by default; guarded mode blocks package managers, downloads and nested shells [@lms-plugin]</td><td>Run that skill in OpenCode, Pi or Claude Code instead, or turn on read-only or guarded mode after reading the script [@lms-plugin-readme].</td></tr>
+<tr><td>OpenCode or Pi keeps asking</td><td>Ask mode or <code>ask</code> rules, as intended</td><td>Approve each run. Allow only reviewed commands (Section 5) [@oc-config, omx-code].</td></tr>
+<tr><td>brag stops at rendering</td><td>Node.js older than 22, FFmpeg missing, or Hyperframes not set up</td><td><code>node --version</code>, <code>ffmpeg -version</code>, <code>npx hyperframes doctor</code> [@brag].</td></tr>
+<tr><td>Store will not install a skill</td><td>Over the size limits (150 files, 2 MB a file, 6 MB total) or unsafe paths [@omx-store]</td><td>Read the error. Install by hand after reviewing the files.</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Connection</td></tr>
+<tr><td>Agent cannot reach the model</td><td>Server not started or wrong address</td><td><code>curl.exe http://localhost:1234/v1/models</code> (LM Studio) [@lms-compat] or <code>curl.exe http://localhost:11434/api/tags</code> (Ollama) [@oc-providers]. Both are zero-token checks.</td></tr>
+<tr><td>OpenCode on the Code page "not installed"</td><td><code>opencode</code> not on the PATH {C} [@omx-path]</td><td>Install it (Guide A, step 5) and restart Omnex {I}.</td></tr>
+</tbody></table>
+</section>

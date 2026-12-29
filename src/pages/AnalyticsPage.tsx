@@ -6,6 +6,7 @@ import { AutomationStatsCard, HabitsCard } from "../components/HabitsCards";
 import { useEffect, useMemo, useState, Fragment } from "react";
 import { api, errorText } from "../lib/api";
 import { compact, usage, usd, type PriceRow, type RangeKind, type Subscription, type SubscriptionPreset, type UsageReport } from "../lib/usage";
+import { HubActions } from "../components/pills/PillShell";
 
 const RANGES: [RangeKind, string][] = [
   ["month", "This month"],
@@ -334,12 +335,14 @@ export function AnalyticsPage() {
             </button>
           ))}
         </div>
-        <button className="btn btn-sm" onClick={() => void usage.exportCsv(range).then((p) => p && setMsg(`Saved ${p}`)).catch((e) => setMsg(errorText(e)))}>
-          Export CSV
-        </button>
-        <button className="btn btn-sm" onClick={() => window.print()} title="Opens the print dialog; choose Save as PDF">
-          Save as PDF
-        </button>
+        <HubActions>
+          <button className="btn btn-sm" onClick={() => void usage.exportCsv(range).then((p) => p && setMsg(`Saved ${p}`)).catch((e) => setMsg(errorText(e)))}>
+            Export CSV
+          </button>
+          <button className="btn btn-sm" onClick={() => window.print()} title="Opens the print dialog; choose Save as PDF">
+            Save as PDF
+          </button>
+        </HubActions>
       </div>
       <h1 className="print-only">Omnex usage report: {RANGES.find((r) => r[0] === range)?.[1]}</h1>
       {msg && <p className="muted small">{msg}</p>}

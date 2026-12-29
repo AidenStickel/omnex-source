@@ -171,7 +171,8 @@ pub async fn local_model_action(db: State<'_, Db>, provider: String, model: Stri
     valid_model(&model)?;
     let (ctx, _, _) = crate::providers::tuning::speed_params(&crate::providers::tuning::current().speed);
     match (provider.as_str(),action.as_str()) {
-        ("ollama", "load" | "unload") => send(&provider,&ep,"/api/generate",Some(json!({"model":model,"stream":false,"keep_alive":if action == "load" {json!("10m")} else {json!(0)}, "options":{"num_ctx":ctx}}))).await,
+        // N179: load at the context chats will use, so the first message doesn't reload the model.
+        ("ollama", "load" | "unload") => send(&provider,&ep,"/api/generate",Some(json!({"model":model,"stream":false,"keep_alive":if action == "load" {json!("10m")} else {json!(0)}, "options":{"num_ctx":crate::providers::tuning::ollama_ctx_for(&model)}}))).await,
         ("lmstudio","load") => send(&provider,&ep,"/api/v1/models/load",Some(json!({"model":model,"context_length":ctx}))).await,
         ("lmstudio","unload") => send(&provider,&ep,"/api/v1/models/unload",Some(json!({"instance_id":model}))).await,
         (_,"benchmark") => {
@@ -233,6 +234,9 @@ fn update(id: &str, status: &str, completed: u64, total: u64, detail: &str) {
     {
         if job.view.status == "cancelled" {
             return;
+        }
+        if completed > 0 || total > 0 {
+            crate::dltrack::absolute(completed, total);
         }
         job.view.status = status.into();
         job.view.completed = completed;
@@ -365,12 +369,12 @@ pub fn local_download_start(app: tauri::AppHandle, provider: String, model: Stri
         },
     );
     let task_id = id.clone();
+    let spec = crate::dltrack::sources::runtime(&provider, &model);
     let task = tauri::async_runtime::spawn(async move {
-        let result = tokio::time::timeout(Duration::from_secs(12 * 3600), download(&task_id, &provider, &ep, &model)).await;
-        match result {
-            Ok(Ok(())) => {}
-            Ok(Err(e)) => update(&task_id, "failed", 0, 0, &e.to_string()),
-            Err(_) => update(&task_id, "failed", 0, 0, "Download timed out after 12 hours."),
+        let run = async { tokio::time::timeout(Duration::from_secs(12 * 3600), download(&task_id, &provider, &ep, &model)).await.unwrap_or_else(|_| Err(err("Download timed out after 12 hours."))) };
+        if let Err(e) = crate::dltrack::track(spec, run).await {
+            let e = e.to_string();
+            update(&task_id, if e == crate::dltrack::STOPPED_TEXT { "cancelled" } else { "failed" }, 0, 0, &e);
         }
     });
     jobs.get_mut(&id).unwrap().abort = Some(task.inner().abort_handle());

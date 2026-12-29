@@ -3,6 +3,7 @@
 // conversations opened in this session (Workbench editor tabs).
 
 import { useSyncExternalStore } from "react";
+import { SMART_PICK } from "./smartPickKey";
 
 interface State {
   modelKey: string;
@@ -12,7 +13,8 @@ interface State {
 }
 
 const MAX_TABS = 8;
-let state: State = { modelKey: "mock::mock-claude-style", activeConversationId: null, openTabs: [] };
+// Smart pick (2026-12-28): the quick or the smart local model, picked per message (lib/smartPick.ts).
+let state: State = { modelKey: SMART_PICK, activeConversationId: null, openTabs: [] };
 const listeners = new Set<() => void>();
 
 function update(next: Partial<State>) {

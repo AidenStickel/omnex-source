@@ -1,0 +1,50 @@
+<section class="flow">
+<h2 id="trouble">8. Troubleshooting</h2>
+<p>Quoted lines in italics are the messages Omnex shows.</p>
+<table class="sm">
+<thead><tr><th style="width:33%">Problem</th><th>What to do</th></tr></thead>
+<tr class="grp"><td colspan="2">The camera won't start</td></tr>
+<tr><td><i>"Omnex isn't allowed to use the camera."</i></td><td>Windows Settings &rarr; Privacy &amp; security &rarr; Camera. Turn on Camera access and Let desktop apps access your camera. Then press Turn camera on.</td></tr>
+<tr><td><i>"No webcam found."</i></td><td>Plug the webcam in, or pick another one in the Camera list.</td></tr>
+<tr><td><i>"The webcam is busy in another app."</i></td><td>Close the app that holds it (a call app, or OBS with the webcam as a source). For OBS, capture the Omnex window instead (Section 9).</td></tr>
+<tr><td><i>"The camera was force-stopped. Press &ldquo;Turn camera on&rdquo; to use it again."</i></td><td>Someone pressed Force camera off. Press <b>Turn camera on</b> on the Camera page. The block survives a restart until you do.</td></tr>
+<tr><td>The camera turned off when I left the page</td><td>That is on purpose. Set Sees you or Gestures to Whenever Omnex runs to keep watching.</td></tr>
+<tr class="grp"><td colspan="2">Presence and gestures</td></tr>
+<tr><td>Watch me is greyed out</td><td>Set Sees you or Gestures to anything but Off, and turn the camera on.</td></tr>
+<tr><td>CRT Bot doesn't greet me</td><td>Check four things: the companion is on, Greet me when I sit down is on, Sees you is running, and you were away at least a minute. It greets at most once every 10 minutes.</td></tr>
+<tr><td>Gestures don't fire</td><td>Use good light and keep your whole hand in view. Hold the shape still a little longer, or move the sensitivity slider right. For the open palm, point your fingers up. Up to two hands are followed.</td></tr>
+<tr><td>Gestures fire by accident</td><td>Move the sensitivity slider left. At 0 a held gesture needs 700 ms.</td></tr>
+<tr><td>CRT Bot is leaning sideways or stuck</td><td>Press <b>&#8634; Reset</b> on the Companion page. He stands straight, wakes, shows himself, walks back onto the main screen and waves. The head-tilt mirror that leaned him was removed.</td></tr>
+<tr><td>CRT Bot doesn't smile back</td><td>Set Expressions to anything but Off and keep Mirror me (Copy light expressions) on.</td></tr>
+<tr><td>A camera game won't start</td><td>Camera games must not be Off (Camera &rarr; Settings). "Let's play rock paper scissors" starts the camera game only while camera games are on; peekaboo and hide and seek need "with the camera".</td></tr>
+<tr><td>Posture or stretch breaks do nothing</td><td>They need Sees you on Whenever Omnex runs, and When the pose model runs not set to Never.</td></tr>
+<tr><td>The status line shows an error about a model</td><td>The model couldn't download or load. Check the internet and the Downloads bar. The loop tries again after 30 s. If a file <i>"didn't match the official file, so it was deleted"</i>, press Get the vision models again.</td></tr>
+<tr><td>The camera feels slow while I talk</td><td>Voice first slows it to once a second while voice is busy. Pick Camera first if you'd rather keep it fast.</td></tr>
+<tr class="grp"><td colspan="2">Show-and-ask and scans</td></tr>
+<tr><td><i>"Pick a home model in Settings &rarr; General &rarr; Voice control (Local AI)."</i></td><td>No home model is set. Set one, and put a vision model in the Eyes slot (Voice page &rarr; Models).</td></tr>
+<tr><td><i>"Local eyes and voice only use a home model on this computer. Pick a local model."</i></td><td>The Eyes slot points at a cloud AI. Show-and-ask only uses local models. Pick a local one.</td></tr>
+<tr><td><i>"&hellip; can't see pictures."</i></td><td>The home model is text-only. Pick a vision model, for example a Qwen VL, Gemma 3 or LLaVA model.</td></tr>
+<tr><td><i>"Show-and-ask is off."</i></td><td>Set Show-and-ask to Only while I use it.</td></tr>
+<tr><td>"Read this" does something else</td><td>Show-and-ask is Off, so the phrase isn't sent to the camera. Turn it on.</td></tr>
+<tr><td><i>"No page edges found&hellip;"</i></td><td>Hold the whole page flat in view, against something darker than the paper.</td></tr>
+<tr><td><i>"No code found. Hold it closer and steadier."</i></td><td>Fill more of the picture with the code and hold still. It reads one code at a time.</td></tr>
+<tr><td>"Scan this page" scanned too early</td><td>The voice command scans right away. Hold the page up first, or use the Scan page button.</td></tr>
+<tr class="grp"><td colspan="2">Recording</td></tr>
+<tr><td><i>"The screen wasn't shared, so only the webcam is recorded."</i></td><td>Pick a screen or window in the Windows sharing box when it appears.</td></tr>
+<tr><td>No captions</td><td>Turn the microphone on, and make sure Live captions isn't Off. Local hearing must work (try voice control). Very quiet sound is skipped. With no captions heard, no .srt file is saved.</td></tr>
+<tr><td>My clip stopped</td><td>Leaving the Camera page finishes the clip. Stay on the page while recording.</td></tr>
+<tr><td>A voice command says <i>"&hellip; is off. Turn it on in Camera, Settings."</i></td><td>That feature's "Camera may be on" is Off. Change it in Camera &rarr; Settings &rarr; General.</td></tr>
+<tr class="grp"><td colspan="2">Gestures tab, mouse, people and the phone (new) {NV}</td></tr>
+<tr><td>A gesture does nothing</td><td>Camera &rarr; Gestures: is it in <b>Active</b>, with an action other than Nothing? Press <b>Try it</b> and do it: "Would run: nothing" means it has no action yet. Also check the Gestures switch at the top and who may use gestures (Section 14). A gesture taught under the old "A few" setting loads switched off: press <b>Enable</b>.</td></tr>
+<tr><td>A gesture is missing from the lists</td><td>It was deleted. Press <b>Restore defaults</b> (taught gestures stay as they are), or clear the search box.</td></tr>
+<tr><td>Swipes miss</td><td>Say "calibrate my swipes", or set Swipe left / right to Easy on the Gestures tab.</td></tr>
+<tr><td>Mouse mode won't turn on</td><td>It refuses while the camera is forced off, while Gestures is Off, during a camera game, and on macOS and Linux. Hold the palm fully still for 2 s, or say "mouse mode on".</td></tr>
+<tr><td>The cursor misses the screen edges</td><td>Settings &rarr; Hands-free mouse &rarr; Calibrate the corners, using the outer corners of all your screens. Or raise Speed.</td></tr>
+<tr><td>The cursor shakes</td><td>Raise Smoothing or Dead zone.</td></tr>
+<tr><td>The head mouse clicks while I talk</td><td>Set Head mouse clicks with to Long blink.</td></tr>
+<tr><td>Mouse mode turned off by itself</td><td>It saw no hand (finger) or face (head) for the Auto-off time {DEF:10 s}. Raise Auto-off.</td></tr>
+<tr><td>Gestures stopped when a friend sat down</td><td>Guest mode, or the main user lock picked them. Say "only me" or "anyone can use gestures".</td></tr>
+<tr><td><i>"Nobody you set up is recognized right now, so gestures are paused."</i></td><td>Face recognition can't match you: better light, face the camera, set How strict to Easy, or <b>Remove</b> yourself and set it up again in your usual light.</td></tr>
+<tr><td><i>"Waiting for your phone&hellip;"</i></td><td>On the phone: Home &rarr; CRT Bot &rarr; <b>Use this phone as your PC's camera</b>, with Tailscale on or on the same Wi-Fi. The phone needs Android 9 or newer.</td></tr>
+</table>
+</section>

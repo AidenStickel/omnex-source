@@ -1,0 +1,1465 @@
+[
+ {
+  "id": "event:evals:progress",
+  "name": "evals:progress",
+  "kind": "Other Tauri event (backend to window)",
+  "files": [
+   "src-tauri/src/evals.rs",
+   "src-tauri/src/skills.rs"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://actions-changed",
+  "name": "omnex://actions-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/actions.rs",
+   "src/lib/api.ts"
+  ],
+  "doc": "actions-changed\";"
+ },
+ {
+  "id": "event:omnex://agent-permissions",
+  "name": "omnex://agent-permissions",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/approvals.rs",
+   "src/pages/InboxPage.tsx"
+  ],
+  "doc": "agent-permissions\";"
+ },
+ {
+  "id": "event:omnex://agents",
+  "name": "omnex://agents",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/telemetry.rs",
+   "src/components/Dashboard.tsx",
+   "src/pages/InboxPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://argus-aware",
+  "name": "omnex://argus-aware",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/argus/aware.rs",
+   "src/lib/argus/aware/run.ts"
+  ],
+  "doc": "argus-aware\";"
+ },
+ {
+  "id": "event:omnex://argus-hud-ask",
+  "name": "omnex://argus-hud-ask",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/hud/model.ts"
+  ],
+  "doc": "HUD window → main: it has loaded and wants a snapshot now (and its button presses: \"off\", \"open:<page>\")."
+ },
+ {
+  "id": "event:omnex://argus-hud-closed",
+  "name": "omnex://argus-hud-closed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/argus_talk/hud.rs",
+   "src/lib/argus/hud/model.ts"
+  ],
+  "doc": "Rust → every window: Esc (or HUD off) hid the HUD."
+ },
+ {
+  "id": "event:omnex://argus-hud-data",
+  "name": "omnex://argus-hud-data",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/hud/model.ts"
+  ],
+  "doc": "Main → HUD window: the snapshot."
+ },
+ {
+  "id": "event:omnex://argus-hud-edit",
+  "name": "omnex://argus-hud-edit",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/argus_talk/hud.rs",
+   "src/components/argus/hud/HudWindow.tsx"
+  ],
+  "doc": "argus-hud-edit\";"
+ },
+ {
+  "id": "event:omnex://argus-hud-layout",
+  "name": "omnex://argus-hud-layout",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/hud/edit.ts"
+  ],
+  "doc": "Main window → HUD window: the layout setting changed (read it again)."
+ },
+ {
+  "id": "event:omnex://argus-move",
+  "name": "omnex://argus-move",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/talk/camMove.ts"
+  ],
+  "doc": "argus-move\";"
+ },
+ {
+  "id": "event:omnex://argus-panel",
+  "name": "omnex://argus-panel",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/talk/hud.ts"
+  ],
+  "doc": "Main → companion window: { panel } to show or update, { hide: id } to take one away."
+ },
+ {
+  "id": "event:omnex://argus-panel-action",
+  "name": "omnex://argus-panel-action",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/talk/hud.ts"
+  ],
+  "doc": "Companion → main window: a card's button was clicked ({ id, action }: \"stop\" stops the welcome song)."
+ },
+ {
+  "id": "event:omnex://auto",
+  "name": "omnex://auto",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/auto/mod.rs",
+   "src/lib/auto/api.ts"
+  ],
+  "doc": "Sent by Rust after a stop, resume, answer, script start or new reports."
+ },
+ {
+  "id": "event:omnex://automation-changed",
+  "name": "omnex://automation-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/automation.rs",
+   "src/components/CostWidgets.tsx",
+   "src/lib/api.ts"
+  ],
+  "doc": "automation-changed\";"
+ },
+ {
+  "id": "event:omnex://browser",
+  "name": "omnex://browser",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/workbench.rs",
+   "src/lib/workbench.ts"
+  ],
+  "doc": "browser\";"
+ },
+ {
+  "id": "event:omnex://camera-see",
+  "name": "omnex://camera-see",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/camera/events.ts"
+  ],
+  "doc": "Main → companion window: where you are ({ look: {x, y} }), head tilt ({ tilt: -1 | 0 | 1 }), or gone ({ look: null })."
+ },
+ {
+  "id": "event:omnex://camera-settings",
+  "name": "omnex://camera-settings",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/camera/settings.ts"
+  ],
+  "doc": "Main window: camera settings changed (the background loop and the page re-read them)."
+ },
+ {
+  "id": "event:omnex://camera-state",
+  "name": "omnex://camera-state",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/camera/events.ts"
+  ],
+  "doc": "Main → companion window: the camera is on or off ({ on, users }), for the camera-on light."
+ },
+ {
+  "id": "event:omnex://captions",
+  "name": "omnex://captions",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/lyrics/captions.rs",
+   "src/companion/lyrics.ts"
+  ],
+  "doc": "captions\";"
+ },
+ {
+  "id": "event:omnex://chatsync",
+  "name": "omnex://chatsync",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/chatsync.rs",
+   "src/components/LiveSync.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://chatsync-request",
+  "name": "omnex://chatsync-request",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/chatsync.rs"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://chrome",
+  "name": "omnex://chrome",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/chrome/mod.rs",
+   "src/lib/chrome.ts"
+  ],
+  "doc": "chrome\";"
+ },
+ {
+  "id": "event:omnex://close-check",
+  "name": "omnex://close-check",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/ready/close.rs",
+   "src/lib/startup/plan.ts"
+  ],
+  "doc": "close-check\";"
+ },
+ {
+  "id": "event:omnex://closing",
+  "name": "omnex://closing",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/ready/close.rs",
+   "src/lib/startup/plan.ts"
+  ],
+  "doc": "closing\";"
+ },
+ {
+  "id": "event:omnex://code",
+  "name": "omnex://code",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/code/mod.rs",
+   "src/lib/code.ts"
+  ],
+  "doc": "code\";"
+ },
+ {
+  "id": "event:omnex://companion-cmd",
+  "name": "omnex://companion-cmd",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Companion → main: listen, typed text, stop."
+ },
+ {
+  "id": "event:omnex://companion-cues",
+  "name": "omnex://companion-cues",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Main → companion: gesture cues of a reply."
+ },
+ {
+  "id": "event:omnex://companion-eye",
+  "name": "omnex://companion-eye",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/screenHelp.ts"
+  ],
+  "doc": "Sent by the main window while it reads the screen: the companion shows a small eye."
+ },
+ {
+  "id": "event:omnex://companion-mood",
+  "name": "omnex://companion-mood",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Companion → main: his mood (moods build and fade, mood.ts), on every change and every few seconds."
+ },
+ {
+  "id": "event:omnex://companion-settings",
+  "name": "omnex://companion-settings",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/talk/settings.ts",
+   "src/lib/companion/settings.ts",
+   "src/lib/voice/v3/clapWake.ts"
+  ],
+  "doc": "Sent when a Talk setting is saved (the companion window and the main window's bridge reload)."
+ },
+ {
+  "id": "event:omnex://companion-state",
+  "name": "omnex://companion-state",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Companion → main: its moods, the brain's last reason and whether it sleeps (every few seconds)."
+ },
+ {
+  "id": "event:omnex://companion-tell",
+  "name": "omnex://companion-tell",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/companion/phone.rs",
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Main → companion: a voice command for it ({ op, arg }: come, corner, perch, hide, dance…)."
+ },
+ {
+  "id": "event:omnex://companion-visible",
+  "name": "omnex://companion-visible",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Companion → main: it is showing (true) or hidden (false)."
+ },
+ {
+  "id": "event:omnex://companion-voice",
+  "name": "omnex://companion-voice",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Main → companion: voice state."
+ },
+ {
+  "id": "event:omnex://connection-account-changed",
+  "name": "omnex://connection-account-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/accounts.rs",
+   "src/components/ConnectionAccounts.tsx",
+   "src/pages/AccountsPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://conversation-updated",
+  "name": "omnex://conversation-updated",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/gateway.rs",
+   "src/lib/api.ts",
+   "src/pages/HistoryPage.tsx"
+  ],
+  "doc": "Backend: a conversation's messages changed (stream started or ended)."
+ },
+ {
+  "id": "event:omnex://conversations-changed",
+  "name": "omnex://conversations-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/chatsync.rs",
+   "src-tauri/src/cloud.rs",
+   "src-tauri/src/session_sync.rs",
+   "src/components/companion/chat/useCompanionChat.ts",
+   "src/lib/api.ts",
+   "src/pages/HistoryPage.tsx"
+  ],
+  "doc": "api.ts CONVERSATIONS_CHANGED (written out, so the start-up file exports nothing new)."
+ },
+ {
+  "id": "event:omnex://download-done",
+  "name": "omnex://download-done",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/dltrack/mod.rs",
+   "src/companion/runtime.ts",
+   "src/lib/companion/ops1bMore.ts",
+   "src/lib/downloads.ts"
+  ],
+  "doc": "download-done\";"
+ },
+ {
+  "id": "event:omnex://downloads",
+  "name": "omnex://downloads",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/dltrack/mod.rs",
+   "src-tauri/src/dltrack/store.rs",
+   "src/lib/downloads.ts"
+  ],
+  "doc": "downloads\";"
+ },
+ {
+  "id": "event:omnex://elevenlabs-connected",
+  "name": "omnex://elevenlabs-connected",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/elevenlabs.rs",
+   "src/pages/VoiceStudioPage.tsx"
+  ],
+  "doc": "elevenlabs-connected\";"
+ },
+ {
+  "id": "event:omnex://glove",
+  "name": "omnex://glove",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/gloves/mod.rs",
+   "src/lib/gloves/protocol.ts",
+   "src/lib/gloves/runtime.ts"
+  ],
+  "doc": "glove\";"
+ },
+ {
+  "id": "event:omnex://glove-list",
+  "name": "omnex://glove-list",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/gloves/mod.rs",
+   "src/lib/gloves/protocol.ts"
+  ],
+  "doc": "glove-list\";"
+ },
+ {
+  "id": "event:omnex://guardian-settings",
+  "name": "omnex://guardian-settings",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/guardian/settings.ts"
+  ],
+  "doc": "guardian-settings\";"
+ },
+ {
+  "id": "event:omnex://hf-nav",
+  "name": "omnex://hf-nav",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/hf_hub.rs",
+   "src/components/HuggingFaceStore.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://mini-mode",
+  "name": "omnex://mini-mode",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/desktop.rs"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://navigate",
+  "name": "omnex://navigate",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/desktop.rs",
+   "src-tauri/src/mcp_server.rs",
+   "src/App.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://notes-changed",
+  "name": "omnex://notes-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/notes.rs",
+   "src/pages/NotesPage.tsx"
+  ],
+  "doc": "notes-changed\";"
+ },
+ {
+  "id": "event:omnex://notification",
+  "name": "omnex://notification",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/notify.rs",
+   "src/lib/notify.ts"
+  ],
+  "doc": "notification\";"
+ },
+ {
+  "id": "event:omnex://notifications-changed",
+  "name": "omnex://notifications-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/notify.rs",
+   "src/lib/notify.ts"
+  ],
+  "doc": "5.12: emitted after mark-read or clear so the bell and the Inbox stay in step."
+ },
+ {
+  "id": "event:omnex://offline-changed",
+  "name": "omnex://offline-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/gateway/usage.rs",
+   "src/lib/api.ts"
+  ],
+  "doc": "offline-changed\";"
+ },
+ {
+  "id": "event:omnex://onepress",
+  "name": "omnex://onepress",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/onepress/service.rs",
+   "src/lib/onepress/api.ts"
+  ],
+  "doc": "Tauri event with the run's progress."
+ },
+ {
+  "id": "event:omnex://open-chat",
+  "name": "omnex://open-chat",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/handoff_devices.rs",
+   "src/App.tsx"
+  ],
+  "doc": "open-chat\";"
+ },
+ {
+  "id": "event:omnex://open-note",
+  "name": "omnex://open-note",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/mcp_server.rs",
+   "src/App.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex://phone-voice",
+  "name": "omnex://phone-voice",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/phone_voice.rs",
+   "src/lib/voice/phoneBridge.ts"
+  ],
+  "doc": "phone-voice\";"
+ },
+ {
+  "id": "event:omnex://projects-changed",
+  "name": "omnex://projects-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/api.ts"
+  ],
+  "doc": "projects-changed\";"
+ },
+ {
+  "id": "event:omnex://quick-ask",
+  "name": "omnex://quick-ask",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/quick.rs",
+   "src/App.tsx"
+  ],
+  "doc": "quick-ask\";"
+ },
+ {
+  "id": "event:omnex://quick-captured",
+  "name": "omnex://quick-captured",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/quick.rs",
+   "src/components/QuickEntry.tsx",
+   "src/lib/companion/chat/link.ts"
+  ],
+  "doc": "quick.rs emits \"captured\" when the shortcut shows Quick entry again; its first open says \"quick-open\"."
+ },
+ {
+  "id": "event:omnex://quick-open",
+  "name": "omnex://quick-open",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/companion/chat/link.ts"
+  ],
+  "doc": "quick.rs emits \"captured\" when the shortcut shows Quick entry again; its first open says \"quick-open\"."
+ },
+ {
+  "id": "event:omnex://ready",
+  "name": "omnex://ready",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/ready/mod.rs",
+   "src/lib/startup/plan.ts"
+  ],
+  "doc": "ready\";"
+ },
+ {
+  "id": "event:omnex://server-changed",
+  "name": "omnex://server-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/server/mod.rs",
+   "src/lib/server.ts"
+  ],
+  "doc": "server-changed\";"
+ },
+ {
+  "id": "event:omnex://server-login",
+  "name": "omnex://server-login",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/server/weblogin.rs",
+   "src/lib/server.ts"
+  ],
+  "doc": "server-login\";"
+ },
+ {
+  "id": "event:omnex://server-sample",
+  "name": "omnex://server-sample",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/server/tracking.rs",
+   "src/lib/server.ts"
+  ],
+  "doc": "server-sample\";"
+ },
+ {
+  "id": "event:omnex://settings-changed",
+  "name": "omnex://settings-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/cloud.rs",
+   "src/App.tsx",
+   "src/components/FleetPrompt.tsx",
+   "src/components/VoiceControl.tsx",
+   "src/components/WorkspaceEditor.tsx",
+   "src/components/voicepage/useVoiceData.ts",
+   "src/lib/account.ts",
+   "src/lib/settings.tsx"
+  ],
+  "doc": "settings-changed\";"
+ },
+ {
+  "id": "event:omnex://spotify-beat",
+  "name": "omnex://spotify-beat",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/spotify/beat.rs",
+   "src/companion/holoRt.ts"
+  ],
+  "doc": "Spotify's beat (Rust, the PC's sound: spotify/beat.rs), only sent while Spotify plays with the beat setting on."
+ },
+ {
+  "id": "event:omnex://spotify-track",
+  "name": "omnex://spotify-track",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/spotify/watch.rs",
+   "src/lib/spotify/runtime.ts"
+  ],
+  "doc": "spotify-track\";"
+ },
+ {
+  "id": "event:omnex://sync-changed",
+  "name": "omnex://sync-changed",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/cloud.rs",
+   "src/lib/account.ts"
+  ],
+  "doc": "sync-changed\";"
+ },
+ {
+  "id": "event:omnex://term",
+  "name": "omnex://term",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/workbench.rs",
+   "src/lib/workbench.ts"
+  ],
+  "doc": "term\";"
+ },
+ {
+  "id": "event:omnex://term-exit",
+  "name": "omnex://term-exit",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/workbench.rs",
+   "src/lib/workbench.ts"
+  ],
+  "doc": "term-exit\";"
+ },
+ {
+  "id": "event:omnex://tool-requests",
+  "name": "omnex://tool-requests",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/approvals.rs",
+   "src/components/ToolRequestsCard.tsx"
+  ],
+  "doc": "N205: an outside program (Claude Code, Pi…) asked to change something in Omnex through the Omnex tool server (mcp_server.rs). Nothing changes until you press Allow in the Inbox."
+ },
+ {
+  "id": "event:omnex://update-progress",
+  "name": "omnex://update-progress",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/channels.rs",
+   "src/lib/updater.ts"
+  ],
+  "doc": "update-progress\";"
+ },
+ {
+  "id": "event:omnex://usage-live",
+  "name": "omnex://usage-live",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/metrics.rs",
+   "src/components/PlanUsage.tsx"
+  ],
+  "doc": "5.7 (N76): the backend pushes plan and live usage every second; polling is only the fallback."
+ },
+ {
+  "id": "event:omnex://voice-command-hotkey",
+  "name": "omnex://voice-command-hotkey",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/voice_scan/custom.rs",
+   "src/lib/voice/triggers.ts"
+  ],
+  "doc": "Rust event: a command's shortcut was pressed (the phrase)."
+ },
+ {
+  "id": "event:omnex://voice-scan-found",
+  "name": "omnex://voice-scan-found",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/voice/learned.ts"
+  ],
+  "doc": "Tauri event: one AI batch's checked suggestions { jobId, batch, candidates }."
+ },
+ {
+  "id": "event:omnex://voice-scan-progress",
+  "name": "omnex://voice-scan-progress",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/voice/learned.ts"
+  ],
+  "doc": "Tauri event from the scan: { stage: \"scan\" } at the start, then the AI job's status (stage \"ai\")."
+ },
+ {
+  "id": "event:omnex:accounts-tab",
+  "name": "omnex:accounts-tab",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/server/SyncTab.tsx",
+   "src/pages/AccountsPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:active-project",
+  "name": "omnex:active-project",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/Rotation.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:ai-account-switched",
+  "name": "omnex:ai-account-switched",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/accountSwitch.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:argus-aware-settings",
+  "name": "omnex:argus-aware-settings",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/argus/aware/settings.ts"
+  ],
+  "doc": "Sent after an awareness setting is saved (the runtime reloads)."
+ },
+ {
+  "id": "event:omnex:argus-control-changed",
+  "name": "omnex:argus-control-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/argus/control/settings.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:argus-enroll",
+  "name": "omnex:argus-enroll",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/argus/talk/talkOps.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:argus-mind-changed",
+  "name": "omnex:argus-mind-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/argus/mind/api.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:argus-mind-state",
+  "name": "omnex:argus-mind-state",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/argus/mind/state.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:auth-changed",
+  "name": "omnex:auth-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/App.tsx",
+   "src/components/AccountTools.tsx",
+   "src/lib/shellStatus.ts",
+   "src/pages/ProfilePage.tsx",
+   "src/pages/SettingsPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:calibrate-open",
+  "name": "omnex:calibrate-open",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/calibrate/events.ts"
+  ],
+  "doc": "Window event: open a calibration (detail: { tool: \"voice\" | \"camera\", only?: string[] })."
+ },
+ {
+  "id": "event:omnex:camera-faces",
+  "name": "omnex:camera-faces",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/camera/PeopleSettings.tsx",
+   "src/lib/camera/people/faceId.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:camera-game",
+  "name": "omnex:camera-game",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/camera/GameWindow.tsx",
+   "src/lib/camera/games/host.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:camera-game-op",
+  "name": "omnex:camera-game-op",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/games/card.ts"
+  ],
+  "doc": "Window event: a toolbar button in the full game window (detail = the op: \"undo\", \"color\", \"save\"…)."
+ },
+ {
+  "id": "event:omnex:camera-game-stop",
+  "name": "omnex:camera-game-stop",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/games/card.ts"
+  ],
+  "doc": "Window event: the full game window's Stop button."
+ },
+ {
+  "id": "event:omnex:camera-record",
+  "name": "omnex:camera-record",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/events.ts"
+  ],
+  "doc": "Window event: start or stop a recording from a voice command (detail: \"start\" | \"stop\")."
+ },
+ {
+  "id": "event:omnex:camera-tab",
+  "name": "omnex:camera-tab",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/events.ts"
+  ],
+  "doc": "Window event in the main window: open a Camera page tab (detail: \"preview\" | \"ask\" | \"scan\" | \"record\" | \"call\" | \"settings\")."
+ },
+ {
+  "id": "event:omnex:companion-chat-open",
+  "name": "omnex:companion-chat-open",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/companion/chat/AskLine.tsx",
+   "src/lib/companion/chat/hub.ts"
+  ],
+  "doc": "The same names as lib/companion/chat/hub.ts (not imported, so the Companion page's file list stays the same)."
+ },
+ {
+  "id": "event:omnex:companion-lessons",
+  "name": "omnex:companion-lessons",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/companion/lessons/progress.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:companion-memory",
+  "name": "omnex:companion-memory",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/companion/memory/learn.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:companion-showing",
+  "name": "omnex:companion-showing",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/companion/events.ts"
+  ],
+  "doc": "Window event in the main window: the companion is showing (detail: boolean). The voice pill hides then."
+ },
+ {
+  "id": "event:omnex:connection-accounts-changed",
+  "name": "omnex:connection-accounts-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/ConnectionAccounts.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:download-done",
+  "name": "omnex:download-done",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src-tauri/src/dltrack/store.rs",
+   "src/lib/downloads.ts",
+   "src/lib/useDownloads.ts",
+   "src/lib/voice/v3/switches.ts"
+  ],
+  "doc": "Window event for the voice (\"voice says it\"): detail `{ name, ok, error? }`."
+ },
+ {
+  "id": "event:omnex:everything-query",
+  "name": "omnex:everything-query",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/everything.ts"
+  ],
+  "doc": "The command palette's \"Search everything for …\" hands its words to the History page this way (and fires EVERYTHING_QUERY for a History page that is already open)."
+ },
+ {
+  "id": "event:omnex:games-panel",
+  "name": "omnex:games-panel",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/events.ts"
+  ],
+  "doc": "Window event: show the Companion page's Games panel (scores, trophies, the daily challenge)."
+ },
+ {
+  "id": "event:omnex:gesture-doctor",
+  "name": "omnex:gesture-doctor",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/doctor/run.ts"
+  ],
+  "doc": "The doctor's panel listens for changes."
+ },
+ {
+  "id": "event:omnex:gesture-stats",
+  "name": "omnex:gesture-stats",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/hub/recorder.ts"
+  ],
+  "doc": "The hub listens for new counts."
+ },
+ {
+  "id": "event:omnex:gloves-calibrate",
+  "name": "omnex:gloves-calibrate",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/gloves/protocol.ts"
+  ],
+  "doc": "The voice command and the Settings card's Calibrate button meet here."
+ },
+ {
+  "id": "event:omnex:lightbox",
+  "name": "omnex:lightbox",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/ChatExtras.tsx"
+  ],
+  "doc": "5.9: open any chat image full size (ChatPane shows the overlay)."
+ },
+ {
+  "id": "event:omnex:mic-in-use",
+  "name": "omnex:mic-in-use",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/v3/mic.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:mini-mode",
+  "name": "omnex:mini-mode",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/App.tsx",
+   "src/components/CommandPalette.tsx",
+   "src/lib/voice/registry.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:model-slots-changed",
+  "name": "omnex:model-slots-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/modelSlotsApi.ts"
+  ],
+  "doc": "Sent after a switch so open views reload the board."
+ },
+ {
+  "id": "event:omnex:model-slots-open",
+  "name": "omnex:model-slots-open",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/modelSlotsApi.ts"
+  ],
+  "doc": "Ask the Models section to open (and focus a slot): detail { slot?: SlotKey }."
+ },
+ {
+  "id": "event:omnex:navigate",
+  "name": "omnex:navigate",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/ConnectionAccounts.tsx",
+   "src/components/VoiceControl.tsx",
+   "src/components/code/CodeBoard.tsx",
+   "src/lib/api.ts",
+   "src/lib/brain.ts",
+   "src/lib/code.ts",
+   "src/lib/companion/chat/hub.ts",
+   "src/lib/companion/ops1c.ts",
+   "src/lib/gloves/voice.ts",
+   "src/lib/modelSlotsApi.ts",
+   "src/lib/onepress/api.ts",
+   "src/pages/CodePage.tsx",
+   "src/pages/VoicePage.tsx"
+  ],
+  "doc": "In-window request to switch the main page (e.g. Connections → Chat)."
+ },
+ {
+  "id": "event:omnex:onepress-open",
+  "name": "omnex:onepress-open",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/onepress/api.ts",
+   "src/pages/LocalModelsPage.tsx"
+  ],
+  "doc": "Window event: open the panel on the Local AI Center (detail { scan?: boolean, from?: string })."
+ },
+ {
+  "id": "event:omnex:open-brain",
+  "name": "omnex:open-brain",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/brain.ts"
+  ],
+  "doc": "Fired to open the Brain card on the Local AI Center page."
+ },
+ {
+  "id": "event:omnex:open-chatgpt",
+  "name": "omnex:open-chatgpt",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/pages/ChatGptPage.tsx"
+  ],
+  "doc": "Opens the ChatGPT page with a prompt, to save the picture into `conversationId` afterwards."
+ },
+ {
+  "id": "event:omnex:open-code-session",
+  "name": "omnex:open-code-session",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/code.ts",
+   "src/lib/companion/ops1c.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:open-conversation",
+  "name": "omnex:open-conversation",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/Dashboard.tsx",
+   "src/lib/api.ts"
+  ],
+  "doc": "In-window request to open a conversation in the chat page (command panel, Bento tiles)."
+ },
+ {
+  "id": "event:omnex:open-feedback",
+  "name": "omnex:open-feedback",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/FeedbackDialog.tsx",
+   "src/components/Sidebar.tsx",
+   "src/components/shell/ShellParts.tsx",
+   "src/pages/SettingsPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:open-handoff",
+  "name": "omnex:open-handoff",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/ChatPane.tsx",
+   "src/components/ContinueDialog.tsx",
+   "src/pages/OverviewPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:open-note",
+  "name": "omnex:open-note",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/App.tsx",
+   "src/pages/NotesPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:open-palette",
+  "name": "omnex:open-palette",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/events.ts"
+  ],
+  "doc": "Opens the command palette with a search filled in: detail `{ query }`."
+ },
+ {
+  "id": "event:omnex:open-switcher",
+  "name": "omnex:open-switcher",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/shellEvents.ts"
+  ],
+  "doc": "Ctrl+Alt+A: a mounted account switcher toggles and sets `detail.handled`."
+ },
+ {
+  "id": "event:omnex:open-tour",
+  "name": "omnex:open-tour",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/Tour.tsx",
+   "src/pages/SettingsPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:open-whats-new-tour",
+  "name": "omnex:open-whats-new-tour",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/Tour.tsx"
+  ],
+  "doc": "5.8 (N125): opens the guided tour of what's new in this version."
+ },
+ {
+  "id": "event:omnex:pane-broadcast",
+  "name": "omnex:pane-broadcast",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/chatpane/parts.tsx"
+  ],
+  "doc": "Split view \"send to both panes\" (44): the sending pane broadcasts its text."
+ },
+ {
+  "id": "event:omnex:prefill-composer",
+  "name": "omnex:prefill-composer",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/MissionControl.tsx",
+   "src/components/chatpane/usePaneEffects.ts",
+   "src/lib/camera/games/gDoodle.ts",
+   "src/lib/companion/bridge1d.ts"
+  ],
+  "doc": "AI Chat's main pane: put this text in the box (and, from here, attach these files)."
+ },
+ {
+  "id": "event:omnex:profile-changed",
+  "name": "omnex:profile-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/account.ts",
+   "src/lib/calibrate/events.ts"
+  ],
+  "doc": "Window event: the active profile changed (detail: profile id)."
+ },
+ {
+  "id": "event:omnex:quick-send",
+  "name": "omnex:quick-send",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/App.tsx",
+   "src/components/chatpane/usePaneEffects.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:refresh-all",
+  "name": "omnex:refresh-all",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/RefreshButton.tsx",
+   "src/pages/BrowserPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:refresh-done",
+  "name": "omnex:refresh-done",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/RefreshButton.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:server-tab",
+  "name": "omnex:server-tab",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/server.ts"
+  ],
+  "doc": "Switch the Server page to a tab: window.dispatchEvent(new CustomEvent(SERVER_TAB_EVENT, { detail: \"docker\" }))."
+ },
+ {
+  "id": "event:omnex:skill-choice",
+  "name": "omnex:skill-choice",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/localSkills.ts"
+  ],
+  "doc": "In-window: a run needs a choice before it can start (too heavy, missing programs) or a store skill fits."
+ },
+ {
+  "id": "event:omnex:skill-run",
+  "name": "omnex:skill-run",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/localSkills.ts"
+  ],
+  "doc": "In-window: a skill run started somewhere (chat, companion, automation)."
+ },
+ {
+  "id": "event:omnex:skills-open",
+  "name": "omnex:skills-open",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/CommandPalette.tsx",
+   "src/components/SkillsStore.tsx",
+   "src/components/localskills/LocalSkillsSettings.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:spotify-changed",
+  "name": "omnex:spotify-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/spotify/settings.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:toast",
+  "name": "omnex:toast",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/shellEvents.ts"
+  ],
+  "doc": "A short in-app toast: detail `{ title, body }`. Shown by the notification center, not stored."
+ },
+ {
+  "id": "event:omnex:toggle-advanced",
+  "name": "omnex:toggle-advanced",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/App.tsx",
+   "src/components/CommandPalette.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:toggle-offline",
+  "name": "omnex:toggle-offline",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/App.tsx",
+   "src/components/CommandPalette.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:toggle-side-panel",
+  "name": "omnex:toggle-side-panel",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/shellEvents.ts"
+  ],
+  "doc": "Ctrl+B on Chat or Code: hide or show that page's own side panel."
+ },
+ {
+  "id": "event:omnex:tracking-rollback",
+  "name": "omnex:tracking-rollback",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/track/learn.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:tuning-changed",
+  "name": "omnex:tuning-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/LocalTuningButton.tsx",
+   "src/pages/LocalModelsPage.tsx"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:voice-chat",
+  "name": "omnex:voice-chat",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/companion/chat/link.ts",
+   "src/lib/voice/events.ts"
+  ],
+  "doc": "voice/events.ts VOICE_CHAT (written out: importing it would make the start-up file export it)."
+ },
+ {
+  "id": "event:omnex:voice-draft",
+  "name": "omnex:voice-draft",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/events.ts"
+  ],
+  "doc": "Voice control drafted a new ability (v3/propose.ts): detail `{ note }` for the voice panel."
+ },
+ {
+  "id": "event:omnex:voice-health",
+  "name": "omnex:voice-health",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/v3/health.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:voice-library-open",
+  "name": "omnex:voice-library-open",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/library.ts"
+  ],
+  "doc": "Sent to open (and scroll to) the library in Settings → Voice control."
+ },
+ {
+  "id": "event:omnex:voice-listen",
+  "name": "omnex:voice-listen",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/events.ts"
+  ],
+  "doc": "Starts listening for one command now (palette, mic button): no detail."
+ },
+ {
+  "id": "event:omnex:voice-prefs-changed",
+  "name": "omnex:voice-prefs-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/modelSlotsApi.ts",
+   "src/lib/voice/engines.ts"
+  ],
+  "doc": "Sent after the settings change, so the running voice control reloads them."
+ },
+ {
+  "id": "event:omnex:voice-run",
+  "name": "omnex:voice-run",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/triggers.ts"
+  ],
+  "doc": "Window event: run a command as if it was said ({ text }). Used by Settings' Test button."
+ },
+ {
+  "id": "event:omnex:voice-studio-request",
+  "name": "omnex:voice-studio-request",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/studioCommands.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:voice-teach",
+  "name": "omnex:voice-teach",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/v3/teach.ts",
+   "src/lib/voice/v3/trainControl.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:voice-update-commands",
+  "name": "omnex:voice-update-commands",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/learned.ts"
+  ],
+  "doc": "Window event: open the \"update voice commands\" review."
+ },
+ {
+  "id": "event:omnex:voice3-brain",
+  "name": "omnex:voice3-brain",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/voice/v3/brainStore.ts"
+  ],
+  "doc": ""
+ },
+ {
+  "id": "event:omnex:workspace-changed",
+  "name": "omnex:workspace-changed",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/components/WorkspaceEditor.tsx"
+  ],
+  "doc": ""
+ }
+]

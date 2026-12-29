@@ -1,0 +1,449 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex Overhaul Report</title><style>
+@page { size: Letter; margin: 0.5in 0.55in 0.6in; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.6pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 3px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 14.5pt; margin: 0 0 2px; padding: 6px 10px; background: #16181d; color: #fff; border-radius: 4px; page-break-after: avoid; }
+h2 .cnt { font-size: 9pt; color: #9fb8f5; font-weight: 600; margin-left: 8px; }
+h3 { font-size: 11.5pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; page-break-after: avoid; }
+h4 { font-size: 10pt; margin: 9px 0 5px; text-transform: uppercase; letter-spacing: .06em; color: #4a5160; page-break-after: avoid; }
+.sub { color: #5a6170; margin: 4px 0 6px; }
+section { page-break-before: always; }
+section.first { page-break-before: auto; }
+section.flow { page-break-before: auto; margin-top: 16px; }
+section.keep { break-inside: avoid; page-break-inside: avoid; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 9px; break-inside: avoid; background: #fff; }
+.card p { margin: 3px 0 0; }
+.card .note { color: #444b59; }
+.ch { display: flex; gap: 7px; align-items: baseline; }
+.id { font-weight: 700; color: #fff; background: #2a2e37; border-radius: 3px; padding: 0 5px; font-size: 8.5pt; }
+.nm { font-weight: 700; font-size: 10.2pt; }
+.pills { margin: 3px 0 1px; }
+.pill { display: inline-block; font-size: 7.8pt; font-weight: 700; padding: 1px 7px; border-radius: 9px; margin-right: 4px; }
+.s-done { background: #1f9d55; color: #fff; } .s-merging { background: #2f6fde; color: #fff; } .s-built { background: #7a5af5; color: #fff; }
+.s-building { background: #e08a00; color: #fff; } .s-todo { background: #9aa1ae; color: #fff; } .s-you { background: #c8362e; color: #fff; }
+.s-ex { background: #e4e6eb; color: #555; } .s-tag { background: #fff; color: #c8362e; border: 1px solid #c8362e; }
+.bar { position: relative; height: 22px; background: #e7e9ee; border-radius: 4px; overflow: hidden; margin: 3px 0 8px; }
+.bar .fill { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #8fb0f7, #b7cdfb); border-right: 3px solid #2f6fde; }
+.bar span { position: relative; padding-left: 9px; line-height: 22px; font-weight: 700; color: #10131a; font-size: 9.3pt; }
+.stack { display: flex; height: 18px; border-radius: 4px; overflow: hidden; font-size: 8pt; font-weight: 700; }
+.stack div { text-align: center; line-height: 18px; }
+.legend { font-size: 8.3pt; margin: 4px 0 8px; color: #444; } .legend span { margin-right: 11px; white-space: nowrap; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; } .kpi b { display: block; font-size: 15pt; color: #16181d; } .kpi span { font-size: 8.3pt; color: #5a6170; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; } tr { break-inside: avoid; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.6pt; padding: 4px 6px; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3.5px 6px; vertical-align: top; font-size: 8.9pt; }
+td.num { text-align: right; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+ul.tight { margin: 4px 0; padding-left: 18px; } ul.tight li { margin: 2px 0; }
+.figs { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 9px; }
+figure { margin: 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 5px; background: #fafbfc; }
+figure .crop { overflow: hidden; max-height: 4.05in; border-radius: 3px; }
+figure img { width: 126.2%; margin-left: -26.2%; display: block; }
+figcaption { font-size: 8.3pt; color: #5a6170; margin-top: 3px; }
+code { font-family: Consolas, monospace; font-size: 8.4pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; word-break: break-all; }
+h3.vg { font-size: 10.5pt; margin: 9px 0 2px; } .n { font-size: 8.5pt; color: #2f6fde; }
+table.vc td { font-size: 8.5pt; padding: 2.5px 6px; } table.vc td.say { color: #24308f; } tr.pend td { background: #f3efff; }
+.refs p { margin: 2px 0; padding-left: 26px; text-indent: -26px; font-size: 8.9pt; }
+.small { font-size: 8.5pt; color: #5a6170; }
+</style></head><body>
+
+<section class="first">
+<div class="hero"><h1>Omnex Overhaul Report</h1><div class="meta">Branch <b>overhaul</b> (not merged to main) &middot; last published release: 5.12.0 "Massive Hotfix Update" &middot; December 24, 2026, updated to the latest merge <code style="background:#2a2e37;color:#d8dbe2">0a686ab</code></div></div>
+<div class="px"><b>Purpose:</b> Show what the overhaul has finished, what is left, and what each new feature does.<br>
+<b>EX:</b> 21 of the 33 Chapter 14 items are merged into overhaul (64%) [2][4]. Voice control, the Voice Library, Update voice commands and the Installs base are merged; The local voice software is merging; Voice Studio, the Installs "Launcher" redesign and the phone wake word are being built. Eight items wait on you, led by the merge to main and a PC restart for sync.</div>
+
+<h3>1. Progress</h3>
+<div class="small">Chapter 14 goal (merged into overhaul)</div>
+<div class="bar"><div class="fill" style="width:64%"></div><span>Chapter 14: 21 / 33 merged (64%)</span></div>
+<div class="small">Whole overhaul (Chapter 14 plus voice, Installs, Voice Studio and phone)</div>
+<div class="bar"><div class="fill" style="width:55%"></div><span>Whole project: about 55% (estimate)</span></div>
+<div class="small" style="margin-bottom:6px">Both numbers count every item equally, whatever its size. The whole-project figure is an estimate made before the last three merges [1]. N194 and N203 are left out of the goal by you, so the goal has 33 items, not 35 [1].</div>
+<div class="small">Chapter 14 items by status</div>
+<div class="stack"><div class="s-done" style="width:63.63636363636363%">21</div><div class="s-building" style="width:6.0606060606060606%">2</div><div class="s-todo" style="width:30.303030303030305%">10</div></div>
+  <div class="legend"><span><i class="s-done"></i>Done 21</span><span><i class="s-building"></i>Building 2</span><span><i class="s-todo"></i>Not started 10</span></div>
+<div class="kpis">
+ <div class="kpi"><b>21</b><span>merged: 16 ticked in Chapter 14, 5 wait on a live check</span></div>
+ <div class="kpi"><b>3</b><span>merged in the last hour: N184, N185, N188</span></div>
+ <div class="kpi"><b>2</b><span>building (N201, then N202)</span></div>
+ <div class="kpi"><b>10</b><span>not started</span></div>
+</div>
+<div class="two">
+<div><h3>Done lately</h3><ul class="tight">
+<li>N184 Plan and build, N185 Learning router, N188 Learn button</li>
+<li>N208 Build itself (Omnex Next), N195 Search everything, N196 Skills manager 2</li>
+<li>Voice Library, British Assistant as the main voice, 10 character voices</li>
+<li>Update voice commands; voice control round 2 (PC control, 204 commands)</li>
+<li>Installs: your tools and a "where to install" window</li></ul></div>
+<div><h3>Next up</h3><ul class="tight">
+<li>Merge the local voice software on Installs</li>
+<li>Build N201 checks, then N202 speed budgets</li>
+<li>Voice Studio; Installs "Launcher" redesign (Concept 2)</li>
+<li>Phone "Hey Omnex" last, by your choice</li></ul></div>
+</div>
+<div class="small">Each merge passed <code>npm run build</code>, <code>cargo test</code> and <code>cargo clippy</code>; Rust tests grew from 587 to 877 and UI tests from 21 to 202 (table in section 2) [1][4].</div>
+</section>
+
+<section>
+<h2>2. Merges and checks</h2>
+<p class="sub">Every merge into overhaul, with the test counts at that merge. npm build passed and clippy was clean every time [1][4].</p>
+<table><tr><th>Commit</th><th>What merged</th><th style="text-align:right">Rust tests</th><th style="text-align:right">UI tests</th><th>Build / clippy</th></tr>
+<tr><td><code>81aa1c8</code></td><td>Installs</td><td class="num">587</td><td class="num">21</td><td>OK / clean</td></tr><tr><td><code>4ac873a</code></td><td>Voice round 1</td><td class="num">593</td><td class="num">67</td><td>OK / clean</td></tr><tr><td><code>7d04729</code></td><td>N183</td><td class="num">611</td><td class="num">72</td><td>OK / clean</td></tr><tr><td><code>5e184b1</code></td><td>N190</td><td class="num">620</td><td class="num">76</td><td>OK / clean</td></tr><tr><td><code>9aac05b</code></td><td>N181</td><td class="num">635</td><td class="num">79</td><td>OK / clean</td></tr><tr><td><code>c29e577</code></td><td>N177 / N179</td><td class="num">647</td><td class="num">79</td><td>OK / clean</td></tr><tr><td><code>5cf083a</code></td><td>N175</td><td class="num">663</td><td class="num">79</td><td>OK / clean</td></tr><tr><td><code>776f7d6</code></td><td>N191</td><td class="num">678</td><td class="num">80</td><td>OK / clean</td></tr><tr><td><code>6f0479d</code></td><td>N182</td><td class="num">698</td><td class="num">83</td><td>OK / clean</td></tr><tr><td><code>f1fa996</code></td><td>N187</td><td class="num">709</td><td class="num">87</td><td>OK / clean</td></tr><tr><td><code>d901f84</code></td><td>N178</td><td class="num">728</td><td class="num">93</td><td>OK / clean</td></tr><tr><td><code>95f15de</code></td><td>Voice round 2</td><td class="num">750</td><td class="num">126</td><td>OK / clean</td></tr><tr><td><code>873a529</code></td><td>N189</td><td class="num">756</td><td class="num">133</td><td>OK / clean</td></tr><tr><td><code>d8f143e</code></td><td>N176</td><td class="num">770</td><td class="num">138</td><td>OK / clean</td></tr><tr><td><code>7ea5d25</code></td><td>N195</td><td class="num">784</td><td class="num">145</td><td>OK / clean</td></tr><tr><td><code>81acfcf</code></td><td>N208</td><td class="num">817</td><td class="num">151</td><td>OK / clean</td></tr><tr><td><code>b441182</code></td><td>Voice Library</td><td class="num">822</td><td class="num">176</td><td>OK / clean</td></tr><tr><td><code>e5c4566</code></td><td>N196</td><td class="num">837</td><td class="num">181</td><td>OK / clean</td></tr><tr><td><code>b9d2c32</code></td><td>N184 / N185</td><td class="num">856</td><td class="num">189</td><td>OK / clean</td></tr><tr><td><code>00cdc0a</code></td><td>N188</td><td class="num">862</td><td class="num">192</td><td>OK / clean</td></tr><tr><td><code>0a686ab</code></td><td>Update voice commands</td><td class="num">877</td><td class="num">202</td><td>OK / clean</td></tr>
+<tr><td colspan="5" class="small">The last three rows merged after the facts file was written (7:45 PM); their numbers come from the merge commits [4].</td></tr>
+</table>
+<h3>How the status labels are used</h3>
+<table><tr><th style="width:24%">Label</th><th>Meaning</th></tr>
+<tr><td><span class="pill s-done">Done</span></td><td>Merged into overhaul with all checks passing. A red "Live check: you" tag means a real-device or real-model check is still yours (see QUESTIONS.md) [3].</td></tr>
+<tr><td><span class="pill s-merging">Merging</span></td><td>Finished; being merged into overhaul now.</td></tr>
+<tr><td><span class="pill s-built">Built, waiting to merge</span></td><td>Finished on its own branch; merge is queued.</td></tr>
+<tr><td><span class="pill s-building">Building</span></td><td>Work in progress.</td></tr>
+<tr><td><span class="pill s-todo">Not started</span></td><td>In the plan, no code yet.</td></tr>
+<tr><td><span class="pill s-you">Waiting on you</span></td><td>Needs your choice or your hands.</td></tr>
+<tr><td><span class="pill s-ex">Excluded</span></td><td>Left out of this goal by you.</td></tr>
+</table>
+</section>
+
+<section class="area"><h2>3. Local AI and models <span class="cnt">7 done, 3 left</span></h2><p class="sub">The home AI runs at full size, starts with one click and gets an honest score.</p><h4>Done</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">N174</span><span class="nm">Real local requests</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Home models get their full memory, room for long answers and a visible thinking trace.</p>
+  <p><b>How to use:</b> Chat with a home model. The context number in the chat header matches the server.</p>
+  <p class="note"><b>Status:</b> Ticked on a stand-in llama.cpp server; no real home model on this PC yet [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N175</span><span class="nm">One-click local AI (home engine manager)</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> A card that starts, stops and watches the home AI: starting, then loading, then ready. Restarts after a crash and keeps logs.</p>
+  <p><b>How to use:</b> AI &amp; Setup, Local: Home AI engine card. Find home AI, then Start, Stop, Restart, Logs. "Start with Omnex" is off by default.</p>
+  <p class="note"><b>Status:</b> Live: llama.cpp with Qwen3-4B was ready in 12 s and answered [3]. Speed reading stayed at 0 tok/s.</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N176</span><span class="nm">Three modes: Code, Images, Game</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> One switch decides who gets the graphics card. Game mode frees the card and pauses Automation and background work, then resumes.</p>
+  <p><b>How to use:</b> Pick Code, Images or Game. Auto-switch for full-screen games is off by default.</p>
+  <p class="note"><b>Status:</b> Tested with stand-in servers; not tried with real ComfyUI or a real game [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N177</span><span class="nm">Graphics card monitor for every brand</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Correct load and memory for AMD, NVIDIA and Intel cards.</p>
+  <p><b>How to use:</b> Shown on the local AI screens and in Game mode.</p>
+  <p class="note"><b>Status:</b> Live: the RX 6600 read 94% during generation [1]. AMD/Intel heat and power stay empty on Windows [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N178</span><span class="nm">Graded benchmark</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Grades home models on a fixed question set with code, not an AI judge, so two models get comparable scores.</p>
+  <p><b>How to use:</b> Local models page: run the benchmark. "Save as test" adds a question from a chat.</p>
+  <p class="note"><b>Status:</b> Live: Qwen3.5-4B scored 12/14 vs 11/14 at two settings [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N179</span><span class="nm">Ollama memory setting</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Ollama models use the context size your card can hold, cut to each model's own limit.</p>
+  <p><b>How to use:</b> Local models page: pick the Ollama context size.</p>
+  <p class="note"><b>Status:</b> Ticked on a fake Ollama; no real Ollama on this PC [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N180</span><span class="nm">ComfyUI pictures</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Better home pictures from ComfyUI inside the Images page.</p>
+  <p><b>How to use:</b> Images page: choose ComfyUI and load an API-format workflow with {{prompt}}, {{width}}, {{height}}, {{seed}}.</p>
+  <p class="note"><b>Status:</b> Ticked on a stand-in ComfyUI; needs a run on a real ComfyUI [3].</p>
+</div></div><h4>Left</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">N197</span><span class="nm">Setup wizard</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> A new user gets a working home AI in one evening: reads the hardware, recommends a model, downloads and connects it [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N206</span><span class="nm">Home AI on every device</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> Phone and laptop use the PC's home AI through Omnex, with a queue and per-device limits [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N207</span><span class="nm">Local eyes and voice</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> The home AI reads screenshots and talks, with local speech-to-text and text-to-speech [2].</p>
+  
+  
+</div></div><div class="figs"><figure><div class="crop"><img src="shots/oneclick.png" alt="AI &amp; Setup, Local: Home AI engine card after Find home AI (N175), and the Code / Images / Game switch (N176)."></div><figcaption>AI &amp; Setup, Local: Home AI engine card after Find home AI (N175), and the Code / Images / Game switch (N176).</figcaption></figure></div></section><section class="area"><h2>4. Coding and self-improvement <span class="cnt">7 done, 5 left</span></h2><p class="sub">Coding agents, proof before done, and Omnex improving itself.</p><h4>Done</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">N181</span><span class="nm">Code with the home AI</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> One Cloud/Home switch on the Code page. Home sessions never see cloud keys or accounts.</p>
+  <p><b>How to use:</b> Code page: pick Home or Cloud when starting a session (Claude Code only).</p>
+  <p class="note"><b>Status:</b> Ticked on a stand-in server; a real home-model run is still to do [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N182</span><span class="nm">Any coding agent (ACP)</span></div>
+  <div class="pills"><span class="pill s-done">Done</span><span class="pill s-tag">Live check: you</span></div>
+  <p><b>What it does:</b> Pi, OpenCode and Gemini CLI run inside the Code page. Their permission requests become Omnex approval cards.</p>
+  <p><b>How to use:</b> Code page: choose the agent. Approve edits on the PC or phone.</p>
+  <p class="note"><b>Status:</b> Merged. Live check needs Pi installed and a real phone (see QUESTIONS.md) [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N183</span><span class="nm">Proof before done</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> A Code task shows Done only when its check passes. A weakened-tests check refuses fake passes.</p>
+  <p><b>How to use:</b> Set a check command per project (suggested from package.json etc.). "Save and allow" approves it once.</p>
+  <p class="note"><b>Status:</b> Checks run only in the session's own git worktree [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N190</span><span class="nm">Improve page</span></div>
+  <div class="pills"><span class="pill s-done">Done</span><span class="pill s-tag">Live check: you</span></div>
+  <p><b>What it does:</b> One button that keeps improving the home AI and Omnex until you press Stop. Every change has proof and Undo.</p>
+  <p><b>How to use:</b> Improve, in the menu after Automation: Start, Stop, read the log, Undo.</p>
+  <p class="note"><b>Status:</b> Merged; a 30-hour fake run passes. Real overnight run needs a home model (see QUESTIONS.md) [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N191</span><span class="nm">Improve: settings track</span></div>
+  <div class="pills"><span class="pill s-done">Done</span><span class="pill s-tag">Live check: you</span></div>
+  <p><b>What it does:</b> Finds faster engine settings by itself, one change at a time, graded by 34 code-checked questions. Crash restores the last good settings.</p>
+  <p><b>How to use:</b> Improve page: the Settings area is on by default.</p>
+  <p class="note"><b>Status:</b> Merged; shown with a fake engine only. Needs a live llama.cpp run (see QUESTIONS.md) [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N208</span><span class="nm">Build itself (Omnex Next)</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> One toggle keeps improving a separate "Omnex Next" copy: one worktree per job, checks plus a second-AI review, A/B slots so Next always starts.</p>
+  <p><b>How to use:</b> Build itself page: turn it on. "Keep" copies a change to the <code>omnex-kept</code> branch, never main. Undo and a phone card (Stop/Keep/Undo).</p>
+  <p class="note"><b>Status:</b> Merged 81acfcf; ticked. The real 48-hour run is your step [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N196</span><span class="nm">Skills manager 2</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Each skill install is pinned to an exact commit with file hashes. Shows every file, a warning list of risky patterns and the token cost.</p>
+  <p><b>How to use:</b> Installs, AI skills: check files and warnings, "Check for update" shows the exact text change, "Test this skill" runs the benchmark with and without it. Max 3 skills per project.</p>
+  <p class="note"><b>Status:</b> Merged e5c4566; ticked [1].</p>
+</div></div><h4>Left</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">N192</span><span class="nm">Improve: knowledge track</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> Turns failed questions into Learn topics and tests skills with and without them [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N193</span><span class="nm">Improve: Omnex code track</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> Writes tested fixes to Omnex in a worktree and waits for your Approve [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N198</span><span class="nm">Tool kits and critics</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> Ready-made kits (Omnex developer, electronics, research, websites and games) plus critic reviewers [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N205</span><span class="nm">Omnex as a tool for other AIs</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> Claude Code, Pi and others ask Omnex for notes, library passages and approvals through one MCP server [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N194</span><span class="nm">Improve: model training track</span></div>
+  <div class="pills"><span class="pill s-ex">Excluded</span></div>
+  <p><b>What it does:</b> Trains a small add-on for the home model. Left out of this goal by you [1].</p>
+  
+  
+</div></div><div class="figs"><figure><div class="crop"><img src="shots/improve.png" alt="Improve page (N190, N191) in the fresh test copy, with no home model running."></div><figcaption>Improve page (N190, N191) in the fresh test copy, with no home model running.</figcaption></figure><figure><div class="crop"><img src="shots/selfbuild.png" alt="Build itself page (N208), off, before the Next copy is made."></div><figcaption>Build itself page (N208), off, before the Next copy is made.</figcaption></figure><figure><div class="crop"><img src="shots/skills_preview.png" alt="Installs, AI skills: a skill before install (N196). Pinned version, token cost, "0 of 3" limit, and Claude Code, Codex and Pi folders. Warnings follow below."></div><figcaption>Installs, AI skills: a skill before install (N196). Pinned version, token cost, "0 of 3" limit, and Claude Code, Codex and Pi folders. Warnings follow below.</figcaption></figure><figure><div class="crop"><img src="shots/skills_installed.png" alt="Installs, AI skills, Installed: token cost and Test this skill (N196)."></div><figcaption>Installs, AI skills, Installed: token cost and Test this skill (N196).</figcaption></figure></div></section><section class="area flow"><h2>5. Search and knowledge <span class="cnt">5 done, 0 left</span></h2><p class="sub">Offline library, learning from the web and your browsing, one search box.</p><h4>Done</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">N186</span><span class="nm">Library page</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Browse and download the whole Kiwix library (offline Wikipedia, Stack Overflow, docs) and search two public lists.</p>
+  <p><b>How to use:</b> Library: browse, download, pause and resume; finished archives show under On this PC.</p>
+  <p class="note"><b>Status:</b> Live: a real ArchWiki archive (38.3 MB) passed its SHA-256 check [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N187</span><span class="nm">Your AI reads the library</span></div>
+  <div class="pills"><span class="pill s-done">Done</span><span class="pill s-tag">Live check: you</span></div>
+  <p><b>What it does:</b> Chats and Claude Code/Codex can search the .zim archives on this PC, offline, with article name and date.</p>
+  <p><b>How to use:</b> Chat: turn on the Library switch. Read opens the article.</p>
+  <p class="note"><b>Status:</b> Merged; search uses article titles, not full text. Live check needs an archive (see QUESTIONS.md) [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N189</span><span class="nm">Learn from my browsing</span></div>
+  <div class="pills"><span class="pill s-done">Done</span><span class="pill s-tag">Live check: you</span></div>
+  <p><b>What it does:</b> Pages you read in Chrome/Edge become notes your home AI can search. Off by default; private sites are always skipped.</p>
+  <p><b>How to use:</b> Browser extension: "Learn from pages I read". Forget today, this site or everything.</p>
+  <p class="note"><b>Status:</b> Merged; shown with fakes. Real browser check still to do (see QUESTIONS.md) [3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N195</span><span class="nm">Search everything you own</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> One search box for chats, notes, files, documents, learned pages and the Library. Keyword index, plus optional meaning search with a local embeddings server.</p>
+  <p><b>How to use:</b> History: Everything tab, or the command palette. Indexing pauses in Game mode; EverBetter folders are always skipped.</p>
+  <p class="note"><b>Status:</b> Merged 7ea5d25; ticked [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N188</span><span class="nm">Learn button</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Reads whole web pages (up to 100k characters) for your topics and files them with their links. Weekly refresh removes dead links.</p>
+  <p><b>How to use:</b> Library, Learn tab: type topics, Start learning. Optional "Let every chat use learned pages" (off by default).</p>
+  <p class="note"><b>Status:</b> Merged 00cdc0a; ticked. Live: the home AI answered the newest Rust version correctly with a link [4].</p>
+</div></div><div class="figs"><figure><div class="crop"><img src="shots/search.png" alt="History, Everything: search settings (N195). Empty index in the fresh test copy."></div><figcaption>History, Everything: search settings (N195). Empty index in the fresh test copy.</figcaption></figure><figure><div class="crop"><img src="shots/learn.png" alt="Library, Learn from the web tab (N188), first version as of e5c4566. The upgraded N188 merged after this screenshot."></div><figcaption>Library, Learn from the web tab (N188), first version as of e5c4566. The upgraded N188 merged after this screenshot.</figcaption></figure></div></section><section class="area flow"><h2>6. Automation and routing <span class="cnt">2 done, 0 left</span></h2><p class="sub">Cheaper work: the cloud plans, the home AI builds, and the router learns.</p><h4>Done</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">N184</span><span class="nm">Plan in the cloud, build at home</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> A cloud AI writes a step plan; the home AI builds each step with checks. Failed steps go back to the planner. Shows dollars saved.</p>
+  <p><b>How to use:</b> Automation page, Plan &amp; build card: pick the planner and the builder. Local-only projects never call the cloud.</p>
+  <p class="note"><b>Status:</b> Merged b9d2c32; ticked. Live: 5 of 5 steps built at home in 22 s [1][4].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N185</span><span class="nm">Router that learns from results</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Keeps pass/fail per AI and job type (code, translate, summarize, general) and picks the cheapest AI proven good enough.</p>
+  <p><b>How to use:</b> AI Chat, Multi-AI, Settings tab: "Learn from results". Pass rate to beat 80% (70/80/90). Two failed checks move a job up one level; your router rules still win.</p>
+  <p class="note"><b>Status:</b> Merged b9d2c32; ticked. Trusts numbers after 20 results; a thumbs up counts a quarter [4].</p>
+</div></div><div class="figs"><figure><div class="crop"><img src="shots/planbuild.png" alt="Automation page, Plan and build card (N184)."></div><figcaption>Automation page, Plan and build card (N184).</figcaption></figure><figure><div class="crop"><img src="shots/router.png" alt="AI Chat, Multi-AI, Settings tab: Learn from results (N185)."></div><figcaption>AI Chat, Multi-AI, Settings tab: Learn from results (N185).</figcaption></figure></div></section><section class="area"><h2>7. Voice <span class="cnt">8 done, 1 left</span></h2><p class="sub">Jarvis-style voice control and natural local voices (side project).</p><h4>Done</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">V1</span><span class="nm">Jarvis voice control</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Talk to Omnex: wake word, PC control and built-in commands. Free and local by default.</p>
+  <p><b>How to use:</b> Say "Hey Omnex", press Ctrl+Shift+Space or use the mic. Say "help" for the list (Appendix A).</p>
+  <p class="note"><b>Status:</b> 204 commands at round 2; 216 on overhaul now with Voice Library and Update voice commands phrases [5].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">V2</span><span class="nm">Natural voices</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Kokoro (instant, about 1 s), Orpheus (most realistic), Chatterbox (voice copy, slow). Main voice: Orpheus British "Justin Brett".</p>
+  <p><b>How to use:</b> Demo: <code>docs/voice-samples/omnex-voice-justin-brett-demo.wav</code> (9 lines, all pass checks).</p>
+  <p class="note"><b>Status:</b> Voice setup uses about 19 GB on G: [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">V3</span><span class="nm">Voice quality gate</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Each spoken line is checked for whisper, loudness, pitch, speed, long pauses and the right words (whisper.cpp). Retried up to 5 times.</p>
+  <p><b>How to use:</b> Runs by itself on every generated line.</p>
+  <p class="note"><b>Status:</b> Permanent [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">V4</span><span class="nm">Fast Orpheus on the graphics card</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Orpheus on the RX 6600 (Vulkan llama.cpp) runs in real time: first sound in about 0.6 s, then streams as fast as it plays.</p>
+  <p><b>How to use:</b> Starts with Voice mode.</p>
+  <p class="note"><b>Status:</b> Q4_0 model, top_k 100 [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">V5</span><span class="nm">Voice mode</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Orpheus on the graphics card plus LM Studio on the processor, so free chat answers in about 2 to 3 s.</p>
+  <p><b>How to use:</b> <code>start-voice-mode.ps1</code>; back to normal with <code>G:\OmnexWork\voicelab\restore-normal-mode.ps1</code>.</p>
+  
+</div><div class="card">
+  <div class="ch"><span class="id">V6</span><span class="nm">Voice Library</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Browse, preview and pick voices with filters and favorites. British Assistant is the default; Kokoro George for quick replies and fallback.</p>
+  <p><b>How to use:</b> Settings, Voice control, Voice Library. Or say "switch to the storyteller voice", "next voice", "preview the noir voice".</p>
+  <p class="note"><b>Status:</b> Merged b441182 [4].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">V7</span><span class="nm">10 character voices</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Atlas, Blaze, Sunny, Vance, Luna, Unit7 (robot), Brock are original designs; Hazel, Ambrose, Clara are public-domain LibriVox readers.</p>
+  <p><b>How to use:</b> Pick them in the Voice Library. Samples: <code>docs/voice-samples/characters/</code>.</p>
+  <p class="note"><b>Status:</b> All pass the quality gate [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">V8</span><span class="nm">Update voice commands</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Omnex scans your apps, projects and folders (never reads files, skips EverBetter); the home AI suggests phrases; code checks them; you review.</p>
+  <p><b>How to use:</b> Say or type "update voice commands". All suggestions start off.</p>
+  <p class="note"><b>Status:</b> Merged 0a686ab. Live: 149 items, e.g. "play rove games", "browse coding stuff" [4].</p>
+</div></div><h4>Left</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">V9</span><span class="nm">Voice Studio</span></div>
+  <div class="pills"><span class="pill s-building">Building</span></div>
+  <p><b>What it does:</b> Make lines, narration, dialogue and new voices (describe, sliders, mix, own recordings with consent). Takes, emotion tags, effects (robot, radio, cave, rooms).</p>
+  <p><b>How to use:</b> New page plus chat/voice commands and a Code page panel. Export to G:, Godot projects, the Omnex library or any folder.</p>
+  <p class="note"><b>Status:</b> Built from your 10 answers; Orpheus by default [1].</p>
+</div></div><div class="figs"><figure><div class="crop"><img src="shots/voicectl.png" alt="Settings, Voice control."></div><figcaption>Settings, Voice control.</figcaption></figure><figure><div class="crop"><img src="shots/voicelib.png" alt="Settings, Voice control, Voice library: 19 voices, British Assistant is the main voice."></div><figcaption>Settings, Voice control, Voice library: 19 voices, British Assistant is the main voice.</figcaption></figure></div></section><section class="area flow"><h2>8. Installs <span class="cnt">1 done, 2 left</span></h2><p class="sub">Your tools and the local voice software in one page (side project).</p><h4>Done</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">I1</span><span class="nm">Your tools as downloads, and where to install</span></div>
+  <div class="pills"><span class="pill s-done">Done</span></div>
+  <p><b>What it does:</b> Your game and app tools are on the Installs page. A dialog lets you pick the folder or drive for each install.</p>
+  <p><b>How to use:</b> Installs page: Install opens the "where to install" window. winget installs only catalog apps, only after you click.</p>
+  <p class="note"><b>Status:</b> Merged 81aa1c8 [4].</p>
+</div></div><h4>Left</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">I2</span><span class="nm">Local voice software</span></div>
+  <div class="pills"><span class="pill s-merging">Merging</span></div>
+  <p><b>What it does:</b> Orpheus, llama.cpp, SNAC, sherpa-onnx + Kokoro, whisper.cpp, Chatterbox how-to, FFmpeg, LM Studio, uv, RustDesk, Node and Python with verified downloads, categories and bundles.</p>
+  <p><b>How to use:</b> Installs page, Voice category, when merged.</p>
+  <p class="note"><b>Status:</b> Includes a voice lab status card [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">I3</span><span class="nm">Installs redesign: Launcher (Concept 2)</span></div>
+  <div class="pills"><span class="pill s-building">Building</span></div>
+  <p><b>What it does:</b> 4 small category tiles (AI &amp; models, Voice, Coding &amp; Game dev, Media/Remote/System) with Back, My setup strip, one-click bundles, detailed cards, search and filters, progress bar with ETA, queue.</p>
+  <p><b>How to use:</b> You picked Concept 2 "Launcher" from <code>docs/Omnex_Installs_5_Concepts.pdf</code>.</p>
+  <p class="note"><b>Status:</b> Being built now, from your 15 answers [1].</p>
+</div></div><div class="figs"><figure><div class="crop"><img src="shots/installs.png" alt="Installs, Apps (current layout, before the redesign)."></div><figcaption>Installs, Apps (current layout, before the redesign).</figcaption></figure></div></section><section class="area flow keep"><h2>9. Phone <span class="cnt">0 done, 2 left</span></h2><p class="sub">Last, by your choice.</p><h4>Left</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">P1</span><span class="nm">"Hey Omnex" on the phone</span></div>
+  <div class="pills"><span class="pill s-building">Building</span></div>
+  <p><b>What it does:</b> Phone APK with an on-device wake word (sherpa-onnx), answers from the PC's /v1/voice in the new voice, pairing code.</p>
+  <p><b>How to use:</b> Pair the phone with the code shown on the PC (when finished).</p>
+  <p class="note"><b>Status:</b> Work in progress (2c12986); resumes after everything else, by your choice [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N204</span><span class="nm">Phone you can trust</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> Approvals reach the phone at once through push, and sign-in moves to the Android Keystore [2].</p>
+  
+  
+</div></div></section><section class="area flow keep"><h2>10. Sync and remote <span class="cnt">0 done, 2 left</span></h2><p class="sub">Links between your devices.</p><h4>Left</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">S1</span><span class="nm">PC and Mac sync</span></div>
+  <div class="pills"><span class="pill s-you">Waiting on you</span></div>
+  <p><b>What it does:</b> Self-hosted Supabase over Tailscale keeps the PC and Mac in step.</p>
+  <p><b>How to use:</b> Restart the PC. A Windows memory leak (non-paged pool) stops Docker's VM.</p>
+  <p class="note"><b>Status:</b> Down now; only a restart frees the memory [1][3].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">S2</span><span class="nm">RustDesk remote desktop</span></div>
+  <div class="pills"><span class="pill s-you">Waiting on you</span></div>
+  <p><b>What it does:</b> RustDesk 1.5.5 is downloaded and verified in <code>G:\OmnexWork\tools\rustdesk</code>.</p>
+  <p><b>How to use:</b> Set the RustDesk password yourself at the PC.</p>
+  <p class="note"><b>Status:</b> Also joins the Installs catalog [1].</p>
+</div></div></section><section class="area flow"><h2>11. Platform and quality <span class="cnt">0 done, 5 left</span></h2><p class="sub">Checks, speed and structure that keep Omnex solid.</p><h4>Left</h4><div class="grid"><div class="card">
+  <div class="ch"><span class="id">N201</span><span class="nm">Checks on every change</span></div>
+  <div class="pills"><span class="pill s-building">Building</span></div>
+  <p><b>What it does:</b> GitHub tests each change (Windows and Linux build, cargo test, clippy, screen tests) and blocks a merge on red [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N202</span><span class="nm">Speed budgets</span></div>
+  <div class="pills"><span class="pill s-building">Building</span></div>
+  <p><b>What it does:</b> Fixed limits for window start, page change and idle memory; a slower build fails the check [2].</p>
+  
+  <p class="note"><b>Status:</b> Starts after N201 [1].</p>
+</div><div class="card">
+  <div class="ch"><span class="id">N199</span><span class="nm">Seven places</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> 38 pages become 7 clear places, with Ctrl+K search to every page and action [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N200</span><span class="nm">Smaller files, safer contracts</span></div>
+  <div class="pills"><span class="pill s-todo">Not started</span></div>
+  <p><b>What it does:</b> Splits big files (ChatPane, git.rs) and generates TypeScript types from Rust, so changes stop breaking far-away screens [2].</p>
+  
+  
+</div><div class="card">
+  <div class="ch"><span class="id">N203</span><span class="nm">Trust pack</span></div>
+  <div class="pills"><span class="pill s-ex">Excluded</span></div>
+  <p><b>What it does:</b> License, Windows signing, real Android key, update-key password. Needs you; left out of this goal [1].</p>
+  
+  
+</div></div></section>
+
+<section class="flow">
+<h2>12. Waiting on you</h2>
+<table><tr><th style="width:34%">What</th><th>Why it waits</th></tr><tr><td><b>Merge overhaul into main, then publish</b></td><td>AI rules never merge to main or publish [3].</td></tr><tr><td><b>Restart the PC</b></td><td>Brings sync back (Docker's VM needs the memory) [1].</td></tr><tr><td><b>Real 48-hour Build-itself run (N208)</b></td><td>Needs N208 on the branch Omnex starts from [1].</td></tr><tr><td><b>Public share-page patch</b></td><td>Needs a clone of the public repo and a push [3].</td></tr><tr><td><b>Large real model downloads</b></td><td>Several GB each; you pick the model. Unlocks live checks of N174, N175, N188 and voice with a real engine [3].</td></tr><tr><td><b>RustDesk password</b></td><td>Set it at the PC [1].</td></tr><tr><td><b>Phone pairing</b></td><td>For "Hey Omnex" on the phone [1].</td></tr><tr><td><b>Live checks you asked to keep</b></td><td>N182 (Pi + phone), N187 (archive, Wi-Fi off), N189 (real Chrome/Edge), N190 (overnight run), N191 (real llama.cpp) [3].</td></tr></table>
+
+<h2 style="margin-top:14px">13. Choices made for you</h2>
+<p class="sub">Each is the safest choice that can be undone. Say the word and any of them changes. Full list with undo steps: <code>docs/blueprint/QUESTIONS.md</code> [3].</p>
+<table><tr><th style="width:18%">Item</th><th>Choice</th></tr><tr><td><b>N183</b></td><td>Checks run only in the Code session's own git worktree; "Save and allow" approves one exact command once; 10-minute time-out; a failure goes back at most 3 times [3].</td></tr><tr><td><b>N190</b></td><td>Improve is its own menu entry; run state stays on this PC; Model area starts off, Settings/Knowledge/Code start on; only the 40% cloud reserve is on the page [3].</td></tr><tr><td><b>N181</b></td><td>Home works with Claude Code only and uses its own config folder, so no cloud key can reach the home server [3].</td></tr><tr><td><b>N176</b></td><td>Game pauses Automation, and that setting syncs, so the Mac's Automation pauses too. Auto-switch is off by default [3].</td></tr><tr><td><b>N189</b></td><td>Off by default; listed sites only; never synced; cloud chats never see these pages [3].</td></tr><tr><td><b>N182</b></td><td>Pi gets the ask-first extension; ACP agents are refused for Home [3].</td></tr><tr><td><b>N178</b></td><td>Only home models may be benchmarked (no cloud cost); code answers run in a locked-down Node sandbox [3].</td></tr><tr><td><b>LM Studio</b></td><td>Its API server was started on 127.0.0.1:1234 for voice understanding. A spare Qwen3-4B (2.5 GB) is in G:\OmnexWork\models [3].</td></tr><tr><td><b>Installs</b></td><td>winget installs only catalog apps, only after you click Install [3].</td></tr><tr><td><b>N208</b></td><td>"Keep" goes to the <code>omnex-kept</code> branch, never main; Next's data starts empty [1].</td></tr><tr><td><b>N196</b></td><td>The 3-skill limit counts both kinds of skill [1].</td></tr><tr><td><b>N184</b></td><td>Per-step checks are limited to exists / contains / an approved project check [1].</td></tr><tr><td><b>N185</b></td><td>Learning is on by default; results stay on each PC [1].</td></tr><tr><td><b>N188</b></td><td>"Let every chat use learned pages" is off by default; weekly refresh is on [1].</td></tr><tr><td><b>Voice Library</b></td><td>Gender commands switch to Kokoro; celebrity voice sources were skipped [1].</td></tr><tr><td><b>Update voice commands</b></td><td>All suggestions start off and are never synced [1].</td></tr></table>
+</section>
+
+<section>
+<h2>14. Known gaps and untested</h2>
+<ul class="tight"><li>Most new pages were checked by build and tests, not clicked through in a running app [1]. This report's screenshots are the first look at several of them.</li><li>Mac paths are untested [1].</li><li>The Build-itself phone card was not tried on a phone [1].</li><li>Cloud calls were not exercised (N184 planner, router with cloud AIs) [1].</li><li>Streaming voice playback inside the app was not heard live [1].</li><li>N174, N180 and N181 were ticked against stand-in servers, not a real home model or ComfyUI [3].</li><li>N175: the speed reading stayed at 0 tok/s after an answer; a real Windows restart before the click was not done [3].</li><li>N176: not tried with a real ComfyUI or a real game [3].</li><li>N177: AMD/Intel heat and power stay empty on Windows [3].</li><li>N187: library search uses article titles, not full text [3].</li><li>N189: home-AI chats in other projects don't search browsing pages yet [3].</li><li>N182: the phone app still labels ACP sessions "Claude Code" [3].</li></ul>
+<h3>About this report</h3>
+<ul class="tight">
+<li>Screenshots come from a fresh test copy of overhaul <code>e5c4566</code> plus the then-staged N184/N185 changes, with its own empty data folder and offline mode. No sign-in, keys or real chats were used. The upgraded N188 and Update voice commands merged after the screenshots, so they are described, not shown.</li>
+<li>The brief gave 20 of 33 (61%), counting N184 and N185 as merging. N184, N185 and N188 have merged since, so this report shows 21 of 33 (64%) [4].</li>
+<li>Assumption: the whole-project 55% is the coordinator's estimate from before the last three merges [1]; this report does not recompute it.</li>
+<li>Assumption: the side work (voice, Installs, phone, sync) has no item list in the blueprint, so its cards follow the facts file [1].</li>
+</ul>
+<div class="refs"><h3>References</h3>
+<p>[1] Omnex overhaul coordinator, "Facts for the overhaul report," <i>G:\OmnexWork\scratch\report\FACTS.md</i>, Dec. 24, 2026.</p>
+<p>[2] Omnex, "Omnex Overhaul Blueprint," <i>docs/blueprint/BLUEPRINT.md</i>, branch overhaul, Dec. 2026, ch. 7 and 14.</p>
+<p>[3] Omnex, "Choices made without the owner, and items only the owner can decide," <i>docs/blueprint/QUESTIONS.md</i>, branch overhaul, Dec. 24, 2026.</p>
+<p>[4] Omnex, Git history of branch overhaul (<code>git log --oneline -60 overhaul</code>), head <code>e5c4566</code>, Dec. 24, 2026.</p>
+<p>[5] Omnex, voice command sources <i>src/lib/voice/commands.ts</i> and <i>catalog.ts</i>, overhaul <code>e5c4566</code> and branch commit <code>f1b9a6a</code>.</p>
+</div>
+</section>
+
+<section>
+<h2>Appendix A. Voice command list (216)</h2>
+<div class="px"><b>216</b> built-in commands are on overhaul today (77 core actions and 139 extra phrasings), read straight from the code [5]. This includes the Voice library phrases and "update voice commands". All run on your PC with no AI cost; anything else goes to your free local AI. "Asks first" commands wait for "confirm".<br>
+<b>How to talk to it:</b> say "Hey Omnex", press Ctrl+Shift+Space, or use the mic button. Several commands can go in one sentence, and follow-ups work ("open it", "undo that"). Say "help" in Omnex for this list with search.</div>
+<h3 class="vg">Omnex pages <span class="n">25</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Your plan limits and resets</td><td class="say">"show my limits"</td><td></td></tr><tr><td>Spending and charts</td><td class="say">"show my spending"</td><td></td></tr><tr><td>Is an AI down? (AI status)</td><td class="say">"is claude down"</td><td></td></tr><tr><td>This week's report</td><td class="say">"show my weekly report"</td><td></td></tr><tr><td>Disk space</td><td class="say">"how much disk space do i have"</td><td></td></tr><tr><td>Inbox: approvals and notifications</td><td class="say">"check my inbox"</td><td></td></tr><tr><td>Local models</td><td class="say">"show my local models"</td><td></td></tr><tr><td>Browse and download AI models</td><td class="say">"browse ai models"</td><td></td></tr><tr><td>AI skills</td><td class="say">"browse ai skills"</td><td></td></tr><tr><td>Chat history</td><td class="say">"show my chat history"</td><td></td></tr><tr><td>What's coming next (roadmap)</td><td class="say">"whats coming next"</td><td></td></tr><tr><td>What's new in Omnex</td><td class="say">"whats new in omnex"</td><td></td></tr><tr><td>Add an API key or AI</td><td class="say">"add an api key"</td><td></td></tr><tr><td>Accounts</td><td class="say">"switch accounts"</td><td></td></tr><tr><td>Your profile</td><td class="say">"edit my profile"</td><td></td></tr><tr><td>Make a picture (Images)</td><td class="say">"make an image"</td><td></td></tr><tr><td>Compare AIs (Multi-AI)</td><td class="say">"compare ais"</td><td></td></tr><tr><td>Workflows</td><td class="say">"show my workflows"</td><td></td></tr><tr><td>Schedules</td><td class="say">"show my schedules"</td><td></td></tr><tr><td>Browser tasks</td><td class="say">"open the browser agent"</td><td></td></tr><tr><td>PDF reader</td><td class="say">"read a pdf"</td><td></td></tr><tr><td>Documents</td><td class="say">"write a document"</td><td></td></tr><tr><td>Voice settings</td><td class="say">"open voice settings"</td><td></td></tr><tr><td>Sync server</td><td class="say">"check the sync server"</td><td></td></tr><tr><td>Automation queue</td><td class="say">"show the queue"</td><td></td></tr></table><h3 class="vg">Omnex pages and chat <span class="n">21</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Open a page of Omnex.</td><td class="say">"open settings", "go to notes"</td><td></td></tr><tr><td>Start a new AI chat, optionally sending a first message.</td><td class="say">"new chat", "new chat about dinner ideas"</td><td></td></tr><tr><td>Send a message or question to the AI in the open chat (no text = send what is in the chat box).</td><td class="say">"ask what is the capital of France", "send a message saying hello"</td><td></td></tr><tr><td>Type text into the focused box (in Omnex, or in another program after a confirm).</td><td class="say">"type hello world", "dictate see you at five"</td><td>Sometimes</td></tr><tr><td>Read the last AI answer aloud.</td><td class="say">"read the last answer", "what did it say"</td><td></td></tr><tr><td>Read the text of the current page aloud.</td><td class="say">"read this page"</td><td></td></tr><tr><td>Copy the last AI answer to the clipboard.</td><td class="say">"copy the last answer"</td><td></td></tr><tr><td>Ask the AI to answer the last message again.</td><td class="say">"regenerate the answer"</td><td></td></tr><tr><td>Rename the open chat.</td><td class="say">"rename this chat to trip plans"</td><td></td></tr><tr><td>Delete the open chat (asks first).</td><td class="say">"delete this chat"</td><td>Asks first</td></tr><tr><td>Switch the chat to another AI or model (by name).</td><td class="say">"switch to claude", "use llama"</td><td></td></tr><tr><td>Open a chat by its title.</td><td class="say">"open the chat about taxes"</td><td></td></tr><tr><td>Open a project by name.</td><td class="say">"open project omnex"</td><td></td></tr><tr><td>Search Omnex: pages, chats and commands.</td><td class="say">"search for invoices"</td><td></td></tr><tr><td>Press a visible button, tab or link in Omnex by its label.</td><td class="say">"click save", "press the export button"</td><td>Sometimes</td></tr><tr><td>Open a page (optional) and press one of its buttons (labels separated by |).</td><td class="say">"thumbs up"</td><td>Sometimes</td></tr><tr><td>Open a page (optional) and type into one of its boxes.</td><td class="say">"search my notes for groceries"</td><td></td></tr><tr><td>Scroll the page.</td><td class="say">"scroll down", "scroll to the top"</td><td></td></tr><tr><td>Refresh everything (like F5).</td><td class="say">"refresh"</td><td></td></tr><tr><td>Switch mini mode on or off.</td><td class="say">"mini mode"</td><td></td></tr><tr><td>Omnex window commands: full screen, new window, quick entry, wallboard, tutorial, feedback, menu, check for updates, send files to phone.</td><td class="say">"full screen", "open a new window"</td><td>Sometimes</td></tr></table><h3 class="vg">Omnex window <span class="n">9</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Full screen on or off</td><td class="say">"full screen"</td><td></td></tr><tr><td>A new Omnex window</td><td class="say">"open a new window"</td><td></td></tr><tr><td>Quick entry box</td><td class="say">"open quick entry"</td><td></td></tr><tr><td>Wallboard (second screen)</td><td class="say">"open the wallboard"</td><td></td></tr><tr><td>The tutorial</td><td class="say">"start the tutorial"</td><td></td></tr><tr><td>Report a bug or send feedback</td><td class="say">"report a bug"</td><td></td></tr><tr><td>Hide or show the menu</td><td class="say">"hide the menu"</td><td></td></tr><tr><td>Check for Omnex updates</td><td class="say">"check for updates"</td><td></td></tr><tr><td>Send files to your phone (asks first)</td><td class="say">"send files to my phone"</td><td></td></tr></table><h3 class="vg">Chat <span class="n">18</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Copy the last answer</td><td class="say">"copy the last answer"</td><td></td></tr><tr><td>Answer again</td><td class="say">"try again"</td><td></td></tr><tr><td>Summarize the chat (AI)</td><td class="say">"summarize this chat"</td><td></td></tr><tr><td>Rename the chat</td><td class="say">"rename this chat to trip plans"</td><td></td></tr><tr><td>Rename the chat (asks for the name)</td><td class="say">"rename this chat"</td><td></td></tr><tr><td>Delete the chat (asks first)</td><td class="say">"delete this chat"</td><td></td></tr><tr><td>Thumbs up on the last answer</td><td class="say">"thumbs up"</td><td></td></tr><tr><td>Thumbs down on the last answer</td><td class="say">"thumbs down"</td><td></td></tr><tr><td>Web research on or off</td><td class="say">"turn on web research"</td><td></td></tr><tr><td>Voice mode (hands-free chat)</td><td class="say">"start voice mode"</td><td></td></tr><tr><td>Attach files</td><td class="say">"attach a file"</td><td></td></tr><tr><td>Improve the prompt</td><td class="say">"improve my prompt"</td><td></td></tr><tr><td>Explain more simply (AI)</td><td class="say">"explain that simpler"</td><td></td></tr><tr><td>Keep going (AI)</td><td class="say">"keep going"</td><td></td></tr><tr><td>Make it shorter (AI)</td><td class="say">"make it shorter"</td><td></td></tr><tr><td>Make it longer (AI)</td><td class="say">"make it longer"</td><td></td></tr><tr><td>Translate the answer (AI)</td><td class="say">"translate that to spanish"</td><td></td></tr><tr><td>Turn it into a list (AI)</td><td class="say">"make it a list"</td><td></td></tr></table><h3 class="vg">Code <span class="n">14</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>New coding session</td><td class="say">"new coding session"</td><td></td></tr><tr><td>Allow the agent's request (asks first)</td><td class="say">"allow it"</td><td></td></tr><tr><td>Deny the agent's request</td><td class="say">"deny it"</td><td></td></tr><tr><td>Keep going on another AI</td><td class="say">"keep going on another ai"</td><td></td></tr><tr><td>Stop the agent's turn</td><td class="say">"stop this turn"</td><td></td></tr><tr><td>Review the changes</td><td class="say">"review the changes"</td><td></td></tr><tr><td>Commit the changes (asks first)</td><td class="say">"commit the changes"</td><td></td></tr><tr><td>Merge (asks first)</td><td class="say">"merge it"</td><td></td></tr><tr><td>Check again</td><td class="say">"check again"</td><td></td></tr><tr><td>Open the session in a terminal</td><td class="say">"open it in a terminal"</td><td></td></tr><tr><td>Session board</td><td class="say">"show the session board"</td><td></td></tr><tr><td>Side chat on this session</td><td class="say">"open a side chat"</td><td></td></tr><tr><td>Delete the session (asks first)</td><td class="say">"delete this session"</td><td></td></tr><tr><td>Run the tests (asks first)</td><td class="say">"run the tests"</td><td></td></tr></table><h3 class="vg">Notes <span class="n">4</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Read your newest notes</td><td class="say">"read my notes"</td><td></td></tr><tr><td>Search your notes</td><td class="say">"search my notes for groceries"</td><td></td></tr><tr><td>New checklist</td><td class="say">"new checklist"</td><td></td></tr><tr><td>Delete your newest note (asks first)</td><td class="say">"delete my last note"</td><td></td></tr></table><h3 class="vg">Automation <span class="n">2</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Turn automation back on</td><td class="say">"resume automation"</td><td></td></tr><tr><td>What's running</td><td class="say">"whats running"</td><td></td></tr></table><h3 class="vg">Automation, notes and Code <span class="n">12</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Run a saved workflow or scheduled prompt by name.</td><td class="say">"run the workflow daily digest"</td><td>Asks first</td></tr><tr><td>Pause all automation and agents.</td><td class="say">"pause automation"</td><td></td></tr><tr><td>Turn automation back on.</td><td class="say">"resume automation"</td><td></td></tr><tr><td>Say what's running and waiting in Automation.</td><td class="say">"what's running"</td><td></td></tr><tr><td>Emergency stop: stop every running task and agent.</td><td class="say">"emergency stop"</td><td></td></tr><tr><td>Save a note (no text = open Notes).</td><td class="say">"take a note buy milk", "new note"</td><td></td></tr><tr><td>Read your newest notes aloud.</td><td class="say">"read my notes"</td><td></td></tr><tr><td>Delete your newest note (asks first).</td><td class="say">"delete my last note"</td><td>Asks first</td></tr><tr><td>Open a Code session by its title.</td><td class="say">"open code session login bug"</td><td></td></tr><tr><td>Stop a Code session.</td><td class="say">"stop the code session login bug"</td><td></td></tr><tr><td>Send an instruction to a Code agent (the open or newest session, or one by title).</td><td class="say">"tell the coding agent to run the tests"</td><td>Asks first</td></tr><tr><td>Check which tools are installed.</td><td class="say">"check my installs"</td><td></td></tr></table><h3 class="vg">Library and installs <span class="n">6</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Search the library</td><td class="say">"search the library for chess"</td><td></td></tr><tr><td>Pause the library downloads</td><td class="say">"pause the downloads"</td><td></td></tr><tr><td>Topics for the AI to learn</td><td class="say">"learn about rust"</td><td></td></tr><tr><td>Check what's installed</td><td class="say">"check my installs"</td><td></td></tr><tr><td>Search the installs</td><td class="say">"search installs for godot"</td><td></td></tr><tr><td>Get the free natural voice</td><td class="say">"get the natural voice"</td><td></td></tr></table><h3 class="vg">Settings <span class="n">3</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Switch the look: dark (Carbon Pro) or light.</td><td class="say">"dark mode", "switch to light mode"</td><td></td></tr><tr><td>Turn offline mode on (local AI only) or off.</td><td class="say">"go offline", "go online"</td><td>Sometimes</td></tr><tr><td>Turn Advanced mode on or off (more pages and detail).</td><td class="say">"advanced mode on", "simple mode"</td><td></td></tr></table><h3 class="vg">Usage questions <span class="n">4</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>How much AI you used today</td><td class="say">"how much have i used today"</td><td></td></tr><tr><td>Spending this month</td><td class="say">"how much have i spent this month"</td><td></td></tr><tr><td>When your limits reset</td><td class="say">"when does my claude limit reset"</td><td></td></tr><tr><td>When all your limits reset</td><td class="say">"when do my limits reset"</td><td></td></tr></table><h3 class="vg">Questions and everyday <span class="n">13</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Say the time.</td><td class="say">"what time is it"</td><td></td></tr><tr><td>Say today's date.</td><td class="say">"what's the date"</td><td></td></tr><tr><td>Start a timer that notifies you.</td><td class="say">"set a timer for 5 minutes"</td><td></td></tr><tr><td>Remind you of something after a while (notification and voice).</td><td class="say">"remind me to stretch in 20 minutes"</td><td></td></tr><tr><td>Cancel your timers and reminders.</td><td class="say">"cancel my timers"</td><td></td></tr><tr><td>Say how much time is left on your timers.</td><td class="say">"how much time is left"</td><td></td></tr><tr><td>Work out a sum (no AI).</td><td class="say">"what is 12 times 7"</td><td></td></tr><tr><td>Convert units (length, weight, volume, temperature, data, speed).</td><td class="say">"convert 5 miles to km"</td><td></td></tr><tr><td>Flip a coin, roll a die or pick a number.</td><td class="say">"flip a coin", "roll a die"</td><td></td></tr><tr><td>Say how much AI you used today and this month (from Omnex's own records).</td><td class="say">"how much have I used today"</td><td></td></tr><tr><td>Say when your Claude or ChatGPT plan limits reset and how much is left.</td><td class="say">"when does my claude limit reset"</td><td></td></tr><tr><td>Say what's on the Omnex page you're looking at.</td><td class="say">"what's on my screen"</td><td></td></tr><tr><td>Say hello back.</td><td class="say">"hello"</td><td></td></tr></table><h3 class="vg">Everyday <span class="n">15</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>The time</td><td class="say">"what time is it"</td><td></td></tr><tr><td>Today's date</td><td class="say">"whats the date"</td><td></td></tr><tr><td>A timer</td><td class="say">"set a timer for 5 minutes"</td><td></td></tr><tr><td>A timer (asks how long)</td><td class="say">"set a timer"</td><td></td></tr><tr><td>A reminder</td><td class="say">"remind me to stretch in 20 minutes"</td><td></td></tr><tr><td>A reminder (asks when)</td><td class="say">"remind me to call mom"</td><td></td></tr><tr><td>Cancel timers</td><td class="say">"cancel my timers"</td><td></td></tr><tr><td>Time left on timers</td><td class="say">"how much time is left"</td><td></td></tr><tr><td>A sum</td><td class="say">"calculate 15 percent of 80"</td><td></td></tr><tr><td>Convert units</td><td class="say">"convert 5 miles to km"</td><td></td></tr><tr><td>Flip a coin</td><td class="say">"flip a coin"</td><td></td></tr><tr><td>Roll a die</td><td class="say">"roll a die"</td><td></td></tr><tr><td>A random number</td><td class="say">"pick a number between 1 and 10"</td><td></td></tr><tr><td>What's on this page</td><td class="say">"whats on my screen"</td><td></td></tr><tr><td>Hello</td><td class="say">"hello"</td><td></td></tr></table><h3 class="vg">Computer <span class="n">19</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Maximum volume</td><td class="say">"max volume"</td><td></td></tr><tr><td>Half volume</td><td class="say">"half volume"</td><td></td></tr><tr><td>File Explorer</td><td class="say">"open file explorer"</td><td></td></tr><tr><td>Task Manager</td><td class="say">"open task manager"</td><td></td></tr><tr><td>Close the browser tab (asks first)</td><td class="say">"close this tab"</td><td></td></tr><tr><td>Reopen the closed tab (asks first)</td><td class="say">"reopen the closed tab"</td><td></td></tr><tr><td>Next tab (asks first)</td><td class="say">"next tab"</td><td></td></tr><tr><td>Previous tab (asks first)</td><td class="say">"previous tab"</td><td></td></tr><tr><td>Copy in the app (asks first)</td><td class="say">"copy that"</td><td></td></tr><tr><td>Paste in the app (asks first)</td><td class="say">"paste"</td><td></td></tr><tr><td>Select all (asks first)</td><td class="say">"select all"</td><td></td></tr><tr><td>Save the file (asks first)</td><td class="say">"save the file"</td><td></td></tr><tr><td>Undo in the app (asks first)</td><td class="say">"undo in the app"</td><td></td></tr><tr><td>Find on the page (asks first)</td><td class="say">"find on the page"</td><td></td></tr><tr><td>Print (asks first)</td><td class="say">"print this"</td><td></td></tr><tr><td>Refresh the browser page (asks first)</td><td class="say">"refresh the browser"</td><td></td></tr><tr><td>Snap the window left or right (asks first)</td><td class="say">"snap this window left"</td><td></td></tr><tr><td>Switch windows (asks first)</td><td class="say">"switch windows"</td><td></td></tr><tr><td>Control Panel</td><td class="say">"open control panel"</td><td></td></tr></table><h3 class="vg">Computer: apps, windows and browser <span class="n">8</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Open a new browser tab, optionally for a website or search, in a named browser.</td><td class="say">"open a new tab", "open a new tab in chrome"</td><td></td></tr><tr><td>Open a website by name or address.</td><td class="say">"open youtube", "go to github.com"</td><td></td></tr><tr><td>Search the web (Google, YouTube or Bing).</td><td class="say">"search the web for cat videos", "google how tall is everest"</td><td></td></tr><tr><td>Open an installed app by name.</td><td class="say">"open godot", "launch vs code"</td><td></td></tr><tr><td>Bring an open app's window to the front (opens the app if it isn't running).</td><td class="say">"switch to chrome"</td><td></td></tr><tr><td>Minimize, maximize, restore or close a window by app name (no name = the active window). Closing asks first.</td><td class="say">"minimize chrome", "close notepad"</td><td>Sometimes</td></tr><tr><td>Show the desktop (minimize every window; say it again to bring them back).</td><td class="say">"show desktop"</td><td></td></tr><tr><td>Press keys or a shortcut in the focused program, like ctrl+s or enter. Asks first.</td><td class="say">"press control s", "press enter"</td><td>Asks first</td></tr></table><h3 class="vg">Computer: sound, files and system <span class="n">8</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Turn the sound up or down, mute or unmute, or set it to a percent.</td><td class="say">"volume up", "mute"</td><td></td></tr><tr><td>Play, pause, next or previous track (media keys).</td><td class="say">"pause the music", "next song"</td><td></td></tr><tr><td>Open a folder: desktop, documents, downloads, pictures, music, videos, or a folder by name inside those or your granted folders.</td><td class="say">"open my downloads"</td><td></td></tr><tr><td>Open a document by name from your usual folders (programs and scripts are never opened).</td><td class="say">"open the file notes.txt"</td><td></td></tr><tr><td>Create a folder on the desktop or in documents, downloads, pictures, music or videos.</td><td class="say">"create a folder called ideas on the desktop"</td><td></td></tr><tr><td>Open a Windows Settings page.</td><td class="say">"open sound settings"</td><td></td></tr><tr><td>Take a screenshot (saved in the Omnex data folder).</td><td class="say">"take a screenshot"</td><td></td></tr><tr><td>Lock, sleep, restart or shut down the computer. Always asks first; sleep, restart and shut down count down 10 seconds.</td><td class="say">"lock the computer", "restart the computer"</td><td>Asks first</td></tr></table><h3 class="vg">Voice <span class="n">26</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Stop speaking, stop the answer being written and drop anything waiting.</td><td class="say">"stop", "cancel"</td><td></td></tr><tr><td>Stop listening until the hotkey or mic button is used.</td><td class="say">"stop listening", "go to sleep"</td><td></td></tr><tr><td>Show and say what voice control can do.</td><td class="say">"help", "what can I say"</td><td></td></tr><tr><td>Change the voice: faster, slower, female, male, British, wake phrase, or turn voice control off.</td><td class="say">"speak faster", "use a british voice"</td><td></td></tr><tr><td>The voice library: open it, switch to a voice by name or style, next or previous voice, list, preview or favorite a voice.</td><td class="say">"open the voice library", "switch to the storyteller voice"</td><td></td></tr><tr><td>Undo the last thing voice control did, where possible.</td><td class="say">"undo that"</td><td></td></tr><tr><td>Do the last command again.</td><td class="say">"do that again"</td><td></td></tr><tr><td>Teach a custom command: when you say a phrase, run several commands.</td><td class="say">"when I say work mode open vs code and open chrome"</td><td></td></tr><tr><td>Rename the custom command you just made.</td><td class="say">"call it focus instead"</td><td></td></tr><tr><td>List your custom commands.</td><td class="say">"list my custom commands"</td><td></td></tr><tr><td>Forget a custom command (asks first).</td><td class="say">"forget the command work mode"</td><td>Asks first</td></tr><tr><td>Scan this computer's apps, projects and folders and suggest new voice commands to approve (free, local).</td><td class="say">"update voice commands"</td><td></td></tr><tr><td>Speak faster</td><td class="say">"speak faster"</td><td></td></tr><tr><td>Speak slower</td><td class="say">"speak slower"</td><td></td></tr><tr><td>A female voice</td><td class="say">"use a female voice"</td><td></td></tr><tr><td>A male voice</td><td class="say">"use a male voice"</td><td></td></tr><tr><td>A British voice</td><td class="say">"use a british voice"</td><td></td></tr><tr><td>A British male voice</td><td class="say">"use a british male voice"</td><td></td></tr><tr><td>Change the wake phrase</td><td class="say">"change the wake word to jarvis"</td><td></td></tr><tr><td>Turn voice control off</td><td class="say">"turn off voice control completely"</td><td></td></tr><tr><td>Undo the last action</td><td class="say">"undo that"</td><td></td></tr><tr><td>Do it again</td><td class="say">"do that again"</td><td></td></tr><tr><td>Make voice commands from your apps and projects</td><td class="say">"find new voice commands"</td><td></td></tr><tr><td>Your custom commands</td><td class="say">"list my custom commands"</td><td></td></tr><tr><td>Rename the custom command you just made</td><td class="say">"call it focus instead"</td><td></td></tr><tr><td>Forget a custom command (asks first)</td><td class="say">"forget the command work mode"</td><td></td></tr></table><h3 class="vg">Voice library <span class="n">9</span></h3><table class="vc"><tr><th style="width:44%">What it does</th><th>Say (example)</th><th style="width:12%">Confirm</th></tr><tr><td>Open the voice library</td><td class="say">"open the voice library"</td><td></td></tr><tr><td>The next voice</td><td class="say">"next voice"</td><td></td></tr><tr><td>The previous voice</td><td class="say">"previous voice"</td><td></td></tr><tr><td>Say which voices there are</td><td class="say">"list voices"</td><td></td></tr><tr><td>Preview a voice</td><td class="say">"preview the noir voice"</td><td></td></tr><tr><td>Add a voice to favorites</td><td class="say">"favorite this voice"</td><td></td></tr><tr><td>Remove a voice from favorites</td><td class="say">"unfavorite this voice"</td><td></td></tr><tr><td>Switch to a voice by name or style</td><td class="say">"switch to the storyteller voice"</td><td></td></tr><tr><td>Switch to a character voice</td><td class="say">"use the british assistant"</td><td></td></tr></table>
+<p class="small">"Sometimes" = depends on details (for example typing into another program, or pressing a button labeled delete, send or buy). Buy, pay, checkout and send-money buttons are always refused.</p>
+</section>
+</body></html>

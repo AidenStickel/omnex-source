@@ -227,143 +227,6 @@
   font-weight: 700;
 }
 
-/* ===================== Look #1 Mica Violet (Windows 11 Fluent, dark Mica) ===================== */
-:root[data-theme="mica"] {
-  --bg: #1f1d24;
-  --bg-elev: #2a2830;
-  --bg-elev-2: #34313b;
-  --border: #3b3843;
-  --text: #f3f2f6;
-  --text-muted: #a9a6b3;
-  --accent: #9d6bff;
-  --accent-soft: #b794ff;
-  --accent-deep: #3a1f6e;
-  --accent-contrast: #ffffff;
-  --danger: #ff6b81;
-  --ok: #6ccb8f;
-  --warn: #f2c66d;
-  --user-bubble: #3d2f63;
-  --shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
-  color-scheme: dark;
-}
-:root[data-theme="mica"] body {
-  font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  background: radial-gradient(120% 80% at 0% 0%, #2b2436 0%, #1f1d24 55%) fixed;
-}
-:root[data-theme="mica"] .sidebar {
-  background: transparent;
-  border-right-color: transparent;
-}
-:root[data-theme="mica"] .nav-item.active {
-  background: rgba(255, 255, 255, 0.06);
-  box-shadow: inset 3px 0 0 var(--accent-soft);
-}
-:root[data-theme="mica"] .card,
-:root[data-theme="mica"] .modal {
-  border-radius: 8px;
-  background: rgba(42, 40, 48, 0.86);
-}
-:root[data-theme="mica"] .btn,
-:root[data-theme="mica"] .input,
-:root[data-theme="mica"] .select,
-:root[data-theme="mica"] textarea {
-  border-radius: 6px;
-}
-:root[data-theme="mica"] .btn-primary {
-  background: var(--accent-soft);
-  border-color: var(--accent-soft);
-  color: #1b1030;
-}
-
-/* ===================== Look #2 Graphite Pro (dense pro tool) ===================== */
-:root[data-theme="graphite"] {
-  --bg: #17181b;
-  --bg-elev: #1e1f23;
-  --bg-elev-2: #26282d;
-  --border: #2c2e34;
-  --text: #e6e6ea;
-  --text-muted: #8c8f99;
-  --accent: #8b5cf6;
-  --accent-soft: #a78bfa;
-  --accent-deep: #2e1d5c;
-  --accent-contrast: #ffffff;
-  --danger: #f05d6c;
-  --ok: #4fc28a;
-  --warn: #e0b44c;
-  --user-bubble: #2b2540;
-  --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-  color-scheme: dark;
-}
-:root[data-theme="graphite"] body {
-  font-size: 13px;
-}
-:root[data-theme="graphite"] .sidebar {
-  background: #141518;
-}
-:root[data-theme="graphite"] .card,
-:root[data-theme="graphite"] .modal {
-  border-radius: 6px;
-}
-:root[data-theme="graphite"] .btn,
-:root[data-theme="graphite"] .input,
-:root[data-theme="graphite"] .select,
-:root[data-theme="graphite"] textarea,
-:root[data-theme="graphite"] .nav-item {
-  border-radius: 5px;
-}
-:root[data-theme="graphite"] .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-/* ===================== Look #3 Sand & Ink (warm paper, plum ink, serif headings) ===================== */
-:root[data-theme="sand"] {
-  --bg: #f4efe6;
-  --bg-elev: #fbf8f2;
-  --bg-elev-2: #efe7da;
-  --border: #e2d7c5;
-  --text: #2b1d3a;
-  --text-muted: #7a6b80;
-  --accent: #5b2a86;
-  --accent-soft: #7c46ab;
-  --accent-deep: #2e1046;
-  --accent-contrast: #ffffff;
-  --danger: #b83a4b;
-  --ok: #2f8a5b;
-  --warn: #a8731a;
-  --user-bubble: #eadff3;
-  --shadow: 0 1px 3px rgba(60, 40, 20, 0.08);
-  color-scheme: light;
-}
-:root[data-theme="sand"] .sidebar {
-  background: #f8f3ea;
-}
-:root[data-theme="sand"] h1,
-:root[data-theme="sand"] h2,
-:root[data-theme="sand"] h3,
-:root[data-theme="sand"] .brand-name {
-  font-family: Georgia, "Times New Roman", serif;
-}
-:root[data-theme="sand"] .card,
-:root[data-theme="sand"] .modal {
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-}
-:root[data-theme="sand"] .btn,
-:root[data-theme="sand"] .input,
-:root[data-theme="sand"] .select,
-:root[data-theme="sand"] textarea {
-  border-radius: 10px;
-}
-:root[data-theme="sand"] .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-:root[data-theme="sand"] .seg button.on {
-  color: #fff;
-}
-
 /* ---------- Advanced mode: chat side panel ---------- */
 .chat-layout.with-side {
   grid-template-columns: 260px 1fr 250px;
@@ -906,6 +769,10 @@
 .sk-where { padding: 0; overflow: hidden; }
 .sk-where-row { padding: 10px 12px; gap: 8px; border-top: 1px solid var(--border); }
 .sk-where-row:first-child { border-top: none; }
+/* N196 Skills manager 2: the warning list and its matched lines. */
+.sk-warn { display: grid; gap: 6px; }
+.sk-warn-row { border-top: 1px solid var(--border); padding-top: 6px; display: grid; gap: 4px; }
+.sk-warn-ex { display: block; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--warn) 7%, transparent); white-space: pre-wrap; word-break: break-word; }
 .sk-where-row .grow { display: flex; flex-direction: column; min-width: 0; }
 .sk-path { font-size: 11px; }
 .sk-files { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; max-height: 220px; overflow: auto; }
@@ -916,3 +783,13 @@
 .aim-downloads.card { padding: 10px 14px; }
 .sk-store .hf-bar > button.btn { flex: none; width: auto; }
 .aim-store label.aim-runtime { flex-direction: row; align-items: center; display: flex; width: auto; }
+
+/* Install dialog: choose the drive or folder an app goes to. */
+.ins-place { width: min(620px, 94vw); display: flex; flex-direction: column; gap: 10px; }
+.ins-place .ins-label { margin-top: 4px; }
+.ins-drives { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ins-drive { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-elev-1, transparent); color: inherit; cursor: pointer; text-align: left; }
+.ins-drive.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.ins-drive:disabled { cursor: default; opacity: 0.7; }
+.ins-place-progress { display: flex; flex-direction: column; gap: 6px; }
+.ins-place-progress .install-bar { margin-top: 0; }

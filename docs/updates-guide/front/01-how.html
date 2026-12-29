@@ -1,0 +1,42 @@
+<section>
+<h2 id="how">How to use this guide</h2>
+<h3>Reading a chapter</h3>
+<ul class="tight">
+<li>Each update has one chapter. The newest update comes first.</li>
+<li>Each chapter starts with a header box: the date, one line on what it does, its status and its main commits.</li>
+<li>Then come the same eight sections in every chapter: what it is and why; what you can do with it; how to use it, step by step; every feature and what it does; settings and defaults; how to test it; known limits; references.</li>
+<li>Quoted phrases in <span class="say">"blue italics"</span> are things you can say. Words in [brackets] are optional. A slash separates choices.</li>
+<li>Gray quoted lines like <span class="reply">"Welcome home, sir."</span> are what Omnex or Argus says back.</li>
+<li><b>Bold</b> words are buttons, tabs, cards and pages. <code>Code</code> words are setting keys and file paths.</li>
+<li>Numbers in brackets, like [12], point to the References at the end of the chapter and of the guide. They follow IEEE style {R:ext:ieee}. Paths are relative to the Omnex source folder.</li>
+</ul>
+<h3>Finding things in the app</h3>
+<ul class="tight">
+<li>Since December 28, Omnex has 9 hubs: Home plus 8 hub pills across the top. Hover a pill to see its pages {R:src/lib/pillHubs.ts}.</li>
+<li>Chapters say where to click today, for example "<b>Argus</b> hub, <b>Stage</b> tab". The Pill Tabs chapter has a full "Where did my page go?" table.</li>
+<li>Some tools show only in <b>Advanced</b> mode. Switch with <b>Simple / Advanced</b> in the header.</li>
+</ul>
+<h3>Trying these updates</h3>
+<ul class="tight">
+<li>Every update in this edition is built and merged on branch <i>overhaul</i>. The installed Omnex 5.12.0 does not have them {R:STATUS.md}.</li>
+<li>You try them in the overhaul build on this PC (the test copy). Merging overhaul into main and publishing a release are your decisions {R:PROJECT_CONTEXT.md}, {R:docs/blueprint/QUESTIONS.md}.</li>
+<li>Each chapter's "How to test it" is a short session for the real PC. The guide marks untested features {NT}.</li>
+</ul>
+<h3>Where to find the newest copy</h3>
+<ul class="tight">
+<li>The PDF is <code>docs/Omnex_Updates_Guide.pdf</code>. A copy also lands in the <b>Omnex Stuff</b> folder on the Desktop after each commit.</li>
+<li>The guide is rebuilt after every update. The newest chapter is always the first one after the timeline.</li>
+</ul>
+<!-- ref: ext:ieee | IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021. -->
+</section>
+
+<section>
+<h2 id="toc">Contents</h2>
+{TOC}
+</section>
+
+<section>
+<h2 id="timeline">Timeline: every update, newest first</h2>
+<p>One row per update. The number in parentheses is the chapter's first page.</p>
+{TIMELINE}
+</section>

@@ -1,0 +1,209 @@
+<!-- title: src/lib/voice/v3/autopilot.ts | Self-improve autopilot (jobs, idle rules, downloads) -->
+<!-- title: src/components/voicepage/extras/AutopilotCard.tsx | Self-improve autopilot card (Memory tile) -->
+<!-- title: src/lib/voice/v3/analytics.ts | Voice analytics math (ranges, sources, goals) -->
+<!-- title: src/components/voicepage/extras/AnalyticsSheet.tsx | Analytics sheet -->
+<!-- title: src/components/voicepage/extras/HistoryCard.tsx | History browser -->
+<!-- title: src/lib/voice/v3/practicePrefs.ts | Practice kinds, review and schedule -->
+<!-- title: src/components/voicepage/PracticeControls.tsx | Practice controls (Getting smarter card) -->
+<!-- title: src/components/voice/PanelExtras.tsx | Voice panel extras (live view, Repeat, Teach this, Mute) -->
+<!-- title: src/components/VoiceControl.tsx | Voice control (push-to-talk, weekly recap, start-up check) -->
+<!-- title: src/lib/voice/v3/quiet.ts | Quiet hours and Mute replies -->
+<!-- title: src/components/voicepage/extras/QuietHours.tsx | Quiet hours card -->
+<!-- title: src/lib/voice/v3/tips.ts | "You could also say" tips -->
+<!-- title: src/lib/voice/v3/health.ts | Service lights, Fix it and the start-up check -->
+<!-- title: src/components/voicepage/extras/HealthSheet.tsx | Health sheet -->
+<!-- title: src/components/voicepage/extras/BrainView.tsx | Brain view (Memory tile) -->
+<!-- title: src/lib/voice/v3/bench.ts | Benchmarks and the winner rule -->
+<!-- title: src/lib/voice/v3/benchReal.ts | Benchmarks wired to the model slots -->
+<!-- title: src/components/voicepage/extras/BenchCard.tsx | Benchmarks card -->
+<!-- title: src-tauri/src/voice3/extras.rs | Rust: recordings, export, import, storage, idle -->
+<!-- title: src/lib/voice/v3/proof.ts | Weekly recap -->
+<!-- title: src/lib/voicePage.ts | Voice page tiles -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hubs and pages -->
+<h3>What it is and why</h3>
+<p>This update gives voice control every useful button and number. On December 25 you asked to "add as much to the current system as possible, missing buttons, data/analytics", and you picked "all at once" {R:docs/superpowers/specs/2026-12-25-voice-extras-design.md}. The spec states the goal: see how voice control is doing, fix it from anywhere, check its health, and compare models with your own history.</p>
+<p>It adds two new tiles to the Voice page (<b>Analytics</b> and <b>Health</b>), new buttons in the voice pop-up panel, practice controls, a brain view, quiet hours, benchmarks and tips {R:git:b2ccb45}. It also adds the <b>Self-improve autopilot</b>. You approved it the same day as one switch that stays off until you turn it on {R:DEVELOPMENT_LOG.md}. All numbers come from what voice control already logs on this PC. Nothing here uses the cloud or tokens {INF}.</p>
+<div class="how"><b>Where it lives today:</b> the Voice page is the <b>Voice</b> tab of the <b>Argus</b> hub pill {R:src/lib/pillHubs.ts}. Its tiles are Commands, Create, Listening, Mic &amp; switches, Voices, Models, Memory, Activity, Analytics, Health, Test my voice and Settings {R:src/lib/voicePage.ts}.</div>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See what share of commands voice control understood on the first try, for today, 7 days, 30 days or all time.</li>
+<li>See how long each step takes (hearing, understanding, acting, speaking) and which commands fail most.</li>
+<li>See which rung of the meaning ladder answered each command, and how sure it was.</li>
+<li>Set your own goals and watch progress bars fill.</li>
+<li>Search every past command, replay its recording and fix a wrong one.</li>
+<li>Repeat the last command, teach it what a phrase should have done, or mute spoken replies for an hour, all from the voice panel.</li>
+<li>Hold the mic button to talk and let go to send.</li>
+<li>Run a Quick or Full practice, tick which new wordings to keep, or schedule a daily practice.</li>
+<li>See which voice services are down and start them all with one <b>Fix it</b> button.</li>
+<li>Export the voice brain to a file, import it on another PC, and see disk use.</li>
+<li>Set quiet hours with text-only answers.</li>
+<li>Benchmark your hearing, thinking and speaking models on your own commands and switch to a clear winner.</li>
+<li>Let the autopilot practice, retrain and benchmark while you are away.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Analytics, goals and history</h4>
+<ol class="steps">
+<li>Click the <b>Argus</b> hub pill, then the <b>Voice</b> tab. Click the <b>Analytics</b> tile {R:src/pages/VoicePage.tsx}.</li>
+<li>Pick a range at the top: <b>Today</b>, <b>7 days</b>, <b>30 days</b> or <b>All time</b> {R:src/lib/voice/v3/analytics.ts}.</li>
+<li>Read the <b>Understood first try</b> card and chart. Each bar shows "x of y" commands.</li>
+<li>In <b>Goals</b>, click <b>Edit goals</b>, type new targets, then click <b>Save goals</b> {R:src/components/voicepage/extras/AnalyticsSheet.tsx}.</li>
+<li>Scroll to <b>History</b>. Type in <b>Search what you said</b>, pick a day, pick <b>Worked</b> or <b>Failed or fixed</b>, or pick a ladder step {R:src/components/voicepage/extras/HistoryCard.tsx}.</li>
+<li>Click <b>Replay</b> to hear a past command. Click <b>Fix it</b>, type the command it should have run (for example "open spotify"), then click <b>Save</b>.</li>
+</ol>
+<h4>Voice panel buttons and push-to-talk</h4>
+<ol class="steps">
+<li>Open the voice panel (the round mic button) and say a command. While it listens, a mic level bar shows. After the command, the panel shows <b>Answered by:</b> and <b>Sure:</b> with a percentage {R:src/components/voice/PanelExtras.tsx}.</li>
+<li>Click <b>Repeat last</b> to run the last command again.</li>
+<li>Click <b>Teach this</b>, type what the last phrase should have done, then click <b>Teach</b>.</li>
+<li>Click <b>Mute replies 1 h</b> for one hour of text-only answers. Click <b>Unmute replies</b> to end it early.</li>
+<li>For push-to-talk, press and hold the mic button, speak, then let go. A hold longer than 0.4 seconds sends on release. A short click listens as before {R:src/components/VoiceControl.tsx}.</li>
+</ol>
+<h4>Practice</h4>
+<ol class="steps">
+<li>Open the <b>Memory</b> tile. Find the <b>Getting smarter</b> card {R:src/components/voicepage/PracticeControls.tsx}.</li>
+<li>Click <b>Quick practice</b> (about 10 commands, about 2 minutes) or <b>Full practice</b> (every built-in command).</li>
+<li>While it runs, use <b>Pause practice</b>, <b>Resume practice</b> or <b>Stop practice</b>. Stop keeps nothing from that run.</li>
+<li>When <b>Review before keeping</b> appears, untick wordings you do not want. Click <b>Keep N ticked</b>.</li>
+<li>To schedule, tick <b>Schedule a practice every day at</b>, set the time and pick <b>Quick</b> or <b>Full</b>.</li>
+</ol>
+<h4>Health and voice data</h4>
+<ol class="steps">
+<li>Open the <b>Health</b> tile {R:src/components/voicepage/extras/HealthSheet.tsx}.</li>
+<li>Read the <b>Services</b> lights. Click <b>Start</b> next to one service, or <b>Fix it</b> to start everything that is down. Click <b>Check again</b> to refresh.</li>
+<li>Read the <b>Start-up check</b> card for the latest mic, hearing and speaking result.</li>
+<li>In <b>Voice data</b>, click <b>Export the brain…</b> to save a file. Click <b>Import a brain…</b> to load one {ASK}. Omnex asks first and keeps the old brain as <code>before-import.json</code>.</li>
+</ol>
+<h4>Brain view, quiet hours and benchmarks</h4>
+<ol class="steps">
+<li>In the <b>Memory</b> tile, find the <b>Brain</b> card. Type a phrase such as "keep the music going" and click <b>Closest meanings</b> {R:src/components/voicepage/extras/BrainView.tsx}.</li>
+<li>Read <b>Mixed up most</b> for the command pairs it confuses.</li>
+<li>Open the <b>Settings</b> tile. In <b>Quiet hours</b>, tick <b>Quiet from</b> and set the two times {R:src/components/voicepage/extras/QuietHours.tsx}.</li>
+<li>In the <b>Analytics</b> tile, scroll to <b>Benchmarks</b>. Click <b>Hearing benchmark</b>, <b>Thinking benchmark</b> or <b>Voice benchmark</b> {R:src/components/voicepage/extras/BenchCard.tsx}.</li>
+<li>If a winner appears, click <b>Switch (tested first)</b>. The model is used only if it passes its slot test.</li>
+</ol>
+<h4>Self-improve autopilot</h4>
+<ol class="steps">
+<li>Open the <b>Memory</b> tile. Find the <b>Self-improve autopilot</b> card {R:src/components/voicepage/extras/AutopilotCard.tsx}.</li>
+<li>Tick <b>Let voice control improve itself while I'm away</b>.</li>
+<li>Set the largest download size in GB (default 10).</li>
+<li>Leave the PC alone. The card lists the last six autopilot and practice results. The weekly recap in the <b>Home</b> hub's <b>Inbox</b> lists what it did {R:src/lib/voice/v3/proof.ts}.</li>
+<li>Untick the box to turn it off. It stops its own run at the next step. A practice you started keeps going {R:src/lib/voice/v3/autopilot.ts}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Logging and analytics</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Run log</b></td><td>Every command keeps its ladder step, sureness, the time of each step, failures and the recording name. It keeps up to 1,000 entries {R:git:319be5e} {R:src/lib/voice/v3/learning.ts}. Typed commands record no hearing time {R:git:f2149ed}.</td><td>Automatic.</td></tr>
+<tr><td><b>Analytics sheet</b></td><td>Shows understood-first-try with a bar chart, goals, speed per step, top and most-failed commands, and where answers came from. Ranges: today by hour, 7 and 30 days by day, all time by week {R:docs/superpowers/specs/2026-12-25-voice-extras-design.md}.</td><td><b>Analytics</b> tile.</td></tr>
+<tr><td><b>First try rule</b></td><td>A command counts as first try when it did not fail, was not fixed and was not answered through "Did you mean" {R:src/lib/voice/v3/analytics.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Speed per step</b></td><td>Median and slowest time for hearing, understanding, acting and speaking.</td><td><b>Analytics</b> tile.</td></tr>
+<tr><td><b>Where answers came from</b></td><td>Counts answers by source: Built-in, Synonym, Learned, Context, Meaning match, Small model, Home AI, Asked you. Older entries show "Not recorded".</td><td><b>Analytics</b> tile.</td></tr>
+<tr><td><b>Goals</b></td><td>Three editable goals with progress bars: 95% understood first try, built-in commands under 400 ms, home AI answers under 2,000 ms. A met goal shows a check mark.</td><td><b>Edit goals</b> in Analytics.</td></tr>
+<tr><td><b>History browser</b></td><td>Search, filter by day, outcome and ladder step. Shows the newest 200 matches. <b>Replay</b> plays the saved recording. <b>Fix it</b> teaches the right command {R:src/components/voicepage/extras/HistoryCard.tsx}.</td><td><b>History</b> card in Analytics.</td></tr>
+<tr><td><b>Weekly recap</b></td><td>Once a week, a note titled "Voice control this week" goes to the Inbox only. It lists new wordings, first-try share against the week before, and autopilot work {R:src/components/VoiceControl.tsx}.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Voice panel</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Live view</b></td><td>A mic level bar while listening. After a command: the ladder step that answered and the sureness percent {R:src/components/voice/PanelExtras.tsx}.</td><td>Automatic in the voice panel.</td></tr>
+<tr><td><b>Repeat last</b></td><td>Runs the last heard command again, as if typed.</td><td><b>Repeat last</b> button.</td></tr>
+<tr><td><b>Teach this</b></td><td>A box for what the last phrase should have done. Saved as a fix.</td><td><b>Teach this</b> button.</td></tr>
+<tr><td><b>Mute replies 1 h</b></td><td>No spoken replies for one hour. Answers still show as text {R:src/lib/voice/v3/quiet.ts}.</td><td><b>Mute replies 1 h</b> button.</td></tr>
+<tr><td><b>Push-to-talk</b></td><td>Hold the mic button to talk. Release after 0.4 seconds or more sends at once {R:src/components/VoiceControl.tsx}.</td><td>Hold the round mic button.</td></tr>
+<tr><td><b>Service warnings</b></td><td>Warns when LM Studio is off, when the meaning model is off, or when no hearing service runs {R:src/lib/voice/v3/health.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Tips</b></td><td>"You could also say ..." with a known wording at least two words shorter. At most once per command per day {R:src/lib/voice/v3/tips.ts}.</td><td>Automatic after a command that worked.</td></tr>
+</tbody></table>
+<h4>Practice, brain and data</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Quick / Full practice</b></td><td>Quick tests 8 command targets and 2 apps. Full tests up to 1,000 targets and 30 apps {R:src/lib/voice/v3/practicePrefs.ts}. Today's fixes join the practice (up to 10).</td><td><b>Quick practice</b> or <b>Full practice</b> in <b>Getting smarter</b>.</td></tr>
+<tr><td><b>Pause / Resume / Stop</b></td><td>Controls a running practice. Stop keeps nothing from that run {R:src/components/voicepage/PracticeControls.tsx}.</td><td>Buttons while practice runs.</td></tr>
+<tr><td><b>Review before keeping</b></td><td>Lists new wordings with checkboxes. Only ticked ones are kept. Never used for runs that nobody watches.</td><td>Appears after a practice.</td></tr>
+<tr><td><b>Schedule a practice</b></td><td>Runs a daily practice at your time. It starts only in the 30 minutes after that time; a missed one is skipped {R:src/lib/voice/v3/practicePrefs.ts}.</td><td>Tick <b>Schedule a practice every day at</b>.</td></tr>
+<tr><td><b>Brain view</b></td><td>Shows how many meanings it knows, the small model's score on new phrases against plain matching, whether it is in use, and when it was last retrained. Finds the 5 closest meanings for a typed phrase. Lists the pairs it mixes up most {R:src/components/voicepage/extras/BrainView.tsx}.</td><td><b>Brain</b> card in Memory.</td></tr>
+<tr><td><b>Service lights</b></td><td>Five lights: LM Studio (home AI), Meaning model, Parakeet (fast hearing), whisper.cpp (backup hearing), Orpheus voice-copy API {R:src/lib/voice/v3/health.ts}.</td><td><b>Health</b> tile.</td></tr>
+<tr><td><b>Fix it</b></td><td>Starts everything that is down: LM Studio for the first two lights, the hearing service for Parakeet and whisper.cpp, the voice-copy API for Orpheus.</td><td><b>Fix it</b> in Health.</td></tr>
+<tr><td><b>Start-up check</b></td><td>About 15 seconds after Omnex starts with voice on, it checks mic, hearing and speaking. A panel note appears only when something is wrong {R:src/components/VoiceControl.tsx}. It also starts LM Studio and the voice-copy API once if they are down, and rechecks every minute while a light is down {R:src/lib/voice/v3/health.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Export / Import the brain</b></td><td>Saves or loads what voice control learned. Import checks the file before writing and keeps the old brain as <code>before-import.json</code>. Import is blocked while a practice runs {R:src-tauri/src/voice3/extras.rs} {R:git:f2149ed}.</td><td><b>Export the brain…</b> / <b>Import a brain…</b> in Health.</td></tr>
+<tr><td><b>Storage use</b></td><td>Disk size of the brain, meaning index, small model, practice wordings, other voice data and recordings (with a file count).</td><td><b>Voice data</b> card in Health.</td></tr>
+<tr><td><b>Quiet hours</b></td><td>No spoken replies between two times. Omnex still listens and shows answers as text. The hours may cross midnight {R:src/lib/voice/v3/quiet.ts}.</td><td><b>Quiet hours</b> card in the Settings tile.</td></tr>
+</tbody></table>
+<h4>Benchmarks and the autopilot</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Hearing benchmark</b></td><td>Plays up to 15 past commands through each installed hearing model. It uses your recordings first, else this PC's voice saying past commands {R:src/lib/voice/v3/bench.ts}.</td><td><b>Hearing benchmark</b> button.</td></tr>
+<tr><td><b>Thinking benchmark</b></td><td>Sends up to 20 hard past phrases (fixes, AI or meaning-match answers, practice wordings) to each local AI. Each answer gets 15 seconds.</td><td><b>Thinking benchmark</b> button.</td></tr>
+<tr><td><b>Voice benchmark</b></td><td>Times each speaking voice on the same sentences.</td><td><b>Voice benchmark</b> button.</td></tr>
+<tr><td><b>Winner rule</b></td><td>A model wins when it is 10 or more points better, or as good, at least 60% right and 30% faster. A 0% model never wins. The note goes to the Inbox {R:src/lib/voice/v3/benchReal.ts}.</td><td>After a benchmark.</td></tr>
+<tr><td><b>Switch (tested first)</b></td><td>Switches the slot to the winner through the model-slot test. A model that fails is not used {R:src/components/voicepage/extras/BenchCard.tsx}.</td><td>Button next to the winner.</td></tr>
+<tr><td><b>Self-improve autopilot</b></td><td>Works only after 10 minutes with no key or mouse input and with Game mode off. Pauses within about 3 seconds when you touch the PC (input in the last 30 seconds), resumes after a minute idle {R:src/lib/voice/v3/autopilot.ts}.</td><td>Tick the box in the <b>Self-improve autopilot</b> card.</td></tr>
+<tr><td><b>Nightly job</b></td><td>A quick practice with the day's fixes, then a retrain of the small model, then conversation tuning. Runs before 7 AM, or any time once 36 hours have passed.</td><td>Autopilot.</td></tr>
+<tr><td><b>Weekly job</b></td><td>A full practice, then the self-made commands pass, conversation tuning and a conversation report. It covers that night's practice.</td><td>Autopilot.</td></tr>
+<tr><td><b>Monthly job</b></td><td>The hearing, thinking and voice benchmarks. A winner is switched in only if it passes its slot test, with an Inbox note. Then at most one better model download.</td><td>Autopilot.</td></tr>
+<tr><td><b>Autopilot downloads</b></td><td>Picks one model for hearing, thinking or speaking that fits this PC (green), is within the size limit, scores over 5% better than the current one, and has room on disk. It skips slots you do not use and waits while another download runs {R:src/lib/voice/v3/autopilot.ts}.</td><td>Monthly job.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Self-improve autopilot<br><code>device.voice.autopilot</code></td><td><b>Argus</b> hub, <b>Voice</b> tab, <b>Memory</b> tile</td><td>Off</td><td>Turns on the idle-time nightly, weekly and monthly jobs {R:src/lib/voice/v3/autopilot.ts}.</td></tr>
+<tr><td>Largest download<br><code>device.voice.autopilotMaxGb</code></td><td>Same card</td><td>10 GB (1 to 200)</td><td>The biggest model the autopilot may download, one at a time.</td></tr>
+<tr><td>Review before keeping<br><code>device.voice.reviewPractice</code></td><td><b>Memory</b> tile, <b>Getting smarter</b></td><td>For Full practice</td><td>Choices: for Full practice, for every practice, never {R:src/lib/voice/v3/practicePrefs.ts}.</td></tr>
+<tr><td>Schedule a practice<br><code>device.voice.practiceSchedule</code></td><td><b>Memory</b> tile, <b>Getting smarter</b></td><td>Off, 03:00, Quick</td><td>A daily practice at the set time.</td></tr>
+<tr><td>Quiet hours<br><code>device.voice.quietHours</code></td><td><b>Settings</b> tile, <b>Quiet hours</b></td><td>Off, 22:00 to 07:00</td><td>Text-only answers between the times {R:src/lib/voice/v3/quiet.ts}.</td></tr>
+<tr><td>Goals<br><code>device.voice.goals</code></td><td><b>Analytics</b> tile, <b>Edit goals</b></td><td>95%, 400 ms, 2,000 ms</td><td>Targets for the progress bars {R:src/lib/voice/v3/analytics.ts}.</td></tr>
+<tr><td>Keep each command's recording<br><code>device.voice.saveAudio</code></td><td><b>Settings</b> tile, <b>Privacy</b></td><td>Off</td><td>Saves WAV files that <b>Replay</b> and the hearing benchmark use {R:src/lib/voice/engines.ts}. This switch existed before this update.</td></tr>
+</tbody></table>
+<p>Mute replies 1 h is kept in the window's local storage (<code>omnex.voice.muteUntil</code>), not in settings {R:src/lib/voice/v3/quiet.ts}. The autopilot also stores its own run times in <code>device.voice.autopilotState</code>. You never edit that one.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub, <b>Voice</b> tab. Say three commands, one of them wrong on purpose.</li>
+<li>Open <b>Analytics</b>. Check that the first-try share, speed table and sources show your commands.</li>
+<li>In <b>History</b>, click <b>Fix it</b> on the wrong one and save the right command. Check <b>Brain</b> in <b>Memory</b> lists the pair under <b>Mixed up most</b>.</li>
+<li>In the voice panel, click <b>Repeat last</b>, then <b>Mute replies 1 h</b>. Say a command and confirm the answer is text only. Unmute.</li>
+<li>Hold the mic button, say "what time is it", and let go. It should answer without waiting for silence.</li>
+<li>Open <b>Health</b>. Close LM Studio, click <b>Check again</b>, then <b>Fix it</b>. The light should turn green.</li>
+<li>Click <b>Export the brain…</b> and save. Click <b>Import a brain…</b>, pick the same file, and confirm.</li>
+<li>Run <b>Quick practice</b>, then the <b>Thinking benchmark</b>.</li>
+<li>Turn the autopilot on before bed. Next morning, read the card's log lines.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/voiceAnalytics.test.mjs</code>, <code>voiceAnalyticsScreen</code>, <code>voiceHistory</code>, <code>voicePractice</code>, <code>voicePanelExtras</code>, <code>voicePanelExtrasScreen</code>, <code>voiceHealth</code>, <code>voiceHealthScreen</code>, <code>voiceBrainView</code>, <code>voiceBrainViewScreen</code>, <code>voiceBench</code>, <code>voiceBenchScreen</code>, <code>voiceAutopilot</code>, <code>voiceAutopilotScreen</code> and <code>voiceReviewFixes</code> cover this update {R:tests/ui/voiceAutopilot.test.mjs} {R:tests/ui/voiceReviewFixes.test.mjs}. Rust tests in <code>src-tauri/src/voice3/extras.rs</code> cover import safety and storage {R:src-tauri/src/voice3/extras.rs}. At merge: 677 UI tests and 1,194 Rust tests passed, clippy clean {R:git:b2ccb45}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Real benchmark runs, the idle reading from Windows, LM Studio start from <b>Fix it</b>, and the save and open dialogs were not checked live {R:DEVELOPMENT_LOG.md}.</li>
+<li>{NT} A full night of autopilot work has not been watched on the real PC.</li>
+<li>The autopilot downloads a model without asking first. On December 27 you asked to be asked before any download. These two rules conflict {INF}.</li>
+<li>The scheduled practice runs at its time even while you use the PC. Only the autopilot jobs wait for idle {R:src/lib/voice/v3/autopilot.ts}.</li>
+<li>The autopilot only works on Windows. Elsewhere the PC never counts as idle {R:src-tauri/src/voice3/extras.rs}.</li>
+<li>Replay works only for commands saved while <b>Keep each command's recording</b> was on.</li>
+<li>Entries from before this update show "Not recorded" as their source.</li>
+<li>The spec lists live words in the panel's live view. The new panel code shows the level, step and sureness only {INF}.</li>
+<li>Owner-skipped items are not built: one-area practice, CSV export, brain version history, reset learning, spoken or phone recaps, phone versions {R:docs/superpowers/specs/2026-12-25-voice-extras-design.md}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Voice analytics and goals", "<b>Argus</b> hub, <b>Voice</b> tab, <b>Analytics</b> tile"],
+["History with Replay and Fix it", "<b>Analytics</b> tile, <b>History</b> card"],
+["Live view, Repeat last, Teach this", "Voice panel, after a command"],
+["Mute replies 1 h", "Voice panel, <b>Mute replies 1 h</b>"],
+["Push-to-talk", "Hold the round mic button, speak, let go"],
+["Quick / Full practice and schedule", "<b>Memory</b> tile, <b>Getting smarter</b>"],
+["Brain view", "<b>Memory</b> tile, <b>Brain</b> card"],
+["Service lights and Fix it", "<b>Health</b> tile, <b>Fix it</b>"],
+["Export / import the voice brain", "<b>Health</b> tile, <b>Voice data</b>"],
+["Quiet hours", "<b>Settings</b> tile, <b>Quiet hours</b>"],
+["Model benchmarks", "<b>Analytics</b> tile, <b>Benchmarks</b>"],
+["Self-improve autopilot", "<b>Memory</b> tile, tick <b>Let voice control improve itself while I'm away</b>"]
+]</script>

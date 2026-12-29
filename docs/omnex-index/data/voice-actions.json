@@ -1,0 +1,1731 @@
+[
+ {
+  "id": "action:argus_aware",
+  "action": "argus_aware",
+  "group": "Argus",
+  "describe": "Argus's awareness and day log: what you worked on, when you last played a game, how long you gamed, pausing the log, looking at a problem on screen, and acting on what you held up.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "what did i work on tuesday"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_aware_send",
+  "action": "argus_aware_send",
+  "group": "Argus",
+  "describe": "Delete the whole day log (always asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "what: text"
+  ],
+  "examples": [
+   "delete my whole day log"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_fast",
+  "action": "argus_fast",
+  "group": "Argus",
+  "describe": "Argus: what's new (a quick briefing), speed check, show or hide a HUD panel.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "whats new",
+   "speed check",
+   "show pc details"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_mind",
+  "action": "argus_mind",
+  "group": "Argus",
+  "describe": "Argus's mind: memory, answers, live answers, research, game tips, email, messages, calendar, building, fixing the PC, own skills.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "what did i say about the gpu last week"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_send",
+  "action": "argus_send",
+  "group": "Argus",
+  "describe": "Send the reply Argus drafted, run an approved fix step, or delete all conversation memory (always asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "what: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "send it"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_control",
+  "action": "argus_control",
+  "group": "Argus Control",
+  "describe": "Argus Control: SignalRGB lights (color, effect, brightness, on/off), Home Assistant devices, Gaming or AI performance, and protocols (run, list, make by voice).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "set the lights to red",
+   "engage gaming protocol"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_hud",
+  "action": "argus_hud",
+  "group": "Argus Control",
+  "describe": "Argus's full HUD over every monitor: time, weather, system status, tasks, cards, now playing, calendar (Esc hides it).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text"
+  ],
+  "examples": [
+   "hud on",
+   "hud off"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_protocol_delete",
+  "action": "argus_protocol_delete",
+  "group": "Argus Control",
+  "describe": "Delete one of your protocols (asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "arg: text"
+  ],
+  "examples": [
+   "delete the movie night protocol"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_hands",
+  "action": "argus_hands",
+  "group": "Argus hands",
+  "describe": "Argus operates apps on screen (rename files, find a setting, fill a form), launches games and presses in-game keys.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "find the bluetooth setting",
+   "launch valorant"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:automation_status",
+  "action": "automation_status",
+  "group": "Automation, notes and Code",
+  "describe": "Say what's running and waiting in Automation.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "what's running"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:code_open_session",
+  "action": "code_open_session",
+  "group": "Automation, notes and Code",
+  "describe": "Open a Code session by its title.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "open code session login bug"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:code_send",
+  "action": "code_send",
+  "group": "Automation, notes and Code",
+  "describe": "Send an instruction to a Code agent (the open or newest session, or one by title).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "text: text",
+   "query?: text"
+  ],
+  "examples": [
+   "tell the coding agent to run the tests"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:code_stop",
+  "action": "code_stop",
+  "group": "Automation, notes and Code",
+  "describe": "Stop a Code session.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "stop the code session login bug"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:delete_last_note",
+  "action": "delete_last_note",
+  "group": "Automation, notes and Code",
+  "describe": "Delete your newest note (asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "delete my last note"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:emergency_stop",
+  "action": "emergency_stop",
+  "group": "Automation, notes and Code",
+  "describe": "Emergency stop: stop every running task and agent.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "emergency stop"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:installs_check",
+  "action": "installs_check",
+  "group": "Automation, notes and Code",
+  "describe": "Check which tools are installed.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "check my installs"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:new_note",
+  "action": "new_note",
+  "group": "Automation, notes and Code",
+  "describe": "Save a note (no text = open Notes).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "text?: text"
+  ],
+  "examples": [
+   "take a note buy milk",
+   "new note"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:pause_automation",
+  "action": "pause_automation",
+  "group": "Automation, notes and Code",
+  "describe": "Pause all automation and agents.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "pause automation"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:read_notes",
+  "action": "read_notes",
+  "group": "Automation, notes and Code",
+  "describe": "Read your newest notes aloud.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "read my notes"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:resume_automation",
+  "action": "resume_automation",
+  "group": "Automation, notes and Code",
+  "describe": "Turn automation back on.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "resume automation"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:run_automation",
+  "action": "run_automation",
+  "group": "Automation, notes and Code",
+  "describe": "Run a saved workflow or scheduled prompt by name.",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "run the workflow daily digest"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:camera",
+  "action": "camera",
+  "group": "Camera",
+  "describe": "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "what is this"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:gloves",
+  "action": "gloves",
+  "group": "Camera",
+  "describe": "Smart gloves: calibrate them or open their settings.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text"
+  ],
+  "examples": [
+   "calibrate my gloves",
+   "calibrate the left glove",
+   "glove settings"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:close_others",
+  "action": "close_others",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Close every window except Omnex (asks first; apps can still ask to save).",
+  "risk": "confirm",
+  "pc": true,
+  "params": [],
+  "examples": [
+   "close everything except omnex"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:new_tab",
+  "action": "new_tab",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Open a new browser tab, optionally for a website or search, in a named browser.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "target?: text",
+   "browser?: text"
+  ],
+  "examples": [
+   "open a new tab",
+   "open a new tab in chrome"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:open_app",
+  "action": "open_app",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Open an installed app by name.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "name: text"
+  ],
+  "examples": [
+   "open godot",
+   "launch vs code"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:open_website",
+  "action": "open_website",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Open a website by name or address.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "target: text",
+   "browser?: text"
+  ],
+  "examples": [
+   "open youtube",
+   "go to github.com"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:press_keys",
+  "action": "press_keys",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Press keys or a shortcut in the focused program, like ctrl+s or enter. Asks first.",
+  "risk": "confirm",
+  "pc": true,
+  "params": [
+   "keys: text"
+  ],
+  "examples": [
+   "press control s",
+   "press enter"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:show_desktop",
+  "action": "show_desktop",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Show the desktop (minimize every window; say it again to bring them back).",
+  "risk": "safe",
+  "pc": true,
+  "params": [],
+  "examples": [
+   "show desktop"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:snap_window",
+  "action": "snap_window",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Snap a window to the left or right half of the screen.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "side: enum (left|right)",
+   "name?: text"
+  ],
+  "examples": [
+   "snap chrome to the left"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:switch_app",
+  "action": "switch_app",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Bring an open app's window to the front (opens the app if it isn't running).",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "name: text"
+  ],
+  "examples": [
+   "switch to chrome"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:web_search",
+  "action": "web_search",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Search the web (Google, YouTube or Bing).",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "query: text",
+   "engine?: enum (google|youtube|bing)",
+   "browser?: text"
+  ],
+  "examples": [
+   "search the web for cat videos",
+   "google how tall is everest"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:window",
+  "action": "window",
+  "group": "Computer: apps, windows and browser",
+  "describe": "Minimize, maximize, restore or close a window by app name (no name = the active window). Closing asks first.",
+  "risk": "depends",
+  "pc": true,
+  "params": [
+   "op: enum (minimize|maximize|restore|close)",
+   "name?: text"
+  ],
+  "examples": [
+   "minimize chrome",
+   "close notepad"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:create_folder",
+  "action": "create_folder",
+  "group": "Computer: sound, files and system",
+  "describe": "Create a folder on the desktop or in documents, downloads, pictures, music or videos.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "name: text",
+   "place?: enum (desktop|documents|downloads|pictures|music|videos)"
+  ],
+  "examples": [
+   "create a folder called ideas on the desktop"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:find_file",
+  "action": "find_file",
+  "group": "Computer: sound, files and system",
+  "describe": "Find a file by name in your usual folders and say where it is (\"open it\" opens it).",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "name: text"
+  ],
+  "examples": [
+   "find the file called budget"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:latest_download",
+  "action": "latest_download",
+  "group": "Computer: sound, files and system",
+  "describe": "Open the newest file in Downloads.",
+  "risk": "safe",
+  "pc": true,
+  "params": [],
+  "examples": [
+   "open my latest download"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:media",
+  "action": "media",
+  "group": "Computer: sound, files and system",
+  "describe": "Play, pause, next or previous track (media keys).",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "op: enum (play|pause|next|previous)"
+  ],
+  "examples": [
+   "pause the music",
+   "next song"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:open_file",
+  "action": "open_file",
+  "group": "Computer: sound, files and system",
+  "describe": "Open a document by name from your usual folders (programs and scripts are never opened).",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "name: text"
+  ],
+  "examples": [
+   "open the file notes.txt"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:open_folder",
+  "action": "open_folder",
+  "group": "Computer: sound, files and system",
+  "describe": "Open a folder: desktop, documents, downloads, pictures, music, videos, or a folder by name inside those or your granted folders.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "place: text"
+  ],
+  "examples": [
+   "open my downloads"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:play_media",
+  "action": "play_media",
+  "group": "Computer: sound, files and system",
+  "describe": "Play music or a video by name: Spotify search when Spotify is installed, else YouTube.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "query: text",
+   "app?: enum (spotify|youtube)"
+  ],
+  "examples": [
+   "play lo-fi on spotify"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:power",
+  "action": "power",
+  "group": "Computer: sound, files and system",
+  "describe": "Lock, sleep, restart or shut down the computer. Always asks first; sleep, restart and shut down count down 10 seconds.",
+  "risk": "confirm",
+  "pc": true,
+  "params": [
+   "op: enum (lock|sleep|restart|shutdown)"
+  ],
+  "examples": [
+   "lock the computer",
+   "restart the computer"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:screenshot",
+  "action": "screenshot",
+  "group": "Computer: sound, files and system",
+  "describe": "Take a screenshot (saved in the Omnex data folder).",
+  "risk": "safe",
+  "pc": true,
+  "params": [],
+  "examples": [
+   "take a screenshot"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:volume",
+  "action": "volume",
+  "group": "Computer: sound, files and system",
+  "describe": "Turn the sound up or down, mute or unmute, or set it to a percent.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "op: enum (up|down|mute|set)",
+   "level?: text"
+  ],
+  "examples": [
+   "volume up",
+   "mute",
+   "set the volume to 40 percent"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:whats_playing",
+  "action": "whats_playing",
+  "group": "Computer: sound, files and system",
+  "describe": "Say what song or video is playing.",
+  "risk": "safe",
+  "pc": true,
+  "params": [],
+  "examples": [
+   "whats playing"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:windows_settings",
+  "action": "windows_settings",
+  "group": "Computer: sound, files and system",
+  "describe": "Open a Windows Settings page.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "page: enum (home|display|sound|network|bluetooth|windowsupdate|appsfeatures|privacy|notifications|powersleep|storagesense|defaultapps)"
+  ],
+  "examples": [
+   "open sound settings"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:guardian_away",
+  "action": "guardian_away",
+  "group": "Guardian",
+  "describe": "Guard the PC while you're away (log anyone who uses it), or stop.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "on: text"
+  ],
+  "examples": [
+   "guard my PC",
+   "stop guarding"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:guardian_brief",
+  "action": "guardian_brief",
+  "group": "Guardian",
+  "describe": "Say what the Guardian saved while you were away.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "what happened while I was away"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:guardian_close",
+  "action": "guardian_close",
+  "group": "Guardian",
+  "describe": "Close one program that hogs the graphics card or memory.",
+  "risk": "confirm",
+  "pc": true,
+  "params": [
+   "name: text"
+  ],
+  "examples": [
+   "close the hog SignalRGB"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:guardian_hogs",
+  "action": "guardian_hogs",
+  "group": "Guardian",
+  "describe": "List the programs hogging graphics memory and offer to close them.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "close hogs",
+   "what's using my graphics card"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:guardian_security",
+  "action": "guardian_security",
+  "group": "Guardian",
+  "describe": "Check startup items, new programs and failed sign-ins now.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "run a security check"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:guardian_status",
+  "action": "guardian_status",
+  "group": "Guardian",
+  "describe": "Guardian's PC report: temperatures, graphics memory and hogs, RAM, disk, security.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "guardian status",
+   "how are my temps"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:app_command",
+  "action": "app_command",
+  "group": "Omnex pages and chat",
+  "describe": "Omnex window commands: full screen, new window, quick entry, wallboard, tutorial, feedback, menu, check for updates, send files to phone.",
+  "risk": "depends",
+  "pc": false,
+  "params": [
+   "name: enum (fullscreen|new_window|quick_entry|wallboard|tutorial|feedback|toggle_menu|check_updates|send_files_to_phone|natural_voice)"
+  ],
+  "examples": [
+   "full screen",
+   "open a new window"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:chat_delete",
+  "action": "chat_delete",
+  "group": "Omnex pages and chat",
+  "describe": "Delete the open chat (asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "delete this chat"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:chat_rename",
+  "action": "chat_rename",
+  "group": "Omnex pages and chat",
+  "describe": "Rename the open chat.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "title: text"
+  ],
+  "examples": [
+   "rename this chat to trip plans"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:companion",
+  "action": "companion",
+  "group": "Omnex pages and chat",
+  "describe": "Move or control the desktop companion.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "come here"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:copy_last_answer",
+  "action": "copy_last_answer",
+  "group": "Omnex pages and chat",
+  "describe": "Copy the last AI answer to the clipboard.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "copy the last answer"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:local_ai_setup",
+  "action": "local_ai_setup",
+  "group": "Omnex pages and chat",
+  "describe": "Find the best local AI models for this PC and offer to install and set them all up.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "set up my local AI",
+   "find the best models for my PC",
+   "check for better local models"
+  ],
+  "source": "src/lib/voice/v3/onePressActions.ts"
+ },
+ {
+  "id": "action:mini_mode",
+  "action": "mini_mode",
+  "group": "Omnex pages and chat",
+  "describe": "Switch mini mode on or off.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "mini mode"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:new_chat",
+  "action": "new_chat",
+  "group": "Omnex pages and chat",
+  "describe": "Start a new AI chat, optionally sending a first message.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "text?: text"
+  ],
+  "examples": [
+   "new chat",
+   "new chat about dinner ideas"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:open_chat",
+  "action": "open_chat",
+  "group": "Omnex pages and chat",
+  "describe": "Open a chat by its title.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "open the chat about taxes"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:open_page",
+  "action": "open_page",
+  "group": "Omnex pages and chat",
+  "describe": "Open a page of Omnex.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "page: page"
+  ],
+  "examples": [
+   "open settings",
+   "go to notes",
+   "take me to the code page"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:open_project",
+  "action": "open_project",
+  "group": "Omnex pages and chat",
+  "describe": "Open a project by name.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "open project omnex"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:press",
+  "action": "press",
+  "group": "Omnex pages and chat",
+  "describe": "Press a visible button, tab or link in Omnex by its label.",
+  "risk": "depends",
+  "pc": false,
+  "params": [
+   "label: text"
+  ],
+  "examples": [
+   "click save",
+   "press the export button"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:read_last_answer",
+  "action": "read_last_answer",
+  "group": "Omnex pages and chat",
+  "describe": "Read the last AI answer aloud.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "read the last answer",
+   "what did it say"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:read_page",
+  "action": "read_page",
+  "group": "Omnex pages and chat",
+  "describe": "Read the text of the current page aloud.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "read this page"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:refresh",
+  "action": "refresh",
+  "group": "Omnex pages and chat",
+  "describe": "Refresh everything (like F5).",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "refresh"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:regenerate",
+  "action": "regenerate",
+  "group": "Omnex pages and chat",
+  "describe": "Ask the AI to answer the last message again.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "regenerate the answer"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:scroll",
+  "action": "scroll",
+  "group": "Omnex pages and chat",
+  "describe": "Scroll the page.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "direction: direction"
+  ],
+  "examples": [
+   "scroll down",
+   "scroll to the top"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:search",
+  "action": "search",
+  "group": "Omnex pages and chat",
+  "describe": "Search Omnex: pages, chats and commands.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "search for invoices"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:send_message",
+  "action": "send_message",
+  "group": "Omnex pages and chat",
+  "describe": "Send a message or question to the AI in the open chat (no text = send what is in the chat box).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "text?: text"
+  ],
+  "examples": [
+   "ask what is the capital of France",
+   "send a message saying hello",
+   "send it"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:switch_model",
+  "action": "switch_model",
+  "group": "Omnex pages and chat",
+  "describe": "Switch the chat to another AI or model (by name).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "switch to claude",
+   "use llama"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:type_text",
+  "action": "type_text",
+  "group": "Omnex pages and chat",
+  "describe": "Type text into the focused box (in Omnex, or in another program after a confirm).",
+  "risk": "depends",
+  "pc": false,
+  "params": [
+   "text: text"
+  ],
+  "examples": [
+   "type hello world",
+   "dictate see you at five"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:ui_press",
+  "action": "ui_press",
+  "group": "Omnex pages and chat",
+  "describe": "Open a page (optional) and press one of its buttons (labels separated by |).",
+  "risk": "depends",
+  "pc": false,
+  "params": [
+   "page?: page",
+   "labels: text"
+  ],
+  "examples": [
+   "thumbs up"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:ui_type",
+  "action": "ui_type",
+  "group": "Omnex pages and chat",
+  "describe": "Open a page (optional) and type into one of its boxes.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "page?: page",
+   "field: text",
+   "text: text"
+  ],
+  "examples": [
+   "search my notes for groceries"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:calc",
+  "action": "calc",
+  "group": "Questions and everyday",
+  "describe": "Work out a sum (no AI).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "expr: text"
+  ],
+  "examples": [
+   "what is 12 times 7"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:convert",
+  "action": "convert",
+  "group": "Questions and everyday",
+  "describe": "Convert units (length, weight, volume, temperature, data, speed).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "query: text"
+  ],
+  "examples": [
+   "convert 5 miles to km"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:describe_screen",
+  "action": "describe_screen",
+  "group": "Questions and everyday",
+  "describe": "Say what's on the Omnex page you're looking at.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "what's on my screen"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:greet",
+  "action": "greet",
+  "group": "Questions and everyday",
+  "describe": "Say hello back.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "hello"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:limit_reset",
+  "action": "limit_reset",
+  "group": "Questions and everyday",
+  "describe": "Say when your Claude or ChatGPT plan limits reset and how much is left.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "provider?: text"
+  ],
+  "examples": [
+   "when does my claude limit reset"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:omnex_status",
+  "action": "omnex_status",
+  "group": "Questions and everyday",
+  "describe": "Say how Omnex is doing: sync, Claude and ChatGPT usage, and what Build itself is working on.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "how is omnex doing"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:pc_status",
+  "action": "pc_status",
+  "group": "Questions and everyday",
+  "describe": "Say how busy the computer is: processor, memory, graphics card, disk and temperature.",
+  "risk": "safe",
+  "pc": true,
+  "params": [],
+  "examples": [
+   "how is my pc doing"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:random",
+  "action": "random",
+  "group": "Questions and everyday",
+  "describe": "Flip a coin, roll a die or pick a number.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "kind: enum (coin|die|number)",
+   "min?: text",
+   "max?: text"
+  ],
+  "examples": [
+   "flip a coin",
+   "roll a die"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:reminder",
+  "action": "reminder",
+  "group": "Questions and everyday",
+  "describe": "Remind you of something after a while (notification and voice).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "text: text",
+   "duration: text"
+  ],
+  "examples": [
+   "remind me to stretch in 20 minutes"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:tell_date",
+  "action": "tell_date",
+  "group": "Questions and everyday",
+  "describe": "Say today's date.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "what's the date"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:tell_time",
+  "action": "tell_time",
+  "group": "Questions and everyday",
+  "describe": "Say the time.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "what time is it"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:timer",
+  "action": "timer",
+  "group": "Questions and everyday",
+  "describe": "Start a timer that notifies you.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "duration: text",
+   "label?: text"
+  ],
+  "examples": [
+   "set a timer for 5 minutes"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:timers_cancel",
+  "action": "timers_cancel",
+  "group": "Questions and everyday",
+  "describe": "Cancel your timers and reminders.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "cancel my timers"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:timers_status",
+  "action": "timers_status",
+  "group": "Questions and everyday",
+  "describe": "Say how much time is left on your timers.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "how much time is left"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:usage_today",
+  "action": "usage_today",
+  "group": "Questions and everyday",
+  "describe": "Say how much AI you used today and this month (from Omnex's own records).",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "how much have I used today"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:whats_open",
+  "action": "whats_open",
+  "group": "Questions and everyday",
+  "describe": "Say which apps are open, or how many windows an app has.",
+  "risk": "safe",
+  "pc": true,
+  "params": [
+   "name?: text"
+  ],
+  "examples": [
+   "what apps are open",
+   "how many chrome windows are open"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:set_advanced",
+  "action": "set_advanced",
+  "group": "Settings",
+  "describe": "Turn Advanced mode on or off (more pages and detail).",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "on: bool"
+  ],
+  "examples": [
+   "advanced mode on",
+   "simple mode"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:set_offline",
+  "action": "set_offline",
+  "group": "Settings",
+  "describe": "Turn offline mode on (local AI only) or off.",
+  "risk": "depends",
+  "pc": false,
+  "params": [
+   "on: bool"
+  ],
+  "examples": [
+   "go offline",
+   "go online"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:set_theme",
+  "action": "set_theme",
+  "group": "Settings",
+  "describe": "Switch the look between its dark and light variant.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "theme: theme"
+  ],
+  "examples": [
+   "dark mode",
+   "switch to light mode"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:spotify",
+  "action": "spotify",
+  "group": "Spotify",
+  "describe": "Spotify on this PC: pause, resume, skip, back, volume, shuffle, repeat, seek, queue, like, add to a playlist, make a playlist, who sings this, the listening log, DJ announcements.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "query?: text",
+   "name?: text"
+  ],
+  "examples": [
+   "shuffle on",
+   "queue bohemian rhapsody next",
+   "like this song"
+  ],
+  "source": "src/lib/voice/spotifyCommands.ts"
+ },
+ {
+  "id": "action:spotify_confirm",
+  "action": "spotify_confirm",
+  "group": "Spotify",
+  "describe": "Spotify: remove this song from a playlist, delete a playlist, or unlike this song (asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "op: text",
+   "name?: text"
+  ],
+  "examples": [
+   "remove this from my chill playlist",
+   "delete my gym playlist"
+  ],
+  "source": "src/lib/voice/spotifyCommands.ts"
+ },
+ {
+  "id": "action:calibrate",
+  "action": "calibrate",
+  "group": "Voice",
+  "describe": "Open a step-by-step calibration: voice and commands, or the camera.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "tool: enum (voice|camera|gesture)"
+  ],
+  "examples": [
+   "calibrate my voice",
+   "calibrate my camera",
+   "teach a new gesture"
+  ],
+  "source": "src/lib/voice/v3/calibrateActions.ts"
+ },
+ {
+  "id": "action:forget_fact",
+  "action": "forget_fact",
+  "group": "Voice",
+  "describe": "Forget a fact you told voice control.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "key: text"
+  ],
+  "examples": [
+   "forget my game project"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:help",
+  "action": "help",
+  "group": "Voice",
+  "describe": "Show and say what voice control can do.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "help",
+   "what can I say"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:macro_create",
+  "action": "macro_create",
+  "group": "Voice",
+  "describe": "Teach a custom command: when you say a phrase, run several commands.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "phrase: text",
+   "commands: text"
+  ],
+  "examples": [
+   "when I say work mode open vs code and open chrome"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:macro_delete",
+  "action": "macro_delete",
+  "group": "Voice",
+  "describe": "Forget a custom command (asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "phrase: text"
+  ],
+  "examples": [
+   "forget the command work mode"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:macro_list",
+  "action": "macro_list",
+  "group": "Voice",
+  "describe": "List your custom commands.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "list my custom commands"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:macro_rename",
+  "action": "macro_rename",
+  "group": "Voice",
+  "describe": "Rename the custom command you just made.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "phrase: text"
+  ],
+  "examples": [
+   "call it focus instead"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:model_slots",
+  "action": "model_slots",
+  "group": "Voice",
+  "describe": "Voice models: switch the model for a task (thinking, hearing, speaking, wake, liveWords, fastVoice, eyes) after a quick test, use a preset, go back, or say which are in use.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: enum (switch|faster|better|preset|rollback|open|status)",
+   "slot?: text",
+   "model?: text",
+   "name?: text"
+  ],
+  "examples": [
+   "switch thinking to qwen 30b",
+   "use the fast preset"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:profile_switch",
+  "action": "profile_switch",
+  "group": "Voice",
+  "describe": "Switch to a person's profile (their learned voice and camera data), or add one.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "id: text",
+   "name?: text",
+   "create?: text"
+  ],
+  "examples": [
+   "it's Sam",
+   "new profile for Sam"
+  ],
+  "source": "src/lib/voice/v3/calibrateActions.ts"
+ },
+ {
+  "id": "action:remember_fact",
+  "action": "remember_fact",
+  "group": "Voice",
+  "describe": "Remember a fact about you (\"my game project is RovePlay\"); also saved in Omnex's Memory.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "key: text",
+   "value: text"
+  ],
+  "examples": [
+   "remember my game project is roveplay"
+  ],
+  "source": "src/lib/voice/v3/actions3.ts"
+ },
+ {
+  "id": "action:repeat",
+  "action": "repeat",
+  "group": "Voice",
+  "describe": "Do the last command again.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "do that again"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:stop",
+  "action": "stop",
+  "group": "Voice",
+  "describe": "Stop speaking, stop the answer being written and drop anything waiting.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "stop",
+   "cancel"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:undo",
+  "action": "undo",
+  "group": "Voice",
+  "describe": "Undo the last thing voice control did, where possible.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "undo that"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:voice_library",
+  "action": "voice_library",
+  "group": "Voice",
+  "describe": "The voice library: open it, switch to a voice by name or style, next or previous voice, list, preview or favorite a voice.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: enum (open|use|next|previous|list|preview|favorite|unfavorite)",
+   "query?: text"
+  ],
+  "examples": [
+   "open the voice library",
+   "switch to the storyteller voice",
+   "next voice",
+   "list voices"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:voice_set",
+  "action": "voice_set",
+  "group": "Voice",
+  "describe": "Change the voice: faster, slower, female, male, British, wake phrase, or turn voice control off.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "what: enum (faster|slower|voice_female|voice_male|voice_british_female|voice_british_male|wake_phrase|off)",
+   "value?: text"
+  ],
+  "examples": [
+   "speak faster",
+   "use a british voice"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:voice_sleep",
+  "action": "voice_sleep",
+  "group": "Voice",
+  "describe": "Stop listening until the hotkey or mic button is used.",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "stop listening",
+   "go to sleep"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:voice_studio",
+  "action": "voice_studio",
+  "group": "Voice",
+  "describe": "Voice Studio: read the last answer in a voice, write lines for a character with the local AI, design a voice, voice the whole script, or export lines.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: enum (read|lines|design|batch|export)",
+   "voice?: text",
+   "count?: text",
+   "character?: text",
+   "about?: text",
+   "description?: text",
+   "target?: text"
+  ],
+  "examples": [
+   "read this in the storyteller voice",
+   "make 5 lines for my shopkeeper"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:voice_teach",
+  "action": "voice_teach",
+  "group": "Voice",
+  "describe": "Self-teaching: practise and learn new wordings (train yourself), retrain the small model, or forget the last thing it learned by itself.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: enum (train|retrain|forget)"
+  ],
+  "examples": [
+   "train yourself",
+   "retrain your brain",
+   "forget that"
+  ],
+  "source": "src/lib/voice/v3/teachActions.ts"
+ },
+ {
+  "id": "action:voice_update_commands",
+  "action": "voice_update_commands",
+  "group": "Voice",
+  "describe": "Scan this computer's apps, projects and folders and suggest new voice commands to approve (free, local).",
+  "risk": "safe",
+  "pc": false,
+  "params": [],
+  "examples": [
+   "update voice commands"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ }
+]

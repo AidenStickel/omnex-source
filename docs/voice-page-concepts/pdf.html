@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Voice page: 5 concepts</title>
+<style>
+@page { size: 11in 8.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1d1f24; font-size: 10.5pt; line-height: 1.4; }
+.pg { width: 11in; height: 8.5in; padding: 0.35in 0.45in; page-break-after: always; position: relative; overflow: hidden; }
+.pg:last-child { page-break-after: auto; }
+h1 { font-size: 26pt; margin: 0 0 4px; letter-spacing: -.02em; }
+h2 { font-size: 16pt; margin: 0; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; }
+h2 .n { color: #6d5cff; }
+h2 small { font-size: 10.5pt; color: #5b6070; font-weight: 400; }
+.sub { color: #5b6070; }
+.box { background: #f3f2ff; border-left: 4px solid #6d5cff; padding: 8px 12px; margin: 10px 0; }
+.shot { display: block; width: 9.3in; margin-left: auto; margin-right: auto; border-radius: 6px; border: 1px solid #c9c9d6; margin-top: 8px; }
+.cap { font-size: 9pt; color: #5b6070; margin-top: 4px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 6px; }
+.cols h3, .cols3 h3 { font-size: 9.5pt; margin: 0 0 3px; color: #6d5cff; text-transform: uppercase; letter-spacing: .06em; }
+ul { margin: 0; padding-left: 16px; }
+li { margin: 1px 0; font-size: 9.5pt; }
+.foot { position: absolute; bottom: 0.2in; left: 0.45in; right: 0.45in; font-size: 8pt; color: #8a8f9c; display: flex; justify-content: space-between; }
+.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; }
+.thumbs div { font-size: 9pt; font-weight: 600; }
+.thumbs img { width: 100%; border-radius: 4px; border: 1px solid #c9c9d6; display: block; margin-bottom: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+th { text-align: left; background: #ececf3; padding: 5px 7px; font-size: 8.5pt; }
+td { border-top: 1px solid #e2e2ea; padding: 4px 7px; vertical-align: top; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.req li { font-size: 9.2pt; }
+.refs { font-size: 8.5pt; color: #4b4f5c; }
+.tag { display: inline-block; font-size: 8pt; font-weight: 700; color: #6d5cff; border: 1px solid #c9c2ff; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<div class="pg">
+  <h1>Omnex Voice page: 5 concepts</h1>
+  <div class="sub">Real Omnex screens (Carbon Pro, Look 7 Split Panel, Menu 10, dark). December 24, 2026. Concepts only: nothing is built yet. Pick one.</div>
+  <div class="box"><b>Purpose:</b> Show 5 ways to build one dedicated Voice page that holds everything about voice, so you can pick one for the builder.<br>
+  <b>EX:</b> All 5 hold the same 8 sections: Overview, Commands, Create, Listening, Voices, Memory, Activity and Settings. They differ in how you move between sections: top tabs with a status strip, a left section rail, a search-first launcher with sheets, a live console beside tabs, and a dense control room. Each concept has 2 screens: the home, and Commands or Create. Three concepts (2, 4, 5) show the custom-command editor with its generated step list.</div>
+  <div class="cols">
+    <div class="req"><h3>Every concept contains</h3><ul>
+      <li><b>Overview:</b> mic on/off, “Listening for ‘Hey Omnex’”, a quick test box, the last command with heard / understood / done ms, today's speed and accuracy.</li>
+      <li><b>Commands:</b> Built-in, Made by me, Made by Omnex, Suggested (waiting for OK); your groups (Apps, Projects, Folders, Websites, Routines, Omnex); search, filters, usage, Test, on/off.</li>
+      <li><b>Create:</b> “What you'll say” with {slots}, “What it should do” in plain words, generated steps, alternate phrasings, hotkey / schedule / event triggers, the “Update voice commands” scanner with bar and ETA, self-creating settings.</li>
+      <li><b>Listening:</b> speech model and fallback, wake word and sensitivity, noise cleanup, Learn my voice, follow-up window, interrupt any time, sounds, live words, spoken replies.</li>
+      <li><b>Voices:</b> British Assistant (main) and 10 characters, fast voice George (Kokoro), previews, Voice Studio link.</li>
+      <li><b>Memory:</b> facts, favorites, corrections, routines, each with delete.</li>
+      <li><b>Activity:</b> history, mistake log (heard vs ran, “should be…”), “Test with my voice”, a quiet 7-day chart.</li>
+      <li><b>Settings:</b> asks-first list, quiet note + spoken mention, limits (no EverBetter, no purchases or sign-ins), this PC only.</li>
+    </ul></div>
+    <div class="req"><h3>Your answers shown in the mockups</h3><ul>
+      <li>“close notepad” with 3 windows: “Close all 3?”, with Save first, Just this one and Cancel; todo.txt is flagged Unsaved.</li>
+      <li>“open rove” picks your usual (the RovePlay project).</li>
+      <li>Omnex-made commands are on right away and announced; suggestions from what you do often, what fails, new apps and chats wait for OK.</li>
+      <li>Scanner: when idle / daily / only when asked; brain: home AI only / cloud for hard ones.</li>
+      <li><b>Real services from the code:</b> speech (whisper) 127.0.0.1:8081 [2], Orpheus clone voice :8095 [3], LM Studio :1234 with qwen3.5-4b [4].</li>
+      <li><b>Real names from the code:</b> built-in groups (Computer, Chat, Code, Omnex pages, Voice library…) [1]; British Assistant voice and George fallback [3].</li>
+      <li><b>Sample values:</b> all counts (268 commands, 216 built-in, 23, 26, 3), times, ms, percentages, usage numbers, scores, dates and the profile “Alex” are mock values.</li>
+      <li><b>Assumption:</b> the 10 character voices and their one-line styles are placeholders; their real descriptions live in the voice lab, not in src.</li>
+    </ul></div>
+  </div>
+  <div class="thumbs">
+    <div><img src="v1a.png">1 · Tabs + Status Strip</div>
+    <div><img src="v2a.png">2 · Section Rail</div>
+    <div><img src="v3a.png">3 · Launcher</div>
+    <div><img src="v4a.png">4 · Live Console</div>
+    <div><img src="v5a.png">5 · Control Room</div>
+  </div>
+  <div class="foot"><span>Omnex · Voice page concepts</span><span>Source: docs/voice-page-concepts</span></div>
+</div>
+
+<!-- Concept 1 -->
+<div class="pg">
+  <h2><span class="n">1</span> Tabs + Status Strip <small>8 top tabs under a status strip that never moves</small></h2>
+  <img class="shot" src="v1a.png">
+  <div class="cap">Overview tab: the strip (mic, wake word, 3 services, today's numbers), try box, last command with heard / understood / done, waiting for OK, today's stats, recent, voice and memory. Sample values.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>One header, one strip, 8 tabs; each tab is one section.</li><li>Mic state, wake word and service health stay visible on every tab.</li><li>Uses Omnex's existing tab style (x-tabs) from other pages.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Create, Listening, Voices, Memory, Activity, Settings: their own tabs.</li><li>“New command” is always in the header; “Update voice commands” sits on the Commands tab.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 1 · Tabs + Status Strip · Overview</span><span>2</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">1</span> Tabs + Status Strip <small>Commands tab</small></h2>
+  <img class="shot" src="v1b.png">
+  <div class="cap">Commands: search, sort, kind chips (All / Built-in / Made by me / Made by Omnex / Suggested), your groups and built-in groups on the left, a suggestions banner, and the table with {slots}, usage, last run, Test and on/off.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Simplest to learn and to build.</li><li>Every section is one click away.</li><li>Status is always on screen.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The strip and tabs use about 190 px before content starts.</li><li>Create and Commands are separate tabs, so testing a new command means switching.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 1 · Tabs + Status Strip · Commands</span><span>3</span></div>
+</div>
+
+<!-- Concept 2 -->
+<div class="pg">
+  <h2><span class="n">2</span> Section Rail <small>a left sub-navigation grouped Use · Tune · Learn · Rules</small></h2>
+  <img class="shot" src="v2a.png">
+  <div class="cap">Overview: hero with mic, wake word, try box and services; the “close notepad” confirm card with the 3 windows; today with a quiet chart; waiting for OK; mistakes to fix; voices. The rail footer shows mic and service ports. Sample values.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>An inner 216 px rail lists the 8 sections in 4 groups, with badges (“3 new”, “3 fix”).</li><li>Works like Settings pages in desktop apps.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Status: rail footer (mic switch, 3 services, wake word).</li><li>Each section opens in the right pane with its own header and actions.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 2 · Section Rail · Overview</span><span>4</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">2</span> Section Rail <small>Create</small></h2>
+  <img class="shot" src="v2b.png">
+  <div class="cap">Create: “What you'll say” with {thing}, alternate phrasings with Suggest more, “What it should do” in plain words, 3 generated steps (home AI, 0.8 s) with Make again and Add a step, hotkey / schedule / event triggers, group and asks-first. Right: test result, the scanner (64 %, 38 of 59, about 20 s left) and self-creating settings.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Room for long sections like Create and Listening.</li><li>Grows well as sections are added.</li><li>Rail badges show what needs attention.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The rail takes 216 px next to the Omnex side panel.</li><li>Status is small in the corner.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 2 · Section Rail · Create</span><span>5</span></div>
+</div>
+
+<!-- Concept 3 -->
+<div class="pg">
+  <h2><span class="n">3</span> Launcher <small>search-first home; tiles open a sheet with Back / Esc (like the Installs pick)</small></h2>
+  <img class="shot" src="v3a.png">
+  <div class="cap">Home: big mic, wake word, one box to say or type a command or search voice settings, services, 8 tiles (Commands, Create, Listening, Voices, Memory, Activity, Test my voice, Settings), last command with ms, and waiting for OK. Sample values.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>Matches the Installs Launcher you picked: calm, centered, search first.</li><li>The search box runs commands and finds any voice setting.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Each tile opens its section as a full sheet; Back or Esc returns home.</li><li>Test my voice gets its own tile.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 3 · Launcher · home</span><span>6</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">3</span> Launcher <small>Commands sheet with one command opened</small></h2>
+  <img class="shot" src="v3b.png">
+  <div class="cap">Commands sheet: Back + Esc, search, Update voice commands, New command, kind chips and groups. “search youtube for {thing}” is opened in place: its steps, alternate phrasings, Ctrl Alt Y hotkey, no schedule or event, and Test / Edit / Copy / Delete.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Same pattern as Installs, so it feels familiar.</li><li>Least clutter on the home.</li><li>Rows open in place, no extra page.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>One extra click to reach any section.</li><li>Home shows less live detail than Concepts 4 and 5.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 3 · Launcher · Commands</span><span>7</span></div>
+</div>
+
+<!-- Concept 4 -->
+<div class="pg">
+  <h2><span class="n">4</span> Live Console <small>a voice conversation column on the left; tabs on the right</small></h2>
+  <img class="shot" src="v4a.png">
+  <div class="cap">Left: mic, wake word, the 3 services with their models, the live conversation (“open rove”, then “close notepad” with the Close all 3 card) and the type box. Right, Overview tab: today, speed and accuracy chart, voice test score, waiting for OK, remembered, mistakes to fix, voices. Sample values.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>You always see what Omnex heard and said, and can answer its questions on any tab.</li><li>Tests from Create run in the console.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Console: mic, wake word, services, last command, confirm cards, quick test.</li><li>Tabs: Overview, Commands, Create, Listening, Voices, Memory, Activity, Settings.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 4 · Live Console · Overview</span><span>8</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">4</span> Live Console <small>Create tab, test shown in the console</small></h2>
+  <img class="shot" src="v4b.png">
+  <div class="cap">Create: phrase with {thing}, alternate phrasings, plain-words box, 3 generated steps, 3 triggers, group and asks-first; then the scanner with found apps and the self-creating settings. The console shows the test run: {thing} = “lofi beats”, 3 steps, 0.9 s, test mode.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Best for making and testing commands.</li><li>Answers questions (“Close all 3?”) without leaving the page.</li><li>Feels alive.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The console takes 392 px on every tab.</li><li>Tabs get less width for tables.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 4 · Live Console · Create</span><span>9</span></div>
+</div>
+
+<!-- Concept 5 -->
+<div class="pg">
+  <h2><span class="n">5</span> Control Room <small>every section as a panel on one screen; each panel expands</small></h2>
+  <img class="shot" src="v5a.png">
+  <div class="cap">One screen: last command with confirm card, today, listening, commands, waiting for OK, voices, memory, activity with the mistake fix, and rules. A slim top bar holds the mic, wake word and services. Sample values.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>No tabs on the home: all 8 sections are visible at once.</li><li>The expand icon on a panel grows it and docks an editor.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Top bar: status. Each panel: a short view of its section.</li><li>Settings panel shows the asks-first list and the fixed limits.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 5 · Control Room · home</span><span>10</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">5</span> Control Room <small>Commands expanded with the editor docked</small></h2>
+  <img class="shot" src="v5b.png">
+  <div class="cap">Commands expanded: search, group, kind chips and an 11-row table with Test and OK. Right: the editor for “search youtube for {thing}” with steps, phrasings, triggers, group, test result and Save. Bottom: the scanner and self-creating settings.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Most information per screen.</li><li>Edit while seeing the full list.</li><li>Good for checking everything at a glance.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>Busy; small text in each panel.</li><li>Hardest to build and to keep tidy as sections grow.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 5 · Control Room · Commands</span><span>11</span></div>
+</div>
+
+<!-- Comparison -->
+<div class="pg">
+  <h2>Comparison</h2>
+  <table style="margin-top:10px">
+    <tr><th>Concept</th><th>How you move</th><th>Status (mic, wake, services)</th><th>Last command and confirm</th><th>Create and test</th><th>Space for content</th><th>Density</th><th>Build effort</th><th>Best for</th></tr>
+    <tr><td>1 Tabs + Status Strip</td><td>8 top tabs</td><td>Strip on every tab</td><td>Overview card</td><td>Create tab; switch to Commands to see it listed</td><td>Full width, minus 190 px header</td><td>Medium</td><td>Low</td><td>A clear, simple page</td></tr>
+    <tr><td>2 Section Rail</td><td>Left rail, 4 groups</td><td>Rail footer</td><td>Overview card with windows</td><td>Create pane with test, scanner, self-create beside it</td><td>Width minus 216 px</td><td>Medium</td><td>Low</td><td>Long settings sections</td></tr>
+    <tr><td>3 Launcher</td><td>Search + 8 tiles, sheets with Back / Esc</td><td>Under the search box</td><td>One line on the home</td><td>Rows open in place; editor in its sheet</td><td>Full sheet</td><td>Low</td><td>Medium</td><td>Matching the Installs pick</td></tr>
+    <tr><td>4 Live Console</td><td>Console + 8 tabs</td><td>Console top, always</td><td>Live conversation, always</td><td>Create tab; tests show in the console</td><td>Width minus 392 px</td><td>Medium</td><td>Medium</td><td>Making and testing commands</td></tr>
+    <tr><td>5 Control Room</td><td>Panels; expand one</td><td>Top bar</td><td>Panel with confirm card</td><td>Docked editor beside the full list</td><td>Shared by 9 panels</td><td>Highest</td><td>High</td><td>Seeing everything at once</td></tr>
+  </table>
+  <div class="box" style="margin-top:12px"><b>Shared by all five:</b> the same 8 sections and controls, the real service chips (8081, 8095, 1234), {slots} highlighted in every command, kind badges (Built-in, Made by me, Made by Omnex, Suggested), the “Close all 3?” confirm with Unsaved warning, the text progress bar with ETA, and Voice Studio links.</div>
+  <div class="box"><b>My suggestion (an opinion, yours to overrule):</b> Concept 1 as the base. It is the simplest to build, uses the tab style Omnex already has, and keeps mic and service health always visible. Add Concept 4's console as a fold-out panel on the Create tab, so a new command can be tested without switching. Pick Concept 3 instead if you want the Voice page to match the Installs Launcher you chose.</div>
+  <h3 style="font-size:11pt;margin:12px 0 4px">References</h3>
+  <div class="refs">
+    [1] Omnex, “Voice command catalog,” src/lib/voice/catalog.ts, branch overhaul, Dec. 2026.<br>
+    [2] Omnex, “Push-to-talk speech,” src-tauri/src/speech.rs (default http://127.0.0.1:8081/inference), branch overhaul, Dec. 2026.<br>
+    [3] Omnex, “Voice engines and voice library,” src/lib/voice/engines.ts and src/lib/voice/library.ts (clone API on 8095, George fallback), branch overhaul, Dec. 2026.<br>
+    [4] Omnex, “Evals” and “Install catalog,” src-tauri/src/evals.rs (qwen3.5-4b on 127.0.0.1:1234) and src/lib/installCatalog.ts, branch overhaul, Dec. 2026.<br>
+    [5] Omnex, “Voice control settings” and “Voice commands review,” src/components/VoiceControlSettings.tsx and src/components/VoiceCommandsReview.tsx, branch overhaul, Dec. 2026.<br>
+    [6] Omnex, “Installs page concepts kit,” docs/installs-concepts (screen.html, ic.js, ic.css, render.mjs), Dec. 2026.<br>
+    [7] Omnex, “Page layouts generator kit” and “Carbon Pro base styles,” docs/page-layouts/gen-c/kit.js, kit.css and docs/code-page-looks/base.css, Dec. 2026.<br>
+    [8] IEEE Standards Association, <i>IEEE SA - IEEE Style Manual</i>, IEEE, 2021.
+  </div>
+  <div class="foot"><span>Omnex · Voice page concepts · source: docs/voice-page-concepts (screen.html, vc.css, vc.js, concepts.js, render.mjs, pdf.html)</span><span>12</span></div>
+</div>
+
+</body>
+</html>

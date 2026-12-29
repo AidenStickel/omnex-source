@@ -1,0 +1,49 @@
+/* Omnex overhaul, round 2: shared atoms for the 9 finalist variations (.scr.r2). Families: r2-cs.css, r2-la.css, r2-or.css. */
+.r2 .app.col { flex-direction:column; }
+.r2 .t2 { display:flex; gap:2px; flex:none; }
+.r2 .t2 span { padding:6px 13px; border-radius:var(--rs); color:var(--mut); font-weight:550; white-space:nowrap; }
+.r2 .t2 span.on { color:var(--fg); background:var(--pn2); }
+.r2 .t2 span.adv::after { content:"A"; font-size:9px; margin-left:5px; padding:0 4px; border-radius:3px; background:var(--acc-s); color:var(--acc-t); vertical-align:1px; }
+.r2 .soft { background:var(--pn); border-radius:var(--r); }
+.r2 .kick { display:block; font-size:10.5px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--acc-t); }
+.r2 h3, .r2 h4 { font-family:var(--hfont); }
+
+/* ask box (Clean Slate's one ask box, also used per hub) */
+.r2 .askb { background:var(--pn); border-radius:20px; padding:16px 16px 11px 20px; box-shadow:0 0 0 1px var(--bd); flex:none; }
+.r2 .askb-ph { color:var(--dim); font-size:16px; padding-bottom:18px; }
+.r2.light .askb { box-shadow:0 2px 12px rgba(0,0,0,.08); }
+
+/* one-press local AI */
+.r2 .specs { display:flex; flex-wrap:wrap; gap:6px; }
+.r2 .spec { display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; background:var(--pn2); font-size:12px; white-space:nowrap; }
+.r2 .spec > svg { color:var(--acc-t); } .r2 .spec small { font-size:11px; }
+.r2 .flow { display:flex; gap:4px; flex-wrap:wrap; }
+.r2 .flow span { display:inline-flex; align-items:center; gap:6px; padding:4px 10px 4px 4px; border-radius:999px; font-size:11.5px; color:var(--mut); background:var(--pn2); white-space:nowrap; }
+.r2 .flow i { width:18px; height:18px; border-radius:50%; display:grid; place-items:center; font-size:10px; font-weight:700; background:var(--bd); color:var(--mut); }
+.r2 .flow span.done { color:var(--fg); } .r2 .flow span.done i { background:var(--acc); color:var(--onacc); }
+.r2 .flow span.now { color:var(--acc-t); box-shadow:inset 0 0 0 1px var(--acc); }
+.r2 .bm { display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid var(--bd); min-width:0; }
+.r2 .bm:last-child { border-bottom:0; }
+.r2 .bm-t { flex:1.2; min-width:0; } .r2 .bm-t b, .r2 .bm-t small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r2 .bm-n { flex:1.4; min-width:0; display:flex; flex-direction:column; } .r2 .bm-n small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.r2 .bm-f { width:130px; flex:none; display:flex; flex-direction:column; gap:4px; } .r2 .bm-f small { white-space:nowrap; }
+.r2 .bm .chip { width:86px; justify-content:center; }
+
+/* lessons, gauges, settings */
+.r2 .ls2 { display:flex; align-items:center; gap:12px; padding:7px 0; border-bottom:1px solid var(--bd); }
+.r2 .ls2:last-child { border-bottom:0; }
+.r2 .gauge { position:relative; flex:none; display:grid; place-items:center; }
+.r2 .gauge svg { display:block; }
+.r2 .gauge .g-bg { fill:none; stroke:var(--pn2); stroke-width:8; }
+.r2 .gauge .g-fg { fill:none; stroke:var(--acc); stroke-width:8; stroke-linecap:round; }
+.r2 .gauge .g-fg.warn { stroke:var(--warn); }
+.r2 .gauge .g-v { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.1; }
+.r2 .gauge .g-v b { font-size:16px; } .r2 .gauge .g-v small { font-size:10.5px; }
+.r2 .cats2 { display:flex; gap:2px; }
+.r2 .cats2 a { display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:var(--rs); color:var(--mut); font-weight:550; white-space:nowrap; }
+.r2 .cats2 a.on { background:var(--acc-s); color:var(--acc-t); }
+.r2 .cats2.vlist { flex-direction:column; }
+.r2 .set-tip { display:flex; align-items:center; gap:6px; }
+.r2 .set-body { max-width:none; }
+.r2 .app-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; align-content:start; }
+.r2 mark { background:var(--acc-s); color:var(--acc-t); border-radius:3px; padding:0 2px; }

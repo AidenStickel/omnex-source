@@ -13,6 +13,8 @@ import { REFRESH_DONE } from "../components/RefreshButton";
 import { SYNC_CHANGED } from "../lib/account";
 import { errorText } from "../lib/api";
 import { Autosaver } from "../lib/docAutosave";
+import { askYes } from "../lib/ask";
+import { HubActions } from "../components/pills/PillShell";
 
 type Kind = "rich" | "blocks";
 type BlockType = "p" | "h1" | "h2" | "bullet" | "todo" | "quote" | "code";
@@ -178,7 +180,14 @@ export function DocumentsPage() {
   }
 
   const loadList = useCallback(() => invoke<Summary[]>("doc_list").then((l) => { setList(l); return l; }).catch(() => null), []);
-  useEffect(() => void loadList(), [loadList]);
+  useEffect(() => {
+    // Pill Tabs (P2-D): a document picked in the Library hub opens here.
+    void loadList().then((l) => {
+      const want = sessionStorage.getItem("omnex.openDoc");
+      sessionStorage.removeItem("omnex.openDoc");
+      if (want && l?.some((d) => d.id === want)) void open(want);
+    });
+  }, [loadList]);
   // 5.12: write a pending save when the page goes away (page change or Refresh).
   useEffect(() => () => void saver.current?.flush(), []);
 
@@ -378,12 +387,14 @@ export function DocumentsPage() {
       <div className="docs-layout">
         <aside className="card docs-list">
           <div className="row wrap">
-            <button className="btn btn-sm btn-primary" onClick={() => void create("rich")} title="A page like a word processor">
-              ＋ Page
-            </button>
-            <button className="btn btn-sm" onClick={() => void create("blocks")} title="Notion-style blocks you can reorder">
-              ＋ Blocks
-            </button>
+            <HubActions>
+              <button className="btn btn-sm btn-primary" onClick={() => void create("rich")} title="A page like a word processor">
+                ＋ Page
+              </button>
+              <button className="btn btn-sm" onClick={() => void create("blocks")} title="Notion-style blocks you can reorder">
+                ＋ Blocks
+              </button>
+            </HubActions>
           </div>
           {list.length === 0 && <p className="muted small">No documents yet.</p>}
           {list.map((d) => (
@@ -426,8 +437,8 @@ export function DocumentsPage() {
               </select>
               <button
                 className="btn btn-sm btn-ghost"
-                onClick={() => {
-                  if (!window.confirm(`Delete "${doc.title}"?`)) return;
+                onClick={async () => {
+                  if (!(await askYes(`Delete "${doc.title}"?`))) return;
                   // 5.12 (UI-08): a pending autosave must not bring the document back.
                   saver.current!.cancel(doc.id);
                   void invoke("doc_delete", { id: doc.id })

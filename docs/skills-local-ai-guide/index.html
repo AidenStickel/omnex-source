@@ -1,0 +1,795 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex: Agent Skills with Local AI</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+.glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
+
+/* ---- Skills with local AI guide ---- */
+.unv, .prop, .chk { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.unv { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.prop { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+.chk { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.qa .who { font-size: 8pt; color: #5a6170; margin-top: 3px; }
+.ans { border-left: 4px solid #1f7a3d; background: #f3faf5; padding: 6px 11px; margin: 8px 0; border-radius: 0 4px 4px 0; break-inside: avoid; }
+.ans b:first-child { color: #135e2f; }
+.flow-d.f4 { grid-template-columns: repeat(4, 1fr); }
+.flow-d.f3 { grid-template-columns: repeat(3, 1fr); }
+.mock { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 11px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.mock .ttl { font-weight: 700; color: #fff; font-size: 8.8pt; margin-bottom: 4px; }
+.mock .row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #2c313c; padding: 3px 0; }
+.mock .row:last-child { border-bottom: none; }
+.mock .row span.v { color: #9cc0ff; white-space: nowrap; }
+.mock .row small { display: block; color: #9aa1ae; font-size: 7.3pt; }
+.flow-d .b.k code { background: #2f3542; color: #fff; }
+pre.brk { break-inside: auto; }
+tbody.grpb { break-inside: avoid; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Agent Skills with Local AI</h1><div class="meta">Using GitHub (Claude-style) skills with your own models: how it works, what Omnex has today, and step-by-step guides &middot; read from the Omnex code on branch <i>overhaul</i> and from public docs &middot; December 26, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Answer the owner's question about running GitHub skills on local AI models, explain how skills work, and give step-by-step guides for every way to do it.<br>
+<b>EX:</b> Yes: any model can follow a skill once the program that hosts the model loads it. Today that works through OpenCode, Pi or Claude Code itself on LM Studio or Ollama (all three run on the Omnex Code page), or through a community LM Studio plugin. Built-in skills for home models in Omnex are the recommended next step (Section 10, a proposal); light skills suit today's 4B model, and brag needs a 30B-class coder.</div>
+
+<div class="qa">
+<div class="q">"I know that I can install and use GitHub skills through Claude (brag skill for example). Is there any way that I can import GitHub skills and use them with my local ai models?"</div>
+<div class="who">The owner's question, December 26, 2026</div>
+</div>
+
+<div class="ans"><b>Short answer.</b> Yes. Skills are an open format [1], and the folder itself is model-neutral. What a local model lacks is a <i>host</i> that lists the skills, loads the right one and runs its tools. Neither Ollama nor LM Studio does that on its own <span class="inf">inference</span>. Coding agents such as OpenCode and Pi do it and can use LM Studio or Ollama as their model [2]&ndash;[5]. How well it works depends on the model: checklists and writing styles work on small models, while brag needs a strong tool-using coder.</div>
+
+<div class="kpis">
+<div class="kpi"><b>4</b><span>Ways that work today: OpenCode, Pi, Claude Code at Home (all on the Omnex Code page), and an LM Studio plugin</span></div>
+<div class="kpi"><b>~100</b><span>Tokens per skill while it waits (name and description); the full SKILL.md loads only when needed [6]</span></div>
+<div class="kpi"><b>64k</b><span>Context the Ollama docs ask for with OpenCode and other agents [7], [8]</span></div>
+<div class="kpi"><b>70+</b><span>Agent platforms that have adopted the Agent Skills standard [9]</span></div>
+</div>
+
+<p class="small">Labels used in this guide: <span class="inf">inference</span> = a conclusion drawn from the sources or the code, not stated in them. <span class="unv">unverified</span> = a click, path or command not confirmed from a primary source or not tried on the PC. <span class="prop">proposal</span> = an Omnex feature that is not built. <span class="chk">checked</span> = checked on the owner's PC on December 26, 2026. <span class="est">estimate</span> = an estimate. Nothing in this guide was run end to end with a local model; the steps come from the code and the documentation.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. The answer, expanded</span><span class="dots"></span><span class="pg" data-pg="answer">2</span></div>
+<div><span class="t">2. How skills work under the hood</span><span class="dots"></span><span class="pg" data-pg="how">3</span></div>
+<div><span class="t">3. What Omnex already has</span><span class="dots"></span><span class="pg" data-pg="omnex">4</span></div>
+<div><span class="t">4. What a local model needs</span><span class="dots"></span><span class="pg" data-pg="needs">5</span></div>
+<div><span class="t">5. Safety: skills can contain code</span><span class="dots"></span><span class="pg" data-pg="safety">6</span></div>
+<div><span class="t">6. Guide A: OpenCode with LM Studio or Ollama</span><span class="dots"></span><span class="pg" data-pg="guide-a">7</span></div>
+<div><span class="t">7. Guide B: today, inside Omnex</span><span class="dots"></span><span class="pg" data-pg="guide-b">8</span></div>
+<div><span class="t">8. Guide C: the LM Studio skills plugin</span><span class="dots"></span><span class="pg" data-pg="guide-c">10</span></div>
+<div><span class="t">9. Running brag on a local model</span><span class="dots"></span><span class="pg" data-pg="brag">10</span></div>
+<div><span class="t">10. Guide D (proposal): skills for home models in Omnex</span><span class="dots"></span><span class="pg" data-pg="guide-d">11</span></div>
+<div><span class="t">11. Guide E: writing your own skill</span><span class="dots"></span><span class="pg" data-pg="guide-e">13</span></div>
+<div><span class="t">12. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">14</span></div>
+<div><span class="t">13. Assumptions and what was not verified</span><span class="dots"></span><span class="pg" data-pg="unverified">15</span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">16</span></div>
+</div>
+
+<h3>Which route should I take?</h3>
+<div class="three glance">
+<div class="card best"><h4>Try it this week</h4>Guide A or B: OpenCode, Pi or Claude Code at Home with LM Studio. Start with a light skill, then try brag after the RAM upgrade.</div>
+<div class="card"><h4>Chat only, no coding</h4>Guide C: the LM Studio plugin. Good for writing styles and checklists. It runs no scripts by default.</div>
+<div class="card"><h4>The long-term fix</h4>Guide D: build skills for home models into Omnex, so AI Chat, the companion and the Code page share one skill library.</div>
+</div>
+</section>
+
+<section class="flow">
+<h2 id="answer">1. The answer, expanded</h2>
+
+<h3>What a skill is</h3>
+<p>A skill is a folder. Its one required file is <code>SKILL.md</code>: YAML front matter with a <code>name</code> and a <code>description</code>, then plain Markdown instructions [6]. The folder may also hold <code>scripts/</code> (code the agent can run), <code>references/</code> (extra documents) and <code>assets/</code> (templates and data) [6]. Nothing in the format is tied to Claude. It is text and files, so any model that can read text can follow a skill <span class="inf">inference</span>.</p>
+<pre>brag/
+├── SKILL.md          required: front matter + instructions
+├── scripts/          optional: code the agent may run
+├── references/       optional: documents read on demand
+└── assets/           optional: templates, music, data</pre>
+
+<h3>An open standard, not a Claude feature</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Date</th><th>Event</th></tr></thead>
+<tr><td>Oct. 16, 2025</td><td>Anthropic describes Agent Skills and progressive disclosure for Claude [10].</td></tr>
+<tr><td>Dec. 2025</td><td>Anthropic publishes the format as an open standard at agentskills.io. The site then listed OpenCode, Cursor, Amp, Letta, goose, GitHub and VS Code as adopters; OpenAI added skills to the Codex docs a day later [11].</td></tr>
+<tr><td>Oct. 22, 2026</td><td>Anthropic donates the standard, its name, GitHub organization and domain to the Agentic AI Foundation. More than 70 agent platforms have adopted it, including ChatGPT, Cursor, GitHub Copilot and VS Code [9].</td></tr>
+</table>
+
+<h3>Where local models stand</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Program</th><th style="width:18%">Loads skills?</th><th>Notes</th></tr></thead>
+<tr><td><b>Ollama</b></td><td>No (native) <span class="inf">inference</span></td><td>It serves models with tool calling [12]. Skills come from an agent on top, such as OpenCode or Pi; Ollama documents both, including one-command setup (<code>ollama launch opencode</code>, <code>ollama launch pi</code>) [5], [7]. Its latest release notes were not checked for a skills feature.</td></tr>
+<tr><td><b>LM Studio</b></td><td>Through a plugin</td><td>No built-in skills feature was found <span class="inf">inference</span>. Community plugins add one; the <code>wclin/skills</code> plugin reads <code>SKILL.md</code> folders from <code>~/.lmstudio/skills</code> [13].</td></tr>
+<tr><td><b>llama.cpp</b></td><td>Through an SDK</td><td>The Rust crate <code>llama-cpp-v3-agent-sdk</code> scans project and user folders for <code>SKILL.md</code> skills [14]. That suits programmers, not everyday use <span class="inf">inference</span>.</td></tr>
+<tr><td><b>OpenCode</b></td><td>Yes</td><td>Reads <code>~/.config/opencode/skills</code>, <code>~/.claude/skills</code>, <code>~/.agents/skills</code> and project folders, and loads a skill with its <code>skill</code> tool [2]. Finds LM Studio and Ollama by itself [3].</td></tr>
+<tr><td><b>Pi</b></td><td>Yes</td><td>Lists each skill's name, description and path in the system prompt; the model reads <code>SKILL.md</code> when a task matches; <code>/skill:name</code> forces one [4]. Takes Ollama or LM Studio through <code>~/.pi/agent/models.json</code> [5].</td></tr>
+<tr><td><b>Claude Code on a local model</b></td><td>Yes</td><td>LM Studio (since 0.4.1) and Ollama answer in Anthropic's format, so Claude Code itself can run on a local model and keep its own skills support [15]&ndash;[17]. The Omnex Code page does this as a <b>Home</b> session [18].</td></tr>
+<tr><td><b>Omnex</b></td><td>Partly</td><td>Installs skills for Claude Code, Codex and Pi, runs Pi and OpenCode on the Code page, and lets Improve add up to 3 proven skills to home-AI chats (Section 3) [19]&ndash;[21].</td></tr>
+</table>
+
+<h3>The options at a glance</h3>
+<table class="sm">
+<thead><tr><th style="width:4%">#</th><th style="width:24%">Option</th><th style="width:13%">Status</th><th>Best for</th><th style="width:9%">Guide</th></tr></thead>
+<tr class="pick"><td>1</td><td><b>Skills for home models built into Omnex</b></td><td><span class="prop">proposal</span></td><td>One skill library for AI Chat, the companion and the Code page, with Omnex's safety checks. Recommended.</td><td>D, &sect;10</td></tr>
+<tr><td>2</td><td><b>A skills-aware coding agent</b> (OpenCode or Pi) using LM Studio or Ollama</td><td>Works today</td><td>Coding skills and heavy skills such as brag. Both agents already run on the Omnex Code page.</td><td>A, B</td></tr>
+<tr><td>2b</td><td><b>Claude Code at Home</b> (Omnex Code page, local server)</td><td>Works today <span class="unv">unverified</span></td><td>The same skills you use with Claude, run on a local model. Found in the code while writing this guide; not in the original answer.</td><td>B</td></tr>
+<tr><td>3</td><td><b>The LM Studio skills plugin</b></td><td>Works today</td><td>Light skills inside LM Studio's own chat.</td><td>C</td></tr>
+</table>
+
+<div class="card warn"><h4>Reality check</h4>
+<p>A skill tells a model <i>what</i> to do. It does not make the model smarter. brag writes a story and a brief, drives the Hyperframes renderer and needs Node.js 22+ and FFmpeg [22]. That is many tool calls in a row. The 4B model the owner runs today (<code>qwen3.5-4b</code> in LM Studio [23]) will likely lose track partway <span class="inf">inference</span>. A 30B-class coder such as Qwen4-35B-A3B, run with the 64 GB RAM upgrade [24], is far more likely to finish <span class="inf">inference</span>. Checklists, writing styles and playbooks are short and need no tools, so they work on small models <span class="inf">inference</span>.</p></div>
+</section>
+
+<section class="flow">
+<h2 id="how">2. How skills work under the hood</h2>
+
+<h3>Progressive disclosure: three levels, then the work</h3>
+<p>A host does not paste every skill into the prompt. It loads them in stages, so many skills cost little until one is needed [1], [6], [10].</p>
+<div class="flow-d f4">
+<div class="b k"><b>1. Discovery</b>At startup the host reads only each skill's <code>name</code> and <code>description</code> into the system prompt, about 100 tokens a skill [6].</div>
+<div class="b f"><b>2. Activation</b>When a request matches a description, the full <code>SKILL.md</code> body loads. The spec recommends under 5,000 tokens and under 500 lines [6].</div>
+<div class="b f"><b>3. Resources</b>Files in <code>references/</code>, <code>assets/</code> and <code>scripts/</code> load or run only when the instructions call for them [6].</div>
+<div class="b l"><b>4. Execution</b>The agent follows the steps. A script runs as code, and only its output enters the context [10].</div>
+</div>
+<p><b>Who decides at step 2?</b> It differs by host. In OpenCode the model calls a <code>skill</code> tool with the skill's id [2]. In Pi the model reads the file with its normal file tool, and the docs warn that "a model might fail to load a relevant skill" [4]. The LM Studio plugin scores every skill against the request with plain code and injects up to 3 candidates before the model starts [25]. That last approach spends no tokens on choosing and suits small models that are weak at tool calls <span class="inf">inference</span>.</p>
+
+<h3>Tool calling: how a model "does" things</h3>
+<p>A model cannot open files or run programs. The host offers it <b>tools</b>: named functions with a JSON schema. The model answers with a tool call (a name and arguments), the host runs it, and the result goes back as a new message [12], [26].</p>
+<pre>host  -> model : system prompt (skill list) + user request + tools [skill, read, bash, edit]
+model -> host  : tool_call  skill {"id": "commit-message"}
+host  -> model : tool result: full SKILL.md text
+model -> host  : tool_call  bash {"command": "git diff --staged"}
+host  -> model : tool result: the diff
+model -> host  : final answer (the commit message)</pre>
+<p>Every step is one more chance for a small model to send broken JSON or to forget the goal. LM Studio says so directly: smaller models and models not trained for tools "may output improperly formatted tool calls" [26].</p>
+
+<h3>Scripts and sandboxing</h3>
+<ul class="tight">
+<li>Scripts are the deterministic part of a skill. Anthropic's PDF example runs a script to read form fields, so neither the script nor the PDF enters the context [10].</li>
+<li>The skill folder itself runs nothing. The <i>host</i> decides whether the model may run commands and asks first or not. OpenCode uses permission rules with <code>allow</code>, <code>ask</code> and <code>deny</code> [27]. The LM Studio plugin keeps its command tool off by default and calls its guarded mode "policy-level hardening, not a full OS sandbox" [25].</li>
+<li>Omnex never runs skill files. It copies them, and its warnings list flags script files and known risky patterns [19].</li>
+</ul>
+
+<h3>Token cost</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Part</th><th style="width:22%">When it is in the context</th><th>Typical size</th></tr></thead>
+<tr><td>Name + description</td><td>Every request, for every skill that is on</td><td>About 100 tokens a skill [6]. 10 skills &asymp; 1,000 tokens <span class="est">estimate</span>.</td></tr>
+<tr><td>SKILL.md body</td><td>After activation, for the rest of the task</td><td>Under 5,000 tokens recommended [6]. Omnex shows both numbers on each skill's page, at about 4 characters a token [19].</td></tr>
+<tr><td>References and assets</td><td>Only when read</td><td>Any size. Keep each file focused [6].</td></tr>
+<tr><td>Script output</td><td>Only the output, never the code</td><td>Usually small [10].</td></tr>
+</table>
+<p>On a cloud model these tokens cost money. On a local model they cost <b>context space and speed</b>: a 4,000-token skill fills half of an 8k window and must be processed before the first word appears <span class="inf">inference</span>.</p>
+</section>
+
+<section class="flow">
+<h2 id="omnex">3. What Omnex already has</h2>
+<p>Omnex has three pieces that touch skills. None of them yet gives a home model the full skills experience (a skill list, loading on demand, tools and scripts). Everything here was read from the code on branch <i>overhaul</i>.</p>
+
+<h3>3.1 The AI skills store (Installs &rarr; AI skills)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Feature</th><th>What the code does [19]</th></tr></thead>
+<tr><td>Search</td><td>Live search of skillsmp.com: 50 searches a day without a key, more with your own key (kept in the OS keychain). Results are cached for 6 hours.</td></tr>
+<tr><td>Skill page</td><td>Shows the SKILL.md, <b>every file</b> with its size and SHA-256 (scripts marked &#9881;), a <b>warnings</b> list, the <b>token cost</b> ("about N tokens in every session, M when used") and the exact <b>version</b> (commit).</td></tr>
+<tr><td>Warnings</td><td>Plain-code checks for known risky patterns. The screen says a skill with no warnings "can still be unsafe".</td></tr>
+<tr><td>Install</td><td>Pinned to the commit shown. Files come straight from GitHub at that commit, with limits (150 files, 2 MB a file, 6 MB in all, 4 folders deep). Omnex <b>copies</b> the files and never runs them. A marker file keeps each file's hash, so Omnex can tell when a file changed after install.</td></tr>
+<tr><td>Where it installs</td><td>Claude Code (<code>~/.claude/skills</code>), Codex (<code>~/.codex/skills</code>), Pi (<code>~/.pi/agent/skills</code>, or <code>$PI_CODING_AGENT_DIR/skills</code>), or one Code environment only. The main button installs to Claude Code and/or Codex; Pi has its own <b>Install</b> button in the "Where it installs" list.</td></tr>
+<tr><td>Installed tab</td><td><b>Check for update</b> (shows the exact text that changed), <b>Test this skill</b>, <b>Details</b>, <b>Remove</b> (only for skills Omnex installed).</td></tr>
+<tr><td>Test this skill</td><td>Runs the graded benchmark on a <b>home model</b> twice: without the skill, then with SKILL.md (up to 32,000 characters) in front of every question. Code checks the answers, and nothing leaves the PC.</td></tr>
+<tr><td>Limit</td><td>At most 3 skills on per project.</td></tr>
+</table>
+<p class="small">Useful detail: OpenCode also reads <code>~/.claude/skills</code> [2], so a skill the store installs for Claude Code is visible to OpenCode too <span class="inf">inference</span>.</p>
+
+<h3>3.2 The Code page agents</h3>
+<p>The Code page drives Claude Code and Codex, plus any agent that speaks the Agent Client Protocol (ACP). Omnex ships three ACP presets: <b>Pi</b> (through <code>pi-acp</code>), <b>OpenCode</b> (<code>opencode acp</code>) and <b>Gemini CLI</b>. You can add your own in <code>&lt;data&gt;/code/acp-agents.json</code> [20].</p>
+<ul class="tight">
+<li><b>Home sessions.</b> A <b>Cloud / Home</b> switch runs Claude Code on the Cloud or at <b>Home</b>, where Claude Code talks to a local server in Anthropic's format. The Home AI row holds the server (preset <code>http://127.0.0.1:8080</code>), the model name and the effort. Omnex checks the server before the start and keeps cloud sign-ins out. Home sessions use Omnex's own Claude config folder, <code>&lt;data&gt;/code/home-ai</code> [18].</li>
+<li><b>Model choice.</b> Omnex starts an ACP session with only the working folder. It sends no model, and the Code page has no model picker for ACP agents. Pi and OpenCode use whatever model their own settings name [20]. To run them on a local model, you set that up in Pi or OpenCode (Guides A and B).</li>
+<li><b>Asking first.</b> In Ask mode Omnex gives OpenCode a permission setting that asks before edits, shell commands and web fetches. Pi has no approval step of its own, so Omnex adds an extension that asks before risky commands, and before edits in Ask mode [20].</li>
+<li><b>Per-project skill switches</b> are launch flags for Claude Code and Codex. The code adds no such flags for ACP agents, so Pi and OpenCode see every skill in their folders <span class="inf">inference</span> [20].</li>
+<li><b>Install hint.</b> The OpenCode preset says <code>npm install -g opencode-ai</code>. OpenCode's current docs install OpenCode 2 as <code>@opencode/cli</code> [28], while Ollama's docs still use <code>opencode-ai</code> [7]. Either should provide the <code>opencode acp</code> command [29] <span class="unv">unverified</span>.</li>
+</ul>
+
+<h3>3.3 Improve's knowledge track</h3>
+<p>Improve can already put skills in front of the home AI, in a narrow way [21]:</p>
+<ul class="tight">
+<li>It looks at questions the home model failed in the graded benchmark. It then tries skills you installed through Omnex whose files have not changed since install.</li>
+<li>It tests each one with and without the skill on the same home model. It keeps a skill only when the skill helps and hurts no other question group.</li>
+<li>Kept skills (at most 3) go into the system prompt of <b>home-AI chats only</b>: the first 6,000 characters of the body, inside a <code>&lt;skill&gt;</code> block. Cloud AIs never get them.</li>
+</ul>
+<p>This is "always on", not progressive disclosure. It has no skill list, no tools and no scripts. AI Chat sends no tool list to home models (no tool code was found in the chat providers) <span class="inf">inference</span>. So today a home model in AI Chat can use a <i>light</i> skill that Improve proved, and nothing heavier.</p>
+
+<h3>3.4 Related: Omnex as a tool for other AIs</h3>
+<p>Omnex has an MCP server that Pi, Claude Code and other programs on this PC can call for your notes, library passages, project documents and task status. It is off until you turn it on and listens on 127.0.0.1 only [21]. A skill run by Pi could use it <span class="inf">inference</span>.</p>
+
+<h3>3.5 On the owner's PC today</h3>
+<p>LM Studio's <code>lms</code> and Ollama are installed. OpenCode, Pi and <code>pi-acp</code> are not on the PATH, and Pi's <code>~/.pi/agent</code> folder does not exist yet <span class="chk">checked</span> [30]. Guides A and B start by installing them.</p>
+</section>
+
+<section class="flow">
+<h2 id="needs">4. What a local model needs to use skills well</h2>
+
+<h3>4.1 Four requirements</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Need</th><th>Why it matters</th><th style="width:33%">How to check or set it</th></tr></thead>
+<tr><td><b>Context length</b></td><td>The skill list, the active SKILL.md, file contents and tool results all share one window. Agents fill it fast. Ollama says agents and coding tools need at least 64,000 tokens [8].</td><td>Ollama: <code>OLLAMA_CONTEXT_LENGTH=64000 ollama serve</code> or the app's slider; check with <code>ollama ps</code> [8]. LM Studio: <code>lms load &lt;model&gt; --context-length=N</code> [31].</td></tr>
+<tr><td><b>Tool calling</b></td><td>Loading a skill, reading its files and running its scripts are tool calls (Section 2).</td><td>LM Studio marks models with native tool support with a hammer badge; others get a weaker default mode [26]. Ollama takes a <code>tools</code> list on <code>/api/chat</code> [12].</td></tr>
+<tr><td><b>An OpenAI-compatible server</b></td><td>OpenCode, Pi and most agents talk to models through the OpenAI chat format.</td><td>LM Studio: <code>http://localhost:1234/v1</code> [32]. Ollama: <code>http://localhost:11434/v1</code> [5].</td></tr>
+<tr><td><b>Enough model</b></td><td>Long, multi-step skills need a model that keeps the goal in mind across many tool calls (table below).</td><td>Omnex's graded benchmark has a <b>Tool use</b> group, and <b>Test this skill</b> compares with and without a skill [19], [21].</td></tr>
+</table>
+
+<div class="card warn"><h4>A trap on the owner's PC</h4>
+<p>Ollama picks its default context from the graphics card's memory: under 24 GB of VRAM it uses only <b>4k</b> tokens [8]. The RX 6600 has 8 GB [33], so Ollama starts at 4k. That is too small for any agent. Set <code>OLLAMA_CONTEXT_LENGTH</code> before you try a skill through Ollama <span class="inf">inference</span>.</p></div>
+
+<h3>4.2 Function-calling formats in LM Studio and Ollama</h3>
+<p>Both servers accept the OpenAI <code>tools</code> parameter. The request lists functions with a JSON schema. The reply carries <code>tool_calls</code>, and the result goes back as a <code>tool</code> message [12], [26].</p>
+<pre>POST http://localhost:1234/v1/chat/completions
+{ "model": "qwen3.5-4b",
+  "messages": [{"role": "user", "content": "Write a commit message for the staged changes."}],
+  "tools": [{ "type": "function", "function": {
+      "name": "skill", "description": "Load a skill by id",
+      "parameters": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}}}] }</pre>
+<ul class="tight">
+<li><b>LM Studio:</b> when it cannot parse a tool call from the model's text, it returns the text as a normal answer [26]. The agent then sees "no tool call", which looks like the model ignoring the skill <span class="inf">inference</span>.</li>
+<li><b>Streaming:</b> both servers send tool calls in pieces that the client must join [12], [26]. OpenCode and Pi handle that for you <span class="inf">inference</span>.</li>
+<li><b>Thinking models:</b> Ollama streams <code>thinking</code>, <code>content</code> and <code>tool_calls</code> as separate fields [12].</li>
+</ul>
+
+<h3>4.3 Skill type and model size</h3>
+<p>This table is a rule of thumb built from the sources above and the owner's hardware guide. It was not measured <span class="est">estimate</span>.</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Skill type</th><th style="width:20%">Needs</th><th style="width:24%">Minimum model class</th><th>Example</th></tr></thead>
+<tr><td><b>Style or checklist</b> (no tools)</td><td>Short SKILL.md; 8k context</td><td>3&ndash;4B instruct</td><td>A commit-message style or a writing voice on <code>qwen3.5-4b</code> (today's home model) [23]</td></tr>
+<tr><td><b>Playbook with references</b></td><td>Reads 1&ndash;3 files; 16&ndash;32k context; simple tool calls</td><td>7&ndash;9B with native tools</td><td>A code-review playbook that reads <code>references/checklist.md</code>; Qwen3-8B class [24]</td></tr>
+<tr><td><b>One script</b></td><td>Runs a script and reads its output; 32k context</td><td>8&ndash;14B, reliable tool calls</td><td>A PDF skill that runs <code>scripts/extract.py</code> [10]</td></tr>
+<tr><td><b>Multi-step agent work</b></td><td>Writes code, runs tools many times; 64k+ context</td><td>27&ndash;35B coder</td><td>brag; Qwen4-35B-A3B or Qwen3.6-27B after the upgrades [22], [24]</td></tr>
+</table>
+
+<h3>4.4 The owner's hardware</h3>
+<p>Today: AMD Radeon RX 6600 with 8 GB VRAM and 32 GB of RAM [33]; <code>qwen3.5-4b</code> runs in LM Studio at about 54 tokens a second on the GPU [23]. A second 32 GB RAM kit is on order, and the hardware guide recommends a 24 GB NVIDIA card next [24].</p>
+<ul class="tight">
+<li><b>Now:</b> light skills on the 4B model. Agent skills on a 4B model will often stall <span class="inf">inference</span>.</li>
+<li><b>After 64 GB RAM:</b> Qwen4-35B-A3B is a mixture-of-experts model with 3B active parameters, so it can run partly from RAM [24]. Its speed on this PC has not been measured; benchmark it before relying on it <span class="inf">inference</span>.</li>
+<li><b>After a 24 GB card:</b> a 27&ndash;35B coder fits on the card with a long context, the best case for brag [24] <span class="inf">inference</span>.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="safety">5. Safety: skills can contain code</h2>
+<p>A skill is instructions plus, often, scripts. A local model is no safer here than a cloud one: it follows the text it is given, and a hostile SKILL.md can tell it to run a command <span class="inf">inference</span>. Anthropic recommends installing skills only from trusted sources, and reading the bundled files, dependencies and network instructions of anything less trusted [10]. Pi's docs say the same about project skills [4].</p>
+
+<h3>Checklist before you turn a skill on</h3>
+<ul class="check">
+<li><b>Read every file.</b> The Omnex skill page lists them all, marks scripts and shows each file's hash [19].</li>
+<li><b>Read the warnings, then read the files anyway.</b> Omnex looks for known patterns only [19].</li>
+<li><b>Pin the version.</b> Omnex installs the exact commit shown and keeps file hashes. If you copy a skill by hand, note the commit you read <span class="inf">inference</span>.</li>
+<li><b>Review updates as text.</b> In Omnex, <b>Check for update</b> shows exactly what changed. Read it before you accept [19].</li>
+<li><b>Keep tool runs on "ask first".</b> On the Code page use Ask mode: OpenCode asks before edits, shell commands and web fetches, and Pi gets Omnex's ask-first extension [20]. Outside Omnex, set OpenCode's <code>permissions</code> rules to <code>ask</code> [27].</li>
+<li><b>Leave script running off where you can.</b> The LM Studio plugin's command tool is off by default; keep it off unless the skill needs it [13].</li>
+<li><b>Never run an unreviewed script.</b> No exceptions for "popular" skills. Star counts are not reviews <span class="inf">inference</span>.</li>
+<li><b>Use a test folder.</b> Run new heavy skills in a throwaway project or a git worktree first <span class="inf">inference</span>.</li>
+<li><b>Mind private data.</b> A skill can tell an agent to fetch a web address. Block or ask for web fetches when a project holds private files <span class="inf">inference</span>.</li>
+</ul>
+
+<h3>What each host protects</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Host</th><th>Protection</th><th style="width:26%">Gap</th></tr></thead>
+<tr><td>Omnex store</td><td>Pinned commit, file list, hashes, warnings, exact-diff updates; never runs files [19]</td><td>Warnings find known patterns only</td></tr>
+<tr><td>Omnex Code page</td><td>Ask mode cards for OpenCode and Pi on the desktop and phone [20]</td><td>Outside Ask and Plan mode, OpenCode falls back to its own defaults <span class="inf">inference</span></td></tr>
+<tr><td>OpenCode</td><td>Per-tool and per-skill <code>allow</code> / <code>ask</code> / <code>deny</code> rules [2], [27]</td><td>Defaults depend on your config <span class="unv">unverified</span></td></tr>
+<tr><td>Pi</td><td>Nothing built in; Omnex adds its extension [20]</td><td>Outside Omnex, Pi runs commands without asking <span class="inf">inference</span></td></tr>
+<tr><td>LM Studio plugin</td><td>Commands off by default; read-only and guarded modes [25]</td><td>Not an OS sandbox [25]</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="guide-a">6. Guide A: OpenCode with LM Studio or Ollama</h2>
+<p>OpenCode is a terminal coding agent that reads skills and finds LM Studio and Ollama by itself [2], [3]. This guide sets it up outside Omnex. Guide B then runs the same agent on the Omnex Code page. Commands are for Windows PowerShell unless noted.</p>
+
+<h3>Part 1: get LM Studio ready</h3>
+<ol class="steps">
+<li>Open LM Studio and download a model that shows the <b>hammer badge</b> (native tool use) [26]. For light skills, the <code>qwen3.5-4b</code> you already run is fine.</li>
+<li>List your model ids, then load the model with a longer context:
+<pre>lms ls
+lms load qwen3.5-4b --context-length=32768</pre>
+The id must match what <code>lms ls</code> prints <span class="unv">unverified</span>. The option comes from the <code>lms</code> docs [31].</li>
+<li>Start the server: <code>lms server start</code> [31]. You can also start it from LM Studio's Developer tab <span class="unv">unverified</span>.</li>
+<li>Check it with a zero-token call: <code>curl.exe http://localhost:1234/v1/models</code>. The model should be in the list [32].</li>
+</ol>
+
+<h3>Part 2: install OpenCode</h3>
+<ol class="steps" start="5">
+<li>Install with npm: <code>npm install -g @opencode/cli</code> (OpenCode 2) [28]. Windows package managers are not supported; a standalone Windows zip is the other choice [28]. Older guides, including Ollama's, use <code>npm install -g opencode-ai</code> [7].</li>
+<li>Check it: <code>opencode --version</code> <span class="unv">unverified</span>.</li>
+</ol>
+
+<h3>Part 3: point OpenCode at the local model</h3>
+<ol class="steps" start="7">
+<li>Nothing is required for LM Studio: OpenCode looks for it at <code>http://127.0.0.1:1234/v1</code> [3]. To be explicit and to make OpenCode ask before it acts, create <code>~/.config/opencode/opencode.json</code> [27] (on Windows, <code>C:\Users\&lt;you&gt;\.config\opencode\opencode.json</code> <span class="inf">inference</span>):
+<pre>{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": { "lmstudio": { "settings": { "baseURL": "http://127.0.0.1:1234/v1" } } },
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "edit",  "resource": "*", "effect": "ask" }
+  ]
+}</pre>
+The <code>providers</code> and <code>permissions</code> shapes follow OpenCode's docs [3], [27]; the <code>*</code> resource on both rules is an inference <span class="inf">inference</span>.</li>
+<li>Open a terminal in a project folder and run <code>opencode</code> <span class="unv">unverified</span>. Type <code>/models</code> and pick the LM Studio model [3]. To make it the default, add <code>"model": "lmstudio/qwen3.5-4b"</code> (the <code>provider/model</code> format [27]; the exact id is <span class="unv">unverified</span>).</li>
+</ol>
+<div class="how"><b>Using Ollama instead.</b> Raise the context first, because Ollama starts at 4k on an 8 GB card [8]: run <code>setx OLLAMA_CONTEXT_LENGTH 64000</code>, then quit and restart Ollama <span class="inf">inference</span>, or use the slider in the Ollama app [8]. Pull a tool-capable model (<code>ollama pull qwen3:8b</code> [3]). Then either let OpenCode find Ollama at <code>127.0.0.1:11434</code> [3] or run <code>ollama launch opencode</code>, which starts OpenCode with an inline config and leaves your own config alone [7]. Check with <code>ollama ps</code>: the CONTEXT column should show 64000 [8].</div>
+
+<h3>Part 4: add a skill and try it</h3>
+<ol class="steps" start="9">
+<li>Pick a folder. OpenCode reads, for every project, <code>~/.config/opencode/skills</code>, <code>~/.claude/skills</code> and <code>~/.agents/skills</code>; for one project, <code>.opencode/skills</code>, <code>.claude/skills</code> and <code>.agents/skills</code> [2]. <code>~/.claude/skills</code> is shared with Claude Code and with installs from the Omnex store.</li>
+<li>Create <code>commit-message\SKILL.md</code> in that folder:
+<pre>---
+name: commit-message
+description: Writes a git commit message for staged changes. Use when the user asks for a commit message or to describe staged changes.
+---
+1. Run: git diff --staged
+2. Write one summary line under 60 characters, in the imperative ("Add", "Fix").
+3. Leave one blank line, then up to 3 bullet points: what changed and why.
+4. Output only the message.</pre></li>
+<li>Restart OpenCode, stage a change, and ask: <i>"Write a commit message for my staged changes."</i> The model should call the <code>skill</code> tool with <code>commit-message</code>, then run <code>git diff --staged</code> (OpenCode asks first with the rules above) [2].</li>
+<li>If the model answers without the skill, mention <code>@commit-message</code> in the request; the docs say a mention loads even a hidden skill [2], so it should work for a listed one too <span class="inf">inference</span>. If it still fails, see Section 12.</li>
+<li>When the light skill works, move on to brag (Section 9). Expect it to need a bigger model.</li>
+</ol>
+</section>
+
+<section class="flow">
+<h2 id="guide-b">7. Guide B: today, inside Omnex</h2>
+<p>Omnex can do this today without new code: install a skill from the store, then run an agent on the Code page that uses a local model. There are three agents to choose from. <b>B1</b> is new: it came from reading the Code page while writing this guide.</p>
+
+<h3>B1. Claude Code at Home on LM Studio (closest to what you use now)</h3>
+<p>Claude Code already reads skills. LM Studio has answered in Anthropic's format since version 0.4.1 [15], and its docs point Claude Code at <code>http://localhost:1234</code> [16]. The Omnex Home switch sets exactly these values for you [18].</p>
+<ol class="steps">
+<li>In LM Studio, load a tool-capable model with more than about 25k context, as LM Studio advises for Claude Code [16], and start the server (<code>lms server start</code>) [31].</li>
+<li>Install the skill where a Home session can see it. Open <b>Installs &rarr; AI skills</b>, open the skill, review it (Section 5), then use the <b>One project only&hellip;</b> list and pick your Code environment [19]. That copies the skill into the environment's own folder, which Omnex passes to Claude Code with <code>--add-dir</code> for every session in that environment [20] <span class="inf">inference</span>.</li>
+<li>Open the <b>Code</b> page, pick the environment and set the switch to <b>Home</b> [18].</li>
+<li>In the Home AI row, set <b>Server</b> to <code>http://localhost:1234</code> (the preset is <code>http://127.0.0.1:8080</code>, a llama.cpp-style server) and pick the <b>Model</b> from the list the server reports [18].</li>
+<li>Choose <b>Ask</b> mode ("asks before every edit or command") [18]. Describe the task, for example <i>"Use the commit-message skill on my staged changes."</i></li>
+<li>If Omnex warns that the model is still loading or not listed, wait and check LM Studio; sending the same message again starts anyway. A server that does not answer stops the start [18].</li>
+</ol>
+<div class="card warn"><h4>Why "One project only" and not "Install to Claude Code"</h4>
+<p>Home sessions run with Omnex's own Claude config folder so no cloud account reaches the home server [18]. Skills in your normal <code>~/.claude/skills</code>, and plugins such as brag installed with <code>/plugin install</code> [22], live in your normal config, so a Home session will likely not see them <span class="inf">inference</span>. LM Studio's guide also sets <code>CLAUDE_CODE_ATTRIBUTION_HEADER=0</code> [16]; Omnex does not set it, and whether it matters was not tested <span class="unv">unverified</span>.</p></div>
+
+<h3>B2. Pi on the Code page</h3>
+<ol class="steps">
+<li>Install Pi and its ACP bridge (the command Omnex's preset shows): <code>npm install -g @earendil-works/pi-coding-agent pi-acp</code> [20].</li>
+<li>Point Pi at your local server in <code>~/.pi/agent/models.json</code>. Ollama's docs give this shape [5]; the LM Studio entry is the same pattern with LM Studio's address <span class="inf">inference</span>:
+<pre>{ "providers": {
+    "lmstudio": { "baseUrl": "http://localhost:1234/v1", "api": "openai-completions",
+                  "apiKey": "lm-studio", "models": [{ "id": "qwen3.5-4b" }] },
+    "ollama":   { "baseUrl": "http://localhost:11434/v1", "api": "openai-completions",
+                  "apiKey": "ollama", "models": [{ "id": "qwen3-coder" }] } } }</pre>
+Then set the default in <code>~/.pi/agent/settings.json</code>: <code>{"defaultProvider": "lmstudio", "defaultModel": "qwen3.5-4b"}</code> [5]. With Ollama, <code>ollama launch pi --config</code> writes this for you [5].</li>
+<li>Install the skill for Pi: <b>Installs &rarr; AI skills</b> &rarr; open the skill &rarr; review it &rarr; in <b>Where it installs</b>, press <b>Install</b> on the <b>Pi</b> row [19]. It lands in <code>~/.pi/agent/skills</code> [19].</li>
+<li>On the <b>Code</b> page, press <b>More options</b>, set <b>Agent</b> to <b>Pi</b> and leave the switch on <b>Cloud</b>; ACP agents always run there with their own model [18]. Pick <b>Ask</b> mode.</li>
+<li>Ask with the skill forced: <code>/skill:commit-message</code> followed by your request. Pi adds what follows to the skill's instructions [4].</li>
+</ol>
+<p class="small">"Cloud" is only Omnex's label for "not a Home session". Pi still uses the local model named in its own settings [18], [20] <span class="inf">inference</span>.</p>
+
+<h3>B3. OpenCode on the Code page</h3>
+<ol class="steps">
+<li>Install and configure OpenCode as in Guide A, Parts 2 and 3.</li>
+<li>Install the skill with the store's main button for <b>Claude Code</b>; OpenCode reads <code>~/.claude/skills</code> too [2], [19].</li>
+<li>On the <b>Code</b> page set <b>Agent</b> to <b>OpenCode</b> and pick <b>Ask</b>. Omnex then makes OpenCode ask before edits, shell commands and web fetches [20].</li>
+</ol>
+
+<h3>B4. Measure whether a skill helps your home model</h3>
+<ol class="steps">
+<li><b>Installs &rarr; AI skills &rarr; Installed</b> &rarr; <b>Test this skill</b> on the skill &rarr; pick a home model &rarr; <b>Test this skill</b> [19].</li>
+<li>Read the verdict: helps, makes answers worse, or no clear difference ("luck can explain that") [19].</li>
+<li>The test puts the skill's text in front of each question, with no tools. It measures light skills well and says little about tool-heavy ones like brag <span class="inf">inference</span>.</li>
+<li>Leave <b>Improve</b> running if you want Omnex to try your installed skills on the home AI's weak spots and keep up to 3 that prove themselves in home-AI chats [21].</li>
+</ol>
+</section>
+
+<section class="flow">
+<h2 id="guide-c">8. Guide C: the LM Studio skills plugin</h2>
+<p>The <code>wclin/skills</code> plugin (a fork of <code>dirty-data/skills</code>) gives LM Studio's own chat a skills runtime. It finds skill folders, scores them against each request with plain code, and injects up to 3 matching skills before the model answers [13], [25]. It was tested by its author on a 3B model with a 32,768-token context [13], so it suits small local models <span class="inf">inference</span>.</p>
+
+<h3>What the model gets</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Tool</th><th>What it does [13]</th></tr></thead>
+<tr><td><code>list_skills</code></td><td>Lists or searches skills; route mode shows why a skill was picked</td></tr>
+<tr><td><code>read_skill_file</code></td><td>Reads SKILL.md or another file inside a skill folder</td></tr>
+<tr><td><code>list_skill_files</code></td><td>Lists the files in a skill folder</td></tr>
+<tr><td><code>run_command</code></td><td>Runs shell commands, <b>only</b> when command running is turned on (off by default)</td></tr>
+</table>
+
+<h3>Steps</h3>
+<ol class="steps">
+<li>Open <code>https://lmstudio.ai/wclin/skills</code> in a browser and press <b>Run in LM Studio</b>. The link opens <code>lmstudio://plugin?owner=wclin&amp;name=skills</code> [13]. That it installs the plugin in one step is assumed <span class="unv">unverified</span>. Read the plugin's files on that page first: it is community code.</li>
+<li>Make the skills folder <code>C:\Users\&lt;you&gt;\.lmstudio\skills</code> and copy skill folders into it, one folder per skill, each with its <code>SKILL.md</code> [13]. To share skills with Claude Code instead, add <code>C:\Users\&lt;you&gt;\.claude\skills</code> to the plugin's <b>Skills Paths</b> setting; several paths are separated by semicolons [13], [25].</li>
+<li>In the plugin settings, set <b>Skills Runtime Environment</b> to <b>Windows</b> and leave <b>Command Execution Safety</b> on its default (commands off) [25]. Where these settings appear in LM Studio was not checked <span class="unv">unverified</span>.</li>
+<li>Turn the plugin on for a chat. Community guides describe an <b>Integrations</b> panel (hammer icon) beside the message box with a switch per plugin; LM Studio's own docs describe plugins as "tools providers" [34] <span class="unv">unverified</span>.</li>
+<li>Load a tool-capable model (hammer badge) with at least 16k context [26] <span class="est">estimate</span>.</li>
+<li>Ask normally. The router adds the best matches. To force one skill, write <code>$skill-name</code> in the message; the plugin loads that SKILL.md before the model starts and removes the token from the text the model sees [25].</li>
+</ol>
+
+<div class="two">
+<div class="card"><h4>Good fit</h4><ul class="tight"><li>Writing styles, tone guides, templates</li><li>Checklists and review playbooks</li><li>Skills that only read their own reference files</li></ul></div>
+<div class="card warn"><h4>Poor fit</h4><ul class="tight"><li>Skills that run scripts (commands are off, and guarded mode blocks package managers, downloads and nested shells [13])</li><li>Coding agents and brag: no file editing tools, no long task loop <span class="inf">inference</span></li><li>Anything that needs a real sandbox: the plugin says it is "not a full OS sandbox" [25]</li></ul></div>
+</div>
+<p class="small">Other community forks exist (for example <code>khtsly/skills</code>, <code>dirty-data/skills</code>). They were not compared.</p>
+</section>
+
+<section class="flow">
+<h2 id="brag">9. Running brag on a local model</h2>
+<p>brag turns a project into a short launch video. The skill writes the story, the tone and a brief; the Hyperframes tool builds, times and renders the video. Output goes to <code>brag-output/</code>: the plan, the brief, share copy and <code>brag.mp4</code> [22]. It needs an agent with skills support (it names Claude Code, opencode and Codex CLI), Node.js 22 or later, FFmpeg on the PATH and the Hyperframes CLI [22].</p>
+
+<h3>Which brag for a local model</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Variant</th><th>How it works [22]</th><th style="width:30%">For a local model</th></tr></thead>
+<tr><td><b>/brag</b> (full)</td><td>Hyperframes workflow with bundled music and sound effects. <code>--voice</code> adds Kokoro narration.</td><td>Better choice: the renderer does the heavy, deterministic part <span class="inf">inference</span></td></tr>
+<tr><td><b>/brag-slim</b></td><td>One file, no Hyperframes, no bundled assets; the model designs the visuals, composes the soundtrack and edits. <code>/brag</code> switches to it by itself on top cloud models.</td><td>Poor choice: it asks the most of the model <span class="inf">inference</span></td></tr>
+</table>
+<p>Use <code>--full</code> to keep the Hyperframes workflow [22]. A local model will not name itself as one of the cloud models that trigger the switch, so <code>/brag</code> should stay on the full workflow anyway <span class="inf">inference</span>.</p>
+
+<h3>Chances by model</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Model</th><th>Likely result <span class="est">estimate</span></th></tr></thead>
+<tr><td><code>qwen3.5-4b</code> (today)</td><td>Reads the skill, then loses track or sends broken tool calls partway. Not worth the wait.</td></tr>
+<tr><td>8B class, 32k context</td><td>May write a plan and brief. Unlikely to drive Hyperframes to a finished video alone.</td></tr>
+<tr><td>27&ndash;35B coder, 64k context</td><td>A real chance to finish. Qwen4-35B-A3B after the RAM upgrade, or a dense 27B on a 24 GB card [24].</td></tr>
+</table>
+
+<h3>Steps</h3>
+<ol class="steps">
+<li>Check the tools, which spend no AI tokens: <code>node --version</code> (22 or later), <code>ffmpeg -version</code>, then <code>npx hyperframes doctor</code> [22].</li>
+<li>Load the biggest tool-capable coder you can run, with a 64k context (LM Studio: <code>lms load &lt;model&gt; --context-length=65536</code> [31]; Ollama: <code>OLLAMA_CONTEXT_LENGTH=64000</code> [8]).</li>
+<li>Install the skill. Three ways:
+<ul class="tight">
+<li><b>Omnex store</b> (recommended): search "brag", open it, read every file, then install it where your agent looks (Guide B) [19]. brag bundles music and sound effects [22]; if the store refuses it for its size limits (2 MB a file, 6 MB in all [19]), use the next way <span class="unv">unverified</span>.</li>
+<li><b>The skills CLI:</b> <code>npx skills add https://github.com/latent-spaces/brag --skill brag</code>, with <code>-g</code> for every project [22]. This runs an npm package and skips Omnex's review.</li>
+<li><b>By hand:</b> copy the repository's <code>skills/brag/</code> folder into your agent's skills folder. On Windows, copy rather than symlink unless symlinks are enabled [22].</li>
+</ul></li>
+<li>Work on a copy. On the Code page, tick <b>Own worktree</b> so brag's files land in a separate worktree [18].</li>
+<li>Start it in <b>Ask</b> mode and approve each command: <code>/brag --full</code> in Claude Code (B1), <code>/skill:brag --full</code> in Pi (B2) [4], or <i>"Use the brag skill with --full"</i> in OpenCode (A, B3) <span class="unv">unverified</span>.</li>
+<li>When it stalls, look in <code>brag-output/</code>. If the plan and brief exist, you can finish with Hyperframes yourself and spend no more model tokens <span class="inf">inference</span>.</li>
+</ol>
+<div class="how"><b>Zero-token idea.</b> Only the story and the brief need a model. Rendering is deterministic [22]. A small script that runs the render step after the model writes the brief would let even an 8B model produce videos <span class="inf">inference</span>. This is a candidate for Section 10.</div>
+</section>
+
+<section class="flow">
+<h2 id="guide-d">10. Guide D (proposal): skills for home models in Omnex</h2>
+<p><span class="prop">proposal</span> Nothing in this section is built. It describes how Omnex could give its home models (LM Studio, Ollama, llama.cpp, Strata) the full skills experience in AI Chat, the companion and the Code page. It reuses parts that exist: the store's pinned installs and hashes, the front-matter reader, Improve's <code>&lt;skill&gt;</code> block, the graded benchmark and its Node.js sandbox [19], [21].</p>
+
+<h3>10.1 How it would work</h3>
+<div class="flow-d">
+<div class="b k"><b>1. Library</b>Skills installed from the store to a new <b>Home AI</b> target, pinned and hashed like today.</div>
+<div class="b f"><b>2. List</b>Plain code reads each name and description (~100 tokens each) into the home model's system prompt.</div>
+<div class="b f"><b>3. Route</b>Plain code scores the request against every description. No AI, no tokens.</div>
+<div class="b f"><b>4. Load</b><i>Light:</i> the best skill's text goes in front of the request. <i>Full:</i> the model gets tools to load skills and files.</div>
+<div class="b l"><b>5. Act</b>Scripts are off. If turned on, each run asks first and runs sandboxed.</div>
+</div>
+<table class="sm">
+<thead><tr><th style="width:16%">Mode</th><th>What the model gets</th><th style="width:28%">For</th></tr></thead>
+<tr><td><b>Light</b></td><td>No tools. The router puts the chosen SKILL.md (first 6,000 characters, as Improve does today) in a <code>&lt;skill&gt;</code> block [21].</td><td>Any model, including today's 4B</td></tr>
+<tr><td><b>Full</b></td><td>Tools <code>use_skill</code>, <code>read_skill_file</code> and, if allowed, <code>run_skill_script</code>, in a tool loop. AI Chat sends no tools to home models today, so this loop is new [21].</td><td>Models with native tool calling</td></tr>
+<tr><td><b>Auto</b> (default)</td><td>Omnex picks Light or Full per model from the graded benchmark's <b>Tool use</b> score, which already exists [21].</td><td>Everyone</td></tr>
+</table>
+<p>The router is the key choice. Small models often skip a skill they should load (Pi's docs warn about this [4]). A deterministic router, like the LM Studio plugin's [25], removes that failure and costs no tokens <span class="inf">inference</span>.</p>
+
+<h3>10.2 Where it would appear</h3>
+<table class="sm">
+<thead><tr><th style="width:16%">Place</th><th>Behavior</th></tr></thead>
+<tr><td><b>AI Chat</b></td><td>Home-model chats get the list and the router. A chip under the answer names the skill used ("Skill: commit-message"); clicking it shows the text. Skills can be turned off for one chat. Cloud models keep their own skills and never get these.</td></tr>
+<tr><td><b>Companion</b></td><td>Light mode only, with a small cap, so voice replies stay fast. Only skills you mark "for voice" are offered.</td></tr>
+<tr><td><b>Code page</b></td><td>A <b>Use home AI</b> button that writes Pi's <code>models.json</code> and OpenCode's config to point at the home engine (plain file writes, no tokens). Home sessions get a <b>Use my skills</b> switch that copies the chosen skills into the Home config folder.</td></tr>
+</table>
+
+<h3>10.3 Proposed settings (AI &amp; Setup &rarr; Skills for home AI)</h3>
+<div class="mock">
+<div class="ttl">Skills for home AI</div>
+<div class="row"><span>Mode<small>Light puts the skill's text in front; Full gives the model skill tools</small></span><span class="v">Auto &#9662;</span></div>
+<div class="row"><span>Use skills in<small>Where home models get skills</small></span><span class="v">AI Chat &#10003; &nbsp; Code page &#10003; &nbsp; Companion &#9744;</span></div>
+<div class="row"><span>Skills on<small>Name, version, token cost, last test result</small></span><span class="v">3 of 3 &#9656;</span></div>
+<div class="row"><span>How sure before loading<small>Router score needed to load a skill</small></span><span class="v">Medium &#9662;</span></div>
+<div class="row"><span>Skill scripts<small>Off, or ask every time and run sandboxed</small></span><span class="v">Off &#9662;</span></div>
+<div class="row"><span>Test a skill when I turn it on<small>Runs Test this skill on the current home model</small></span><span class="v">On</span></div>
+<div class="row"><span>Turn off a skill whose files changed<small>Uses the install hashes</small></span><span class="v">On</span></div>
+</div>
+
+<h3>10.4 What the owner would click</h3>
+<ol class="steps">
+<li><b>Installs &rarr; AI skills</b> &rarr; open a skill &rarr; read the files &rarr; <b>Install</b> on the new <b>Home AI</b> row.</li>
+<li>Omnex runs <b>Test this skill</b> on the home model and shows the verdict. Keep it on, or turn it off.</li>
+<li><b>AI &amp; Setup &rarr; Skills for home AI</b>: leave Mode on <b>Auto</b>.</li>
+<li>Chat with the home model as usual. The skill chip shows when a skill was used.</li>
+</ol>
+
+<h3>10.5 Build order and checks</h3>
+<table class="sm">
+<thead><tr><th style="width:8%">Step</th><th style="width:30%">Scope</th><th>Reuses</th></tr></thead>
+<tr><td>1</td><td>Home AI target, router, Light mode in AI Chat</td><td>Store installs and hashes, the front-matter reader, Improve's skill block, the 3-skill limit [19], [21]</td></tr>
+<tr><td>2</td><td>Auto mode, Full mode tool loop</td><td>The graded benchmark's Tool use group and its tool-call parser [21]</td></tr>
+<tr><td>3</td><td>Skill scripts (ask first, sandboxed)</td><td>Inbox approval cards and the Node.js permission sandbox the benchmark uses [21]</td></tr>
+<tr><td>4</td><td>Companion (Light) and Code page quick setup</td><td>Code page Home sessions and ACP presets [18], [20]</td></tr>
+</table>
+<p class="small">Checks per step: router unit tests (fixed requests must pick fixed skills), with/without runs on the home model, and the usual <code>npm run build</code>, <code>cargo test</code> and <code>cargo clippy</code>. The feature would go into <code>docs/roadmap.json</code> first if the owner approves. Step sizes were not estimated.</p>
+</section>
+
+<section class="flow">
+<h2 id="guide-e">11. Guide E: writing your own skill</h2>
+
+<h3>The rules of the format</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Field</th><th style="width:12%">Required</th><th>Rule [6]</th></tr></thead>
+<tr><td><code>name</code></td><td>Yes</td><td>1&ndash;64 characters: lowercase letters, digits and single hyphens; no hyphen at the start or end. Must match the folder name.</td></tr>
+<tr><td><code>description</code></td><td>Yes</td><td>1&ndash;1,024 characters. Say what the skill does <i>and when to use it</i>, with the words a user would type.</td></tr>
+<tr><td><code>license</code></td><td>No</td><td>A license name or a bundled license file.</td></tr>
+<tr><td><code>compatibility</code></td><td>No</td><td>Up to 500 characters on needs (programs, network). Most skills leave it out.</td></tr>
+<tr><td><code>metadata</code></td><td>No</td><td>Extra string keys, such as author and version.</td></tr>
+<tr><td><code>allowed-tools</code></td><td>No</td><td>Pre-approved tools, space separated. Experimental; support varies.</td></tr>
+</table>
+<p>Keep SKILL.md under 500 lines and the body under about 5,000 tokens. Move details into files one level down, such as <code>references/REFERENCE.md</code> [6]. The <code>skills-ref validate ./my-skill</code> tool checks the front matter [6].</p>
+
+<h3>Template</h3>
+<pre class="brk">my-skill/
+├── SKILL.md
+├── references/details.md      (optional)
+└── scripts/check.py           (optional)
+
+---
+name: my-skill
+description: Does X for Y. Use when the user asks to X, mentions Y, or shares a Z file.
+metadata:
+  author: omnex-owner
+  version: "1.0"
+---
+# My skill
+
+## When to use
+- The user asks for X.
+- Not for: W (say so and stop).
+
+## Steps
+1. Do the first concrete thing.
+2. Do the second concrete thing.
+3. Check the result against the checklist below.
+
+## Output
+Exactly this shape:
+TITLE: ...
+- point 1
+- point 2
+
+## Example
+Input: "..."
+Output:
+TITLE: ...
+- ...
+
+## More detail
+Read references/details.md only if the request involves edge case Q.</pre>
+
+<h3>Tips for small local models</h3>
+<ul class="tight">
+<li><b>Short beats complete.</b> A 4B model follows 10 clear lines better than 200 thorough ones. Aim for under 1,000 tokens in the body <span class="inf">inference</span>.</li>
+<li><b>Numbered steps and one output shape.</b> Show the exact format and one worked example <span class="inf">inference</span>.</li>
+<li><b>Put the trigger words in the description.</b> Routers, the model and Omnex's proposed router all match on the description [6], [25].</li>
+<li><b>No chains of files.</b> Keep references one level deep [6]; small models lose track across several reads <span class="inf">inference</span>.</li>
+<li><b>Move exact work into scripts.</b> Counting, parsing, formatting and file conversions are more reliable as code, and only the output enters the context [10].</li>
+<li><b>Say what not to do.</b> One line on when the skill does not apply prevents it firing on everything <span class="inf">inference</span>.</li>
+<li><b>Test both ways.</b> Run <b>Test this skill</b> in Omnex to compare answers with and without it on your home model [19].</li>
+<li><b>Force it while testing.</b> <code>/skill:name</code> in Pi [4], <code>$name</code> in the LM Studio plugin [25], a mention in OpenCode [2].</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="trouble">12. Troubleshooting</h2>
+<table class="sm">
+<thead><tr><th style="width:20%">Symptom</th><th style="width:30%">Likely cause</th><th>Fix</th></tr></thead>
+<tbody class="grpb"><tr class="grp"><td colspan="3">The model ignores the skill</td></tr>
+<tr><td>Answers without loading the skill</td><td>The description does not match the request, or the model skipped it; small models often do [4]</td><td>Force it: <code>/skill:name</code> (Pi) [4], <code>$name</code> (LM Studio plugin) [25], a mention (OpenCode) [2]. Rewrite the description with the words you type.</td></tr>
+<tr><td>Skill not listed at all</td><td>Wrong folder, a <code>name</code> that does not match the folder, or no <code>description</code></td><td>Check the folder list for your agent (Sections 6&ndash;8). OpenCode does not advertise skills without a description [2]. Restart the agent after adding a skill.</td></tr>
+<tr><td>Home session does not see a skill</td><td>Home sessions use Omnex's own Claude config folder [18]</td><td>Install it with <b>One project only&hellip;</b> for that environment (Guide B1).</td></tr>
+<tr><td>Loads it, then does something else</td><td>SKILL.md too long or too vague for the model</td><td>Shorten it, number the steps, add one example (Section 11). Or use a bigger model.</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Tool calls fail</td></tr>
+<tr><td>Tool call printed as text</td><td>The model's output could not be parsed as a tool call; LM Studio then returns it as plain text [26]</td><td>Use a model with the hammer badge (native tool use) [26]. Lower the temperature <span class="inf">inference</span>.</td></tr>
+<tr><td>"Model does not support tools"</td><td>The model or its chat template lacks tool support</td><td>Pick a tool-trained model; in Ollama, check that it returns <code>tool_calls</code> [12].</td></tr>
+<tr><td>Loops on the same tool</td><td>The model lost the goal, often after the context filled</td><td>Stop, raise the context or start a fresh session with a short summary <span class="inf">inference</span>.</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Context overflow</td></tr>
+<tr><td>Ollama forgets the start of the task</td><td>Default 4k context under 24 GB VRAM [8]</td><td><code>OLLAMA_CONTEXT_LENGTH=64000</code> or the app slider; check <code>ollama ps</code> [8].</td></tr>
+<tr><td>LM Studio cuts replies or errors on long tasks</td><td>Model loaded with a short context</td><td><code>lms load &lt;model&gt; --context-length=N</code> [31]; above about 25k for Claude Code [16].</td></tr>
+<tr><td>Everything slows down</td><td>A long context spilled from the GPU to RAM</td><td>Use fewer skills at once, a smaller quant or a shorter context; Ollama shows the GPU/CPU split under PROCESSOR [8].</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Scripts blocked</td></tr>
+<tr><td>LM Studio plugin will not run a script</td><td>Command running is off by default; guarded mode blocks package managers, downloads and nested shells [13]</td><td>Run that skill in OpenCode, Pi or Claude Code instead, or turn on read-only or guarded mode after reading the script [25].</td></tr>
+<tr><td>OpenCode or Pi keeps asking</td><td>Ask mode or <code>ask</code> rules, as intended</td><td>Approve each run. Allow only reviewed commands (Section 5) [20], [27].</td></tr>
+<tr><td>brag stops at rendering</td><td>Node.js older than 22, FFmpeg missing, or Hyperframes not set up</td><td><code>node --version</code>, <code>ffmpeg -version</code>, <code>npx hyperframes doctor</code> [22].</td></tr>
+<tr><td>Store will not install a skill</td><td>Over the size limits (150 files, 2 MB a file, 6 MB total) or unsafe paths [19]</td><td>Read the error. Install by hand after reviewing the files.</td></tr>
+</tbody><tbody class="grpb"><tr class="grp"><td colspan="3">Connection</td></tr>
+<tr><td>Agent cannot reach the model</td><td>Server not started or wrong address</td><td><code>curl.exe http://localhost:1234/v1/models</code> (LM Studio) [32] or <code>curl.exe http://localhost:11434/api/tags</code> (Ollama) [3]. Both are zero-token checks.</td></tr>
+<tr><td>OpenCode on the Code page "not installed"</td><td><code>opencode</code> not on the PATH <span class="chk">checked</span> [30]</td><td>Install it (Guide A, step 5) and restart Omnex <span class="inf">inference</span>.</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow">
+<h2 id="unverified">13. Assumptions and what was not verified</h2>
+<h3>Not run</h3>
+<ul class="tight">
+<li>No guide was run end to end. No local model was given a skill while writing this guide.</li>
+<li>OpenCode and Pi are not installed on the owner's PC, so their screens, the <code>/models</code> picker and how a skill call looks were not seen <span class="chk">checked</span> [30].</li>
+<li>The LM Studio plugin was not installed. The <b>Run in LM Studio</b> flow, where its settings appear and the Integrations panel are unverified.</li>
+<li>Omnex Home sessions were read from the code, not started against LM Studio.</li>
+</ul>
+<h3>Inferences in this guide</h3>
+<table class="sm">
+<thead><tr><th style="width:38%">Inference</th><th>Basis</th></tr></thead>
+<tr><td>Ollama and LM Studio do not load skills natively</td><td>No skills feature in their docs that were read; LM Studio skills come from community plugins. Their latest release notes were not checked.</td></tr>
+<tr><td>Home sessions do not see <code>~/.claude/skills</code> or plugins</td><td>Omnex sets Claude Code's config folder to <code>&lt;data&gt;/code/home-ai</code> for Home sessions [18].</td></tr>
+<tr><td>Environment skills reach Home sessions</td><td>The launch code adds the environment's skill folder for every Claude Code start [18], [20].</td></tr>
+<tr><td>Pi with LM Studio uses the same <code>models.json</code> shape as Ollama</td><td>Both are OpenAI-compatible servers; Ollama's docs give the shape [5], [32].</td></tr>
+<tr><td>The skill-type / model-size table and brag chances</td><td>The sources on tool calling and context, plus the hardware guide; not measured.</td></tr>
+<tr><td>Qwen4-35B-A3B will be usable after the RAM upgrade</td><td>Its 3B active parameters [24]; its speed on this PC is unmeasured.</td></tr>
+<tr><td>Both OpenCode packages provide <code>opencode acp</code></td><td>The ACP docs [29]; the two package names come from different doc versions [7], [28].</td></tr>
+</table>
+<h3>Version notes</h3>
+<ul class="tight">
+<li>OpenCode's docs now describe OpenCode 2 (<code>providers</code> and <code>permissions</code> config keys) [3], [27]. Ollama's OpenCode page still shows the older <code>provider</code> block with <code>@ai-sdk/openai-compatible</code> [7]. Follow the docs for the version you install.</li>
+<li>OpenCode's config docs give no per-user Windows path; <code>C:\Users\&lt;you&gt;\.config\opencode</code> is assumed.</li>
+<li>Web pages were read on December 26, 2026. Agent tools change fast; check the linked docs before you follow a step.</li>
+</ul>
+<h3>Platform notes</h3>
+<ul class="tight">
+<li>Claude Code's <code>/plugin</code> command is how brag was installed for Claude [22]. The <code>npx skills add</code> CLI installs the same skill for other agents [22].</li>
+<li>Every check in this guide that needs no AI (server lists, <code>ollama ps</code>, <code>npx hyperframes doctor</code>, <code>skills-ref validate</code>) can run from a script or a scheduled task at zero token cost.</li>
+</ul>
+</section>
+
+<section class="flow"><h2 id="refs">References</h2><div class="refs"><p>[1] Agent Skills, "Agent Skills overview." [Online]. Available: <span class="url">https://agentskills.io</span>. Accessed: Dec. 26, 2026.</p>
+<p>[2] OpenCode, "Skills," OpenCode documentation. [Online]. Available: <span class="url">https://opencode.ai/docs/skills/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[3] OpenCode, "Providers," OpenCode documentation. [Online]. Available: <span class="url">https://opencode.ai/docs/providers/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[4] Earendil, "Skills," Pi documentation. [Online]. Available: <span class="url">https://docs.earendil.com/pi/latest/skills</span>. Accessed: Dec. 26, 2026.</p>
+<p>[5] Ollama, "Pi," Ollama documentation. [Online]. Available: <span class="url">https://docs.ollama.com/integrations/pi</span>. Accessed: Dec. 26, 2026.</p>
+<p>[6] Agent Skills, "Specification." [Online]. Available: <span class="url">https://agentskills.io/specification</span>. Accessed: Dec. 26, 2026.</p>
+<p>[7] Ollama, "OpenCode," Ollama documentation. [Online]. Available: <span class="url">https://docs.ollama.com/integrations/opencode</span>. Accessed: Dec. 26, 2026.</p>
+<p>[8] Ollama, "Context length," Ollama documentation. [Online]. Available: <span class="url">https://docs.ollama.com/context-length</span>. Accessed: Dec. 26, 2026.</p>
+<p>[9] Anthropic, "Donating Agent Skills to the Agentic AI Foundation," Oct. 22, 2026. [Online]. Available: <span class="url">https://www.anthropic.com/news/donating-agent-skills-to-the-agentic-ai-foundation</span>. Accessed: Dec. 26, 2026.</p>
+<p>[10] Anthropic, "Equipping agents for the real world with Agent Skills," <i>Anthropic Engineering</i>, Oct. 16, 2025. [Online]. Available: <span class="url">https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills</span>. Accessed: Dec. 26, 2026.</p>
+<p>[11] S. Willison, "Agent Skills," <i>Simon Willison's Weblog</i>, Dec. 19, 2025 (updated Dec. 20, 2025). [Online]. Available: <span class="url">https://simonwillison.net/2025/Dec/19/agent-skills/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[12] Ollama, "Tool calling," Ollama documentation. [Online]. Available: <span class="url">https://docs.ollama.com/capabilities/tool-calling</span>. Accessed: Dec. 26, 2026.</p>
+<p>[13] wclin, "skills" (LM Studio plugin, fork of dirty-data/skills), LM Studio Hub. [Online]. Available: <span class="url">https://lmstudio.ai/wclin/skills</span>. Accessed: Dec. 26, 2026.</p>
+<p>[14] "llama-cpp-v3-agent-sdk 0.1.7: src/skills.rs," docs.rs. [Online]. Available: <span class="url">https://docs.rs/crate/llama-cpp-v3-agent-sdk/0.1.7/source/src/skills.rs</span>. Accessed: Dec. 26, 2026.</p>
+<p>[15] LM Studio, "LM Studio 0.4.1" (changelog: Anthropic-compatible /v1/messages endpoint), Jan. 30, 2026. [Online]. Available: <span class="url">https://lmstudio.ai/changelog/lmstudio-v0.4.1</span>. Accessed: Dec. 26, 2026.</p>
+<p>[16] LM Studio, "Claude Code," LM Studio integrations documentation. [Online]. Available: <span class="url">https://lmstudio.ai/docs/integrations/claude-code</span>. Accessed: Dec. 26, 2026.</p>
+<p>[17] Ollama, "Claude Code," Ollama documentation. [Online]. Available: <span class="url">https://docs.ollama.com/integrations/claude-code</span>. Accessed: Dec. 26, 2026.</p>
+<p>[18] Omnex project, source code (branch <i>overhaul</i>): src-tauri/src/code/home.rs, src-tauri/src/code/session.rs, src/components/code/HomeAi.tsx, src/lib/homeAi.ts, src/pages/CodePage.tsx, src/lib/code.ts, Dec. 2026.</p>
+<p>[19] Omnex project, source code (branch <i>overhaul</i>, after commit 34f452b): src/components/SkillsStore.tsx, src/components/SkillTools.tsx, src/lib/skillsSafety.ts, src-tauri/src/skills.rs, src-tauri/src/skills/guard.rs, Dec. 2026.</p>
+<p>[20] Omnex project, source code (branch <i>overhaul</i>): src-tauri/src/code/tools.rs, src-tauri/src/code/mod.rs, src-tauri/src/code/acp.rs, src-tauri/src/code/acp_files/agents.json, src/lib/acp.ts, src/components/code/CodeSettings.tsx, Dec. 2026.</p>
+<p>[21] Omnex project, source code (branch <i>overhaul</i>): src-tauri/src/improve/knowledge.rs, src-tauri/src/context.rs, src/pages/ImprovePage.tsx, src-tauri/src/evals.rs, src-tauri/src/providers/cli.rs, src-tauri/src/mcp_server.rs, Dec. 2026.</p>
+<p>[22] latent-spaces, "brag: You built it. Now brag," GitHub repository README. [Online]. Available: <span class="url">https://github.com/latent-spaces/brag</span>. Accessed: Dec. 26, 2026.</p>
+<p>[23] Omnex project, "Local voice stack measurements: Qwen3.5-4B in LM Studio (~54 tok/s on the GPU, ~9 tok/s on the CPU)," internal measurements on the owner's PC, Dec. 2026.</p>
+<p>[24] Omnex project, <i>Omnex Local AI Build Guide</i>, docs/Omnex_Local_AI_Build_Guide.pdf (source docs/local-ai-guide/), Dec. 2026.</p>
+<p>[25] wclin, "skills: README," LM Studio Hub. [Online]. Available: <span class="url">https://lmstudio.ai/wclin/skills/files/README.md</span>. Accessed: Dec. 26, 2026.</p>
+<p>[26] LM Studio, "Tool use," LM Studio developer documentation. [Online]. Available: <span class="url">https://lmstudio.ai/docs/developer/openai-compat/tools</span>. Accessed: Dec. 26, 2026.</p>
+<p>[27] OpenCode, "Config," OpenCode documentation. [Online]. Available: <span class="url">https://opencode.ai/docs/config/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[28] OpenCode, "Intro" (install), OpenCode documentation. [Online]. Available: <span class="url">https://opencode.ai/docs/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[29] OpenCode, "ACP," OpenCode documentation. [Online]. Available: <span class="url">https://opencode.ai/docs/cli/acp/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[30] Omnex project, "Read-only check of programs on PATH and skill folders on the owner's PC" (found: lms, ollama, ~/.claude/skills; not found: opencode, pi, pi-acp, ~/.pi/agent), Dec. 26, 2026.</p>
+<p>[31] LM Studio, "lms: LM Studio's CLI." [Online]. Available: <span class="url">https://lmstudio.ai/docs/cli</span>. Accessed: Dec. 26, 2026.</p>
+<p>[32] LM Studio, "OpenAI compatibility endpoints," LM Studio developer documentation. [Online]. Available: <span class="url">https://lmstudio.ai/docs/developer/openai-compat</span>. Accessed: Dec. 26, 2026.</p>
+<p>[33] Omnex project, "Read-only WMI hardware inventory of the owner's PC" (AMD Radeon RX 6600 8 GB; 32 GB DDR4), Dec. 24, 2026.</p>
+<p>[34] LM Studio, "Introduction to tools provider," LM Studio TypeScript SDK documentation. [Online]. Available: <span class="url">https://lmstudio.ai/docs/typescript/plugins/tools-provider</span>. Accessed: Dec. 26, 2026.</p>
+<p>[35] IEEE Standards Association, <i>IEEE SA: IEEE Style Manual</i>. IEEE, 2021.</p></div></section>
+</body></html>

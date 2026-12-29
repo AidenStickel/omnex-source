@@ -13,6 +13,12 @@ name: macOS build
 
 on:
   workflow_dispatch:
+    inputs:
+      arch:
+        description: "Which Mac to build for (a test build; tag releases always build both)"
+        type: choice
+        options: [both, intel, apple-silicon]
+        default: both
   push:
     tags: ["v*"]
 
@@ -21,11 +27,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: aarch64-apple-darwin
-            label: apple-silicon
-          - target: x86_64-apple-darwin
-            label: intel
+        # A tag push has no inputs, so it builds both.
+        include: ${{ fromJSON(github.event.inputs.arch == 'intel' && '[{"target":"x86_64-apple-darwin","label":"intel"}]' || github.event.inputs.arch == 'apple-silicon' && '[{"target":"aarch64-apple-darwin","label":"apple-silicon"}]' || '[{"target":"aarch64-apple-darwin","label":"apple-silicon"},{"target":"x86_64-apple-darwin","label":"intel"}]') }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

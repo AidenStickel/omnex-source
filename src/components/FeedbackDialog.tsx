@@ -5,13 +5,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
 import { account } from "../lib/account";
 import { useSettings } from "../lib/settings";
-import { CHANGELOG } from "../lib/changelog";
+import { useChangelog } from "../lib/useChangelog";
 
 export const OPEN_FEEDBACK = "omnex:open-feedback";
 type Kind = "bug" | "feedback" | "idea";
 const okEmail = (e: string) => /^[^\s@<>()]+@[^\s@.<>()]+(\.[^\s@.<>()]+)+$/.test(e.trim());
 
 export function FeedbackDialog(props: { onClose: () => void }) {
+  const CHANGELOG = useChangelog();
   const { settings } = useSettings();
   const [kind, setKind] = useState<Kind>("bug");
   const [name, setName] = useState("");

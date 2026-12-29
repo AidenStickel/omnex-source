@@ -1,0 +1,282 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex Hardware Upgrade Report</title><style>
+@page { size: Letter; margin: 0.5in 0.55in 0.6in; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 21pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 15px 20px 13px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 3px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 4px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; page-break-after: avoid; }
+h3 { font-size: 11pt; margin: 11px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; page-break-after: avoid; }
+section { page-break-before: always; }
+section.first { page-break-before: auto; }
+section.flow { page-break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; } tr { break-inside: avoid; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.3pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.5pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+.est { display: inline-block; font-size: 7pt; font-weight: 700; color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; border-radius: 7px; padding: 0 5px; vertical-align: 1px; }
+.inf { display: inline-block; font-size: 7pt; font-weight: 700; color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; border-radius: 7px; padding: 0 5px; vertical-align: 1px; }
+.meas { display: inline-block; font-size: 7pt; font-weight: 700; color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; border-radius: 7px; padding: 0 5px; vertical-align: 1px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; } .kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.2pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+ul.tight { margin: 3px 0; padding-left: 17px; } ul.tight li { margin: 2px 0; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figure .sub { font-size: 8.4pt; color: #5a6170; margin-bottom: 4px; }
+figcaption { font-size: 8.2pt; color: #5a6170; margin-top: 3px; }
+code { font-family: Consolas, monospace; font-size: 8.2pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+.refs p { margin: 2px 0; padding-left: 28px; text-indent: -28px; font-size: 8.4pt; }
+.small { font-size: 8.2pt; color: #5a6170; }
+table.gpu td, table.gpu th { font-size: 7.9pt; padding: 2.5px 4px; } table.gpu td:first-child { white-space: nowrap; }
+.r { font-weight: 700; } .r95 { color: #135e2f; } .r9 { color: #2f5fb0; } .r8 { color: #8a4b00; } .r7 { color: #a3261d; }
+</style></head><body>
+
+<section class="first">
+<div class="hero"><h1>Omnex Hardware Upgrade Report</h1><div class="meta">Local voice and local AI on the owner's PC &middot; research only, nothing changed or bought &middot; US prices as of December 24&ndash;25, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Show which hardware upgrades lift every Omnex local voice and AI rating to 9.5&ndash;10, what each costs today, and what software alone can recover.<br>
+<b>EX:</b> The 8 GB RX 6600 is the single bottleneck: Orpheus runs at 80 tok/s against the 82 tok/s it needs, so voice and the LLM cannot share the card at full speed [1]. A 16 GB, 640 GB/s card fixes voice, speed and hearing; the <b>best-value pick is the Radeon RX 9070 XT</b> at $929.99&ndash;$1,045.00 [3], [4], with an estimated 66 tok/s left for an 8B model while Orpheus speaks. A used 24 GB RX 7900 XTX (about $1,253 on eBay [6]) is the step that also lifts local-only smarts and image generation to 9.5. GPU and memory prices are 1.7&ndash;3.6&times; launch prices this month [3], [26], so selling the RX 6600 and checking the power supply first matter.</div>
+
+<div class="kpis">
+<div class="kpi"><b>80 / 82</b><span>Orpheus tok/s today vs. tok/s needed for real time <span class="meas">measured</span> [1]</span></div>
+<div class="kpi"><b>$929.99&ndash;$1,045</b><span>RX 9070 XT, Best Buy (Dec. 9) / Amazon (Dec. 25) [4], [3]</span></div>
+<div class="kpi"><b>~2.7&times;</b><span>Orpheus real-time headroom on RX 9070 XT <span class="est">estimate</span></span></div>
+<div class="kpi"><b>2.6 s &rarr; 0.3 s</b><span>2,000-token prompt read time, RX 6600 &rarr; RX 9070 XT <span class="est">estimate</span> [15]</span></div>
+</div>
+
+<p class="small">Labels used throughout: <span class="meas">measured</span> = a published or Omnex benchmark; <span class="est">estimate</span> = a number this report calculated; <span class="inf">inference</span> = a conclusion or assumption that no source states directly. The method for every estimate is in Section 9.</p>
+
+<h2>1. The PC today</h2>
+<p>Read-only Windows inventory (WMI) taken on December 24, 2026 [2]:</p>
+<table>
+<tr><th style="width:22%">Part</th><th>What the PC reports</th><th style="width:34%">What it means for AI</th></tr>
+<tr><td>Graphics card</td><td>AMD Radeon RX 6600, driver 32.0.21045.35002. WMI shows 4 GB, a known 32-bit field cap; the card has 8 GB. <span class="inf">inference</span></td><td>8 GB VRAM, 224 GB/s bandwidth (AMD reference spec&dagger;). Bandwidth sets text speed.</td></tr>
+<tr><td>Processor</td><td>AMD Ryzen 7 5800XT, 8 cores / 16 threads</td><td>Strong enough. CPU fallback runs Qwen3.5-4B at ~9 tok/s [1].</td></tr>
+<tr><td>Memory</td><td>2 &times; 16 GB Corsair Vengeance LPX CMK32GX4M2E3200C16, DDR4-3200; 4 slots; board maximum 128 GB</td><td>32 GB. Two free slots. Dual-channel DDR4-3200 moves ~51 GB/s <span class="inf">inference</span>.</td></tr>
+<tr><td>Motherboard</td><td>MSI B550M PRO-VDH WIFI (MS-7C95), micro-ATX</td><td>PCIe 4.0 x16 slot for the GPU <span class="inf">inference from the B550 chipset</span>.</td></tr>
+<tr><td>Storage</td><td>SPCC 1 TB M.2 NVMe; PNY 500 GB, ADATA SU635 240 GB and one more 240 GB SATA SSD</td><td>Models on SATA load ~5&ndash;10&times; slower than on NVMe <span class="inf">inference</span>.</td></tr>
+<tr><td>Operating system</td><td>Windows 10 Home, build 19045</td><td>Windows 10 support ended October 14, 2025 [28]. AMD's PyTorch for Windows targets Windows 11 drivers [25].</td></tr>
+<tr><td>Power supply</td><td><b>Not readable by software.</b></td><td>The owner must read the label inside the case (Section 7).</td></tr>
+<tr><td>Case</td><td>Not readable by software.</td><td>GPU length and slot width must be measured (Section 7).</td></tr>
+</table>
+<p class="small">&dagger; Manufacturer reference values recalled from public spec sheets and not re-fetched in this session; verify before buying.</p>
+
+<h2>2. What limits each rating</h2>
+<p>Ratings come from the earlier Omnex scorecard. Image generation had no earlier rating; the 6 shown is this report's starting estimate.</p>
+<table>
+<tr><th style="width:12%">Area</th><th class="num" style="width:6%">Now</th><th>What holds it back today</th><th style="width:30%">What fixes it</th></tr>
+<tr><td>Hearing</td><td class="num r r8">8</td><td>A large Whisper model plus a second "check" model need ~2&ndash;3 GB more VRAM than is free once Orpheus and the LLM load <span class="est">estimate</span>. Mic quality and room echo limit accuracy.</td><td>16 GB card; a close-talk USB mic without built-in reverb or EQ [30]; voice adaptation (needs GPU training time).</td></tr>
+<tr><td>Speed</td><td class="num r r9">9</td><td>The RX 6600 reads prompts at ~758 tok/s [15], so a 2,000-token command prompt takes ~2.6 s before the first word <span class="est">estimate</span>. Models swap in and out of VRAM.</td><td>Prompt caching (free); a card with 3,000&ndash;7,000 tok/s prompt speed; everything resident ("pre-warm").</td></tr>
+<tr><td>Smarts</td><td class="num r r8">8</td><td>A 4B model handles commands. A 14B&ndash;30B model does not fit in 8 GB beside voice. CPU offload is slow at ~51 GB/s.</td><td>16 GB for 8B resident and 14B on demand; 24 GB for a 30B-class model resident; cloud models per request.</td></tr>
+<tr><td>Voice</td><td class="num r r8">8</td><td>Orpheus makes 80 tok/s and needs ~82 for real time [1]. Any other GPU work causes stutter. No room for a higher-quality Orpheus quant or emotion-heavy prompts.</td><td>Any card with &ge;2&times; the RX 6600's bandwidth.</td></tr>
+<tr><td>Phone</td><td class="num r r7">7</td><td>Mostly phone-side work: offline mode, on-phone wake word, phone app control. The PC only adds reply speed when the phone relays to it.</td><td>Software on the phone. A faster PC GPU helps only "faster replies".</td></tr>
+<tr><td>Image gen</td><td class="num r r7">6 <span class="est">est.</span></td><td>8 GB forces small models or low-VRAM modes in ComfyUI. ComfyUI must unload the LLM and Orpheus. AMD's official Windows PyTorch path lists RX 7000/9000 cards only, not the RX 6600 [23].</td><td>16 GB at least; 24 GB for large models; NVIDIA CUDA has the widest ComfyUI support <span class="inf">inference</span>.</td></tr>
+<tr><td>Games</td><td class="num">&ndash;</td><td>A game takes most of the 8 GB, so AI models must unload while playing.</td><td>16&ndash;24 GB lets a small voice stack stay loaded during light games <span class="inf">inference</span>.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2>3. How much VRAM each piece needs</h2>
+<p>All sizes below are <span class="est">estimates</span> for common GGUF quantizations, except Orpheus, which Omnex measured [1]. "Desktop" covers Windows and the browser.</p>
+<table>
+<tr><th>Workload</th><th class="num">GB</th><th class="num">8 GB card</th><th class="num">12 GB</th><th class="num">16 GB</th><th class="num">24 GB</th><th class="num">32 GB</th></tr>
+<tr><td>Desktop + Whisper large-v3-turbo + Orpheus 3B (Q4)</td><td class="num">~5.0</td><td class="num">tight</td><td class="num">yes</td><td class="num">yes</td><td class="num">yes</td><td class="num">yes</td></tr>
+<tr><td>&hellip; + Qwen3.5-4B commands (Q4, ~3.5 GB)</td><td class="num">~8.5</td><td class="num">no</td><td class="num">yes</td><td class="num">yes</td><td class="num">yes</td><td class="num">yes</td></tr>
+<tr><td>&hellip; + Qwen-class 8B instead (Q4, ~6 GB)</td><td class="num">~11</td><td class="num">no</td><td class="num">tight</td><td class="num">yes</td><td class="num">yes</td><td class="num">yes</td></tr>
+<tr><td>&hellip; + 14B for hard requests instead (Q4, ~10.5 GB)</td><td class="num">~15.5</td><td class="num">no</td><td class="num">no</td><td class="num">tight</td><td class="num">yes</td><td class="num">yes</td></tr>
+<tr><td>&hellip; + 30B-A3B MoE resident (Q4, ~20 GB)</td><td class="num">~25</td><td class="num">no</td><td class="num">no</td><td class="num">offload</td><td class="num">tight</td><td class="num">yes</td></tr>
+<tr><td>Voice stack + 8B + SDXL in ComfyUI (~8 GB peak)</td><td class="num">~19</td><td class="num">no</td><td class="num">no</td><td class="num">swap</td><td class="num">yes</td><td class="num">yes</td></tr>
+<tr><td>Voice stack + 8B + Flux-class image model (~12&ndash;16 GB peak)</td><td class="num">~25</td><td class="num">no</td><td class="num">no</td><td class="num">swap</td><td class="num">tight</td><td class="num">yes</td></tr>
+</table>
+<p class="small">"tight" = fits with little room for long context. "offload" = part of the model runs on the CPU with MoE expert offload. "swap" = ComfyUI unloads the LLM while it draws. On 24 GB the 30B-A3B row fits only with Whisper on the CPU or a smaller KV cache <span class="inf">inference</span>.</p>
+
+</section>
+
+<section>
+<h2>4. GPU options with current prices and speeds</h2>
+<p>Prices are the lowest US prices found for December 2026. New-card prices come from the PlanMyPC Amazon index (Dec. 24&ndash;25) [3] and Best Buy listings reported by Shattered [4]. Used prices are GPU Poet's average of the three cheapest eBay listings per day [5]&ndash;[9]; asking prices, not sold prices. "tg128" is the llama.cpp community scoreboard result for Llama 2 7B Q4_0 [15], [16] <span class="meas">measured</span>. The last three columns are <span class="est">estimates</span> scaled from tg128 (Section 9).</p>
+<table class="gpu">
+<tr><th>Card</th><th class="num">VRAM</th><th class="num">GB/s</th><th class="num">Board W</th><th>Lowest US price (Dec. 2026)</th><th class="num">tg128</th><th class="num">Orpheus tok/s</th><th class="num">8B alone</th><th class="num">8B while Orpheus speaks</th><th class="num">2k-token prompt</th></tr>
+<tr class="dim"><td>RX 6600 (today)</td><td class="num">8</td><td class="num">224&dagger;</td><td class="num">132&dagger;</td><td>Resale ask $465&ndash;$489, Dec. 10&ndash;13 [10]</td><td class="num">50.6</td><td class="num">80 <span class="meas">m</span></td><td class="num">~38</td><td class="num">~0</td><td class="num">~2.6 s</td></tr>
+<tr><td>RX 9060 XT</td><td class="num">16</td><td class="num">320</td><td class="num">160</td><td>$745.99 Amazon, Dec. 24 [3]</td><td class="num">71.1</td><td class="num">~112</td><td class="num">~54</td><td class="num">~15</td><td class="num">~0.7 s</td></tr>
+<tr><td>RTX 5060 Ti</td><td class="num">16</td><td class="num">448</td><td class="num">180</td><td>$839.99 Amazon, Dec. 25 [3]</td><td class="num">90.9</td><td class="num">~144</td><td class="num">~69</td><td class="num">~30</td><td class="num">~0.5 s</td></tr>
+<tr><td>RTX 5070</td><td class="num">12</td><td class="num">672</td><td class="num">250</td><td>$919.99 Amazon, Dec. 25 [3]</td><td class="num">127.5</td><td class="num">~201</td><td class="num">~97</td><td class="num">~57</td><td class="num">~0.4 s</td></tr>
+<tr><td>RX 9070</td><td class="num">16</td><td class="num">640</td><td class="num">220</td><td>$949.90 Amazon, Dec. 24 [3]</td><td class="num">119.7</td><td class="num">~189</td><td class="num">~91</td><td class="num">~52</td><td class="num">~0.6 s</td></tr>
+<tr class="pick"><td><b>RX 9070 XT</b></td><td class="num">16</td><td class="num">640</td><td class="num">304</td><td>$929.99 Best Buy, Dec. 9 [4]; $1,045.00 Amazon, Dec. 25 [3]</td><td class="num">138.5</td><td class="num">~219</td><td class="num">~105</td><td class="num">~66</td><td class="num">~0.3 s</td></tr>
+<tr><td>RX 7800 XT (used)</td><td class="num">16</td><td class="num">624</td><td class="num">263</td><td>~$719 eBay ask, Dec. 2026 [8]</td><td class="num">120.9</td><td class="num">~191</td><td class="num">~92</td><td class="num">~53</td><td class="num">~0.8 s</td></tr>
+<tr><td>RTX 5070 Ti</td><td class="num">16</td><td class="num">896</td><td class="num">300</td><td>$1,199.99 Best Buy, Dec. 5 [4]; $1,449.99 Amazon, Dec. 24 [3]</td><td class="num">176.9</td><td class="num">~280</td><td class="num">~134</td><td class="num">~95</td><td class="num">~0.3 s</td></tr>
+<tr class="pick"><td><b>RX 7900 XTX (used)</b></td><td class="num">24</td><td class="num">960</td><td class="num">355</td><td>~$1,253 eBay ask, Dec. 2026 [6]</td><td class="num">182.6</td><td class="num">~289</td><td class="num">~139</td><td class="num">~99</td><td class="num">~0.5 s</td></tr>
+<tr><td>RTX 3090 (used)</td><td class="num">24</td><td class="num">936</td><td class="num">350&dagger;</td><td>~$1,586 eBay ask, Dec. 2026 [5]</td><td class="num">158.2</td><td class="num">~250</td><td class="num">~120</td><td class="num">~81</td><td class="num">~0.4 s</td></tr>
+<tr><td>RTX 5080</td><td class="num">16</td><td class="num">960</td><td class="num">360</td><td>$2,099.99 Amazon, Dec. 25 [3]</td><td class="num">182.0</td><td class="num">~288</td><td class="num">~138</td><td class="num">~99</td><td class="num">~0.2 s</td></tr>
+<tr><td>RTX 4090 (used)</td><td class="num">24</td><td class="num">1008&dagger;</td><td class="num">450&dagger;</td><td>~$3,226 eBay ask, Dec. 2026 [7]</td><td class="num">186.2</td><td class="num">~294</td><td class="num">~142</td><td class="num">~102</td><td class="num">~0.2 s</td></tr>
+<tr><td>RTX 5090</td><td class="num">32</td><td class="num">1792</td><td class="num">575</td><td>$7,287.00 Amazon, Dec. 24 [3]</td><td class="num">290.0</td><td class="num">~458*</td><td class="num">~220</td><td class="num">~181</td><td class="num">~0.1 s</td></tr>
+</table>
+<p class="small">Specs: [17]&ndash;[22]; &dagger; reference values not re-fetched this session. tg128 uses the Vulkan scoreboard for AMD and the CUDA scoreboard for NVIDIA, no flash attention. * Small models on the fastest cards are often limited by compute, not bandwidth, so the 5090 Orpheus figure is likely high <span class="inf">inference</span>. The RTX 4060 Ti 16 GB was left out: GPU Poet mixes its 8 GB and 16 GB listings (~$422 average [9]), and its 288 GB/s&dagger; bandwidth is below the RX 9060 XT's.</p>
+
+<figure>
+<div class="ttl">Measured text speed by GPU (llama.cpp, Llama 2 7B Q4_0)</div>
+<div class="sub">Community scoreboards [15], [16]. Gray = the RX 6600 in the PC today. Each row was run on a different llama.cpp build, so treat gaps under ~10% as ties.</div>
+<div style="width:84%;margin:0 auto"><svg viewBox="0 0 700 258" width="100%" role="img" aria-label="Measured llama.cpp tokens per second by GPU" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif"><line x1="250" y1="6" x2="250" y2="220" stroke="#e8e9ec" stroke-width="1"/><text x="250" y="234" text-anchor="middle" font-size="10" fill="#666666">0</text><line x1="317.5" y1="6" x2="317.5" y2="220" stroke="#e8e9ec" stroke-width="1"/><text x="317.5" y="234" text-anchor="middle" font-size="10" fill="#666666">50</text><line x1="385" y1="6" x2="385" y2="220" stroke="#e8e9ec" stroke-width="1"/><text x="385" y="234" text-anchor="middle" font-size="10" fill="#666666">100</text><line x1="452.5" y1="6" x2="452.5" y2="220" stroke="#e8e9ec" stroke-width="1"/><text x="452.5" y="234" text-anchor="middle" font-size="10" fill="#666666">150</text><line x1="520" y1="6" x2="520" y2="220" stroke="#e8e9ec" stroke-width="1"/><text x="520" y="234" text-anchor="middle" font-size="10" fill="#666666">200</text><line x1="587.5" y1="6" x2="587.5" y2="220" stroke="#e8e9ec" stroke-width="1"/><text x="587.5" y="234" text-anchor="middle" font-size="10" fill="#666666">250</text><line x1="655" y1="6" x2="655" y2="220" stroke="#e8e9ec" stroke-width="1"/><text x="655" y="234" text-anchor="middle" font-size="10" fill="#666666">300</text><text x="242" y="20" text-anchor="end" font-size="11" fill="#191919">RTX 5090 · 32 GB · CUDA</text><rect x="250" y="10" width="391.5" height="11" rx="4" fill="#257de0"/><rect x="250" y="10" width="6" height="11" fill="#257de0"/><text x="647.5" y="20" font-size="11" fill="#191919" font-weight="600">290.0</text><text x="242" y="36" text-anchor="end" font-size="11" fill="#191919">RTX 4090 · 24 GB · CUDA · used</text><rect x="250" y="26" width="251.4" height="11" rx="4" fill="#257de0"/><rect x="250" y="26" width="6" height="11" fill="#257de0"/><text x="507.4" y="36" font-size="11" fill="#191919" font-weight="600">186.2</text><text x="242" y="52" text-anchor="end" font-size="11" fill="#191919">RX 7900 XTX · 24 GB · Vulkan · used</text><rect x="250" y="42" width="246.5" height="11" rx="4" fill="#257de0"/><rect x="250" y="42" width="6" height="11" fill="#257de0"/><text x="502.5" y="52" font-size="11" fill="#191919" font-weight="600">182.6</text><text x="242" y="68" text-anchor="end" font-size="11" fill="#191919">RTX 5080 · 16 GB · CUDA</text><rect x="250" y="58" width="245.7" height="11" rx="4" fill="#257de0"/><rect x="250" y="58" width="6" height="11" fill="#257de0"/><text x="501.7" y="68" font-size="11" fill="#191919" font-weight="600">182.0</text><text x="242" y="84" text-anchor="end" font-size="11" fill="#191919">RTX 5070 Ti · 16 GB · CUDA</text><rect x="250" y="74" width="238.8" height="11" rx="4" fill="#257de0"/><rect x="250" y="74" width="6" height="11" fill="#257de0"/><text x="494.8" y="84" font-size="11" fill="#191919" font-weight="600">176.9</text><text x="242" y="100" text-anchor="end" font-size="11" fill="#191919">RTX 3090 · 24 GB · CUDA · used</text><rect x="250" y="90" width="213.6" height="11" rx="4" fill="#257de0"/><rect x="250" y="90" width="6" height="11" fill="#257de0"/><text x="469.6" y="100" font-size="11" fill="#191919" font-weight="600">158.2</text><text x="242" y="116" text-anchor="end" font-size="11" fill="#191919">RX 9070 XT · 16 GB · Vulkan</text><rect x="250" y="106" width="187.0" height="11" rx="4" fill="#257de0"/><rect x="250" y="106" width="6" height="11" fill="#257de0"/><text x="443.0" y="116" font-size="11" fill="#191919" font-weight="600">138.5</text><text x="242" y="132" text-anchor="end" font-size="11" fill="#191919">RTX 5070 · 12 GB · CUDA</text><rect x="250" y="122" width="172.1" height="11" rx="4" fill="#257de0"/><rect x="250" y="122" width="6" height="11" fill="#257de0"/><text x="428.1" y="132" font-size="11" fill="#191919" font-weight="600">127.5</text><text x="242" y="148" text-anchor="end" font-size="11" fill="#191919">RX 7800 XT · 16 GB · Vulkan</text><rect x="250" y="138" width="163.2" height="11" rx="4" fill="#257de0"/><rect x="250" y="138" width="6" height="11" fill="#257de0"/><text x="419.2" y="148" font-size="11" fill="#191919" font-weight="600">120.9</text><text x="242" y="164" text-anchor="end" font-size="11" fill="#191919">RX 9070 · 16 GB · Vulkan</text><rect x="250" y="154" width="161.6" height="11" rx="4" fill="#257de0"/><rect x="250" y="154" width="6" height="11" fill="#257de0"/><text x="417.6" y="164" font-size="11" fill="#191919" font-weight="600">119.7</text><text x="242" y="180" text-anchor="end" font-size="11" fill="#191919">RTX 5060 Ti · 16 GB · CUDA</text><rect x="250" y="170" width="122.7" height="11" rx="4" fill="#257de0"/><rect x="250" y="170" width="6" height="11" fill="#257de0"/><text x="378.7" y="180" font-size="11" fill="#191919" font-weight="600">90.9</text><text x="242" y="196" text-anchor="end" font-size="11" fill="#191919">RX 9060 XT · 16 GB · Vulkan</text><rect x="250" y="186" width="96.0" height="11" rx="4" fill="#257de0"/><rect x="250" y="186" width="6" height="11" fill="#257de0"/><text x="352.0" y="196" font-size="11" fill="#191919" font-weight="600">71.1</text><text x="242" y="212" text-anchor="end" font-size="11" fill="#191919">RX 6600 · 8 GB · Vulkan · today</text><rect x="250" y="202" width="68.3" height="11" rx="4" fill="#9aa1ae"/><rect x="250" y="202" width="6" height="11" fill="#9aa1ae"/><text x="324.3" y="212" font-size="11" fill="#191919" font-weight="600">50.6</text><line x1="250" y1="220" x2="655" y2="220" stroke="#9aa1ae" stroke-width="1"/><text x="452.5" y="250" text-anchor="middle" font-size="10" fill="#666666">Tokens per second, text generation (tg128), higher is faster</text></svg></div>
+</figure>
+</section>
+
+<section>
+<h2>5. Upgrade tiers and the ratings they reach</h2>
+<p>All projected ratings are <span class="est">estimates</span>. They assume the Section 8 software work is also done. "Smarts" assumes the owner's choice of local or cloud per request; the "local only" column shows smarts with no cloud model.</p>
+<table>
+<tr><th style="width:24%">Tier</th><th class="num">Cost</th><th class="num">Hearing</th><th class="num">Speed</th><th class="num">Smarts</th><th class="num">Smarts local only</th><th class="num">Voice</th><th class="num">Phone</th><th class="num">Image</th></tr>
+<tr class="dim"><td>Today</td><td class="num">&ndash;</td><td class="num">8</td><td class="num">9</td><td class="num">8</td><td class="num">8</td><td class="num">8</td><td class="num">7</td><td class="num">6</td></tr>
+<tr><td>T0 Software only</td><td class="num">$0</td><td class="num r r8">8.5</td><td class="num r r95">9.5</td><td class="num r r9">9</td><td class="num r r8">8</td><td class="num r r8">8.5</td><td class="num r r8">8.5</td><td class="num r r7">6</td></tr>
+<tr class="pick"><td>T1 16 GB: <b>RX 9070 XT</b></td><td class="num">$930&ndash;$1,045</td><td class="num r r95">9.5</td><td class="num r r95">9.5&ndash;10</td><td class="num r r95">9.5</td><td class="num r r9">9</td><td class="num r r95">9.5</td><td class="num r r95">9&ndash;9.5</td><td class="num r r8">8.5</td></tr>
+<tr><td>T1 + 64 GB RAM + 2 TB NVMe</td><td class="num">+$499</td><td class="num r r95">9.5</td><td class="num r r95">10</td><td class="num r r95">9.5</td><td class="num r r9">9</td><td class="num r r95">9.5</td><td class="num r r95">9&ndash;9.5</td><td class="num r r8">8.5</td></tr>
+<tr class="pick"><td>T2 24 GB: <b>RX 7900 XTX (used)</b></td><td class="num">~$1,253</td><td class="num r r95">9.5&ndash;10</td><td class="num r r95">10</td><td class="num r r95">10</td><td class="num r r95">9.5</td><td class="num r r95">10</td><td class="num r r95">9.5</td><td class="num r r9">9</td></tr>
+<tr><td>T2 24 GB: RTX 3090 (used)</td><td class="num">~$1,586</td><td class="num r r95">9.5&ndash;10</td><td class="num r r95">10</td><td class="num r r95">10</td><td class="num r r95">9.5</td><td class="num r r95">10</td><td class="num r r95">9.5</td><td class="num r r95">9.5</td></tr>
+<tr><td>T3 32 GB: RTX 5090</td><td class="num">$7,287</td><td class="num r r95">10</td><td class="num r r95">10</td><td class="num r r95">10</td><td class="num r r95">10</td><td class="num r r95">10</td><td class="num r r95">9.5</td><td class="num r r95">10</td></tr>
+</table>
+<p class="small">Phone stays at 9&ndash;9.5 in every tier: "works without the PC" and "control phone apps" depend on phone software, not PC hardware <span class="inf">inference</span>. The "+$499" add-on is $229.99 for a second 2 &times; 16 GB DDR4-3200 kit [11] plus $268.99 for a 2 TB PCIe 4.0 NVMe [12].</p>
+
+<div class="two">
+<div>
+<div class="card best"><h4>Tier 1 &mdash; 16 GB &middot; best value: RX 9070 XT</h4>
+<ul class="tight">
+<li><b>Why it reaches 9.5:</b> 16 GB holds Whisper turbo, Orpheus and an 8B model together (~11 GB) <span class="est">estimate</span>. Orpheus runs ~2.7&times; faster than real time, so it no longer stutters, and ~66 tok/s remains for the 8B while it speaks <span class="est">estimate</span>.</li>
+<li>Same Vulkan backend Omnex already uses. No code changes for llama.cpp <span class="inf">inference</span>.</li>
+<li>Prompt reading ~8&times; faster than the RX 6600 (6,006 vs 758 tok/s) [15]. "Act while I'm still talking" gets sub-second starts.</li>
+<li>Room for a higher-quality Orpheus quant and emotion tags while staying above real time <span class="est">estimate</span>.</li>
+<li>14B for hard requests fits only after the 8B unloads (~15.5 GB, tight).</li>
+<li><b>Alternatives:</b> RX 9070 ($949.90 [3]), about 14% slower and 84 W less power; RTX 5070 Ti ($1,199.99&ndash;$1,449.99 [3], [4]) for CUDA; RTX 5060 Ti 16 GB ($839.99 [3]) for CUDA at 180 W, but only ~30 tok/s left for the 8B while Orpheus speaks <span class="est">estimate</span>.</li>
+<li><b>Skip:</b> RTX 5070 (12 GB is tight for 8B + voice); RX 9060 XT (320 GB/s).</li>
+</ul></div>
+</div>
+<div>
+<div class="card best"><h4>Tier 2 &mdash; 24 GB &middot; best value: used RX 7900 XTX</h4>
+<ul class="tight">
+<li><b>Why it reaches 9.5&ndash;10:</b> a 30B-A3B MoE model (~20 GB) can stay resident beside Orpheus, so local-only smarts reach 9.5 <span class="est">estimate</span>. Everything is pre-warmed. ComfyUI can draw SDXL without unloading the voice stack.</li>
+<li>Fastest Vulkan card on the scoreboard below the RTX 5090: 182.6 tok/s [15].</li>
+<li>Risks: used, no warranty; 355 W; AMD's recommended PSU is 800 W&dagger;.</li>
+<li><b>RTX 3090 (used, ~$1,586 [5]):</b> pick this instead if image generation and voice training matter most. CUDA runs ComfyUI, PyTorch training and nearly every new speech model on Windows 10 today <span class="inf">inference</span>.</li>
+<li>RTX 4090 (~$3,226 [7]) adds little over these two for text speed (186 tok/s [16]).</li>
+</ul></div>
+
+<div class="card"><h4>Tier 3 &mdash; 32 GB &middot; RTX 5090</h4>
+<ul class="tight"><li>Reaches 10 in every PC-side area.</li><li>Not recommended at $7,287 [3], 3.6&times; its $1,999 launch price [27]. 575 W needs a ~1,000 W PSU&dagger;.</li></ul></div>
+
+</div>
+</div>
+<div class="card"><h4>Platform add-ons (any tier)</h4>
+<ul class="tight">
+<li><b>RAM to 64 GB:</b> add a second 2 &times; 16 GB DDR4-3200 kit, $229.99 Amazon [11], or replace with 2 &times; 32 GB, $614.99 [11]. Helps CPU offload of 30B MoE models and ComfyUI model caching. A matching Corsair part lowers the risk of mixed kits <span class="inf">inference</span>.</li>
+<li><b>2 TB PCIe 4.0 NVMe:</b> $268.99 Amazon [12]. Faster model swaps.</li>
+<li><b>850 W PSU</b> if the label check fails: ASRock PRO-850G was $54.99 at Newegg in November [13], [14]; that sale price may have ended.</li>
+<li><b>Mic:</b> a close-talk USB mic; avoid built-in reverb or EQ [30]. Price not verified.</li>
+</ul></div>
+</section>
+
+<section class="flow">
+<h2>6. NVIDIA vs. AMD for local AI on Windows</h2>
+<table>
+<tr><th style="width:18%">Workload</th><th>AMD (Vulkan / ROCm)</th><th>NVIDIA (CUDA)</th></tr>
+<tr><td>LLM text (llama.cpp, LM Studio)</td><td>Vulkan is fast and stable; the RX 7900 XTX matches the RTX 4090 for text speed (182.6 vs 186.2 tok/s) [15], [16].</td><td>CUDA is the most-tested backend [16].</td></tr>
+<tr><td>Orpheus TTS on llama.cpp</td><td>Works today on Vulkan in Omnex [1].</td><td>Works on CUDA <span class="inf">inference</span>.</td></tr>
+<tr><td>Speech-to-text</td><td>whisper.cpp has a Vulkan backend [29]. sherpa-onnx GPU support on AMD is weaker <span class="inf">inference</span>.</td><td>whisper.cpp and sherpa-onnx both support CUDA [29] <span class="inf">inference for sherpa-onnx</span>.</td></tr>
+<tr><td>ComfyUI / PyTorch</td><td>AMD ships official PyTorch on Windows for RX 7000 and RX 9000 cards [23], [24]. Its notes reference Windows 11 drivers [25], so plan a Windows 11 upgrade <span class="inf">inference</span>.</td><td>Works on Windows 10 and 11 with the widest node support <span class="inf">inference</span>.</td></tr>
+<tr><td>Voice training (owner's ~20-minute recording)</td><td>Possible through ROCm PyTorch on Windows 11 <span class="inf">inference</span>.</td><td>Most fine-tuning scripts assume CUDA <span class="inf">inference</span>.</td></tr>
+<tr><td>Price this month</td><td>Lower: RX 9070 XT $1,045.00 vs RTX 5070 Ti $1,449.99 on Amazon [3].</td><td>Higher at every tier [3], [26].</td></tr>
+</table>
+<p><b>Verdict</b> <span class="inf">inference</span>: AMD gives more speed per dollar for the voice and LLM stack Omnex already runs. NVIDIA gives fewer surprises for image generation and training. The RX 9070 XT wins on value; the RTX 5070 Ti or a used RTX 3090 wins if ComfyUI and voice training rank above price.</p>
+
+<h2>7. Checks the owner must do before buying</h2>
+<table>
+<tr><th style="width:22%">Check</th><th>How</th><th style="width:34%">Pass condition</th></tr>
+<tr><td>Power supply wattage</td><td>Turn the PC off, open the side panel and read the PSU label (brand, model, watts). Software cannot read it.</td><td>&ge;650 W for RX 9070 / 5060 Ti; &ge;750 W for RX 9070 XT / 5070 Ti / 3090; &ge;800 W for RX 7900 XTX [17], [22], &dagger;.</td></tr>
+<tr><td>Power connectors</td><td>Count free PCIe 8-pin cables on the PSU.</td><td>Two 8-pin for most RX 9070 / 9070 XT cards [22]; three for many RX 7900 XTX and RTX 3090 cards &dagger;. Some RX 9070 XT cards use 12V-2x6 [22].</td></tr>
+<tr><td>Card length</td><td>Measure from the rear slot bracket to the front fan or drive cage.</td><td>Longer than the chosen card's listed length plus ~10 mm <span class="inf">inference</span>. Many micro-ATX cases stop near 300&ndash;330 mm <span class="inf">inference</span>.</td></tr>
+<tr><td>Card thickness</td><td>Count free slots under the top PCIe x16 slot.</td><td>2.5&ndash;3 slots for most 16&ndash;24 GB cards &dagger;. The card may cover the lower slot.</td></tr>
+<tr><td>Resizable BAR</td><td>BIOS: enable Above 4G Decoding and Re-Size BAR (Smart Access Memory).</td><td>On. Helps large model loads <span class="inf">inference</span>.</td></tr>
+<tr><td>Windows 11</td><td>PC Health Check. Needed for AMD's PyTorch path [25].</td><td>Eligible. The Ryzen 5800XT is a Windows 11-class CPU <span class="inf">inference</span>.</td></tr>
+<tr><td>Sell the RX 6600</td><td>Check eBay sold listings, not asks.</td><td>Tracked asks were $465&ndash;$489 in mid-December [10]; a sale near $300&ndash;$450 would cut the net cost by about a third to almost half <span class="est">estimate</span>.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>8. Software only: what can be recovered without buying</h2>
+<p>Ordered by zero-token, deterministic work first. Gains are <span class="est">estimates</span>.</p>
+<table>
+<tr><th style="width:27%">Change</th><th>What it does</th><th style="width:16%">Ratings helped</th></tr>
+<tr><td><b>Instant replies cache</b></td><td>Pre-render Orpheus audio for the most common confirmations ("Done", "Opening Spotify") once, then play files. No GPU work at speak time.</td><td>Speed, voice</td></tr>
+<tr><td><b>Exact-match command router first</b></td><td>The existing voice-command scanner answers known commands without any LLM call; the LLM runs only on misses.</td><td>Speed, smarts</td></tr>
+<tr><td><b>Prompt (KV) caching</b></td><td>Keep the system prompt and command list cached in llama.cpp / LM Studio so each request reads only new words. Removes most of the ~2.6 s prompt time on the RX 6600 <span class="est">estimate</span>.</td><td>Speed</td></tr>
+<tr><td><b>Split the work by device</b></td><td>Orpheus alone on the GPU; Whisper or a sherpa-onnx streaming model on the CPU; the command LLM on the CPU at ~9 tok/s [1], enough to stay ahead of speech <span class="inf">inference</span>.</td><td>Voice (fewer glitches)</td></tr>
+<tr><td><b>Smaller command model</b></td><td>A 0.6B&ndash;1.7B model with grammar-constrained output for routing; the 4B only for free-form replies.</td><td>Speed</td></tr>
+<tr><td><b>Stream sentence by sentence</b></td><td>Send each finished sentence to Orpheus while the LLM keeps writing. First audio starts after one sentence.</td><td>Speed</td></tr>
+<tr><td><b>Pre-warm and pin</b></td><td>Load Whisper, Orpheus and the command model at boot with keep-alive; reload only after a game or ComfyUI run.</td><td>Speed</td></tr>
+<tr><td><b>Lighter TTS fallback</b></td><td>When the GPU is busy (game, ComfyUI), fall back to a small CPU TTS instead of a stuttering Orpheus.</td><td>Voice</td></tr>
+<tr><td><b>KV cache to q8 + flash attention</b></td><td>Cuts LLM context memory roughly in half <span class="est">estimate</span>; flash attention adds ~5% on the RX 6600 (50.6 &rarr; 53.2 tok/s) [15].</td><td>Speed, smarts</td></tr>
+<tr><td><b>Models on NVMe</b></td><td>Move model files from the SATA SSDs to the 1 TB NVMe.</td><td>Speed</td></tr>
+<tr><td><b>Game / image mode</b></td><td>Unload the LLM automatically when a game or ComfyUI starts; keep only the cache and a CPU TTS.</td><td>Voice, games</td></tr>
+<tr><td><b>Cloud per request</b></td><td>Route hard requests to a cloud model (owner's "both, my choice per request" answer). Uses tokens; keep it opt-in.</td><td>Smarts</td></tr>
+<tr><td><b>Mic placement</b></td><td>Mic 2&ndash;3 inches from the mouth with a windscreen [30]; turn off Windows audio "enhancements".</td><td>Hearing</td></tr>
+</table>
+<p><b>Ceiling</b> <span class="inf">inference</span>: software reaches ~9.5 on speed and ~8.5 on voice and hearing. Voice cannot reach 9.5 on this card: Orpheus alone uses ~100% of the RX 6600's bandwidth to stay at real time [1].</p>
+
+<h2>9. Estimate method, inferences and assumptions</h2>
+<ul class="tight">
+<li><b>Text speed scales with memory bandwidth.</b> Token generation reads every weight once per token, so tok/s &asymp; bandwidth &divide; model size &times; efficiency. Estimates scale each card's measured tg128 [15], [16] by model size.</li>
+<li><b>Orpheus factor 1.58&times; tg128.</b> Calibrated on the RX 6600: 80 tok/s measured [1] &divide; 50.6 tg128 [15].</li>
+<li><b>8B factor 0.76&times; tg128.</b> Size ratio of Llama 2 7B Q4_0 (3.56 GiB) to an 8B Q4_K_M (~4.7 GiB).</li>
+<li><b>"8B while Orpheus speaks"</b> = 8B speed &times; (1 &minus; 82 &divide; Orpheus speed). Orpheus at real time takes its share of bandwidth first; the LLM gets the rest.</li>
+<li><b>"2k-token prompt"</b> = 2,000 &divide; pp512 [15], [16]. Longer prompts and 8B models read slower; treat as a best case.</li>
+<li><b>Orpheus at ~2.5 GB VRAM</b> suggests a Q4 quant <span class="inf">inference</span>.</li>
+<li><b>Prices move daily.</b> Used prices are eBay asks, not completed sales. The RX 9070 XT's $929.99 Best Buy listing is from December 9 and may have ended [4].</li>
+<li><b>Ratings</b> are judgment calls by this report, built on the measured limits above.</li>
+<li><b>Not verified this session:</b> &dagger; values; card lengths; the owner's PSU and case; Windows 10 support for AMD's PyTorch release.</li>
+</ul>
+
+<h3>Tool opportunity</h3>
+<p>Prices here change daily. A local scheduled script (Windows Task Scheduler or a Claude Code <code>/schedule</code> task) can pull the PlanMyPC index weekly and flag when the RX 9070 XT drops under a set price <span class="inf">inference</span>. The script approach uses zero LLM tokens; the Claude Code task uses tokens on each run.</p>
+</section>
+
+<section class="flow">
+<h2>References</h2>
+<div class="refs">
+<p>[1] Omnex project, "Local voice stack measurements: Orpheus 3B on llama.cpp Vulkan (~80 tok/s, ~2.5 GB VRAM, ~82 tok/s needed for real time); Qwen3.5-4B in LM Studio (~54 tok/s GPU, ~9 tok/s CPU)," internal measurements on the owner's PC, Dec. 2026.</p>
+<p>[2] Omnex project, "Read-only WMI inventory (Win32_VideoController, Win32_Processor, Win32_PhysicalMemory, Win32_PhysicalMemoryArray, Win32_BaseBoard, Win32_DiskDrive, Win32_OperatingSystem)," owner's PC, Dec. 24, 2026.</p>
+<p>[3] PlanMyPC, "GPU Price Index: December 2026" (Amazon, new cards; listing timestamps Dec. 24&ndash;25, 2026). [Online]. Available: https://planmypc.com/gpu-prices. Accessed: Dec. 24, 2026.</p>
+<p>[4] R. Cole, "GPU Comparison Chart: 5 Trackers, RX 9070 XT $930&ndash;$1,498," <i>Shattered</i>, updated Dec. 20, 2026. [Online]. Available: https://shattered.io/gpu-comparison-chart-amd-vs-nvidia-five-trackers-rx-9070-xt-930-1498-dec-19/</p>
+<p>[5] GPU Poet, "NVIDIA GeForce RTX 3090 Price in December 2026" (eBay listings). [Online]. Available: https://gpupoet.com/gpu/learn/price/december-2026/nvidia-geforce-rtx-3090. Accessed: Dec. 24, 2026.</p>
+<p>[6] GPU Poet, "AMD Radeon RX 7900 XTX Price in December 2026" (eBay listings). [Online]. Available: https://gpupoet.com/gpu/learn/price/december-2026/amd-radeon-rx-7900-xtx. Accessed: Dec. 24, 2026.</p>
+<p>[7] GPU Poet, "NVIDIA GeForce RTX 4090 Price in December 2026" (eBay listings). [Online]. Available: https://gpupoet.com/gpu/learn/price/december-2026/nvidia-geforce-rtx-4090. Accessed: Dec. 24, 2026.</p>
+<p>[8] GPU Poet, "AMD Radeon RX 7800 XT Price in December 2026" (eBay listings). [Online]. Available: https://gpupoet.com/gpu/learn/price/december-2026/amd-radeon-rx-7800-xt. Accessed: Dec. 24, 2026.</p>
+<p>[9] GPU Poet, "NVIDIA GeForce RTX 4060 Ti Price in December 2026" (eBay listings). [Online]. Available: https://gpupoet.com/gpu/learn/price/december-2026/nvidia-geforce-rtx-4060-ti. Accessed: Dec. 24, 2026.</p>
+<p>[10] Video Card Prices, "Radeon RX 7900 XTX listing down 11.4% to $1,989" (daily digest incl. RX 6600 listing), Dec. 13, 2026. [Online]. Available: https://videocardprices.com/digest/2026-12-13.md</p>
+<p>[11] PlanMyPC, "RAM Prices: December 2026 (DDR5 and DDR4)" (Amazon; Dec. 25, 2026). [Online]. Available: https://planmypc.com/ram-prices. Accessed: Dec. 24, 2026.</p>
+<p>[12] PlanMyPC, "SSD Prices: December 2026 (NVMe and SATA)" (Amazon; Dec. 25, 2026). [Online]. Available: https://planmypc.com/ssd-prices. Accessed: Dec. 24, 2026.</p>
+<p>[13] TechRadar, "ASRock's 850W 80 Plus Gold PRO-850G power supply drops to $55 at Newegg," Nov. 2026. [Online]. Available: https://www.techradar.com/pro/asrocks-850w-80-plus-gold-pro-850g-power-supply-drops-to-usd55-at-newegg-with-a-native-12v-2x6-cable-for-new-gpus</p>
+<p>[14] Slickdeals, "850W ASRock PRO-850G 80 Plus Gold ATX 3.1 Power Supply," Nov. 5, 2026. [Online]. Available: https://slickdeals.net/f/20259393</p>
+<p>[15] netrunnereve <i>et al.</i>, "Performance of llama.cpp with Vulkan," ggml-org/llama.cpp GitHub Discussion #10879. [Online]. Available: https://github.com/ggml-org/llama.cpp/discussions/10879. Accessed: Dec. 24, 2026.</p>
+<p>[16] olegshulyakov <i>et al.</i>, "Performance of llama.cpp on Nvidia CUDA," ggml-org/llama.cpp GitHub Discussion #15013. [Online]. Available: https://github.com/ggml-org/llama.cpp/discussions/15013. Accessed: Dec. 24, 2026.</p>
+<p>[17] NVIDIA, "GeForce RTX 5060 Family Graphics Cards" (specifications). [Online]. Available: https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/</p>
+<p>[18] "Radeon RX 9000 series," <i>Wikipedia</i>, Oct. 8, 2026. [Online]. Available: https://en.wikipedia.org/wiki/Radeon_RX_9000_series</p>
+<p>[19] "GeForce RTX 50 series," <i>Wikipedia</i>. [Online]. Available: https://en.wikipedia.org/wiki/GeForce_RTX_50_series</p>
+<p>[20] "Radeon RX 7000 series," <i>Wikipedia</i>, May 26, 2026. [Online]. Available: https://en.wikipedia.org/wiki/Radeon_RX_7000_series</p>
+<p>[21] "GeForce RTX 30 series," <i>Wikipedia</i>, Nov. 19, 2026. [Online]. Available: https://en.wikipedia.org/wiki/GeForce_RTX_30_series</p>
+<p>[22] Corsair, "AMD RX 9070 and 9070 XT: Everything you need to know," <i>Corsair Explorer</i>. [Online]. Available: https://www.corsair.com/us/en/explorer/gamer/gaming-pcs/amd-rx-9070-and-9070-xt-everything-you-need-to-know/</p>
+<p>[23] AMD, "PyTorch on Windows 7.2 Release Notes," RN-AMDGPU-WINDOWS-PYTORCH-7-2, Jan. 2026. [Online]. Available: https://www.amd.com/en/resources/support-articles/release-notes/RN-AMDGPU-WINDOWS-PYTORCH-7-2.html</p>
+<p>[24] AMD, "Windows support matrices by ROCm version," ROCm Documentation. [Online]. Available: https://rocm.docs.amd.com/projects/radeon-ryzen/en/latest/docs/compatibility/compatibilityrad/windows/windows_compatibility.html</p>
+<p>[25] AMD, "PyTorch on Windows 7.1.1 Release Notes," RN-AMDGPU-WINDOWS-PYTORCH-7-1-1. [Online]. Available: https://www.amd.com/en/resources/support-articles/release-notes/RN-AMDGPU-WINDOWS-PYTORCH-7-1-1.html</p>
+<p>[26] S. Willeke, "December 2026 GPU Price/Performance Rankings: The RTX 5080 Resale Price Is Now 66% Over MSRP, and Prices Rose on 58 of 82 GPUs," <i>GPU Poet</i>, Dec. 1, 2026. [Online]. Available: https://gpupoet.com/gpu/market-report/gpu-market-report-december-2026</p>
+<p>[27] OriginalPricing, "GPU Prices December 2026: RTX 5090 Eases to $5,600 at Resale and $7,289 New, While Midrange Cards Keep Climbing," Dec. 15, 2026. [Online]. Available: https://originalpricing.com/gpu-prices/</p>
+<p>[28] Microsoft, "Windows 10 Home and Pro," <i>Microsoft Lifecycle Policy</i>. [Online]. Available: https://learn.microsoft.com/en-us/lifecycle/products/windows-10-home-and-pro</p>
+<p>[29] G. Gerganov <i>et al.</i>, "whisper.cpp," GitHub repository, ggml-org. [Online]. Available: https://github.com/ggml-org/whisper.cpp</p>
+<p>[30] TheTestedHub, "5 Best Computer Microphones for Dictation 2026," 2026. [Online]. Available: https://thetestedhub.com/?p=9215</p>
+<p>[31] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+</div>
+</section>
+</body></html>

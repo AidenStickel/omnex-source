@@ -24,6 +24,9 @@ use crate::automation::NewTask;
 use crate::error::{AppError, AppResult};
 use crate::storage::{Db, now_ms};
 
+/// N206: (id, kind, provider, model, created_at) of a relayed request past the 10-minute mark.
+type OldRelay = (String, String, Option<String>, Option<String>, i64);
+
 /// Device-local (the `device.` prefix never syncs), so only this computer hosts.
 pub const HOST_SETTING: &str = "device.mobileHost";
 const MAX_PER_PASS: i64 = 20;
@@ -61,7 +64,7 @@ fn blank(s: Option<String>) -> Option<String> {
 /// "provider::model" → (provider, model).
 fn split_model(v: &str) -> Option<(String, String)> {
     let (p, m) = v.split_once("::")?;
-    (!p.is_empty() && !m.is_empty()).then(|| (p.to_string(), m.to_string()))
+    (!p.is_empty() && !m.is_empty() && !crate::providers::is_removed(p)).then(|| (p.to_string(), m.to_string()))
 }
 
 /// Title shown in the task list: the phone's title, or the prompt's first line.
@@ -82,15 +85,33 @@ impl Db {
 
     /// 5.12 (SRV-27): chats and controls the phone queued while no host was on expire after
     /// `RELAY_MAX_AGE_MS`, so a stale "automation on" or "Allow" never runs days later.
+    /// N206: a question for the home AI may wait up to 12 hours for the PC to wake (home_queue::relay_stale).
     pub fn mobile_expire_stale(&self, now: i64) -> AppResult<usize> {
         let device = self.device_id();
-        self.with_conn(|c| {
-            Ok(c.execute(
-                "UPDATE phone_requests SET state = 'rejected', result = '{}', reason = ?1, handled_by = ?2, updated_at = ?3
-                 WHERE state = 'new' AND kind IN ('chat', 'control') AND created_at < ?4",
-                params!["Expired: no computer was on to run it within 10 minutes. Send it again if you still want it.", device, now, now - RELAY_MAX_AGE_MS],
-            )?)
-        })
+        let old: Vec<OldRelay> = self.with_conn(|c| {
+            let mut st = c.prepare("SELECT id, kind, provider_id, model, created_at FROM phone_requests WHERE state = 'new' AND kind IN ('chat', 'control') AND created_at < ?1")?;
+            let rows = st.query_map([now - RELAY_MAX_AGE_MS], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?.collect::<Result<Vec<_>, _>>()?;
+            Ok(rows)
+        })?;
+        let mut n = 0;
+        for (id, kind, provider, model, at) in old {
+            let home = kind == "chat" && crate::home_queue::is_home(self, provider.as_deref().unwrap_or(""), model.as_deref().unwrap_or(""));
+            if !crate::home_queue::relay_stale(&kind, home, now - at, RELAY_MAX_AGE_MS) {
+                continue;
+            }
+            let why = if home {
+                "Expired: your PC wasn't on to answer within 12 hours. Send it again if you still want it."
+            } else {
+                "Expired: no computer was on to run it within 10 minutes. Send it again if you still want it."
+            };
+            n += self.with_conn(|c| {
+                Ok(c.execute(
+                    "UPDATE phone_requests SET state = 'rejected', result = '{}', reason = ?1, handled_by = ?2, updated_at = ?3 WHERE id = ?4 AND state = 'new'",
+                    params![why, device, now, id],
+                )?)
+            })?;
+        }
+        Ok(n)
     }
 
     fn mobile_pending(&self, kind: &str) -> AppResult<Vec<Request>> {
@@ -118,25 +139,29 @@ impl Db {
     }
 
     /// Picks the model: the phone's choice, else the project's default model,
-    /// else the model of the project's most recent conversation.
+    /// else the model of the project's most recent conversation, else the local smart model (Argus → Mind).
+    /// Smart pick and the removed Mock AI never reach a task: they become the local smart model.
     fn mobile_model(&self, project_id: &str, req: &Request) -> Option<(String, String)> {
-        if let (Some(p), Some(m)) = (blank(req.provider_id.clone()), blank(req.model.clone())) {
-            return Some((p, m));
-        }
-        self.with_conn(|c| {
-            let default: Option<String> = c.query_row("SELECT default_model FROM projects WHERE id = ?1", [project_id], |r| r.get(0)).optional()?.flatten();
-            if let Some(pm) = default.as_deref().and_then(split_model) {
-                return Ok(Some(pm));
-            }
-            Ok(c.query_row(
-                "SELECT provider_id, model FROM conversations WHERE project_id = ?1 ORDER BY updated_at DESC LIMIT 1",
-                [project_id],
-                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
-            )
-            .optional()?)
-        })
-        .ok()
-        .flatten()
+        let found = if let (Some(p), Some(m)) = (blank(req.provider_id.clone()), blank(req.model.clone())) {
+            Some((p, m))
+        } else {
+            self.with_conn(|c| {
+                let default: Option<String> = c.query_row("SELECT default_model FROM projects WHERE id = ?1", [project_id], |r| r.get(0)).optional()?.flatten();
+                if let Some(pm) = default.as_deref().and_then(split_model) {
+                    return Ok(Some(pm));
+                }
+                Ok(c.query_row(
+                    "SELECT provider_id, model FROM conversations WHERE project_id = ?1 AND provider_id NOT IN ('mock', 'smart') ORDER BY updated_at DESC LIMIT 1",
+                    [project_id],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )
+                .optional()?)
+            })
+            .ok()
+            .flatten()
+        };
+        let (p, m) = found.filter(|(p, _)| !crate::providers::is_removed(p)).unwrap_or_else(|| (crate::providers::SMART_PICK_PROVIDER.into(), "local".into()));
+        Some(crate::providers::resolve_smart(&p, &m, |k| self.setting_get(k).ok().flatten(), true))
     }
 
     fn mobile_finish(&self, id: &str, state: &str, task_id: Option<&str>, reason: Option<&str>) -> AppResult<()> {
@@ -252,6 +277,8 @@ pub struct RelayOptions {
     pub web: bool,
     pub phone: Option<Value>,
     pub image: Option<(String, String)>,
+    /// N206: the phone's device id, for the home AI's per-device limits.
+    pub device: Option<String>,
 }
 
 pub fn relay_options(payload: Option<&str>) -> RelayOptions {
@@ -265,8 +292,12 @@ pub fn relay_options(payload: Option<&str>) -> RelayOptions {
         web: v["web"].as_bool() == Some(true),
         phone: v.get("phone").filter(|p| !p.is_null()).cloned(),
         image: v["image"]["name"].as_str().zip(v["image"]["data"].as_str()).map(|(n, d)| (n.to_string(), d.to_string())),
+        device: v["device"].as_str().map(str::to_string),
     }
 }
+
+/// N204 (MOB-29): tasks in the synced snapshot (was 40; the live link already showed 100).
+pub const PHONE_TASKS: usize = 100;
 
 const TASK_ACTIONS: &[&str] = &["approve", "cancel", "retry", "pause", "resume"];
 const SERVERS: &[&str] = &["ollama", "lmstudio"];
@@ -317,6 +348,18 @@ pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
             crate::handoff_devices::open_chat_here(app, id)?;
             Ok(json!({ "ok": true }))
         }
+        // N208: Stop, Keep and Undo for Build itself from the phone.
+        "selfBuild" => {
+            let v = crate::selfbuild::app::phone_control(app, a).await?;
+            publish_status_soon(app);
+            Ok(v)
+        }
+        // N204: Improve's Start, Stop, Approve and Reject from the phone.
+        "improve" => {
+            let v = crate::improve_phone::phone_control(app, a).await?;
+            publish_status_soon(app);
+            Ok(v)
+        }
         "emergencyStop" => {
             crate::automation::automation_emergency_stop(app.clone())?;
             Ok(json!({ "ok": true }))
@@ -336,9 +379,6 @@ pub async fn model_catalog(app: &AppHandle) -> AppResult<Value> {
     }
     let mut out = Vec::new();
     for p in crate::gateway::provider_status_list(app.clone()).await? {
-        if p.id == "mock" {
-            continue;
-        }
         let def = crate::providers::def(&p.id);
         let group = match (p.kind, def.map(crate::providers::is_subscription)) {
             (_, Some(true)) => "subscription",
@@ -365,7 +405,7 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
     let db = app.state::<Db>();
     let automation = crate::automation::automation_status(app.clone())?;
     let mut tasks = db.tasks()?;
-    tasks.truncate(40);
+    tasks.truncate(PHONE_TASKS);
     let mut servers = Vec::new();
     for (id, label, default) in [("ollama", "Ollama", 11434u16), ("lmstudio", "LM Studio", 1234), ("omniroute", "OmniRoute", 20128)] {
         if !crate::providers::enabled(id) {
@@ -396,6 +436,12 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
         "approvals": crate::approvals::agent_permissions(),
         "approvalsOn": db.setting_get(crate::approvals::SETTING)?.as_deref() == Some("1"),
         "plans": crate::insights::last_plans(),
+        // N208: the Build itself card.
+        "selfBuild": crate::selfbuild::app::phone_card(&db),
+        // N204: Improve's status and the changes waiting for you.
+        "improve": crate::improve_phone::phone_card(&db),
+        // Phone companion: his mood, where he is and his latest alerts (the animation itself only over the live link).
+        "companion": crate::companion::phone::brief(),
     }))
 }
 
@@ -434,6 +480,8 @@ pub fn publish_status_soon(app: &AppHandle) {
         if let Ok(v) = pc_status(&app).await {
             let _ = app.state::<Db>().setting_set("mobile.pcStatus", &v.to_string());
             crate::cloud::sync_now(app.clone());
+            // N204: wake the phone so the approval or notice arrives at once.
+            crate::push::wake_soon(&app);
         }
     });
 }
@@ -450,7 +498,11 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
     for req in db.mobile_pending("chat")? {
         n += 1;
         let (provider, model) = match (req.provider_id.clone(), req.model.clone()) {
-            (Some(p), Some(m)) if !p.is_empty() && !m.is_empty() => (p, m),
+            (Some(p), Some(m)) if !p.is_empty() && !m.is_empty() => {
+                // Smart pick and the removed Mock AI answer on the local smart model (Argus → Mind).
+                let p = if crate::providers::is_removed(&p) { crate::providers::SMART_PICK_PROVIDER.to_string() } else { p };
+                crate::providers::resolve_smart(&p, &m, |k| db.setting_get(k).ok().flatten(), true)
+            }
             _ => {
                 db.mobile_result(&req.id, "rejected", &json!({}), Some("Choose a model on the phone."))?;
                 continue;
@@ -503,6 +555,47 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
                     }
                 }
             });
+            continue;
+        }
+        // N206: questions for the home AI wait their turn in the queue (one or two answers at a time).
+        if crate::home_queue::is_home(&db, &provider, &model) {
+            let device = crate::home_queue::device_key(opts.device.as_deref());
+            match crate::home_queue::HOME.join(&device, now_ms()) {
+                Err(why) => db.mobile_result(&req.id, "rejected", &json!({ "conversationId": conv }), Some(&why))?,
+                Ok(ticket) => {
+                    db.mobile_result(&req.id, "accepted", &json!({ "conversationId": conv, "status": "queued" }), None)?;
+                    let (app3, rid, conv3, prompt) = (app.clone(), req.id.clone(), conv.clone(), req.prompt.clone());
+                    tauri::async_runtime::spawn(async move {
+                        let (a, c, p, m) = (app3.clone(), conv3.clone(), provider.clone(), model.clone());
+                        let (mut events, _chat) = crate::home_queue::queued(ticket, move |release| {
+                            let both: crate::gateway::Sink = Arc::new(move |e: crate::gateway::ChatEvent| {
+                                sink(e.clone());
+                                release(e);
+                            });
+                            crate::gateway::begin_chat(&a, &c, &p, &m, &prompt, privacy, &atts, both)
+                                .map(|(s, mid)| json!({ "conversationId": c, "streamId": s, "messageId": mid }))
+                                .map_err(|e| e.to_string())
+                        });
+                        let db = app3.state::<Db>();
+                        while let Some(v) = events.recv().await {
+                            match v["event"].as_str() {
+                                Some("queue") => {
+                                    let _ = db.mobile_result(&rid, "accepted", &json!({ "conversationId": conv3, "status": "queued", "place": v["data"] }), None);
+                                }
+                                Some("conversation") => {
+                                    let m = v["data"]["messageId"].as_str().unwrap_or("").to_string();
+                                    *message_id.lock().unwrap_or_else(|e| e.into_inner()) = m.clone();
+                                    let _ = db.mobile_result(&rid, "accepted", &json!({ "conversationId": conv3, "messageId": m, "status": "streaming" }), None);
+                                }
+                                _ => {
+                                    let why = v["data"]["error"].as_str().unwrap_or("The home AI couldn't start.").to_string();
+                                    let _ = db.mobile_result(&rid, "rejected", &json!({ "conversationId": conv3 }), Some(&why));
+                                }
+                            }
+                        }
+                    });
+                }
+            }
             continue;
         }
         match crate::gateway::begin_chat(app, &conv, &provider, &model, &req.prompt, privacy, &atts, sink) {
@@ -697,6 +790,28 @@ mod tests {
         assert_eq!(state(&d, "old-task").0, "new", "queued tasks aren't time-critical");
     }
 
+    /// N206: a question for the home AI waits for a sleeping PC (12 hours); cloud chats keep 10 minutes.
+    #[test]
+    fn home_ai_questions_wait_for_a_sleeping_pc() {
+        let d = db();
+        let now = 20 * 3_600_000;
+        for (id, provider, at) in [("home-30m", "lmstudio", now - 30 * 60_000), ("home-13h", "lmstudio", now - 13 * 3_600_000), ("cloud-30m", "openai", now - 30 * 60_000)] {
+            d.with_conn(|c| {
+                c.execute(
+                    "INSERT INTO phone_requests (id, title, prompt, kind, provider_id, model, state, created_at, updated_at) VALUES (?1, '', 'hi', 'chat', ?2, 'qwen3.5-4b', 'new', ?3, ?3)",
+                    params![id, provider, at],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        }
+        assert_eq!(d.mobile_expire_stale(now).unwrap(), 2);
+        assert_eq!(state(&d, "home-30m").0, "new", "the PC may be asleep; it answers when it wakes");
+        assert!(state(&d, "home-13h").2.unwrap().contains("12 hours"));
+        assert!(state(&d, "cloud-30m").2.unwrap().contains("10 minutes"));
+        assert_eq!(relay_options(Some(r#"{"device":"phone-1"}"#)).device.as_deref(), Some("phone-1"));
+    }
+
     #[test]
     fn requests_wait_until_this_computer_is_the_host() {
         let d = db();
@@ -735,11 +850,27 @@ mod tests {
     fn falls_back_to_the_project_default_model() {
         let d = db();
         d.setting_set(HOST_SETTING, "1").unwrap();
-        d.with_conn(|c| Ok(c.execute("UPDATE projects SET default_model = 'mock::mock-claude-style' WHERE id = 'default'", [])?)).unwrap();
+        d.with_conn(|c| Ok(c.execute("UPDATE projects SET default_model = 'ollama::llama3.2' WHERE id = 'default'", [])?)).unwrap();
         request(&d, "r2", "Use the default", None, None);
         d.mobile_accept().unwrap();
         let t = d.task(&state(&d, "r2").1.unwrap()).unwrap();
-        assert_eq!((t.provider_id.as_str(), t.model.as_str()), ("mock", "mock-claude-style"));
+        assert_eq!((t.provider_id.as_str(), t.model.as_str()), ("ollama", "llama3.2"));
+    }
+
+    #[test]
+    fn a_saved_mock_ai_falls_back_to_the_local_smart_model() {
+        let d = db();
+        d.setting_set(HOST_SETTING, "1").unwrap();
+        d.setting_set("argus.mind.localModel", "ollama::qwen4:35b-a3b").unwrap();
+        d.with_conn(|c| Ok(c.execute("UPDATE projects SET default_model = 'mock::mock-claude-style' WHERE id = 'default'", [])?)).unwrap();
+        request(&d, "r3", "Old default", None, None);
+        request(&d, "r4", "Old phone pick", Some("mock"), Some("mock-slow"));
+        request(&d, "r5", "Smart pick", Some("smart"), Some("local"));
+        d.mobile_accept().unwrap();
+        for id in ["r3", "r4", "r5"] {
+            let t = d.task(&state(&d, id).1.unwrap()).unwrap();
+            assert_eq!((t.provider_id.as_str(), t.model.as_str()), ("ollama", "qwen4:35b-a3b"), "{id}");
+        }
     }
 
     #[test]
@@ -788,6 +919,12 @@ mod tests {
     #[test]
     fn the_host_switch_never_syncs() {
         assert!(crate::sync::is_local_setting(HOST_SETTING));
+    }
+
+    #[test]
+    fn the_phone_snapshot_holds_as_many_tasks_as_the_live_link() {
+        // N204 (MOB-29): was 40; the live link shows up to 100.
+        assert_eq!(PHONE_TASKS, 100);
     }
 
     #[test]

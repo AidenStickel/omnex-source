@@ -84,7 +84,7 @@ pub fn judge(c: &Counts, headroom: Option<f64>, kind: Kind) -> (&'static str, f6
     let rate = if c.runs > 0 { c.errors as f64 / c.runs as f64 } else { 0.0 };
     let ok_runs = c.runs - c.errors;
     let avg = (ok_runs > 0).then(|| c.latency_sum / ok_runs.max(1));
-    let tps = (c.tok_ms > 0 && c.tok_out > 0).then(|| (c.tok_out as f64) / (c.tok_ms as f64 / 1000.0));
+    let tps = (c.tok_ms > 0 && c.tok_out > 0).then_some((c.tok_out as f64) / (c.tok_ms as f64 / 1000.0));
     // Local models are slower by nature: only cloud answers count as "slow".
     let slow_ms = if kind == Kind::Local { 120_000 } else { 45_000 };
     let state = if c.runs == 0 {
@@ -161,7 +161,6 @@ fn counts(db: &Db) -> AppResult<HashMap<String, Counts>> {
 pub fn ai_status(db: State<'_, Db>) -> AppResult<Vec<AiStatus>> {
     let all = counts(&db)?;
     let mut out: Vec<AiStatus> = providers::active()
-        .filter(|d| d.kind != Kind::Mock)
         .map(|d| {
             let c = all.get(d.id).cloned().unwrap_or_default();
             let h = headroom(d.id);
@@ -340,7 +339,7 @@ pub async fn model_hints(app: tauri::AppHandle) -> AppResult<Vec<ModelHint>> {
     })?;
     let mut out: Vec<ModelHint> = crate::router::candidates(&app)
         .into_iter()
-        .filter(|c| c.available && c.kind != Kind::Mock)
+        .filter(|c| c.available)
         .map(|c| {
             let key = c.key();
             let d = providers::def(&c.provider_id);

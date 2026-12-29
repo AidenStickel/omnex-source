@@ -1,0 +1,49 @@
+<section class="flow">
+<h2 id="chatpage">21. The companion chat page (prompt hub)</h2>
+<p class="grp-intro">Built in Part 1d (merged at 8606e07). Type or say anything to CRT Bot; it sends the request to the right AI or app and does it there. It uses AI Chat's own thread, so answers are fully formatted: code blocks, artifacts and previews, images, tables and attachments.</p>
+
+<h3>Where to find it</h3>
+<ul class="tight">
+<li><b>Companion page &rarr; Chat tab</b>: the thread with CRT Bot's side panel.</li>
+<li><b>"Ask CRT Bot anything&hellip;"</b>: a one-line box under the Live Stage on Home. Sending opens the Chat tab with the answer.</li>
+<li><b>One thread for everything</b>: the Chat tab, the Home line, spoken requests while the companion is on, the desktop double-click box, and the global shortcut. With the setting on, Quick entry's key (Ctrl+Alt+Space) opens the companion's own small box next to CRT Bot, with a &nearr; button to open the full chat.</li>
+<li><b>History</b>: new threads are tagged "Companion" in Omnex history.</li>
+</ul>
+
+<h3>What you can type</h3>
+<table class="cmd"><colgroup><col style="width:23%"><col style="width:37%"><col style="width:22%"><col style="width:18%"></colgroup>
+<thead><tr><th>Type</th><th>What it does</th><th>What you see</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Any question</b><span class="ph">how do black holes form?</span></td><td>Goes to the AI in use (the picker under the box), else the last one used here, else the home AI.</td><td>The answer in the thread; CRT Bot shows "Thinking&hellip;", then "Answering".</td><td>No AI ready: "Start the home AI, or pick an AI above the message box."</td></tr>
+<tr><td><b>@mentions</b><span class="ph">@claude fix this paragraph / @chatgpt &hellip; / @home &hellip; / @local &hellip; / @gpt &hellip;</span></td><td>Sends this one message to Claude, ChatGPT or the home AI; the picker goes back afterwards. Claude and ChatGPT use the plan sign-in first, then an API key.</td><td>"Asked Claude for this one message."</td><td>Not set up: "Claude isn't set up in Omnex yet (AI &amp; Setup)." An e-mail address never counts as a mention.</td></tr>
+<tr><td><b>@agent</b><span class="ph">@agent open Chrome and search for lo-fi</span></td><td>Hands the request to voice control's agent, which can use Omnex tools.</td><td>Step lines above the thread; a job in the job list.</td><td>Agent actions are {NV}.</td></tr>
+<tr><td><b>@code or a coding request</b><span class="ph">@code run the tests / fix the build in omnex / refactor the login page in the repo</span></td><td>Starts or continues a Code session in the project named in the message. With the setting "Ask which project and tool first", it asks before starting.</td><td>"On it!"-style line, then the session's progress every 5 s in the job list.</td><td>Questions about code ("what does this regex do?") stay in the chat. Starting a Code session is {NV}.</td></tr>
+<tr><td><b>/commands</b><span class="ph">/standup / /fixbuild / /explain closures in JavaScript</span></td><td>Runs a saved prompt. Starters: <b>/standup</b> (yesterday, today, blockers), <b>/fixbuild</b> (sends "@code The build is failing&hellip;" to a Code session), <b>/explain</b> (explains what follows, with one example). Add your own in the side panel; <code>{input}</code> in a prompt is replaced by the words after the command.</td><td>"Running /standup" above the thread; chips suggest commands as you type "/".</td><td>Built-in chat commands (/web, /image, /code, /summary&hellip;) keep their meaning and cannot be reused as names.</td></tr>
+<tr><td><b>Remember</b><span class="ph">remember that I like green tea / remember this</span></td><td>Saves the text (or, after "remember this", the last answer) to Omnex's shared memory. The AI is not asked.</td><td>"Saved to memory: &hellip;"</td><td>Every Omnex AI can use the fact.</td></tr>
+<tr><td><b>Omnex commands</b><span class="ph">open Spotify and set a timer for 10 minutes</span></td><td>Runs through voice control with no AI tokens. Two or more steps show the plan first, with <b>Go now</b> and <b>Change</b>. It runs after 4 s unless you change it (setting 0&ndash;10 s). Risky steps still ask when they run.</td><td>The plan card with a countdown, then step lines.</td><td></td></tr>
+</table>
+
+<h3>The side panel beside the thread</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Part</th><th>What it shows or does</th></tr></thead>
+<tr><td>CRT Bot</td><td>A live mini sprite, its name, its mood (Idle, Thinking&hellip;, Answering, Working, Waiting for you, Listening) and a short hello in its personality.</td></tr>
+<tr><td>AI and speed</td><td>The AI that answers and its speed in tokens per second; a "Private &middot; this PC only" badge when private is on.</td></tr>
+<tr><td>Buttons</td><td><b>Stop</b> (the answer, the plan and voice control), <b>Talk</b> (say a request; it lands here), <b>Use my screen</b> (attaches what local vision sees to the next message), <b>Private</b>, <b>Compare with Claude</b>.</td></tr>
+<tr><td>Private mode</td><td>Only the home AI answers; nothing goes to the cloud; the chat is temporary and not synced. @claude, @chatgpt and Code sessions are blocked with a short explanation.</td></tr>
+<tr><td>Compare with Claude</td><td>Asks Claude the same question in a branch and shows both answers side by side. <b>Keep Claude's</b> makes Claude's branch the thread; <b>Keep this one</b> drops it.</td></tr>
+<tr><td>Jobs</td><td>Agent runs, Code sessions and comparisons, with their status. Click a Code job to open it; "Clear finished". Jobs that take longer than 8 s or need you are announced through the bubble, voice and a reaction.</td></tr>
+<tr><td>Offline knowledge</td><td>Pick none, all, or one archive to answer from first. When new archives appear it asks which to learn from.</td></tr>
+<tr><td>Saved prompts</td><td>The /commands list: run, remove or add.</td></tr>
+<tr><td>Settings</td><td>Where answers to spoken and desktop requests show (this chat, the bubble and voice, AI Chat, the companion acting it out; all but AI Chat on by default); coding requests (session / ask first); the global shortcut (companion box / Quick entry); plan wait; and whether spoken requests and the desktop box use this chat (on).</td></tr>
+</table>
+<p class="small">Under each answer: a small line with the AI, time, tokens and cost.</p>
+
+<h3>Limits today</h3>
+<ul class="tight">
+<li>The offline-knowledge picker records your choice, but the search still covers all archives.</li>
+<li>With the companion box set as the global shortcut, the Quick entry box flashes for a moment before the companion's box opens.</li>
+<li>A spoken "ask &hellip;" briefly opens AI Chat before the Chat tab takes over.</li>
+<li>Not verified live: the global shortcut events, the voice hand-over, agent actions and starting Code sessions.</li>
+</ul>
+<h3>Local AI skills by voice and in chat (new)</h3>
+<p>Omnex's local models can now use skills (folders with a <code>SKILL.md</code>; set up in Installs &rarr; AI skills &rarr; <b>&#129513; Local AI</b>). Say <span class="ph">use the make pdf skill on my notes</span> (also "run / start the &hellip; skill [on / for / about &hellip;]"): CRT Bot says what it will do, asks once, then runs it on the local model in the background like a job, with his working animation and the % in his bubble, and reads the result. Questions mid-run are spoken too. In AI Chat with a local model, type <code>/skill-name</code>, pick one in the skills picker, or let auto + ask suggest one ("Using skill: X" with Stop). The starter pack: summarize-file, write-report, make-pdf, daily-standup, code-review-checklist, email-draft, meeting-notes.</p>
+</section>

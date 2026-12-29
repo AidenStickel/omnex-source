@@ -1,0 +1,158 @@
+<!-- title: src/lib/downloads.ts | Downloads logic (bar text, page sections, speed limit, speed graph) -->
+<!-- title: src/components/DownloadsBar.tsx | Downloads bar (Steam Strip) -->
+<!-- title: src/pages/DownloadsPage.tsx | Downloads page -->
+<!-- title: src/lib/useDownloads.ts | Live downloads list and done alerts -->
+<!-- title: src-tauri/src/dltrack/mod.rs | Downloads tracker (one queue, one at a time) -->
+<!-- title: src-tauri/src/dltrack/model.rs | Downloads tracker rules and settings -->
+<!-- title: src-tauri/src/dltrack/store.rs | Downloads history, settings and alerts -->
+<!-- title: src-tauri/src/dltrack/sources.rs | What each part of Omnex sends to the queue -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hubs (where each page lives) -->
+<!-- title: src/components/voicepage/SwitchesSheet.tsx | Voice page: Mic and switches sheet -->
+<!-- title: src/lib/voice/v3/switches.ts | Voice switches, microphone, speaker and mic boost -->
+<!-- title: src/lib/voice/v3/allSwitches.ts | Everything on/off list -->
+<!-- title: src/lib/voice/v3/devices.ts | Microphone and speaker list, Test speaker -->
+<!-- title: tests/ui/downloads.test.mjs | Downloads tests -->
+<!-- title: tests/ui/voiceSwitches.test.mjs | Voice switches and devices tests -->
+<h3>What it is and why</h3>
+<p>Everything Omnex downloads now goes through one queue. You picked Concept 1, "Steam Strip", from five designs {R:docs/Omnex_Downloads_5_Concepts.pdf} {R:git:fca7c8e}. A thin bar sits along the bottom of every page. A full <b>Downloads</b> page shows the speed, the queue, the failures and the finished list {R:src/pages/DownloadsPage.tsx}.</p>
+<p>Before this update, each page showed its own progress. App installs, AI models, Library books and Omnex updates each had their own bar. Now one tracker runs them one at a time and reports them all in one place {R:src-tauri/src/dltrack/mod.rs}.</p>
+<p>The same morning added a <b>Mic &amp; switches</b> sheet to the Voice page. You asked to "change audio input and output" and to "allow for all voice settings to be toggled" {R:src/lib/voice/v3/switches.ts}. The sheet picks the microphone and speaker, boosts a quiet mic and has one switch for every voice feature {R:git:ed20ef4}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See what is downloading, how fast, and how long is left, from any page.</li>
+<li>Pause, resume, cancel or retry any download Omnex moves itself.</li>
+<li>Change the order of waiting downloads, or send one to the top.</li>
+<li>Cap the download speed so games and calls keep their bandwidth.</li>
+<li>Hold new downloads while the graphics card is in Game mode.</li>
+<li>Hear "LM Studio finished downloading" (or that it failed), get a chime, a pop-up and an Inbox note.</li>
+<li>Open the folder of any finished download in one click.</li>
+<li>Pick which microphone and speaker voice control uses, and boost a quiet mic.</li>
+<li>Turn any single voice feature off, and later back on to what it was.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>The Downloads bar</h4>
+<ol class="steps">
+<li>Look at the bottom edge of the main window. The bar is always there, except during the intro and the sign-in screen {R:src/App.tsx}.</li>
+<li>While something downloads, the middle shows its name, percent, a progress line, speed and time left. <b>+N more</b> counts the ones waiting {R:src/components/DownloadsBar.tsx}.</li>
+<li>When nothing runs, the middle says <b>Nothing downloading</b>, <b>Paused</b>, <b>Waiting for Game mode to end</b>, or the last result, for example <b>Finished: Kokoro</b> {R:src/lib/downloads.ts}.</li>
+<li>Click the middle to open the <b>Downloads</b> page.</li>
+<li>Click <b>Get more in Installs</b> (left) to open the <b>Apps</b> page.</li>
+<li>Click <b>Update checks on/off</b> (right) to turn Omnex's own update checks on or off.</li>
+<li>Click the pause button (far right) to pause all. Click it again to resume all.</li>
+</ol>
+<h4>The Downloads page</h4>
+<ol class="steps">
+<li>Open it from the bar, or click the <b>System</b> hub pill, then the <b>Downloads</b> tab {R:src/lib/pillHubs.ts}. Ctrl+K also finds it.</li>
+<li>Read the summary line under the title, for example "1 downloading · 5 up next · 2 failed · 7 finished today (2.7 GB)".</li>
+<li>Watch the speed band. It draws the last ten minutes of network speed (solid line) and disk writes (dashed line). Next to it: <b>Network</b>, <b>Peak</b>, <b>Total today</b> and <b>Disk usage</b>.</li>
+<li>The current download shows its size done, speed, time left, start time and source. Press <b>Pause</b> or the <b>✕</b> (Cancel asks you first).</li>
+<li>In <b>Up next</b>, drag a row by its grip to reorder it. Press <b>↑</b> to move it to the top. Press <b>✕</b> to remove it.</li>
+<li>In <b>Failed and paused</b>, press <b>Resume</b> or <b>Retry</b>. With two or more failures, <b>Retry all</b> appears.</li>
+<li>In <b>Finished</b>, press the folder button to open where the file went. Use <b>Show all</b> and <b>Clear list</b> (the files stay).</li>
+<li>At the top right, pick a speed limit, flip <b>Pause during Game mode</b>, or press <b>Pause all</b>.</li>
+</ol>
+<h4>Mic &amp; switches</h4>
+<ol class="steps">
+<li>Click the <b>Argus</b> hub pill, then the <b>Voice</b> tab. Click the <b>Mic &amp; switches</b> tile {R:src/lib/voicePage.ts}.</li>
+<li>Under <b>Microphone and speaker</b>, pick the <b>Microphone (input)</b>. <b>System default</b> follows Windows.</li>
+<li>Talk normally. The <b>Level now</b> bar should reach the middle. If it does not, drag <b>Mic boost</b> up (1x to 4x, in steps of 0.5).</li>
+<li>Pick the <b>Speaker (output)</b> and press <b>Test speaker</b>. You should hear a short tone. Press <b>Refresh list</b> after plugging in a device.</li>
+<li>Under <b>Everything on/off</b>, flip any switch. Turning a switch back on restores the choice you had before {R:src/components/voicepage/SwitchesSheet.tsx}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Downloads</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>One queue</b></td><td>Runs one download at a time. The rest wait in <b>Up next</b>. Updates the screen about four times a second {R:src-tauri/src/dltrack/mod.rs}.</td><td>Automatic for every Omnex download.</td></tr>
+<tr><td><b>What goes through it</b></td><td>Apps page installs (verified downloads, the natural voice, winget, npm), Server page installs (Docker Desktop, Tailscale), the setup wizard, voice-task models, Ollama and LM Studio pulls, Library books, the version switcher and Omnex updates {R:src-tauri/src/dltrack/sources.rs}. The camera's vision models also use it {R:src-tauri/src/camera/models.rs}.</td><td>Start a download anywhere in Omnex.</td></tr>
+<tr><td><b>Downloads bar</b></td><td>Shows the current download, percent, speed, time left and <b>+N more</b>. Has <b>Get more in Installs</b>, <b>Update checks</b> and <b>Pause all</b> {R:src/components/DownloadsBar.tsx}.</td><td>Always at the bottom of the window.</td></tr>
+<tr><td><b>Downloads page</b></td><td>Speed band, the current download, <b>Up next</b>, <b>Failed and paused</b>, <b>Finished</b> {R:src/pages/DownloadsPage.tsx}.</td><td><b>System</b> hub, <b>Downloads</b> tab; or click the bar.</td></tr>
+<tr><td><b>Speed band</b></td><td>Ten minutes of one-a-second readings. Network speed and Omnex's own disk writes. Peak and the day's total {R:src/lib/downloads.ts}.</td><td>Top of the Downloads page.</td></tr>
+<tr><td><b>Pause and resume</b></td><td>Stops a download and keeps its part file. Resume picks it up again. Downloads run by another program (winget, Ollama, LM Studio, the Omnex updater) show <b>Can't pause</b>.</td><td><b>Pause</b> on the current row; <b>Resume</b> in Failed and paused.</td></tr>
+<tr><td><b>Cancel</b></td><td>Stops a download and removes it. Asks "Cancel ...?" first. LM Studio pulls cannot be cancelled from Omnex {R:src-tauri/src/dltrack/sources.rs}.</td><td><b>✕</b> on the row. {ASK}</td></tr>
+<tr><td><b>Reorder</b></td><td>Moves a waiting download up, down or to the top.</td><td>Drag the grip, or press <b>↑</b>.</td></tr>
+<tr><td><b>Retry</b></td><td>Runs a failed download's own command again. A new try replaces the old entry.</td><td><b>Retry</b> or <b>Retry all</b>.</td></tr>
+<tr><td><b>Open folder</b></td><td>Opens the folder a finished download went to.</td><td>Folder button in <b>Finished</b>.</td></tr>
+<tr><td><b>Verified badge</b></td><td>Marks finished downloads that were checked: Omnex's own (SHA-256 or signature), Omnex updates (signature) and AI models {R:src/lib/downloads.ts}.</td><td>Shown as <b>✓ Verified</b>.</td></tr>
+<tr><td><b>Speed limit</b></td><td>Caps the speed at 1, 2, 5, 10, 25 or 50 MB/s. Applies only where Omnex streams the bytes itself.</td><td>Speed menu, top right of the page.</td></tr>
+<tr><td><b>Pause during Game mode</b></td><td>While the graphics card is in Game mode, new downloads wait. A download already running keeps going {R:src-tauri/src/dltrack/hub.rs}.</td><td>Switch at the top right of the page.</td></tr>
+<tr><td><b>Done alerts</b></td><td>When a download finishes or fails: an Inbox note, a pop-up, a two-note chime (rising for done, falling for failed) and a spoken line {R:src-tauri/src/dltrack/store.rs} {R:src/lib/useDownloads.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Unpacking state</b></td><td>After the last byte, the bar says <b>Unpacking...</b> instead of a stuck 100%.</td><td>Automatic.</td></tr>
+<tr><td><b>History</b></td><td>Keeps the last 200 finished, failed or stopped downloads in <code>downloads-history.json</code> in the data folder.</td><td>Automatic; <b>Clear list</b> empties Finished.</td></tr>
+</tbody></table>
+<h4>Mic &amp; switches</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Microphone picker</b></td><td>Chooses the mic voice control listens to. Open mics switch at once. If the chosen mic is unplugged, the system default is used until it is back {R:src/lib/voice/v3/mic.ts}.</td><td><b>Microphone (input)</b> menu.</td></tr>
+<tr><td><b>Mic boost</b></td><td>Raises a quiet mic from 1x to 4x.</td><td><b>Mic boost</b> slider.</td></tr>
+<tr><td><b>Level bar</b></td><td>Shows how loud the mic hears you, live.</td><td><b>Level now</b> line.</td></tr>
+<tr><td><b>Speaker picker</b></td><td>Plays replies, Kokoro, speech-server voices and beeps on the chosen speaker. Windows' built-in voices stay on the default speaker {R:src/lib/voice/v3/devices.ts}.</td><td><b>Speaker (output)</b> menu.</td></tr>
+<tr><td><b>Test speaker</b></td><td>Plays a short tone on the chosen speaker.</td><td><b>Test speaker</b> button.</td></tr>
+<tr><td><b>Everything on/off</b></td><td>One switch per voice feature, in groups: Voice control, Starting, Hearing, Understanding, Replies, Learning, Privacy {R:src/lib/voice/v3/allSwitches.ts}.</td><td><b>Everything on/off</b> card.</td></tr>
+<tr><td><b>Say when downloads finish</b></td><td>Speaks "<i>name</i> finished downloading." or "<i>name</i> didn't finish downloading." while voice control is on.</td><td>On by default; a switch in <b>Replies</b>.</td></tr>
+<tr><td><b>Model pickers</b></td><td>Thinking, Hearing and Speaking model pickers on the Voice page home {R:src/pages/VoicePage.tsx}.</td><td>Voice page home.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Speed limit<br><code>device.downloads.settings</code> (<code>limitMbps</code>)</td><td>Downloads page, top right</td><td>No speed limit (0)</td><td>Caps Omnex's own downloads in MB/s {R:src-tauri/src/dltrack/model.rs}.</td></tr>
+<tr><td>Pause during Game mode<br><code>pauseInGame</code></td><td>Downloads page, top right</td><td>On</td><td>New downloads wait while Game mode is on.</td></tr>
+<tr><td>Pop-up and Inbox note<br><code>popup</code></td><td>No switch on screen {INF}</td><td>On</td><td>Shows "Download finished" or "Download failed".</td></tr>
+<tr><td>Chime<br><code>sound</code></td><td>No switch on screen {INF}</td><td>On</td><td>Plays the two-note chime.</td></tr>
+<tr><td>Update checks<br><code>update.autoCheck</code></td><td>Downloads bar, right</td><td>On</td><td>Omnex checks for its own updates by itself {R:src/lib/settings.tsx}.</td></tr>
+<tr><td>Microphone<br><code>device.voice.micId</code></td><td>Voice tab, Mic &amp; switches</td><td>System default</td><td>The mic voice control uses.</td></tr>
+<tr><td>Speaker<br><code>device.voice.speakerId</code></td><td>Voice tab, Mic &amp; switches</td><td>System default</td><td>Where Omnex's voice plays.</td></tr>
+<tr><td>Mic boost<br><code>device.voice.micGain</code></td><td>Voice tab, Mic &amp; switches</td><td>1x</td><td>Mic volume boost, 1x to 4x.</td></tr>
+<tr><td>Plain switches<br><code>device.voice.sw.&lt;id&gt;</code></td><td>Everything on/off</td><td>All on</td><td>Feedback sounds, Talk over replies, Ask again when unsure, Learn from my corrections, Remember what I use, Hotkey, Mic button, Say when downloads finish.</td></tr>
+<tr><td>Choice switches<br><code>device.voice.before.&lt;id&gt;</code></td><td>Everything on/off</td><td>Your current choice</td><td>Wake phrase, Speak replies, AI understanding, short replies and self-made commands turn off to their "off" choice. The old choice is saved here and comes back on.</td></tr>
+</tbody></table>
+<p>All these keys start with <code>device.</code>, so they stay on this computer and never sync {R:src-tauri/src/dltrack/store.rs}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Click the <b>Library</b> hub pill, then <b>Offline Library</b>. Start a small book download.</li>
+<li>Check that the bar shows its name, percent, speed and time left.</li>
+<li>Start an app from <b>System</b>, <b>Apps</b>. Check that the bar shows <b>+1 more</b>.</li>
+<li>Open the <b>Downloads</b> page. Move the second download to the top with <b>↑</b>.</li>
+<li>Set the speed limit to 1 MB/s. Check that the speed band settles near 1 MB/s.</li>
+<li>Pause, then resume the book. It should continue from where it stopped.</li>
+<li>Let one finish. Expect a chime, a pop-up, an Inbox note and the spoken line.</li>
+<li>Open <b>Mic &amp; switches</b>. Pick another speaker, press <b>Test speaker</b>, then ask Argus the time. The reply should play on that speaker.</li>
+<li>Turn <b>Say when downloads finish</b> off, finish another download, and check that the voice stays quiet.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/downloads.test.mjs</code> checks sizes, sections, the bar text, the speed graph, Resume and Retry, the Unpacking state and that the page can be reached {R:tests/ui/downloads.test.mjs}. <code>src-tauri/src/dltrack/tests.rs</code> and the tests in <code>model.rs</code>, <code>hub.rs</code>, <code>store.rs</code> and <code>sources.rs</code> check one-at-a-time, Game mode, the speed cap and the 200-entry history {R:src-tauri/src/dltrack/tests.rs}. <code>tests/ui/voiceSwitches.test.mjs</code> checks every switch, the devices, the boost and the download line {R:tests/ui/voiceSwitches.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The speed limit, Game-mode hold and drag-to-reorder have not been tried with real large downloads on the PC.</li>
+<li>{NT} The speaker picker and mic boost have not been tried on the real Yeti and speakers.</li>
+<li>The speed limit does nothing for winget, Ollama, LM Studio and the Omnex updater. Those programs move the bytes themselves.</li>
+<li>Those same downloads cannot be paused. LM Studio pulls cannot be cancelled either.</li>
+<li>Game mode holds only new starts. A download already running keeps going.</li>
+<li>The pop-up and chime switches exist in the saved settings, with no button on the page {INF}.</li>
+<li>The phone APK download opens the browser and is not in the queue.</li>
+<li>Windows' built-in voices ignore the speaker picker.</li>
+</ul>
+<div class="how"><b>Tip:</b> The companion update added voice commands for this queue. <span class="say">"What's downloading?"</span> reads the summary line. <span class="say">"Pause [all] [my] downloads"</span> pauses everything {ON}. <span class="say">"Tell me when [the] download finishes"</span> watches for it {R:src/lib/voice/companionCommands1b.ts}.</div>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Downloads bar", "Always at the bottom of the window; click it to open the Downloads page"],
+["Downloads page", "<b>System</b> hub pill, <b>Downloads</b> tab"],
+["Pause, resume, cancel, retry", "Buttons on each row of the Downloads page; <b>Pause all</b> on the bar"],
+["Reorder the queue", "Drag a row in <b>Up next</b>, or press <b>↑</b>"],
+["Download speed limit", "Speed menu at the top right of the Downloads page"],
+["Pause during Game mode", "Switch at the top right of the Downloads page (on by default)"],
+["Download done alerts", "Automatic: Inbox note, pop-up, chime and the spoken line"],
+["Microphone and speaker pickers", "<b>Argus</b> hub, <b>Voice</b> tab, <b>Mic &amp; switches</b> tile"],
+["Mic boost and level bar", "<b>Mic &amp; switches</b>, <b>Mic boost</b> slider"],
+["Everything on/off", "<b>Mic &amp; switches</b>, <b>Everything on/off</b> card"]
+]</script>

@@ -1,0 +1,14 @@
+/* The companion's What's New tour (src/lib/companion/tourRun.ts): the guided tour's spotlight, a small card
+   bottom-right, and nothing else in the way (clicks pass through except on the card). */
+.cmp-tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+.cmp-tour .tour-card.cmp-tour-card {
+  right: 20px;
+  bottom: 20px;
+  width: 380px;
+  pointer-events: auto;
+}

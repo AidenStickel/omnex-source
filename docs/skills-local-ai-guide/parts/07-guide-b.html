@@ -1,0 +1,48 @@
+<section class="flow">
+<h2 id="guide-b">7. Guide B: today, inside Omnex</h2>
+<p>Omnex can do this today without new code: install a skill from the store, then run an agent on the Code page that uses a local model. There are three agents to choose from. <b>B1</b> is new: it came from reading the Code page while writing this guide.</p>
+
+<h3>B1. Claude Code at Home on LM Studio (closest to what you use now)</h3>
+<p>Claude Code already reads skills. LM Studio has answered in Anthropic's format since version 0.4.1 [@lms-0441], and its docs point Claude Code at <code>http://localhost:1234</code> [@lms-cc]. The Omnex Home switch sets exactly these values for you [@omx-home].</p>
+<ol class="steps">
+<li>In LM Studio, load a tool-capable model with more than about 25k context, as LM Studio advises for Claude Code [@lms-cc], and start the server (<code>lms server start</code>) [@lms-cli].</li>
+<li>Install the skill where a Home session can see it. Open <b>Installs &rarr; AI skills</b>, open the skill, review it (Section 5), then use the <b>One project only&hellip;</b> list and pick your Code environment [@omx-store]. That copies the skill into the environment's own folder, which Omnex passes to Claude Code with <code>--add-dir</code> for every session in that environment [@omx-code] {I}.</li>
+<li>Open the <b>Code</b> page, pick the environment and set the switch to <b>Home</b> [@omx-home].</li>
+<li>In the Home AI row, set <b>Server</b> to <code>http://localhost:1234</code> (the preset is <code>http://127.0.0.1:8080</code>, a llama.cpp-style server) and pick the <b>Model</b> from the list the server reports [@omx-home].</li>
+<li>Choose <b>Ask</b> mode ("asks before every edit or command") [@omx-home]. Describe the task, for example <i>"Use the commit-message skill on my staged changes."</i></li>
+<li>If Omnex warns that the model is still loading or not listed, wait and check LM Studio; sending the same message again starts anyway. A server that does not answer stops the start [@omx-home].</li>
+</ol>
+<div class="card warn"><h4>Why "One project only" and not "Install to Claude Code"</h4>
+<p>Home sessions run with Omnex's own Claude config folder so no cloud account reaches the home server [@omx-home]. Skills in your normal <code>~/.claude/skills</code>, and plugins such as brag installed with <code>/plugin install</code> [@brag], live in your normal config, so a Home session will likely not see them {I}. LM Studio's guide also sets <code>CLAUDE_CODE_ATTRIBUTION_HEADER=0</code> [@lms-cc]; Omnex does not set it, and whether it matters was not tested {U}.</p></div>
+
+<h3>B2. Pi on the Code page</h3>
+<ol class="steps">
+<li>Install Pi and its ACP bridge (the command Omnex's preset shows): <code>npm install -g @earendil-works/pi-coding-agent pi-acp</code> [@omx-code].</li>
+<li>Point Pi at your local server in <code>~/.pi/agent/models.json</code>. Ollama's docs give this shape [@ol-pi]; the LM Studio entry is the same pattern with LM Studio's address {I}:
+<pre>{ "providers": {
+    "lmstudio": { "baseUrl": "http://localhost:1234/v1", "api": "openai-completions",
+                  "apiKey": "lm-studio", "models": [{ "id": "qwen3.5-4b" }] },
+    "ollama":   { "baseUrl": "http://localhost:11434/v1", "api": "openai-completions",
+                  "apiKey": "ollama", "models": [{ "id": "qwen3-coder" }] } } }</pre>
+Then set the default in <code>~/.pi/agent/settings.json</code>: <code>{"defaultProvider": "lmstudio", "defaultModel": "qwen3.5-4b"}</code> [@ol-pi]. With Ollama, <code>ollama launch pi --config</code> writes this for you [@ol-pi].</li>
+<li>Install the skill for Pi: <b>Installs &rarr; AI skills</b> &rarr; open the skill &rarr; review it &rarr; in <b>Where it installs</b>, press <b>Install</b> on the <b>Pi</b> row [@omx-store]. It lands in <code>~/.pi/agent/skills</code> [@omx-store].</li>
+<li>On the <b>Code</b> page, press <b>More options</b>, set <b>Agent</b> to <b>Pi</b> and leave the switch on <b>Cloud</b>; ACP agents always run there with their own model [@omx-home]. Pick <b>Ask</b> mode.</li>
+<li>Ask with the skill forced: <code>/skill:commit-message</code> followed by your request. Pi adds what follows to the skill's instructions [@pi-skills].</li>
+</ol>
+<p class="small">"Cloud" is only Omnex's label for "not a Home session". Pi still uses the local model named in its own settings [@omx-home, omx-code] {I}.</p>
+
+<h3>B3. OpenCode on the Code page</h3>
+<ol class="steps">
+<li>Install and configure OpenCode as in Guide A, Parts 2 and 3.</li>
+<li>Install the skill with the store's main button for <b>Claude Code</b>; OpenCode reads <code>~/.claude/skills</code> too [@oc-skills, omx-store].</li>
+<li>On the <b>Code</b> page set <b>Agent</b> to <b>OpenCode</b> and pick <b>Ask</b>. Omnex then makes OpenCode ask before edits, shell commands and web fetches [@omx-code].</li>
+</ol>
+
+<h3>B4. Measure whether a skill helps your home model</h3>
+<ol class="steps">
+<li><b>Installs &rarr; AI skills &rarr; Installed</b> &rarr; <b>Test this skill</b> on the skill &rarr; pick a home model &rarr; <b>Test this skill</b> [@omx-store].</li>
+<li>Read the verdict: helps, makes answers worse, or no clear difference ("luck can explain that") [@omx-store].</li>
+<li>The test puts the skill's text in front of each question, with no tools. It measures light skills well and says little about tool-heavy ones like brag {I}.</li>
+<li>Leave <b>Improve</b> running if you want Omnex to try your installed skills on the home AI's weak spots and keep up to 3 that prove themselves in home-AI chats [@omx-improve].</li>
+</ol>
+</section>

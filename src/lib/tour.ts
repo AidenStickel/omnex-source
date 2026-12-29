@@ -118,6 +118,13 @@ export const TOUR: TourStep[] = [
     body: "Omnex puts every AI you use in one place: your Claude and ChatGPT subscriptions, API keys and free local models on this computer. This tour shows every feature, one at a time. Use Next and Back, or Skip tutorial anytime. You can restart it with the ? button.",
   },
   {
+    id: "pills",
+    title: "Hubs on top",
+    body: "Every page lives in one of nine hubs: Home, Chat, Argus, Camera, Code, Library, AI and System in the pill bar, and Settings behind the gear. Point at a hub to see its pages in a menu under it, or click it to open its first page. Inside a hub, its pages are pill tabs under the title. Ctrl+1 to Ctrl+9 open the hubs, and Ctrl+K searches everything.",
+    page: "overview",
+    target: ".px-bar",
+  },
+  {
     id: "overview",
     title: "Overview",
     body: "Your home screen: which AIs are ready, recent chats, this month's spending and whether automation is running. Click any card to jump to that part of Omnex.",
@@ -216,6 +223,13 @@ export const TOUR: TourStep[] = [
     target: ".autopilot",
   },
   {
+    id: "improve",
+    title: "Improve",
+    body: "One button makes your home AI and Omnex better until you press Stop. It tries one small change at a time, tests it against what you use now, and keeps it only when the tests prove it better. Home AI changes go live alone; Omnex code waits for your OK. Every change shows its proof and an Undo button.",
+    page: "improve",
+    target: nav("Improve"),
+  },
+  {
     id: "workflows",
     title: "Workflows: AI teams",
     body: "Build a team as boxes and arrows: Researcher → Writer → Reviewer, each with its own instructions and model. Start from a template, run it now, schedule it, or start it from your phone. Autonomy sets whether each step asks first.",
@@ -272,6 +286,13 @@ export const TOUR: TourStep[] = [
     target: '[role="tab"][aria-selected="true"]',
   },
   {
+    id: "library",
+    title: "Installs: Library",
+    body: "Offline knowledge for you and your home AI. Browse and download the whole Kiwix catalog (Wikipedia, Stack Exchange, code docs, repair guides, books), and search public datasets and archive tools.",
+    page: "library",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
     id: "server",
     title: "Server",
     body: "Your own sync server in one place: install and run Docker and Tailscale from Omnex (no other apps to open), set up the server, the phone link, backups and tracking with alerts. Pick one of five looks in Settings → Appearance.",
@@ -313,6 +334,13 @@ export const TOUR: TourStep[] = [
     target: '[aria-label="Advanced mode"]',
   },
   {
+    // N199: the new menu (behind a setting for one release) and the search box that reaches everything.
+    id: "places",
+    title: "Seven places, one search",
+    body: "Settings → General → Seven places groups every page into Home, Chat, Build, Know, Browse, My AI and Settings: click a place, then a page. Press Ctrl+K anytime to search every page, chat and command.",
+    page: "settings",
+  },
+  {
     id: "offline",
     title: "Emergency offline switch",
     body: "One click blocks every cloud request: only local models and this computer work until you switch it back.",
@@ -326,8 +354,8 @@ export const TOUR: TourStep[] = [
   },
   {
     id: "news",
-    title: "What's New and the roadmap",
-    body: "See what changed in each version and what's planned next.",
+    title: "What's New",
+    body: "See what changed in each version and how to try it.",
     target: nav("What's New"),
   },
   {

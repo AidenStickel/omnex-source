@@ -1,0 +1,130 @@
+<section>
+<h2 id="control">8. Control: protocols, lights, performance and smart home</h2>
+<p class="grp-intro">Control was built first, at the owner's request [2]. It runs protocols (named routines), your SignalRGB lights, Gaming and AI performance modes, and Home Assistant. Every Control phrase can start with "Hey Argus" [22]. Nothing in Control can buy, send messages, delete files or type passwords [23].</p>
+
+<h3>8.1 Protocols</h3>
+<p>A protocol is a named list of steps, like a movie-night routine. Five come ready-made, plus "Stand down". You can make your own by voice [23]. Since December 27 you can also change, add to and rename protocols by voice, steps can be Omnex voice commands, and every run is dramatic. Chapter 21 has the details [73].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"engage gaming protocol"</span>, <span class="say">"run the work protocol"</span>, <span class="say">"activate night protocol"</span>, <span class="say">"protocol focus"</span>, <span class="say">"movie protocol engage"</span></td><td>Runs the protocol's steps in order. Name matching is forgiving: "gaming" finds "Game" [22], [23].</td><td>The protocol's own line, e.g. <span class="reply">"Gaming protocol engaged. The graphics card is all yours."</span></td></tr>
+<tr><td><span class="say">"stand down"</span>, <span class="say">"disengage the gaming protocol"</span>, <span class="say">"end protocol"</span></td><td>Runs Stand down: AI mode, companion mode off, do not disturb off, quiet off, lights on [23].</td><td>A short confirmation.</td></tr>
+<tr><td><span class="say">"list my protocols"</span>, <span class="say">"what protocols do I have"</span></td><td>Names them all [23].</td><td><span class="reply">"Your protocols: Gaming, Work, ..."</span></td></tr>
+<tr><td><span class="say">"what does the gaming protocol do"</span>, <span class="say">"describe the night protocol"</span></td><td>Reads the steps [23].</td><td><span class="reply">"The Gaming protocol will give the graphics card to games, switch the lights to Neon Shift, ..."</span></td></tr>
+<tr><td><span class="say">"create a protocol called movie night that dims the lights and opens Netflix"</span></td><td>Turns your words into steps, reads them back and asks to save. He waits 2 minutes for your answer [22], [23].</td><td><span class="reply">"... Shall I save it?"</span></td></tr>
+<tr><td><span class="say">"yes"</span>, <span class="say">"save it"</span>, <span class="say">"sounds good"</span>, <span class="say">"confirm"</span></td><td>Saves the waiting protocol [22].</td><td><span class="reply">"Saved. Say 'engage &lt;name&gt; protocol' to run it."</span></td></tr>
+<tr><td><span class="say">"no"</span>, <span class="say">"cancel"</span>, <span class="say">"scrap it"</span>, <span class="say">"forget it"</span></td><td>Throws it away [22].</td><td><span class="reply">"Okay, not saved."</span></td></tr>
+<tr><td><span class="say">"delete the movie night protocol"</span> {ASK}</td><td>Deletes your own protocol. A ready-made one is hidden instead [22], [23].</td><td><span class="reply">"Deleted the Movie night protocol."</span></td></tr>
+</table>
+
+<h4>The ready-made protocols</h4>
+<table class="sm">
+<thead><tr><th>Protocol</th><th>Steps</th><th>He says</th></tr></thead>
+<tr><td><b>Gaming</b></td><td>Gaming performance; lights effect Neon Shift at 100%; companion game mode; do not disturb on</td><td>"Gaming protocol engaged. The graphics card is all yours."</td></tr>
+<tr><td><b>Work</b></td><td>AI performance; cool white (#d8ecff) at 80%; companion mode off; do not disturb off</td><td>"Work protocol engaged. Ready when you are."</td></tr>
+<tr><td><b>Night</b></td><td>Warm white (#ffc27a) at 20%; volume 25; companion night mode</td><td>"Night protocol engaged. Lights down."</td></tr>
+<tr><td><b>Focus</b></td><td>Argus blue (#2fe6ff) at 60%; do not disturb on; quiet on; companion focus mode</td><td>"Focus protocol engaged. I'll hold everything that can wait."</td></tr>
+<tr><td><b>Movie</b></td><td>Indigo (#4b00ff) at 10%; do not disturb on; companion focus mode; volume 60</td><td>"Movie protocol engaged. Enjoy the film."</td></tr>
+<tr><td><b>Stand down</b></td><td>AI performance; companion mode off; do not disturb off; quiet off; lights on</td><td>A short confirmation</td></tr>
+</table>
+<p class="small">Source: [23]. A hidden ready-made protocol comes back with Reset on the Companion page's Control card [23].</p>
+
+<h4>What a protocol step can do (18 kinds)</h4>
+<table class="sm">
+<tr><td><b>Apps and sites</b></td><td>open an app, close an app, open a website (http or https only)</td></tr>
+<tr><td><b>Lights</b></td><td>color, effect, brightness 0&ndash;100, off, on</td></tr>
+<tr><td><b>PC</b></td><td>performance mode (gaming or AI), volume 0&ndash;100, media play or pause, wallpaper (a .jpg, .png or .bmp file; Windows only)</td></tr>
+<tr><td><b>Companion</b></td><td>do not disturb on/off, quiet on/off, companion mode (focus, game, party, night, off)</td></tr>
+<tr><td><b>Smart home</b></td><td>Home Assistant: turn on, turn off, toggle, play, pause, stop, volume up or down on a device</td></tr>
+<tr><td><b>Timing and speech</b></td><td>say one line; wait up to 30 seconds</td></tr>
+</table>
+<ul class="tight">
+<li>Limits: 30 steps per protocol, 100 protocols, names up to 40 characters [23].</li>
+<li>Steps run in order. A failed step is reported and the rest still run. Spoken lines come last [23].</li>
+<li>If a step fails he says <span class="reply">"One step didn't work: ..."</span> and names at most 2 failures [23].</li>
+<li>Do not disturb mutes Omnex's spoken replies for up to 12 hours. It does not touch Windows Focus Assist [23].</li>
+</ul>
+
+<h4>How he understands a spoken protocol</h4>
+<ol class="tight">
+<li>He splits your words at commas, "and then", "then", "after that", "also" and "and" [23].</li>
+<li>Plain rules handle lights, performance, companion modes, quiet, do not disturb, volume, music, apps, sites, "say", "wait" and device on/off [23].</li>
+<li>Known sites: Netflix, YouTube, Disney Plus, Hulu, Twitch, Prime Video, HBO Max, Crunchyroll, Plex, Gmail, YouTube Music, Reddit, GitHub, or any bare .com, .tv, .net, .org, .io or .gg name [23].</li>
+<li>Parts the rules miss go to a local model with thinking off. Its prompt forbids buying, messaging, deleting and passwords. Every AI step is checked again [23].</li>
+<li>The model choice is <code>parseModel</code>: quality (qwen4:35b-a3b, then qwen3:1.7b) by default, fast, or auto [26].</li>
+<li>He says <span class="reply">"I skipped '...'"</span> for parts he could not map [23].</li>
+</ol>
+</section>
+
+<section>
+<h3>8.2 SignalRGB lights</h3>
+<p>SignalRGB is the only smart lighting you own today, so it came first [2]. You need SignalRGB installed. Some actions need its local API, which you turn on in SignalRGB's Settings [24].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"lights off"</span>, <span class="say">"turn off the lights"</span>, <span class="say">"kill the lights"</span>, <span class="say">"lights out"</span></td><td>Lights off. Without the API he sets solid black [22], [24].</td><td><span class="reply">"Lights off."</span></td></tr>
+<tr><td><span class="say">"lights on"</span>, <span class="say">"lights back on"</span></td><td>Restores the last effect or color, or Argus blue [24].</td><td><span class="reply">"Lights on."</span></td></tr>
+<tr><td><span class="say">"dim the lights to 30 percent"</span>, <span class="say">"set the RGB brightness to 50"</span>, <span class="say">"lights at 40 percent"</span></td><td>Sets the brightness (up to 100) [22].</td><td><span class="reply">"Lights at 30 percent."</span></td></tr>
+<tr><td><span class="say">"dim the lights"</span>, <span class="say">"lights darker"</span>, <span class="say">"turn the lights down"</span></td><td>30 points darker, never below 5 [24].</td><td>The new level.</td></tr>
+<tr><td><span class="say">"brighten the lights"</span>, <span class="say">"lights up"</span>, <span class="say">"turn the lights up"</span></td><td>25 points brighter, up to 100 [24].</td><td>The new level.</td></tr>
+<tr><td><span class="say">"full brightness"</span>, <span class="say">"lights to max"</span></td><td>100% [22].</td><td>The new level.</td></tr>
+<tr><td><span class="say">"set the lights to red"</span>, <span class="say">"lights blue"</span>, <span class="say">"make everything purple"</span>, <span class="say">"lights hex ff8800"</span></td><td>A solid color. Any 6-digit hex code also works [22], [24].</td><td><span class="reply">"Lights set to red."</span></td></tr>
+<tr><td><span class="say">"rainbow mode"</span>, <span class="say">"set the lights effect to rainbow"</span>, <span class="say">"neon effect on"</span>, <span class="say">"match my screen"</span></td><td>An effect, by name or nickname [22], [24].</td><td><span class="reply">"Rainbow on."</span></td></tr>
+<tr><td><span class="say">"next effect"</span>, <span class="say">"previous lighting effect"</span>, <span class="say">"shuffle the lights"</span>, <span class="say">"random RGB effect"</span></td><td>Steps through effects. Needs the API [22], [24].</td><td>The effect name.</td></tr>
+<tr><td><span class="say">"pulse the lights with your voice"</span>, <span class="say">"sync the lights to your voice"</span></td><td>Lights breathe with his speech. Needs the API [22], [24].</td><td><span class="reply">"The lights will pulse with my voice. This needs SignalRGB's local API."</span></td></tr>
+<tr><td><span class="say">"stop pulsing the lights"</span>, <span class="say">"don't sync the lights"</span></td><td>Lights stay steady [22].</td><td><span class="reply">"The lights stay steady now."</span></td></tr>
+</table>
+<p><b>The 33 color names</b> [24]: red, crimson, maroon, orange, amber, gold, yellow, lime, green, forest green, mint, teal, cyan, aqua, sky blue, light blue, blue, dark blue, navy, ice blue, indigo, purple, violet, lavender, magenta, pink, hot pink, white, warm white, cool white, soft white, argus blue, argus cyan.</p>
+<p><b>Effect nicknames</b> [24]: "ambient", "ambience", "match my screen", "screen colors" or "screen sync" = Screen Ambience. "rainbow", "color cycle" or "all the colors" = Rainbow. "neon" = Neon Shift. "side to side" or "back and forth" = Side To Side. "solid" or "plain" = Solid Color. Effects you installed in SignalRGB also match by name.</p>
+<p><b>Brightness words</b> [24]: a number is that percent. "full", "max" or "all the way up" is 100. "half" is 50. "low", "very dim" or "dimmest" is 10.</p>
+
+<h4>How Omnex talks to SignalRGB</h4>
+<ul class="tight">
+<li><b>Route 1, the local API:</b> <code>http://127.0.0.1:16038/api/v1/lighting</code>. It handles state, effects, brightness, on/off, next, previous and shuffle. It only ever calls your own PC, with a 2.5 s timeout [24].</li>
+<li><b>Route 2, the app link:</b> the SignalRGB launcher with an <code>effect/apply/...</code> link. Colors always use this route [24].</li>
+<li>Voice pulse checks 8 times a second and changes brightness between the floor (30%) and your normal level. It only sends changes of 4 points or more [24], [26].</li>
+<li>Common answers: <span class="reply">"SignalRGB's local API isn't answering. Open SignalRGB and turn on its API in Settings, or Omnex uses its effect links."</span>; <span class="reply">"SignalRGB's API needs SignalRGB Pro for that."</span>; <span class="reply">"SignalRGB isn't installed on this computer."</span> [24].</li>
+<li>Live SignalRGB calls, the link format and whether the API needs Pro have not been checked {NT} [2].</li>
+</ul>
+</section>
+
+<section>
+<h3>8.3 Gaming and AI performance modes</h3>
+<p>Your graphics card has 8 GB. The local AI and the voice server share it with games. Performance modes hand the card to one side [26], [45].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"switch to gaming performance"</span>, <span class="say">"gaming performance on"</span>, <span class="say">"free up the graphics card"</span>, <span class="say">"clear the GPU"</span>, <span class="say">"give the GPU to the game"</span></td><td>Graphics card to Game mode. Unloads every loaded Ollama model. Optionally stops the voice servers [22], [26].</td><td><span class="reply">"Gaming performance. Unloaded 2 Ollama models."</span></td></tr>
+<tr><td><span class="say">"AI performance mode"</span>, <span class="say">"give the graphics card back to the AI"</span></td><td>Card back to the AI. Restarts any voice servers he stopped [22], [26].</td><td><span class="reply">"AI performance. Voice servers started again."</span></td></tr>
+<tr><td><span class="say">"which performance mode is on"</span>, <span class="say">"what's the performance mode"</span></td><td>Tells you the mode [22].</td><td><span class="reply">"Gaming performance is on."</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>Auto switch</b> (on by default): every 15 s he looks for a running game. A game switches to Gaming once. After 2 checks with no game he switches back, but only if he made the switch himself [26].</li>
+<li>The bubble says <span class="reply">"Elden Ring started. Gaming performance is on."</span> and later <span class="reply">"Elden Ring closed. The graphics card is back with the AI."</span> [26].</li>
+<li><code>autoProtocol</code> (off) also runs the Gaming protocol when a game starts [26].</li>
+<li><code>pauseVoice</code> (off) stops the four voice servers in Gaming mode. While they are stopped, Argus cannot speak {INF} [26].</li>
+<li>Games are found in Steam libraries, Epic manifests, Riot, EA, GOG and Epic folders on every drive, plus your extra folders. Launchers, helpers, anti-cheat and installers never count [24].</li>
+<li>Game detection on your real folders and the voice pause and restart are untested {NT} [2].</li>
+</ul>
+
+<h3>8.4 Home Assistant (smart home)</h3>
+<div class="card warn"><h4>{NT}</h4><p>You do not own a Home Assistant hub yet, so none of this has run against a real one [25]. Turn it on in the Control card: enter your hub address (for example <code>http://homeassistant.local:8123</code>) and a long-lived token, then press Connect and Find devices [2], [25].</p></div>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"find my smart home devices"</span>, <span class="say">"what smart home devices do I have"</span></td><td>Reads the device list from the hub [22].</td><td><span class="reply">"Home Assistant has 2 lights, 1 switch, 1 TV or speaker."</span></td></tr>
+<tr><td><span class="say">"turn on the desk lamp"</span>, <span class="say">"switch the fan off"</span></td><td>On or off for a known device [22].</td><td><span class="reply">"Desk lamp on."</span></td></tr>
+<tr><td><span class="say">"activate the movie scene"</span></td><td>Turns on a scene [22].</td><td>A short yes.</td></tr>
+<tr><td><span class="say">"dim the desk lamp to 40 percent"</span>, <span class="say">"make the desk lamp blue"</span></td><td>Light brightness or color [22].</td><td>A short yes.</td></tr>
+<tr><td><span class="say">"pause the living room TV"</span>, <span class="say">"next on the speaker"</span>, <span class="say">"set the living room TV volume to 20"</span>, <span class="say">"mute the speaker"</span></td><td>TV and speaker control [22].</td><td><span class="reply">"Living room TV paused."</span></td></tr>
+</table>
+<ul class="tight">
+<li>Allowed: lights, switches, fans, input booleans, scenes and media players [25].</li>
+<li>Left out on purpose: locks, garage doors and covers, alarms and scripts [25].</li>
+<li>The token is kept in the Windows credential store. It is sent only to the address it was saved with [25].</li>
+<li>Unknown device: <span class="reply">"I can't find X in Home Assistant."</span> Hub off: <span class="reply">"Home Assistant is off. Connect it in the Companion page's Control card."</span> [22], [25].</li>
+</ul>
+
+<h3>8.5 Control settings</h3>
+<p>All Control settings are in the Companion page's <b>Control</b> card. The full list with defaults is in Chapter 27 [26].</p>
+</section>

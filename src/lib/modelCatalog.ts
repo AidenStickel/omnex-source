@@ -15,6 +15,9 @@ export type CatalogModel = {
 const t = (tag: string, gb: number | null = null): CatalogTag => ({ tag, gb });
 
 export const OLLAMA_CATALOG: CatalogModel[] = [
+  // qwen4 read from ollama.com/library/qwen4/tags on 2026-12-27.
+  { name: "qwen4", family: "Alibaba", description: "Qwen 4 mixture-of-experts (3B active): coding, agents, long multi-step work, text and images.", labels: ["vision", "tools", "thinking", "coding"],
+    tags: [t("35b-a3b", 37)] },
   { name: "qwen3", family: "Alibaba", description: "Qwen3 dense and mixture-of-experts models. Strong all-rounder with a thinking mode.", labels: ["tools", "thinking"],
     tags: [t("0.6b", 0.52), t("1.7b", 1.4), t("4b", 2.5), t("8b", 5.2), t("14b", 9.3), t("30b", 19), t("32b", 20)] },
   { name: "qwen3.5", family: "Alibaba", description: "Open multimodal Qwen 3.5 family: text and images, tools and thinking.", labels: ["vision", "tools", "thinking"],

@@ -1,0 +1,22 @@
+<section>
+<h2 id="ai">11. Local AI results after the RAM upgrade</h2>
+<p>On December 27 the owner added 32 GB of RAM, for <b>64 GB</b> in all. Then each local model got the same test on this PC: writing speed, writing one lesson, and 10 logic and command questions [7]. All numbers are {MEAS}.</p>
+<table class="sm">
+<colgroup><col style="width:26%"><col style="width:13%"><col style="width:15%"><col style="width:13%"><col style="width:13%"><col style="width:20%"></colgroup>
+<thead><tr><th>Model</th><th class="num">Speed (tokens/s)</th><th class="num">One lesson</th><th class="num">Logic</th><th class="num">Avg. answer</th><th>Use in Omnex</th></tr></thead>
+<tbody>
+<tr class="pick"><td><b>qwen4:35b-a3b</b> (Ollama)</td><td class="num">14.2</td><td class="num">24.6 s, valid</td><td class="num"><b>10/10</b></td><td class="num">2.95 s</td><td>Quality: Argus's hard answers, Hands planner, protocols, Mind</td></tr>
+<tr class="pick"><td><b>qwen3:1.7b</b> (Ollama)</td><td class="num"><b>131.8</b></td><td class="num">1.9 s, valid</td><td class="num">8/10</td><td class="num">0.25 s</td><td>Quick spoken answers</td></tr>
+<tr><td>qwen3.5:9b (Ollama)</td><td class="num">8.1</td><td class="num">38.1 s, valid</td><td class="num">10/10</td><td class="num">1.69 s</td><td></td></tr>
+<tr><td>qwen3:8b (Ollama)</td><td class="num">5.2</td><td class="num">72.9 s, valid</td><td class="num">10/10</td><td class="num">1.36 s</td><td></td></tr>
+<tr class="dim"><td>qwen3.5-4b (LM Studio)</td><td class="num">7.9</td><td class="num">66&ndash;91 s, failed</td><td class="num">0/10</td><td class="num">7.2&ndash;10.5 s</td><td>The home AI before today (from the settings); not on interactive paths now</td></tr>
+</tbody></table>
+<p class="small">Scores use the corrected test: one question's answer "pause_music" was first marked wrong by a scoring bug in the test script, then counted right for every model.</p>
+<ul class="tight">
+<li><b>qwen4:35b-a3b is the best all-round local model now:</b> the only one with 10 of 10 on logic, and it wrote a valid lesson faster than the other large models. It is 37 GB, so the 64 GB of RAM is what lets it run here {INF}.</li>
+<li><b>qwen3:1.7b is the speed model:</b> 131.8 tokens a second and a quarter-second answer, but it missed 3 of 10. Argus uses it for quick questions only.</li>
+<li><b>LM Studio's qwen3.5-4b always thinks first.</b> In two runs it spent its answers on thinking and gave empty replies to all 10 questions. Argus never uses it for spoken answers.</li>
+<li><b>Atlas voice:</b> it makes about 0.6 seconds of speech per second of work, which is slower than real time. That is why lessons and Argus's answers make the next sentence while the last one plays.</li>
+</ul>
+<p class="small">Speeds are the models' own reported writing rates. One run per model, two for LM Studio. The test is a small, fixed set; treat it as a guide, not a benchmark.</p>
+</section>

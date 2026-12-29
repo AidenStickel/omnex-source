@@ -2,10 +2,13 @@
 // edit and approve, questions, the composer with @-mentions, and "keep going on another AI".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { agentName, codeCall, EFFORTS, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
+import { agentName, codeCall, EFFORTS, sessionAgent, sessionAgentTitle, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
+import { RunProgress } from "./RunProgress";
+import { isAcp } from "../../lib/acp";
 import { MiniMarkdown } from "../../lib/miniMarkdown";
 import { api, errorText } from "../../lib/api";
 import { Ico } from "./Ico";
+import { loadHomeAi, placeName, placeOf, type HomeAi, type HomeCheck, type Place } from "../../lib/homeAi";
 
 const openLink = (u: string) => void invoke("plugin:opener|open_url", { url: u }).catch(() => window.open(u, "_blank"));
 const md = (t: string) => <MiniMarkdown text={t} onLink={openLink} />;
@@ -287,7 +290,7 @@ function QuestionCard(props: { ev: CodeEvent; session: Session; host: Host; live
 function AskCard(props: { ev: CodeEvent; session: Session; host: Host; live: boolean; answered?: boolean | null }) {
   const [err, setErr] = useState<string | null>(null);
   const decide = (allow: boolean) => void codeCall({ type: "decide", id: props.session.id, rid: props.ev.rid, allow }, props.host).catch((e) => setErr(errorText(e)));
-  const name = agentName(props.session.agent);
+  const name = sessionAgent(props.session);
   const summary = rel(props.ev.summary ?? "", props.session.cwd);
   if (!props.live) {
     return <div className="cx-tool"><Ico n={props.answered ? "check" : "x"} s={13} /><span>{props.answered === null ? "Asked" : props.answered ? "Allowed" : "Denied"}: <code>{summary}</code></span></div>;
@@ -309,44 +312,75 @@ function AskCard(props: { ev: CodeEvent; session: Session; host: Host; live: boo
 }
 
 /** Keep going on another AI or account, in the same worktree, with a summary (asks first). */
-export function KeepGoingDialog(props: { session: Session; snap: Snapshot; host: Host; onClose: () => void; onStarted: (s: Session) => void }) {
+export function KeepGoingDialog(props: { session: Session; snap: Snapshot; host: Host; place?: Place; onClose: () => void; onStarted: (s: Session) => void }) {
+  const from = placeOf(props.session);
+  // 5.14 (N181): a move between Cloud and Home carries a short written handoff, never the whole chat.
+  const [place, setPlace] = useState<Place>(props.place ?? from);
+  const moved = place !== from;
   const other = props.session.agent === "codex" ? "claude" : "codex";
-  const [agent, setAgent] = useState<"claude" | "codex">(props.snap.agents[other] ? other : props.session.agent);
+  // N182: an ACP session (acp:pi) can keep going on Claude Code or Codex; Home is Claude Code only.
+  const [agentPick, setAgent] = useState<string>(props.place && props.place !== from ? "claude" : props.snap.agents[other] ? other : props.session.agent);
+  const agent = place === "home" ? "claude" : agentPick;
   const [account, setAccount] = useState<string>("");
   const [kind, setKind] = useState<"omnex" | "ai">("omnex");
   const [text, setText] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [homeAi] = useState<HomeAi>(() => props.session.homeAi ?? loadHomeAi());
+  const [warned, setWarned] = useState(false);
   useEffect(() => {
-    void codeCall<{ summary: string }>({ type: "summary", id: props.session.id }, props.host).then((r) => setText(r.summary)).catch(() => {});
-  }, [props.session.id, props.host]);
+    void codeCall<{ summary: string }>({ type: "summary", id: props.session.id, handoff: moved }, props.host).then((r) => setText(r.summary)).catch(() => {});
+  }, [props.session.id, props.host, moved]);
   const accounts = props.snap.accounts.filter((a) => a.agent === agent);
-  const go = () => {
+  const go = async () => {
     setBusy(true);
     setErr(null);
-    void codeCall<Session>({ type: "keepGoing", id: props.session.id, agent, account: account || null, summary: kind, text: kind === "omnex" ? text : null }, props.host)
-      .then(props.onStarted)
-      .catch((e) => setErr(errorText(e)))
-      .finally(() => setBusy(false));
+    try {
+      let force = false;
+      if (place === "home") {
+        const c = await codeCall<HomeCheck>({ type: "homeCheck", url: homeAi.baseUrl, model: homeAi.model }, props.host);
+        if (c.go === "stop") throw new Error(c.warning || c.message);
+        if (c.go === "warn" && !warned) { setWarned(true); throw new Error(`${c.warning || c.message} Press Continue again to start anyway.`); }
+        force = c.go === "warn";
+      }
+      const s = await codeCall<Session>({ type: "keepGoing", id: props.session.id, agent, account: place === "home" ? null : account || null, summary: kind, text: kind === "omnex" ? text : null, place, homeAi: place === "home" ? homeAi : null, force }, props.host);
+      props.onStarted(s);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : errorText(e));
+    } finally {
+      setBusy(false);
+    }
   };
   return (
     <>
       <div className="cx-scrim" onClick={props.onClose} />
       <div className="cx-dlg cx-modal" role="dialog" aria-label="Keep going on another AI">
-        <div className="cx-dlg-hd"><b>Keep going on another AI</b><button className="cx-ib" onClick={props.onClose} aria-label="Close"><Ico n="x" /></button></div>
+        <div className="cx-dlg-hd"><b>{moved ? `Move to ${placeName(place)}` : "Keep going on another AI"}</b><button className="cx-ib" onClick={props.onClose} aria-label="Close"><Ico n="x" /></button></div>
         <div className="cx-dlg-b">
-          <p className="cx-m">{props.session.limit ?? `${agentName(props.session.agent)} ran out of usage.`} The new session works in the same {props.session.worktree ? "worktree and branch" : "folder"} and starts with a summary of what was done.</p>
-          <label className="cx-lab">Continue with</label>
+          <p className="cx-m">{moved ? `This task runs on ${placeName(from)} now.` : props.session.limit ?? `${agentName(props.session.agent)} ran out of usage.`} The new session works in the same {props.session.worktree ? "worktree and branch" : "folder"} and starts with {moved ? "a short written handoff: goal, files touched, current state and next step" : "a summary of what was done"}.</p>
+          <label className="cx-lab">Runs on</label>
           <div className="cx-qopts">
-            {(["claude", "codex"] as const).map((a) => (
-              <button key={a} className={"cx-chip" + (agent === a ? " cx-on" : "")} disabled={!props.snap.agents[a]} onClick={() => { setAgent(a); setAccount(""); }}>{agentName(a)}{a === props.session.agent ? " (another account)" : ""}</button>
+            {(["cloud", "home"] as const).map((p) => (
+              <button key={p} className={"cx-chip" + (place === p ? " cx-on" : "")} onClick={() => { setPlace(p); setWarned(false); }}>{placeName(p)}</button>
             ))}
           </div>
-          <label className="cx-lab">Account</label>
-          <select className="cx-in" value={account} onChange={(e) => setAccount(e.target.value)} aria-label="Account">
-            <option value="">This computer's sign-in</option>
-            {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-          </select>
+          {place === "home" ? (
+            <p className="cx-m cx-sm">Claude Code on your home AI: {homeAi.model || "the model the server lists"} at {homeAi.baseUrl}. Change it under Home on the start screen.</p>
+          ) : (
+            <>
+              <label className="cx-lab">Continue with</label>
+              <div className="cx-qopts">
+                {(["claude", "codex"] as const).map((a) => (
+                  <button key={a} className={"cx-chip" + (agent === a ? " cx-on" : "")} disabled={!props.snap.agents[a]} onClick={() => { setAgent(a); setAccount(""); }}>{agentName(a)}{a === props.session.agent && !moved ? " (another account)" : ""}</button>
+                ))}
+              </div>
+              <label className="cx-lab">Account</label>
+              <select className="cx-in" value={account} onChange={(e) => setAccount(e.target.value)} aria-label="Account">
+                <option value="">This computer's sign-in</option>
+                {accounts.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+              </select>
+            </>
+          )}
           <label className="cx-lab">Summary</label>
           <div className="cx-qopts">
             <button className={"cx-chip" + (kind === "omnex" ? " cx-on" : "")} onClick={() => setKind("omnex")}>Built by Omnex (no AI, editable)</button>
@@ -355,7 +389,7 @@ export function KeepGoingDialog(props: { session: Session; snap: Snapshot; host:
           {kind === "omnex" ? <textarea className="cx-in cx-ta" value={text} onChange={(e) => setText(e.target.value)} rows={9} aria-label="Summary" /> : <p className="cx-m cx-sm">A short AI-written summary is made from Omnex's summary when you continue.</p>}
           {err && <p className="cx-err">{err}</p>}
         </div>
-        <div className="cx-dlg-f"><button className="cx-btn" onClick={props.onClose}>Not now</button><button className="cx-btn cx-pri" disabled={busy} onClick={go}>{busy ? "Starting…" : "Continue"}</button></div>
+        <div className="cx-dlg-f"><button className="cx-btn" onClick={props.onClose}>Not now</button><button className="cx-btn cx-pri" disabled={busy} onClick={() => void go()}>{busy ? "Starting…" : "Continue"}</button></div>
       </div>
     </>
   );
@@ -394,7 +428,7 @@ function ToolRow({ ev, result, cwd }: { ev: CodeEvent; result?: CodeEvent; cwd: 
 
 /** The session's log, newest at the bottom. */
 export function Transcript(props: { session: Session; host: Host; snap: Snapshot; onKeepGoing: () => void }) {
-  const { events, live } = useSessionLog(props.session.id, props.host);
+  const { events, live, thinking } = useSessionLog(props.session.id, props.host);
   const end = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const pending = new Set(props.session.pending.map((p) => p.rid));
@@ -414,7 +448,8 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
     return m;
   }, [events]);
   const s = props.session;
-  const lastCodexPlan = s.agent === "codex" && s.mode === "plan" && s.status === "idle" ? [...events].reverse().find((e) => e.t === "text") : undefined;
+  // N182: ACP agents, like Codex, answer Plan mode with the plan as text.
+  const lastCodexPlan = (s.agent === "codex" || isAcp(s.agent)) && s.mode === "plan" && s.status === "idle" ? [...events].reverse().find((e) => e.t === "text") : undefined;
   return (
     <div className="cx-tx" ref={box}>
       {(s.origin === "claude" || s.origin === "codex") && (
@@ -457,6 +492,9 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
             return <div className="cx-note" key={i}><Ico n="pr" s={13} /> {e.text}{e.url && <> · <a onClick={() => openLink(e.url!)} role="link" tabIndex={0}>open</a></>}</div>;
           case "test":
             return <div className="cx-note" key={i}><Ico n="test" s={13} /> Tests: <span className={e.ok ? "cx-ok" : "cx-del"}>{e.summary}</span></div>;
+          case "check":
+            // N183: each check's result, kept in the log.
+            return <div className="cx-note" key={i}><Ico n="test" s={13} /> <span className={e.ok ? "cx-ok" : e.state === "none" ? undefined : "cx-del"}>{e.summary}</span></div>;
           case "note":
             return <div className="cx-note" key={i}>{e.text}</div>;
           default:
@@ -464,7 +502,9 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
         }
       })}
       {live && (s.status === "running" || s.status === "starting") && <div className="cx-msg cx-a cx-live-text">{md(live)}</div>}
-      {(s.status === "running" || s.status === "starting") && !live && <div className="cx-note cx-working"><span className="cx-spin" /> {agentName(s.agent)} is working…</div>}
+      {(s.status === "running" || s.status === "starting" || (events.length > 0 && events[events.length - 1].t === "result")) && (
+        <RunProgress events={events} live={live} thinking={thinking} status={s.status} home={s.place === "home"} model={sessionAgent(s)} filesChanged={s.filesChanged} adds={s.adds} dels={s.dels} />
+      )}
       {s.status === "queued" && <div className="cx-note">Queued until another session finishes.</div>}
       {s.error && s.status === "failed" && <div className="cx-msg cx-a"><p className="cx-err">{s.error}</p></div>}
       <div ref={end} />
@@ -515,7 +555,7 @@ export function SessionComposer(props: { session: Session; host: Host; onModeCha
         host={props.host}
         sessionId={s.id}
         busy={busy}
-        placeholder={s.finished ? "This session is finished." : `Message ${agentName(s.agent)}…  Type @ for files, folders, notes, chats or web pages`}
+        placeholder={s.finished ? "This session is finished." : `Message ${sessionAgent(s)}…  Type @ for files, folders, notes, chats or web pages`}
         onStop={() => void codeCall({ type: "stop", id: s.id }, props.host).catch((e) => setErr(errorText(e)))}
         onSend={async (t) => {
           setErr(null);
@@ -528,7 +568,7 @@ export function SessionComposer(props: { session: Session; host: Host; onModeCha
         extra={
           <>
             <ModeChip mode={s.mode} worktree={!!s.worktree} onPick={(m) => void codeCall({ type: "setMode", id: s.id, mode: m }, props.host).catch((e) => setErr(errorText(e)))} />
-            <span className="cx-chip cx-ghost" title="Agent"><Ico n="code" s={12} />{agentName(s.agent)}{s.accountLabel ? ` · ${s.accountLabel}` : ""}</span>
+            <span className="cx-chip cx-ghost" title={sessionAgentTitle(s)}><Ico n="code" s={12} />{sessionAgent(s)}{s.accountLabel ? ` · ${s.accountLabel}` : ""}</span>
             {s.model && <span className="cx-chip cx-ghost">{s.model}</span>}
             <span className="cx-chip cx-ghost" title="Effort">{s.effort}</span>
           </>

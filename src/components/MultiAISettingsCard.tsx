@@ -6,7 +6,9 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorText, workspaces, type Project } from "../lib/api";
 import { multi, MULTI_KEYS, parseJsonSetting, parseKey, type Persona, type Rule } from "../lib/multi";
 import { ModelPicker } from "./ModelPicker";
-import { DEFAULT_MODEL } from "./ChatPane";
+// Rules and fallbacks run in Rust, so they name a real model (the smart local one), never Smart pick.
+const DEFAULT_MODEL = "ollama::qwen4:35b-a3b";
+import { LearnedRouter } from "./LearnedRouter";
 
 const RULE_TEMPLATES: { name: string; keywords: string[] }[] = [
   { name: "Code", keywords: ["code", "function", "bug", "compile", "regex", "sql"] },
@@ -174,6 +176,8 @@ export function MultiAISettingsCard() {
         </button>
       </div>
       {rules.length > 0 && <p className="muted small">Targets: {rules.map((r) => `${r.name} → ${modelName(r.target)}`).join(" · ")}</p>}
+
+      <LearnedRouter />
 
       <h4>Personas</h4>
       <p className="muted small">Saved system prompts. Pick one per chat in the chat header, or set a default per project here.</p>

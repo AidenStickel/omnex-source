@@ -1,0 +1,49 @@
+<section>
+<h2 id="shop">2. Shopping list</h2>
+<p>Two builds are listed. The <b>recommended build</b> uses the LucidGloves spool method: cheap 10 k&Omega; potentiometers turned by strings on spring reels [1]. Make: and the MIT LucidVR page report about $20&ndash;30 per hand and about $60 a pair for builds of this kind [2], [3]. The rows below add up to more, because they include spares, a charger board and retail single-piece prices. Multipacks and parts you already own bring a pair down toward the reported $60. The <b>full build</b> adds an IMU, touch pads and a separate charger.</p>
+<div class="how"><b>Prices.</b> Every price below is an estimate {EST}. It is not a quote. Prices change by seller, country and month. Buying parts in packs of 5&ndash;10 is cheaper per piece, so a pair often costs less than twice one glove.</div>
+
+<h3>Recommended build (spool sensors)</h3>
+<table class="sm shop"><thead><tr><th>Part</th><th class="num">Per glove</th><th class="num">Per pair</th><th>Purpose</th><th class="num">Est. per pair</th><th>Search terms</th></tr></thead><tbody>
+<tr><td>ESP32 board with LiPo charger (LOLIN32 Lite style)</td><td class="num">1</td><td class="num">2</td><td>Reads sensors, Wi-Fi, charges the battery</td><td class="num">$12&ndash;18</td><td class="st">ESP32 lite LiPo JST board</td></tr>
+<tr><td>10 k&Omega; linear potentiometer, small</td><td class="num">5</td><td class="num">10 (+2 spare)</td><td>Finger sensor (one per finger)</td><td class="num">$3&ndash;6</td><td class="st">B10K potentiometer RV09</td></tr>
+<tr><td>Retractable badge reel</td><td class="num">5</td><td class="num">10</td><td>Spring that pulls each string back</td><td class="num">$6&ndash;10</td><td class="st">retractable badge reel 10 pack</td></tr>
+<tr><td>Braided fishing line, 20&ndash;30 lb</td><td class="num">1 m</td><td class="num">1 spool</td><td>String from fingertip to spool</td><td class="num">$5&ndash;8</td><td class="st">braided fishing line 30lb</td></tr>
+<tr><td>3D-printed spool holders and case</td><td class="num">1 set</td><td class="num">2 sets</td><td>Joins reel and pot; holds the board [1]</td><td class="num">$5&ndash;15</td><td class="st">LucidGloves prototype 4 STL</td></tr>
+<tr><td>Work glove, snug, thin</td><td class="num">1</td><td class="num">1 pair</td><td>The base</td><td class="num">$5&ndash;10</td><td class="st">thin work gloves nylon</td></tr>
+<tr><td>Coin vibration motor, 10 mm, 3 V</td><td class="num">1</td><td class="num">2 (+1 spare)</td><td>Buzz feedback</td><td class="num">$3&ndash;6</td><td class="st">10mm coin vibration motor 3V</td></tr>
+<tr><td>2N2222 NPN transistor</td><td class="num">1</td><td class="num">2</td><td>Switches the motor</td><td class="num">$1</td><td class="st">2N2222 TO-92</td></tr>
+<tr><td>1N4148 diode</td><td class="num">1</td><td class="num">2</td><td>Flyback protection across the motor</td><td class="num">$1</td><td class="st">1N4148 diode</td></tr>
+<tr><td>Resistors: 1 k&Omega; &times; 1, 100 k&Omega; &times; 2</td><td class="num">3</td><td class="num">6</td><td>Motor base; battery sense divider</td><td class="num">$1&ndash;3</td><td class="st">resistor kit 1/4W</td></tr>
+<tr><td>LiPo 3.7 V, 500&ndash;1000 mAh, JST-PH</td><td class="num">1</td><td class="num">2</td><td>Power</td><td class="num">$10&ndash;16</td><td class="st">3.7V 1000mAh LiPo JST PH 2.0</td></tr>
+<tr><td>Slide switch, small</td><td class="num">1</td><td class="num">2</td><td>Power on and off</td><td class="num">$1&ndash;2</td><td class="st">SS12D00 slide switch</td></tr>
+<tr><td>Silicone wire 26&ndash;28 AWG, heat-shrink</td><td class="num">&mdash;</td><td class="num">1 kit</td><td>Wiring</td><td class="num">$6&ndash;10</td><td class="st">28AWG silicone wire kit</td></tr>
+<tr class="tot"><td colspan="4">Total, recommended build (sum of the rows above)</td><td class="num">about $60&ndash;105 a pair {EST}</td><td>&asymp; $30&ndash;55 a glove</td></tr>
+</tbody></table>
+
+<h3>Full build (adds rotation, certain pinches and a separate charger)</h3>
+<table class="sm shop"><thead><tr><th>Part</th><th class="num">Per glove</th><th class="num">Per pair</th><th>Purpose</th><th class="num">Est. per pair</th><th>Search terms</th></tr></thead><tbody>
+<tr><td>Everything in the recommended build</td><td class="num">&mdash;</td><td class="num">&mdash;</td><td>Base</td><td class="num">$60&ndash;105</td><td class="st">see above</td></tr>
+<tr><td>BNO085 IMU board <i>or</i> MPU-6050 board</td><td class="num">1</td><td class="num">2</td><td>Hand rotation (BNO085 is stable; MPU-6050 is cheap)</td><td class="num">$40&ndash;50 / $4&ndash;8</td><td class="st">BNO085 breakout / GY-521 MPU6050</td></tr>
+<tr><td>Copper tape or conductive thread</td><td class="num">&mdash;</td><td class="num">1 roll</td><td>Fingertip touch pads</td><td class="num">$5&ndash;8</td><td class="st">copper foil tape conductive adhesive</td></tr>
+<tr><td>ESP32 DevKit (instead of the LiPo board)</td><td class="num">1</td><td class="num">2</td><td>More pins; needs the two parts below</td><td class="num">$10&ndash;16</td><td class="st">ESP32 DevKit V1 WROOM-32</td></tr>
+<tr><td>TP4056 charger <i>with protection</i></td><td class="num">1</td><td class="num">2</td><td>Charges the LiPo safely</td><td class="num">$2&ndash;4</td><td class="st">TP4056 USB-C protection DW01</td></tr>
+<tr><td>AP2112K-3.3 LDO + 2 &times; 10 &micro;F</td><td class="num">1</td><td class="num">2</td><td>Steady 3.3 V from the LiPo</td><td class="num">$3&ndash;5</td><td class="st">AP2112K-3.3 breakout</td></tr>
+<tr><td>Flex sensors 2.2" (alternative to spools)</td><td class="num">5</td><td class="num">10</td><td>Sewn-on finger sensors</td><td class="num">$40&ndash;120</td><td class="st">flex sensor 2.2 inch</td></tr>
+<tr><td>47 k&Omega; resistors (flex only)</td><td class="num">5</td><td class="num">10</td><td>Flex voltage dividers</td><td class="num">$1</td><td class="st">47k resistor</td></tr>
+<tr class="tot"><td colspan="4">Total, full build with BNO085, touch pads and spools</td><td class="num">about $105&ndash;165 a pair {EST}</td><td>MPU-6050: about $70&ndash;120</td></tr>
+</tbody></table>
+
+<h3>Tools</h3>
+<table class="sm shop"><thead><tr><th>Tool</th><th>Why</th><th class="num">Est. price</th><th>Search terms</th></tr></thead><tbody>
+<tr><td>Temperature-controlled soldering iron, solder, flux</td><td>Every joint</td><td class="num">$25&ndash;60</td><td class="st">soldering station temperature control</td></tr>
+<tr><td>Multimeter</td><td>Check voltages, continuity and the sensors</td><td class="num">$15&ndash;30</td><td class="st">digital multimeter continuity</td></tr>
+<tr><td>3D printer, or an online printing service</td><td>Spool holders and the case</td><td class="num">$0 (own) / $5&ndash;15</td><td class="st">3D printing service PLA</td></tr>
+<tr><td>Heat-shrink assortment and a heat gun or lighter</td><td>Insulate every joint</td><td class="num">$8&ndash;20</td><td class="st">heat shrink tubing assortment</td></tr>
+<tr><td>Hot glue gun, plus flexible glue (E6000 style)</td><td>Strain relief; fix parts to fabric</td><td class="num">$10&ndash;20</td><td class="st">hot glue gun mini; flexible craft adhesive</td></tr>
+<tr><td>Wire strippers, flush cutters, helping hands</td><td>Clean wire work</td><td class="num">$10&ndash;25</td><td class="st">wire stripper 22-30 AWG</td></tr>
+<tr><td>Needle and strong thread</td><td>Sew parts to the glove</td><td class="num">$3</td><td class="st">heavy duty sewing thread</td></tr>
+<tr><td>USB data cable</td><td>Flashing. A charge-only cable will not work</td><td class="num">$3&ndash;8</td><td class="st">USB data cable micro / USB-C</td></tr>
+</tbody></table>
+<p class="small">{ASSUME} The LOLIN32 Lite style board exposes GPIO 36, 39, 34, 35, 32, 33, 23, 21, 22, 2 and 0, which the firmware uses. Check the pin labels on the board you buy before soldering.</p>
+</section>

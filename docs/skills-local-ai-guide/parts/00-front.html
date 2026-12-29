@@ -1,0 +1,47 @@
+<section class="first">
+<div class="hero"><h1>Agent Skills with Local AI</h1><div class="meta">Using GitHub (Claude-style) skills with your own models: how it works, what Omnex has today, and step-by-step guides &middot; read from the Omnex code on branch <i>overhaul</i> and from public docs &middot; December 26, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Answer the owner's question about running GitHub skills on local AI models, explain how skills work, and give step-by-step guides for every way to do it.<br>
+<b>EX:</b> Yes: any model can follow a skill once the program that hosts the model loads it. Today that works through OpenCode, Pi or Claude Code itself on LM Studio or Ollama (all three run on the Omnex Code page), or through a community LM Studio plugin. Built-in skills for home models in Omnex are the recommended next step (Section 10, a proposal); light skills suit today's 4B model, and brag needs a 30B-class coder.</div>
+
+<div class="qa">
+<div class="q">"I know that I can install and use GitHub skills through Claude (brag skill for example). Is there any way that I can import GitHub skills and use them with my local ai models?"</div>
+<div class="who">The owner's question, December 26, 2026</div>
+</div>
+
+<div class="ans"><b>Short answer.</b> Yes. Skills are an open format [@as-home], and the folder itself is model-neutral. What a local model lacks is a <i>host</i> that lists the skills, loads the right one and runs its tools. Neither Ollama nor LM Studio does that on its own {I}. Coding agents such as OpenCode and Pi do it and can use LM Studio or Ollama as their model [@oc-skills, oc-providers, pi-skills, ol-pi]. How well it works depends on the model: checklists and writing styles work on small models, while brag needs a strong tool-using coder.</div>
+
+<div class="kpis">
+<div class="kpi"><b>4</b><span>Ways that work today: OpenCode, Pi, Claude Code at Home (all on the Omnex Code page), and an LM Studio plugin</span></div>
+<div class="kpi"><b>~100</b><span>Tokens per skill while it waits (name and description); the full SKILL.md loads only when needed [@as-spec]</span></div>
+<div class="kpi"><b>64k</b><span>Context the Ollama docs ask for with OpenCode and other agents [@ol-oc, ol-ctx]</span></div>
+<div class="kpi"><b>70+</b><span>Agent platforms that have adopted the Agent Skills standard [@anth-aaif]</span></div>
+</div>
+
+<p class="small">Labels used in this guide: {I} = a conclusion drawn from the sources or the code, not stated in them. {U} = a click, path or command not confirmed from a primary source or not tried on the PC. {P} = an Omnex feature that is not built. {C} = checked on the owner's PC on December 26, 2026. {E} = an estimate. Nothing in this guide was run end to end with a local model; the steps come from the code and the documentation.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. The answer, expanded</span><span class="dots"></span><span class="pg" data-pg="answer"></span></div>
+<div><span class="t">2. How skills work under the hood</span><span class="dots"></span><span class="pg" data-pg="how"></span></div>
+<div><span class="t">3. What Omnex already has</span><span class="dots"></span><span class="pg" data-pg="omnex"></span></div>
+<div><span class="t">4. What a local model needs</span><span class="dots"></span><span class="pg" data-pg="needs"></span></div>
+<div><span class="t">5. Safety: skills can contain code</span><span class="dots"></span><span class="pg" data-pg="safety"></span></div>
+<div><span class="t">6. Guide A: OpenCode with LM Studio or Ollama</span><span class="dots"></span><span class="pg" data-pg="guide-a"></span></div>
+<div><span class="t">7. Guide B: today, inside Omnex</span><span class="dots"></span><span class="pg" data-pg="guide-b"></span></div>
+<div><span class="t">8. Guide C: the LM Studio skills plugin</span><span class="dots"></span><span class="pg" data-pg="guide-c"></span></div>
+<div><span class="t">9. Running brag on a local model</span><span class="dots"></span><span class="pg" data-pg="brag"></span></div>
+<div><span class="t">10. Guide D (proposal): skills for home models in Omnex</span><span class="dots"></span><span class="pg" data-pg="guide-d"></span></div>
+<div><span class="t">11. Guide E: writing your own skill</span><span class="dots"></span><span class="pg" data-pg="guide-e"></span></div>
+<div><span class="t">12. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
+<div><span class="t">13. Assumptions and what was not verified</span><span class="dots"></span><span class="pg" data-pg="unverified"></span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs"></span></div>
+</div>
+
+<h3>Which route should I take?</h3>
+<div class="three glance">
+<div class="card best"><h4>Try it this week</h4>Guide A or B: OpenCode, Pi or Claude Code at Home with LM Studio. Start with a light skill, then try brag after the RAM upgrade.</div>
+<div class="card"><h4>Chat only, no coding</h4>Guide C: the LM Studio plugin. Good for writing styles and checklists. It runs no scripts by default.</div>
+<div class="card"><h4>The long-term fix</h4>Guide D: build skills for home models into Omnex, so AI Chat, the companion and the Code page share one skill library.</div>
+</div>
+</section>

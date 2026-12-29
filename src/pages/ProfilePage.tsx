@@ -45,7 +45,7 @@ export function ProfilePage() {
 
   return (
     <div className="page">
-      <h1>Profile</h1>
+      <h1 className="ss-dup">Profile</h1>
       <div className="card profile-card">
         <div className="profile-head">
           <button className="profile-av" onClick={() => file.current?.click()} aria-label="Change profile picture" title="Change picture">

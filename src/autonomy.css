@@ -1,0 +1,39 @@
+/* Autonomy page (System hub), the Inbox's worker card and the Home Stop chip. Lazy: loaded with those parts. */
+.auto-page { display: flex; flex-direction: column; gap: 14px; }
+.auto-hero { display: flex; align-items: center; gap: 24px; padding: 20px 24px !important; margin: 0 !important; }
+.auto-hero.stopped { box-shadow: inset 0 0 0 1px var(--rd-bad, #ff6b78); }
+.auto-hero-l { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.auto-state { display: flex; align-items: center; gap: 10px; font: 650 26px/1.1 var(--rd-hfont, inherit); }
+.auto-task { font-size: 14px; }
+.auto-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; background: var(--rd-dim, #696d75); }
+.auto-dot.ok { background: var(--rd-ok, #3ddc97); box-shadow: 0 0 8px var(--rd-ok, #3ddc97); }
+.auto-dot.warn { background: var(--rd-warn, #ffb547); }
+.auto-dot.bad { background: var(--rd-bad, #ff6b78); }
+.auto-usage { display: grid; grid-template-columns: auto minmax(120px, 280px) auto 1fr; align-items: center; gap: 10px; margin-top: 6px; }
+.auto-usage .px-meter { position: relative; display: block; height: 8px; border-radius: 99px; background: var(--rd-surface2, #1e2125); overflow: visible; }
+.auto-usage .px-meter > i { display: block; height: 100%; border-radius: 99px; background: var(--rd-acc, #2fe6ff); }
+.auto-usage .px-meter.warn > i { background: var(--rd-warn, #ffb547); }
+.auto-cap { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--rd-bad, #ff6b78); }
+.auto-stop { min-width: 190px; min-height: 64px; font-size: 18px !important; font-weight: 700; border-radius: 99px; background: var(--rd-bad, #ff6b78) !important; color: #fff !important; border: 0; }
+.auto-stop.resume { background: var(--rd-acc, #2fe6ff) !important; color: var(--px-on, #00161b) !important; }
+.auto-pnl .auto-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--rd-line, #24272c); }
+.auto-pnl .auto-row:first-of-type { border-top: 0; }
+.auto-row small, .auto-ap small { display: block; color: var(--rd-muted, #979ba3); font-size: 11.5px; }
+.auto-tag { font-size: 10.5px; padding: 2px 8px; border-radius: 99px; background: var(--rd-surface2, #1e2125); white-space: nowrap; }
+.auto-k-problem .auto-tag { color: var(--rd-bad, #ff6b78); }
+.auto-k-install .auto-tag, .auto-k-backup .auto-tag { color: var(--rd-ok, #3ddc97); }
+.auto-title { text-align: left; font-weight: 600; color: var(--rd-text, inherit); }
+.auto-body { display: block; white-space: pre-wrap; font-size: 12.5px; margin-top: 6px; color: var(--rd-text, inherit); }
+.auto-count { font-style: normal; font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--rd-warn, #ffb547); color: #1d1300; }
+.auto-confirm { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 12px; background: var(--rd-surface2, #1e2125); box-shadow: inset 0 0 0 1px var(--rd-warn, #ffb547); }
+.auto-folders summary { cursor: pointer; font-weight: 600; }
+.auto-folders label { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.auto-msg { color: var(--rd-acc2, #2fe6ff); }
+.auto-chip { display: inline-flex; align-items: center; gap: 8px; margin: 6px auto 0; padding: 6px 8px 6px 14px; border-radius: 99px; background: var(--rd-surface, #16181b); font-size: 12.5px; }
+.auto-chip .btn { background: var(--rd-bad, #ff6b78); color: #fff; border: 0; }
+@media (max-width: 760px) { .auto-hero { flex-direction: column; align-items: stretch; } .auto-usage { grid-template-columns: 1fr auto; } }
+.auto-tog { position: relative; width: 40px; height: 22px; flex: none; border: 0; border-radius: 99px; padding: 0; cursor: pointer; background: var(--rd-surface2, #2a2d33); box-shadow: inset 0 0 0 1px var(--rd-line, #24272c); }
+.auto-tog > i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--rd-muted, #979ba3); }
+[data-motion="full"] .auto-tog > i { transition: left .15s ease; }
+.auto-tog.on { background: var(--rd-acc, #2fe6ff); }
+.auto-tog.on > i { left: 21px; background: var(--px-on, #00161b); }

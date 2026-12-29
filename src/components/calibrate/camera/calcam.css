@@ -1,0 +1,24 @@
+/* Camera calibration step: the mirrored live preview with the hand skeleton and the drawing, the step meter. */
+.calcam { display: flex; flex-direction: column; gap: 8px; }
+.calcam-stage { position: relative; width: 100%; max-width: 520px; aspect-ratio: 16 / 9; margin: 0 auto; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--border); }
+.calcam-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+.calcam-over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.calcam-over line { stroke: var(--accent, #4fc3f7); stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linecap: round; opacity: 0.85; }
+.calcam-ink { fill: none; stroke: #ffa53c; stroke-width: 5; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.calcam-tip { fill: none; stroke: #ffa53c; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.calcam-tip.down { fill: #ffa53c; }
+.calcam-err { position: absolute; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 6px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 12.5px; }
+.calcam-meter { height: 10px; border-radius: 5px; background: var(--bg-elev-2, rgba(127, 127, 127, 0.2)); overflow: hidden; max-width: 520px; width: 100%; margin: 0 auto; }
+.calcam-meter i { display: block; height: 100%; background: var(--accent, #4fc3f7); transition: width 0.1s linear; }
+.calcam-meter i.ok { background: var(--success, #3ecf8e); }
+.calcam-meter i.meh { background: var(--warning, #f5a623); }
+.calcam-line { text-align: center; margin: 0; min-height: 1.4em; font-weight: 600; }
+.calcam-line.nice { color: var(--success, #3ecf8e); font-size: 1.15em; }
+.calcam-guide { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
+.calcam-guide.idle { stroke: rgba(255, 255, 255, 0.7); }
+.calcam-guide.amber { stroke: var(--warning, #f5a623); }
+.calcam-guide.green { stroke: var(--success, #3ecf8e); stroke-dasharray: none; stroke-width: 4; }
+.calcam-path { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 10; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.calcam-start { fill: var(--success, #3ecf8e); }
+.calcam-form { gap: 12px; max-width: 420px; margin: 0 auto; }
+.calcam-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Installs page: 5 concepts</title>
+<style>
+@page { size: 11in 8.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1d1f24; font-size: 10.5pt; line-height: 1.4; }
+.pg { width: 11in; height: 8.5in; padding: 0.35in 0.45in; page-break-after: always; position: relative; overflow: hidden; }
+.pg:last-child { page-break-after: auto; }
+h1 { font-size: 26pt; margin: 0 0 4px; letter-spacing: -.02em; }
+h2 { font-size: 16pt; margin: 0; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; }
+h2 .n { color: #6d5cff; }
+h2 small { font-size: 10.5pt; color: #5b6070; font-weight: 400; }
+.sub { color: #5b6070; }
+.box { background: #f3f2ff; border-left: 4px solid #6d5cff; padding: 8px 12px; margin: 10px 0; }
+.shot { display: block; width: 100%; margin-left: auto; margin-right: auto; border-radius: 6px; border: 1px solid #c9c9d6; margin-top: 8px; }
+.cap { font-size: 9pt; color: #5b6070; margin-top: 4px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 8px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 8px; }
+.cols h3, .cols3 h3 { font-size: 10pt; margin: 0 0 3px; color: #6d5cff; text-transform: uppercase; letter-spacing: .06em; }
+ul { margin: 0; padding-left: 16px; }
+li { margin: 1px 0; }
+.foot { position: absolute; bottom: 0.2in; left: 0.45in; right: 0.45in; font-size: 8pt; color: #8a8f9c; display: flex; justify-content: space-between; }
+.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+.thumbs div { font-size: 9pt; font-weight: 600; }
+.thumbs img { width: 100%; border-radius: 4px; border: 1px solid #c9c9d6; display: block; margin-bottom: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+th { text-align: left; background: #ececf3; padding: 5px 7px; font-size: 8.5pt; }
+td { border-top: 1px solid #e2e2ea; padding: 5px 7px; vertical-align: top; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.req li { font-size: 9.5pt; }
+.refs { font-size: 8.5pt; color: #4b4f5c; }
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<div class="pg">
+  <h1>Omnex Installs page: 5 concepts</h1>
+  <div class="sub">Real Omnex screens (Carbon Pro, Look 7 Split Panel, Menu 10). December 24, 2026. Concepts only: nothing is built yet. Pick one.</div>
+  <div class="box"><b>Purpose:</b> Show 5 ways to rebuild the Installs page around 4 category blocks, so you can pick one for the builder.<br>
+  <b>EX:</b> All 5 use your answers: small category tiles with icon, name and count, Back to return, My setup and One-click bundles on top, search plus 3 filters, detailed cards sorted Recommended first, a downloads queue with text progress, verified checksums and running voice servers. They differ in where the queue, services and bundles live, and in how an opened category looks. Each concept has 2 screens: the home, and Voice opened with one item installing and servers running.</div>
+  <div class="cols">
+    <div class="req"><h3>Your answers every concept follows</h3><ul>
+      <li>4 blocks by purpose: AI &amp; models, Voice, Coding &amp; Game dev, Media, Remote &amp; System.</li>
+      <li>Small tiles: icon + name + count ("10 items · 8 installed"). A click hides the other blocks; Back returns.</li>
+      <li>Top: My setup (most used, running / update) and One-click bundles (list first, untick, Install all).</li>
+      <li>Search across all categories; filters: installed / not installed, free &amp; open source only, size.</li>
+      <li>Cards: icon, name, purpose, size, license, status, Install. Installed: Open, Show folder, Update, Uninstall, Move to another drive.</li>
+      <li>Model files show under their tool ("Models for this") and in AI &amp; models.</li>
+      <li>Voice servers: Start/Stop on the card plus a Running services view (ports, memory).</li>
+      <li>"Costs money" / "Needs account" badges. Items for this computer only.</li>
+      <li>Installing: text bar, %, speed, ETA, downloads queue (pause, resume, cancel), "Verified ✓", toast when done.</li>
+    </ul></div>
+    <div class="req"><h3>New items in these mockups</h3><ul>
+      <li><b>Voice:</b> Omnex voice lab servers, Orpheus 3B (built-in voices), Orpheus 3B (voice copying), llama.cpp, SNAC decoder/encoder, sherpa-onnx + Kokoro, Kokoro voices (smaller), Chatterbox, whisper.cpp, FFmpeg.</li>
+      <li><b>Elsewhere:</b> LM Studio (AI &amp; models), uv (Coding, used by the voice lab), RustDesk (Media, Remote &amp; System).</li>
+      <li><b>Real ports from the code:</b> llama-server 8090 and 8094, Orpheus speech API 8091, Chatterbox 8092, Orpheus clone API 8095, whisper.cpp 8081 [1], [2].</li>
+      <li><b>Left out:</b> Xcode (Mac only), Omnex Mobile (phone), OmniRoute (switched off in the code) [3].</li>
+      <li><b>Assumptions:</b> sizes, versions, memory, use bars and counts are mock values. The profile is "Alex". Voice lab sizes are estimates.</li>
+    </ul></div>
+  </div>
+  <div class="thumbs">
+    <div><img src="c1a.png">1 · Tile Row</div>
+    <div><img src="c2a.png">2 · Launcher</div>
+    <div><img src="c3a.png">3 · Side Rail</div>
+    <div><img src="c4a.png">4 · Bento + Detail</div>
+    <div><img src="c5a.png">5 · Manager</div>
+  </div>
+  <div class="foot"><span>Omnex · Installs concepts</span><span>Source: docs/installs-concepts</span></div>
+</div>
+
+<!-- Concept 1 -->
+<div class="pg">
+  <h2><span class="n">1</span> Tile Row <small>stacked home; a tile opens a full page of cards</small></h2>
+  <img class="shot" src="c1a.png" style="width:9.3in">
+  <div class="cap">Home: My setup, 6 small tiles (4 categories + Running services + Updates), bundles, Recommended next.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>Everything stacks top to bottom on one screen.</li><li>Running services and Updates are extra tiles in the same row.</li><li>Transition: the tile grows into the page header; Back reverses it.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Downloads: header button; a tray docks at the bottom while installing.</li><li>Running services: its own tile, a header button and Start/Stop on each server card.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 1 · Tile Row · home</span><span>2</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">1</span> Tile Row <small>Voice opened</small></h2>
+  <img class="shot" src="c1b.png" style="width:9.3in">
+  <div class="cap">Voice: Back + breadcrumb, 3-column cards, Orpheus 3B (voice copying) at 61%, servers with port, memory and Stop, the downloads tray and the "Verified ✓" toast.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Closest to what you described.</li><li>Cards show every detail without a click.</li><li>Simple to build on today's card styles.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>Only 6 cards fit per screen; the rest scroll.</li><li>The downloads tray takes about 150 px while active.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 1 · Tile Row · Voice</span><span>3</span></div>
+</div>
+
+<!-- Concept 2 -->
+<div class="pg">
+  <h2><span class="n">2</span> Launcher <small>calm, search-first column; a category slides up as a sheet</small></h2>
+  <img class="shot" src="c2a.png" style="width:9.3in">
+  <div class="cap">Home: big search, 6 square tiles, My setup as a dock of app icons with status, bundles as 3 rows, a floating download pill.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>One centered column, like an app launcher.</li><li>The opened category is a sheet over the page (Back or Esc).</li><li>Items are wide rows; the selected row expands.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Downloads: pill on the home; a bar docked at the bottom of the sheet.</li><li>Running services: a green summary bar at the top of the sheet (ports, memory, Stop all) and a tile.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 2 · Launcher · home</span><span>4</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">2</span> Launcher <small>Voice opened</small></h2>
+  <img class="shot" src="c2b.png" style="width:9.3in">
+  <div class="cap">Voice sheet: servers bar, rows sorted Recommended first, Orpheus 3B (built-in voices) expanded with its server and models, the installing row and the downloads bar.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Very clean; search comes first.</li><li>The sheet makes "everything else is hidden" obvious.</li><li>Rows are fast to scan.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>Leaves side space empty on wide screens.</li><li>The home shows less status than Concepts 1 and 4.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 2 · Launcher · Voice</span><span>5</span></div>
+</div>
+
+<!-- Concept 3 -->
+<div class="pg">
+  <h2><span class="n">3</span> Side Rail <small>a fixed right rail for setup, services, updates and downloads</small></h2>
+  <img class="shot" src="c3a.png" style="width:9.3in">
+  <div class="cap">Home: 4 tiles and the Local voice setup bundle opened inline (untick items, folder, "1 to install · 2.3 GB", Install all). The rail shows My setup, Running services and Updates.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>The rail never leaves; only the main area changes (crossfade).</li><li>Bundles open in place on the page.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Running services and Downloads: always in the rail.</li><li>While a category is open, the rail puts services and downloads first and collapses My setup.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 3 · Side Rail · home</span><span>6</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">3</span> Side Rail <small>Voice opened</small></h2>
+  <img class="shot" src="c3b.png" style="width:9.3in">
+  <div class="cap">Voice: "All categories" back button, 2-column cards; the rail lists voice servers with ports and memory, plus the queue with pause, resume and cancel.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Services and the queue are always visible.</li><li>The bundle list is right on the page.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The rail takes 340 px, so only 2 card columns fit.</li><li>The busiest of the five.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 3 · Side Rail · Voice</span><span>7</span></div>
+</div>
+
+<!-- Concept 4 -->
+<div class="pg">
+  <h2><span class="n">4</span> Bento + Detail <small>tile row over a bento; a category opens as list + detail</small></h2>
+  <img class="shot" src="c4a.png" style="width:9.3in">
+  <div class="cap">Home: 6 small tiles, My setup as a ranked list (status, use this week, quick action), bundles in a side column.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>My setup is ranked by use, with one quick action per row.</li><li>An opened category is a list on the left and full detail on the right.</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>Downloads: header button and the list footer; installing rows show a mini bar.</li><li>Running services: header button, tile and a live server box in the detail.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 4 · Bento + Detail · home</span><span>8</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">4</span> Bento + Detail <small>Voice opened</small></h2>
+  <img class="shot" src="c4b.png" style="width:9.3in">
+  <div class="cap">Voice: all 10 items in the list; Orpheus 3B (built-in voices) selected with every action, the running server and its log, Models for this, ready voices and details.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Best for managing one item in depth.</li><li>The list shows the whole category at once.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>Details for one item at a time.</li><li>The most work to build.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 4 · Bento + Detail · Voice</span><span>9</span></div>
+</div>
+
+<!-- Concept 5 -->
+<div class="pg">
+  <h2><span class="n">5</span> Manager <small>tables like Task Manager, with a bottom panel</small></h2>
+  <img class="shot" src="c5a.png" style="width:9.3in">
+  <div class="cap">Home: slim tile row, bundles in one strip, My setup as a table with version, size and folder, and the bottom panel on Downloads.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>Dense tables instead of cards.</li><li>An opened category gets a banner with Back and bulk actions (Update all, Install missing).</li></ul></div>
+    <div><h3>Where things live</h3><ul><li>A bottom panel with tabs on every view: Downloads, Running services, Log.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 5 · Manager · home</span><span>10</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">5</span> Manager <small>Voice opened</small></h2>
+  <img class="shot" src="c5b.png" style="width:9.3in">
+  <div class="cap">Voice: table with an expanded row (server, models, all actions), the installing row with its text bar, and the Running services tab with port, memory, uptime and Stop.</div>
+  <div class="cols">
+    <div><h3>Pros</h3><ul><li>Fastest for bulk work.</li><li>Queue and services are one click away everywhere.</li><li>Shows install folders.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>Feels technical and less visual.</li><li>The bottom panel takes about 200 px.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 5 · Manager · Voice</span><span>11</span></div>
+</div>
+
+<!-- Comparison -->
+<div class="pg">
+  <h2>Comparison</h2>
+  <table style="margin-top:10px">
+    <tr><th>Concept</th><th>Home layout</th><th>Category opens as</th><th>Running services</th><th>Downloads queue</th><th>Bundles</th><th>Density</th><th>Best for</th></tr>
+    <tr><td>1 Tile Row</td><td>Stacked: setup, 6 tiles, bundles, suggestions</td><td>Full page of 3-column cards</td><td>Tile, header button, card Start/Stop</td><td>Bottom tray while active</td><td>3 cards: See list, Install all</td><td>Medium</td><td>Seeing all details at a glance</td></tr>
+    <tr><td>2 Launcher</td><td>Centered: search, 6 square tiles, icon dock</td><td>Sheet over the page; rows expand</td><td>Summary bar on the sheet, tile</td><td>Pill, then bar on the sheet</td><td>3 rows</td><td>Low</td><td>A calm, search-first page</td></tr>
+    <tr><td>3 Side Rail</td><td>4 tiles + bundle opened inline; fixed rail</td><td>Main area only (2 columns)</td><td>Always in the rail</td><td>Always in the rail</td><td>Opens inline with untick list</td><td>High</td><td>Watching servers and downloads</td></tr>
+    <tr><td>4 Bento + Detail</td><td>6 tiles over ranked setup + bundles</td><td>List + full detail</td><td>Header button, tile, server box with log</td><td>Header button, list footer</td><td>Side column</td><td>Medium</td><td>Managing one item deeply</td></tr>
+    <tr><td>5 Manager</td><td>Slim tiles, bundle strip, setup table</td><td>Banner + table with expanding rows</td><td>Bottom panel tab</td><td>Bottom panel tab</td><td>One strip</td><td>Highest</td><td>Bulk updates and installs</td></tr>
+  </table>
+  <div class="box" style="margin-top:14px"><b>Shared by all five:</b> search across categories, the 3 filters, Recommended first, "Costs money" / "Needs account" badges, text progress (bar, %, speed, ETA), "Verified ✓" SHA-256, a toast when done, Models for this, and Open / Show folder / Update / Uninstall / Move to another drive on installed items.</div>
+  <div class="box"><b>My suggestion (an opinion, yours to overrule):</b> Concept 1 is the closest match to your answers and the simplest to build. Concept 4's detail panel could be added later as the "Details" view of a Concept 1 card. Concepts can also be mixed, for example Concept 1 with Concept 5's bottom panel.</div>
+  <h3 style="font-size:11pt;margin:14px 0 4px">References</h3>
+  <div class="refs">
+    [1] Omnex, "Voice engine preferences," src/lib/voice/engines.ts and src/components/VoiceControlSettings.tsx, branch overhaul, Dec. 2026.<br>
+    [2] Omnex voice lab, "start-all-voice-servers.cmd" and start scripts, G:\OmnexWork\voicelab, Dec. 2026; Omnex, "Push-to-talk speech," src-tauri/src/speech.rs.<br>
+    [3] Omnex, "Install catalog," src/lib/installCatalog.ts, branch overhaul, Dec. 2026.<br>
+    [4] Omnex, "Page layouts spec" and generator kit, docs/page-layouts/SPEC.md and docs/page-layouts/gen-c, Dec. 2026.
+  </div>
+  <div class="foot"><span>Omnex · Installs concepts</span><span>12</span></div>
+</div>
+
+</body>
+</html>

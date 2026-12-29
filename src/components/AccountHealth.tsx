@@ -3,6 +3,7 @@
 // firewall catches and when each device last checked in.
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { askYes } from "../lib/ask";
 
 interface AccountHealth {
   providerId: string; id: string | null; label: string; email: string | null; plan: string | null; active: boolean; signedIn: boolean;
@@ -84,7 +85,7 @@ export function AccountHealthPanel() {
             <thead><tr><th>Device</th><th>Version</th><th>Last checked in</th><th /></tr></thead>
             <tbody>
               {r.devices.map((d) => (
-                <tr key={d.id}><td>{d.name}{d.thisDevice && <span className="chip static small">this device</span>}<div className="muted small">{d.platform}</div></td><td>{d.version}</td><td>{ago(d.lastSeen)}</td><td>{!d.thisDevice && <button className="btn btn-sm btn-ghost" title="Remove this device from the list (an old PC, a reset phone or a test copy)" onClick={() => { if (window.confirm(`Remove "${d.name}" from your devices? If it is still in use, it adds itself back when it next starts.`)) void invoke("fleet_forget_device", { id: d.id }).then(load).catch((e) => setErr(String(e))); }}>Remove</button>}</td></tr>
+                <tr key={d.id}><td>{d.name}{d.thisDevice && <span className="chip static small">this device</span>}<div className="muted small">{d.platform}</div></td><td>{d.version}</td><td>{ago(d.lastSeen)}</td><td>{!d.thisDevice && <button className="btn btn-sm btn-ghost" title="Remove this device from the list (an old PC, a reset phone or a test copy)" onClick={() => void askYes(`Remove "${d.name}" from your devices? If it is still in use, it adds itself back when it next starts.`).then((ok) => { if (ok) void invoke("fleet_forget_device", { id: d.id }).then(load).catch((e) => setErr(String(e))); })}>Remove</button>}</td></tr>
               ))}
             </tbody>
           </table>

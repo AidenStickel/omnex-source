@@ -1,0 +1,65 @@
+<section>
+<h2 id="how">2. How tracking works, in plain words</h2>
+
+<h3>What the camera sees</h3>
+<p>Omnex compares faces only if you set up face recognition (Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person); then it keeps numbers that describe your face, never pictures [23]. It runs three local Google MediaPipe models on each checked frame. Each model returns points, not pictures [7], [15].</p>
+<table class="sm">
+<thead><tr><th style="width:18%">Model</th><th style="width:30%">What it returns</th><th>What Omnex builds from it</th></tr></thead>
+<tr><td><b>Hand landmarker</b> (full model, up to 2 hands)</td><td>21 points per hand: the wrist, then 4 points on each finger. Also 3D "world" points in meters [18], [19].</td><td>Signs, finger counts, swipes, waves, the air pen and drawings.</td></tr>
+<tr><td><b>Face landmarker</b></td><td>Face points and expression scores.</td><td>Expressions (smile, sad, wink and more) and head moves (nod, shake, looks) [8].</td></tr>
+<tr><td><b>Pose landmarker</b> (Lite by default; Full or Heavy as an option)</td><td>Body points: nose, shoulders, elbows, wrists and hips [20].</td><td>Lean in and back, stand up, arms up, clap, stretch, dance, and boxing moves.</td></tr>
+</table>
+<p class="small">In video mode, MediaPipe looks for a palm only when it loses a hand. Otherwise it follows the hand from the last frame, which is faster [19]. Hands that stay in view and move smoothly get the cheaper and steadier path. {INF} This conclusion is drawn from the MediaPipe documentation.</p>
+
+<h3>How it decides: one frame, step by step</h3>
+<div class="pipe">
+<div class="b k"><b>1. Frame</b>The webcam picture, checked up to 30 times a second in hand games and 10 a second for everyday gestures [7].</div>
+<div class="b"><b>2. Points</b>The hand model finds 21 points. In hand games and calibration, a zoomed re-check looks at each hand again. Everyday gestures get it too for small hands [10], [24].</div>
+<div class="b"><b>3. Smooth</b>A One-Euro filter steadies each point. A lost hand is filled in for 150 ms [9], [17].</div>
+<div class="b"><b>4. Shape numbers</b>12 numbers describe the hand: finger bends, reach, thumb place, touch and thumb up. They do not change with size or place [9].</div>
+<div class="b l"><b>5. Read</b>A nearest match against built-in and your own examples. Your small network joins where it measured better [9], [11].</div>
+<div class="b l"><b>6. Vote</b>The sign must win a short vote (300 ms) before it counts. A gesture also needs a hold or a movement [7], [9].</div>
+</div>
+<ul class="tight">
+<li><b>The One-Euro filter</b> smooths hard when the hand is still and follows quickly when it moves. Omnex measures speed in palm sizes per second, so the same settings work near and far [9], [17].</li>
+<li><b>The shape numbers</b> use MediaPipe's 3D world points when the model gives them. Otherwise the picture points are corrected for the picture's 16:9 shape [9].</li>
+<li><b>The nearest match</b> compares those 12 numbers with every example and lets the 5 closest vote. Your own examples count twice. A shape too far from every example reads as "other" [9].</li>
+<li><b>Everyday gestures</b> (wave, thumbs, open palm, point, swipe) use the learned reader for the hand shape. Their movement rules are code (Section 8), but calibration Chapter 4 can now tune the swipe distance, swipe time and wave turns to your takes [7], [24].</li>
+<li><b>Drawings</b> use the $Q recognizer, which compares a drawing with templates as a cloud of points, so stroke order does not matter [9], [21]. Your own drawings become templates: up to 8 from calibration and 6 everyday ones per letter or shape [11], [24].</li>
+</ul>
+
+<h3>How it learns from you</h3>
+<div class="pipe" style="grid-template-columns:repeat(5,1fr)">
+<div class="b"><b>Examples come in</b>Calibration, confirmed game answers, corrections, "Was that a 3?" answers, signs that clearly worked, auto-labels, and the AI teacher [11].</div>
+<div class="b"><b>Split for good</b>About 1 in 5 examples is held out for testing. The same example always lands in the same part [11].</div>
+<div class="b"><b>Build candidates</b>Retuned thresholds, new sign and count networks, a pen network and drawing variations, all from the training part [11].</div>
+<div class="b l"><b>Keep only if better</b>Each piece must score strictly higher on the held-out part, or the old one stays [11].</div>
+<div class="b l"><b>Watch live</b>After 20 live checks, a drop of 10 points rolls the change back on its own [11].</div>
+</div>
+<p>This happens on Stop or finish of a calibration run, after each hand game, at night when the PC is idle, or when you press <b>Improve tracking now</b> [11]. A rollback restores the earlier networks and thresholds, and now the example set too. Your corrections stay (Section 9, item 4).</p>
+
+<h3>What makes it wrong</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Cause</th><th style="width:43%">What happens in the code</th><th>What to do</th></tr></thead>
+<tr><td><b>Dim or flat light</b></td><td>Under 80 of 255 mean brightness is "dim"; under 45 is "dark". The hand model's detection bar drops from 0.5 to 0.4 (0.35 when dark), and the re-check brightens the crop. More false hands get through [10].</td><td>Add a light in front of you.</td></tr>
+<tr><td><b>Backlight</b></td><td>The check compares your face (else your hand) with the rest of a 64 &times; 36 copy. When 12 % or more of the picture is very bright and you are much darker, it says "backlit", lowers the setup score and turns on the poor-light help [10], [24].</td><td>Face the window or close the blind.</td></tr>
+<tr><td><b>Distance</b></td><td>A palm under 7 % of the picture height counts as "far"; above 38 % as "close". After "calibrate my swipes", the swipe distance shrinks when your hand looks smaller than it did in calibration [7], [10], [24].</td><td>Calibrate Chapters 3 and 4.</td></tr>
+<tr><td><b>Angle</b></td><td>A side-on or back-facing hand hides fingers, and their bend numbers become guesses {INF}.</td><td>Chapter 4 teaches tilted, turned, side and back views.</td></tr>
+<tr><td><b>Speed</b></td><td>Motion blur makes a frame read as "other". A swipe needs an open palm or a point in each counted frame, all within 0.45 s [7].</td><td>Keep the hand shape firm while you move.</td></tr>
+<tr><td><b>Background</b></td><td>Hand-colored or busy backgrounds can create false hands, and the model follows up to 2 hands {INF} [7].</td><td>Use a plain wall behind you.</td></tr>
+<tr><td><b>Two hands</b></td><td>Each hand keeps its id unless it jumps more than 3 palm sizes. Crossed hands can swap. Gestures read only the main user's hands [7], [9], [23].</td><td>Keep the second hand down for gestures.</td></tr>
+<tr><td><b>Sleeves, rings, gloves</b></td><td>A sleeve over the wrist moves the wrist point, and every distance is measured from it. Rings and watches change how the hand looks {INF}.</td><td>Sleeves up. Calibrate with what you wear (Chapter 1, Thorough).</td></tr>
+<tr><td><b>Another person</b></td><td>Outside games, only the main user's hands reach gestures (the main user lock, on by default: the biggest, most centered face). In games, any hand counts and teaches the active profile [12], [23].</td><td>Say "it's Sam" or pick the person first. Guest mode pauses gestures.</td></tr>
+</table>
+
+<h3>The 12 shape numbers the reader compares</h3>
+<p class="small">Every sign and count is read from these 12 numbers, with distances in palm sizes (wrist to the index, middle and pinky knuckles) [9]. The weight is how much each group counts in the nearest match [9].</p>
+<table class="sm">
+<thead><tr><th style="width:25%">Numbers</th><th style="width:30%">What they measure</th><th class="num" style="width:9%">Weight</th><th>What can fool them {INF}</th></tr></thead>
+<tr><td>4 finger bends (index to pinky)</td><td>How straight each finger is, from the bend at its three joints, in 3D</td><td class="num">1.0</td><td>A side-on hand hides the bends; fingers pointing at the camera look short.</td></tr>
+<tr><td>4 fingertip reaches</td><td>How far each fingertip reaches from its knuckle</td><td class="num">0.7</td><td>Motion blur; a hand cut off at the picture's edge.</td></tr>
+<tr><td>Thumb span and thumb reach</td><td>Where the thumb sits</td><td class="num">1.0 / 0.5</td><td>A half-tucked thumb: the four / open hand and fist / thumbs up mix-ups.</td></tr>
+<tr><td>Touch</td><td>Whether the thumb and index tips touch</td><td class="num">1.4</td><td>A loose OK or pinch; seen edge-on, the tips overlap without touching.</td></tr>
+<tr><td>Thumb up</td><td>Which way the thumb points in the picture</td><td class="num">1.2</td><td>A tilted camera or a tilted hand.</td></tr>
+</table>
+</section>

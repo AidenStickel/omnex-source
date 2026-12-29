@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phone companion: the CRT Bot widget picks his picture by name at run time, so keep every crt_* drawable when
+     resources are shrunk in release builds. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/crt_*" />

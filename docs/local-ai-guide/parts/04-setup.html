@@ -1,0 +1,169 @@
+<section>
+<h2 id="setup">5. Step-by-step setup guides (Windows)</h2>
+<p>Each guide ends with how it connects to Omnex. Keep model files on a fast NVMe drive, for example <code>G:\AI\models</code> {I}. Omnex menu names come from the current source code [@omx-src]. Omnex never replaces a missing local engine with a cloud one without asking [@omx-src].</p>
+
+<h3>At a glance: where each engine plugs into Omnex</h3>
+<table class="sm">
+<thead><tr><th style="width:21%">Engine</th><th style="width:20%">Address</th><th>Omnex place [@omx-src]</th></tr></thead>
+<tr><td>LM Studio</td><td><code>127.0.0.1:1234</code></td><td>AI &amp; Setup &rarr; Connections and Local models; Voice &rarr; Models &rarr; Thinking</td></tr>
+<tr><td>llama.cpp servers</td><td>Your ports (8081&ndash;8084 above)</td><td>AI &amp; Setup &rarr; Connections (OpenAI-compatible server)</td></tr>
+<tr><td>Ollama</td><td><code>127.0.0.1:11434</code></td><td>Installs &rarr; AI models; AI Chat model menu</td></tr>
+<tr><td>ComfyUI</td><td><code>127.0.0.1:8188</code></td><td>Images page</td></tr>
+<tr><td>Parakeet / Nemotron (sherpa-onnx)</td><td>Local program</td><td>Voice &rarr; Models &rarr; Hearing and Live words</td></tr>
+<tr><td>whisper.cpp</td><td>Local program</td><td>Backup hearing</td></tr>
+<tr><td>Wake word</td><td>Local program</td><td>Voice &rarr; Models &rarr; Wake word</td></tr>
+<tr><td>Kokoro</td><td>Local folder</td><td>Natural voice folder; Voice &rarr; Models &rarr; Fast voice</td></tr>
+<tr><td>Orpheus / Chatterbox</td><td><code>:8095</code> / <code>:8091</code> / <code>:8092</code></td><td>Voice &rarr; Models &rarr; Speaking</td></tr>
+<tr><td>Vision model</td><td>LM Studio</td><td>Voice &rarr; Models &rarr; Eyes</td></tr>
+<tr><td>Embeddings</td><td>LM Studio</td><td>Meaning model health light; meaning ladder</td></tr>
+<tr><td>Kiwix archives</td><td>Local .zim files</td><td>Installs &rarr; Library</td></tr>
+<tr><td>Routing</td><td>&ndash;</td><td>Companion page &rarr; Brain: <b>Auto by task</b>, Faster or Smarter</td></tr>
+</table>
+
+<h3>5.1 LM Studio (home AI and meaning model)</h3>
+<p>LM Studio 0.4.32 is current. It picks flash attention and the load mode for llama.cpp automatically [@lms-0432].</p>
+<ol class="steps">
+<li>Download LM Studio from lmstudio.ai and install it. Open it once so the <code>lms</code> CLI gets added.</li>
+<li>Open <b>Discover</b>. Search a model, for example <code>Qwen3.6-35B-A3B</code>. Pick a GGUF at <b>Q4_K_M</b> (Unsloth "UD" builds are fine).</li>
+<li>Set the models folder to the NVMe drive in <b>My Models</b> {I}.</li>
+<li>Open <b>Developer</b> and start the server. It listens on <code>http://127.0.0.1:1234</code> with an OpenAI-compatible API.</li>
+<li>On each model's load settings, set <b>GPU offload</b> (max for small models), <b>context length</b> (8K quick brain, 32K big brain) and, for MoE models, expert offload to CPU {I}.</li>
+<li>Set the idle <b>TTL</b>. Models loaded on demand (JIT) unload after 60 idle minutes by default. Models loaded with <code>lms load</code> have no TTL. Auto-Evict keeps one JIT model loaded and is on by default [@lms-ttl].</li>
+<li>Pin the quick brain and the meaning model with <code>lms load</code> so they never unload (commands below).</li>
+<li>Optional: turn on speculative decoding (Power User mode). The draft model must share the main model's vocabulary [@lms-spec].</li>
+<li>Optional: add MCP tool servers in Program &rarr; Install &rarr; Edit <code>mcp.json</code>. LM Studio warns that servers can run code and can overflow a local model's context [@lms-mcp].</li>
+</ol>
+<pre><code>lms ls                                   # downloaded models
+lms load qwen3.5-4b --gpu max --context-length 8192 --identifier quick
+lms load text-embedding-nomic-embed-text-v1.5 --identifier meaning
+lms load qwen3.6-35b-a3b --gpu 0.8 --context-length 32768 --ttl 1800 --identifier big
+lms load qwen3.6-35b-a3b --estimate-only # memory estimate before loading
+lms ps                                   # what is loaded now
+lms server start                         # or: lms daemon up (headless)
+lms unload --all</code></pre>
+<p class="small">Flags from the LM Studio CLI docs: <code>--gpu</code> takes 0&ndash;1, <code>off</code> or <code>max</code>; <code>--ttl</code> is in seconds [@lms-cli, lms-load]. Model keys vary; use the names <code>lms ls</code> prints.</p>
+<div class="how"><b>Connect to Omnex:</b> AI &amp; Setup &rarr; Connections finds LM Studio on port 1234 (paste the LM Studio API token if you turned token auth on). AI &amp; Setup &rarr; Local models lists what is loaded. On the Voice page, open <b>Models</b> and pick the quick brain for the <b>Thinking</b> slot. The health light "LM Studio (home AI)" turns green [@omx-src].</div>
+
+<h3>5.2 llama.cpp (llama-server)</h3>
+<p>Use llama.cpp directly for the most control: expert offload, MTP drafts and the Orpheus voice. Current build b13721 ships Windows zips for Vulkan, CUDA 12.4, CUDA 13.5, CPU and ROCm [@lcpp-rel].</p>
+<ol class="steps">
+<li>Download from the llama.cpp GitHub releases page. <b>Today (AMD):</b> <code>llama-&lt;build&gt;-bin-win-vulkan-x64.zip</code>. <b>After NVIDIA:</b> <code>llama-&lt;build&gt;-bin-win-cuda-12.4-x64.zip</code> plus the matching <code>cudart-llama-bin-win-cuda-12.4-x64.zip</code> [@lcpp-rel].</li>
+<li>Unzip both into one folder, for example <code>G:\AI\llama.cpp</code>. Keep the Vulkan folder too, as a fallback.</li>
+<li>Download a GGUF from Hugging Face (Unsloth or the vendor).</li>
+<li>Start a server with one of the commands below. Check every flag with <code>llama-server --help</code>, because flags change between builds.</li>
+<li>Open <code>http://127.0.0.1:&lt;port&gt;</code> in a browser to test chat.</li>
+</ol>
+<pre><code># Today, RX 6600: the quick brain on the CPU so Orpheus keeps the GPU
+llama-server -m Qwen3.5-4B-Q4_K_M.gguf -ngl 0 -c 8192 --port 8081
+
+# After, RTX 3090: big brain with light expert offload and a q8 KV cache
+llama-server -m Qwen3.6-35B-A3B-UD-Q4_K_M.gguf -ngl all --n-cpu-moe 6 -fa on -ctk q8_0 -ctv q8_0 -c 32768 --port 8082
+
+# After: dense 27B with its MTP draft (check the spec-type name with --help)
+llama-server -m Qwen3.8-27B-Q4_K_M.gguf -ngl all -md mtp-Qwen3.8-27B-Q4_0.gguf --spec-type draft-mtp --spec-draft-n-max 2 -fa on -c 32768 --port 8083
+
+# After, with 64 GB RAM: gpt-oss-120b, experts mostly in RAM
+llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -ctv q8_0 -c 32768 --port 8084</code></pre>
+<table class="sm">
+<thead><tr><th style="width:33%">Flag</th><th>What it does</th></tr></thead>
+<tr><td><code>-ngl N|auto|all</code></td><td>Layers on the GPU; default <code>auto</code> [@lcpp-server]</td></tr>
+<tr><td><code>--n-cpu-moe N</code> / <code>--cpu-moe</code></td><td>Experts of the first N layers (or all) stay in system RAM [@lcpp-server]</td></tr>
+<tr><td><code>-ot &lt;regex&gt;=&lt;buffer&gt;</code></td><td>Places matching tensors on a chosen device [@lcpp-server]</td></tr>
+<tr><td><code>-fa on|off|auto</code></td><td>Flash attention; default <code>auto</code> [@lcpp-server]. It added ~5% on the RX 6600 and ~2% on the 3090 in the scoreboards [@lcpp-vk, lcpp-cuda].</td></tr>
+<tr><td><code>-ctk</code> / <code>-ctv q8_0</code></td><td>Quantized KV cache; default f16 [@lcpp-server]</td></tr>
+<tr><td><code>-c N</code></td><td>Context size; 0 = the model's value [@lcpp-server]</td></tr>
+<tr><td><code>-md</code>, <code>--spec-type</code>, <code>--spec-draft-n-max</code></td><td>Draft model or MTP head. <code>--draft-max</code> was replaced by <code>--spec-draft-n-max</code> (default 3) [@lcpp-server, lcpp-spec].</td></tr>
+<tr><td><code>-lm auto|mmap|mlock|...</code></td><td>Load mode. It replaces <code>--mlock</code> and <code>--no-mmap</code> in current builds [@lcpp-server].</td></tr>
+<tr><td><code>-np N</code>, <code>-cb</code></td><td>Parallel slots and continuous batching (on by default) [@lcpp-server]</td></tr>
+<tr><td><code>--jinja</code>, <code>-fit on</code></td><td>Chat templates (on by default); fit unset options to memory (on by default) [@lcpp-server]</td></tr>
+<tr><td><code>--models-dir</code>, <code>--models-max</code>, <code>--sleep-idle-seconds</code></td><td>Router mode: one server swaps among several models [@lcpp-server]</td></tr>
+</table>
+<div class="how"><b>Connect to Omnex:</b> add each server in AI &amp; Setup &rarr; Connections as an OpenAI-compatible server (for example <code>http://127.0.0.1:8082/v1</code>). Omnex already runs its own llama.cpp for the Orpheus voice. After the NVIDIA card arrives, point its llama-server path at the CUDA build [@omx-src].</div>
+</section>
+
+<section class="flow">
+<h3>5.3 Ollama (optional)</h3>
+<p>Ollama is the simplest runner and is optional when LM Studio is present. Version v0.40.26 shipped on December 24, 2026 [@ollama-rel].</p>
+<ol class="steps">
+<li>Install Ollama for Windows from ollama.com. It runs in the background on <code>localhost:11434</code>.</li>
+<li>Get a model: <code>ollama pull &lt;model&gt;</code>, then test it with <code>ollama run &lt;model&gt;</code>.</li>
+<li>Quit Ollama from the tray. Open "Edit environment variables for your account" and set the variables below. Start Ollama again from the Start menu [@ollama-faq].</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:30%">Variable</th><th style="width:18%">Set to</th><th>Why</th></tr></thead>
+<tr><td><code>OLLAMA_KEEP_ALIVE</code></td><td><code>-1</code></td><td>Keeps models loaded forever (default 5 minutes) [@ollama-faq]</td></tr>
+<tr><td><code>OLLAMA_FLASH_ATTENTION</code></td><td><code>1</code></td><td>Forces flash attention on [@ollama-faq]</td></tr>
+<tr><td><code>OLLAMA_KV_CACHE_TYPE</code></td><td><code>q8_0</code></td><td>Halves KV memory; needs flash attention [@ollama-faq]</td></tr>
+<tr><td><code>OLLAMA_CONTEXT_LENGTH</code></td><td><code>8192</code> or more</td><td>Default context is 4096 [@ollama-faq]</td></tr>
+<tr><td><code>OLLAMA_MAX_LOADED_MODELS</code></td><td><code>3</code></td><td>Models kept loaded at once [@ollama-faq]</td></tr>
+</table>
+<div class="how"><b>Connect to Omnex:</b> Installs &rarr; AI models browses Ollama and Hugging Face models. Omnex finds Ollama on port 11434 and lists it in AI Chat's model menu [@omx-src].</div>
+
+<h3>5.4 ComfyUI (images, video, music)</h3>
+<p><b>Today (RX 6600, Windows 10):</b> keep the working install. Do not update ComfyUI past a version that still runs on this card. Current ComfyUI dropped DirectML [@comfy-dml], and its AMD wheels need Windows 11 [@comfy-install]. ComfyUI-Zluda is the fallback that lists the RX 6600 [@comfy-zluda].</p>
+<p><b>After the NVIDIA card:</b></p>
+<ol class="steps">
+<li>Install <b>Comfy Desktop</b> for Windows (needs Windows 10+ and ~4.85 GB per build) [@comfy-desktop], or unzip <code>ComfyUI_windows_portable_nvidia.7z</code> [@comfy-install].</li>
+<li>Turn on the built-in Manager (<code>--enable-manager</code> on the portable build) [@comfy-install].</li>
+<li>In the Manager, install <b>ComfyUI-GGUF</b> and <b>ComfyUI-nunchaku</b> for low-memory model formats [@nunchaku].</li>
+<li>Open the template workflows for Z-Image Turbo, Qwen-Image-2512 and Wan 2.2 from the ComfyUI docs. Each page lists the exact files and folders [@comfy-zimage, comfy-qwen-img, comfy-wan22].</li>
+<li>Put files in the right folders: <code>models/diffusion_models</code>, <code>models/text_encoders</code>, <code>models/vae</code>, <code>models/loras</code>; GGUF files go in <code>models/unet</code> {I}.</li>
+<li>Start with these flags: <code>--listen 127.0.0.1 --port 8188 --use-sage-attention --reserve-vram 2</code>. <code>--reserve-vram</code> leaves room for the voice stack [@comfy-cli] {I}.</li>
+<li>Test a Z-Image Turbo image, then a Qwen-Image image.</li>
+</ol>
+<div class="how"><b>Connect to Omnex:</b> the Images page talks to ComfyUI on port 8188. The API uses <code>POST /prompt</code> to queue, <code>/history</code> and <code>/view</code> for results, <code>/ws</code> for progress and <code>/free</code> to release memory [@comfy-routes]. Calling <code>/free</code> after each run gives the GPU back to the voice {I}.</div>
+
+<h3>5.5 Hearing: Parakeet (sherpa-onnx) and whisper.cpp</h3>
+<ol class="steps">
+<li>Download the Windows sherpa-onnx release (CPU now; CUDA build after the NVIDIA card) [@sherpa].</li>
+<li>Download the Parakeet TDT 0.6B v3 int8 model from the sherpa-onnx ASR model releases [@sherpa, parakeet-v3].</li>
+<li>For live words, add a streaming model: the Nemotron 3.5 ASR streaming ONNX export or a streaming Zipformer [@nemo35-stream, sherpa].</li>
+<li>Add <code>silero_vad.onnx</code> (Silero VAD v6) for end-of-speech detection [@silero].</li>
+<li>For backup hearing, download the whisper.cpp release (Vulkan today, CUDA later) and the <code>large-v3-turbo</code> model at q5 or q8 [@whispercpp, whisper-turbo].</li>
+<li>Test each from a terminal with a short WAV before pointing Omnex at it {I}.</li>
+</ol>
+<div class="how"><b>Connect to Omnex:</b> Voice page &rarr; Models: <b>Hearing</b> (final words), <b>Live words</b> (words while you talk) and <b>Wake word</b> ("Hey Omnex"). Health lights: "Parakeet (fast hearing)" and "whisper.cpp (backup hearing)" [@omx-src].</div>
+</section>
+
+<section class="flow">
+<h3>5.6 Voice: Kokoro, Orpheus and Chatterbox</h3>
+<h4>Kokoro (fast voice, CPU)</h4>
+<ol class="steps">
+<li>Download the sherpa-onnx Windows program and a Kokoro model folder from the sherpa-onnx TTS model releases [@sherpa, kokoro].</li>
+<li>Put the sherpa-onnx program and the Kokoro voices folder inside one folder, for example <code>G:\AI\kokoro</code>.</li>
+<li>In Omnex's voice settings, under the natural voice, press <b>"I already have it: pick its folder&hellip;"</b> or <b>"Use another folder&hellip;"</b> and pick that folder. Omnex reports "No natural voice found" if the program or voices are missing [@omx-src].</li>
+<li>Leave speaker 3 (<code>af_heart</code>, US English) or pick another of the 54 voices [@omx-src, kokoro].</li>
+</ol>
+<div class="card warn"><h4>Important: point the Kokoro folder at the real install</h4><p>Omnex uses Kokoro to say short replies while Orpheus reads longer answers (the "fast quick" setting, on by default) [@omx-src]. If the folder setting is empty or points at an old copy, short replies fall back to the slow main voice. Set the folder once and confirm a short reply such as "Done" plays at once.</p></div>
+<h4>Orpheus (main voice, GPU)</h4>
+<ol class="steps">
+<li>Omnex already runs Orpheus 3B with llama.cpp and the SNAC decoder behind a local OpenAI-compatible speech server. The gated voice-copy API is on port 8095, plain Orpheus on 8091 and Chatterbox on 8092 [@omx-src].</li>
+<li>Use <b>Voice mode</b>. It loads the voice model on the GPU first and moves the home AI to the CPU, so Orpheus keeps real time on the 8 GB card [@omx-src].</li>
+<li><b>After the NVIDIA card:</b> point Omnex's llama-server path at the CUDA build. Try a higher-quality Orpheus quant (Q8). The home AI can return to the GPU beside it {I}.</li>
+</ol>
+<h4>Chatterbox-Turbo (optional voice copy)</h4>
+<ol class="steps">
+<li>Install Python 3.11 and Chatterbox from its model card, in its own virtual environment [@chatterbox-t] {I}.</li>
+<li>Run it as an OpenAI-compatible speech server on port 8092 so Omnex can use it [@omx-src].</li>
+<li>Give it a clean 10-second reference clip [@chatterbox-t].</li>
+</ol>
+<div class="how"><b>Connect to Omnex:</b> Voice page &rarr; Models: <b>Speaking</b> (main voice) and <b>Fast voice</b> (short replies). The speech server address is <code>http://127.0.0.1:8095</code> by default [@omx-src].</div>
+
+<h3>5.7 Meaning model (embeddings)</h3>
+<ol class="steps">
+<li>In LM Studio, download an embedding model: keep <code>nomic-embed-text</code> or get <code>Qwen3-Embedding-0.6B</code> GGUF [@qwen3-emb].</li>
+<li>Pin it with <code>lms load ... --identifier meaning</code> so it never unloads (Section 5.1).</li>
+<li>Embeddings run in a few milliseconds on CPU or GPU {I}. Omnex gives each embedding call 1.5 s before it skips the rung [@omx-src].</li>
+<li>After changing the embedding model, rebuild the meaning index so old and new vectors do not mix {I}.</li>
+</ol>
+<div class="how"><b>Connect to Omnex:</b> the health light "Meaning model" turns green. The meaning ladder uses it on rung 5 (meaning match) [@omx-src].</div>
+
+<h3>5.8 Offline Wikipedia and the Omnex Library</h3>
+<ol class="steps">
+<li>Install Kiwix Desktop for Windows (2.5.1) or kiwix-tools 4.0.0, which includes <code>kiwix-serve</code> [@kiwix-desktop, kiwix-tools].</li>
+<li>Download an English Wikipedia ZIM from download.kiwix.org: <code>wikipedia_en_all_maxi_2026-08.zim</code> (119G, with images), <code>wikipedia_en_all_nopic_2026-06.zim</code> (49G) or <code>wikipedia_en_all_mini_2026-09.zim</code> (13G) [@kiwix-zim]. Use the torrent link for the big files {I}.</li>
+<li>Save it on a large drive. <code>nopic</code> gives the best text value per GB {I}.</li>
+<li>Optional: <code>kiwix-serve --port 8090 wikipedia_en_all_nopic_2026-06.zim</code> serves it in a browser {I}.</li>
+</ol>
+<div class="how"><b>Connect to Omnex:</b> Installs &rarr; Library. Chat answers can quote passages from the Kiwix archives on this PC, offline. The Library's "Set up" button adds openzim-mcp so Claude Code and Codex can read the same archives [@omx-src].</div>
+</section>

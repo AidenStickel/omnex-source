@@ -1,0 +1,72 @@
+<section>
+<h2 id="welcome">17. Welcome home: clap twice and "wake up, daddy's home"</h2>
+<p class="grp-intro">The owner asked for two just-for-fun touches on December 27: clap twice to wake Argus, and "wake up, daddy's home" for a welcome with a song [2]. Both are built. Neither runs by itself when you come back [2].</p>
+
+<h3>17.1 Clap twice to wake</h3>
+<ul class="tight">
+<li>Clap twice, sharply. Argus starts listening, as if you said "Hey Argus". You hear the listening beep [61].</li>
+<li>The two claps must come 0.15 to 0.7 s apart [61].</li>
+<li>It only works while voice control waits for the wake phrase [61].</li>
+<li>A clap is a sudden loud click that dies away within about 0.1 s. Speech and music stay loud longer, so they do not count [61].</li>
+<li>After a double clap, nothing more counts for 1.5 s [61].</li>
+<li>Claps never wake him while the welcome song plays. The song's drums can sound like claps [2], [61].</li>
+<li>Plain code checks the microphone. No AI and no tokens are used [61].</li>
+</ul>
+<table class="sm">
+<thead><tr><th>Setting</th><th>Values</th><th>Default</th></tr></thead>
+<tr><td>Companion page &rarr; Argus: talk &rarr; Welcome home &rarr; <b>Clap twice to wake</b> (<code>device.voice.clapWake</code>)</td><td>on ("1") / off ("0")</td><td>On while Argus is the companion, off with CRT Bot, until you change it [61], [92]</td></tr>
+</table>
+<p class="small">The checkbox saves at once and the live listener picks it up without a restart [92]. It is stored per computer, so it never syncs [61].</p>
+
+<h3>17.2 "Wake up, daddy's home"</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"wake up, daddy's home"</span>, <span class="say">"wake up, dad is home"</span>, <span class="say">"daddy's home"</span></td><td>The full welcome routine below [12], [62].</td><td>Works after a clap, after "Hey Argus" or inside a conversation [2].</td></tr>
+<tr><td><span class="say">"stop the song"</span>, <span class="say">"pause the song"</span>, <span class="say">"end that song"</span></td><td>Stops the song and skips the rest of the routine [2], [12].</td><td>The now-playing card's Stop button does the same [64].</td></tr>
+</table>
+<p class="small">The sentence counts as one command. Argus no longer splits it at the comma, so he does not answer "wake up" first [72].</p>
+
+<h3>17.3 The routine, step by step</h3>
+<ol class="steps">
+<li><b>The line.</b> Argus says <span class="reply">"Welcome home, sir."</span> in his main voice. The form of address follows your setting: "Welcome home, Sam." or just "Welcome home." [62].</li>
+<li><b>The routine waits</b> until the line has finished [2].</li>
+<li><b>The song starts</b> at the set volume, 60% by default [2], [62].</li>
+<li><b>The ring celebration</b> starts with the song. For about 3 s his rings draw in again, faster than the 1.8 s boot. A burst beats every 0.4 s, with a flash and a shockwave ripple. The color runs near white and the rings spin faster, then settle [2], [63].</li>
+<li><b>The cyan light sweep</b> starts too. SignalRGB dims, turns Argus cyan (#2fe6ff) and sweeps the brightness from 10 to 100 in five steps. It holds 1.8 s, then restores your scene, even after a failed step [2], [63].</li>
+<li><b>Four popup cards</b> appear beside him: welcome, now playing, while you were away and system status (Chapter 18) [64].</li>
+<li><b>About 30 s of the song</b> play, then a 3 s fade in 30 steps, then the song stops. A shorter song just plays out [2].</li>
+<li><b>The away briefing:</b> <span class="reply">"Here's what happened while you were away."</span> It covers finished downloads, reminders that rang, Guardian notes and up to two lines he held back. It is at most 4 sentences [2].</li>
+<li>With nothing to tell he says <span class="reply">"Nothing much happened while you were away."</span> [2].</li>
+</ol>
+<ul class="tight">
+<li>With no song set, or a song that fails to load, the line, celebration and lights still run. The briefing follows 1.5 s later [2].</li>
+<li>The light sweep is skipped quietly when Control's SignalRGB switch is off or the API does not answer [2], [63].</li>
+<li>The sweep never changes the "last color" that "lights on" uses [2].</li>
+<li>The routine never touches your wallpaper. Your own wallpaper watcher handles that [2].</li>
+</ul>
+
+<h3>17.4 Ducking: the song gets quieter while you talk</h3>
+<ul class="tight">
+<li>While the song plays, it drops to 25% of the set volume whenever Argus speaks, works, asks or confirms [2].</li>
+<li>It also drops while you talk to him: after "Hey Argus", after a clap, or while your words come in [2].</li>
+<li>The volume eases down in about 150 ms and back up in about 400 ms [2].</li>
+<li>The quiet follow-up window right after the welcome line does not duck [2].</li>
+</ul>
+
+<h3>17.5 Pick the song and its volume</h3>
+<ol class="steps">
+<li>Open the <b>Companion</b> page with Argus out, then the <b>Argus: talk</b> card [2].</li>
+<li>Find the welcome song box. It shows the song's file name [62].</li>
+<li>Click <b>Choose song...</b>. A Windows file dialog opens. It accepts MP3, WAV, OGG, M4A, FLAC, AAC and Opus [2], [62].</li>
+<li>Click <b>Test</b> to hear it at the set volume. The button reads <b>Stop</b> while it plays [2].</li>
+<li>Move the volume slider (0&ndash;100). It also changes a test that is playing [2].</li>
+<li><b>Clear</b> forgets the song [2].</li>
+</ol>
+<table class="sm">
+<thead><tr><th>Setting</th><th>Default</th><th>Stored</th></tr></thead>
+<tr><td><code>device.argus.welcomeSong</code></td><td>No song</td><td>This PC only [62]</td></tr>
+<tr><td><code>device.argus.welcomeVolume</code></td><td>60</td><td>This PC only [62]</td></tr>
+</table>
+<div class="how"><b>Not tested on real hardware yet:</b> whether the song leaks into the microphone during follow-up listening; how SignalRGB restores a Solid Color scene; how the celebration looks at your ring size; how long the voice takes to make the line {NT} [2].</div>
+</section>

@@ -386,8 +386,8 @@ button.st-line:focus-visible { outline: 2px solid var(--accent-soft); outline-of
 .plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 10px; }
 .plan-col { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,.03); }
 .plan-src, .plan-note { margin: 2px 0 0; }
-:root:not([data-theme="carbon"]):not([data-theme="sand"]):not([data-theme="light"]) .plan-meter { background: var(--bg-elev, #1b1830); }
-:root[data-theme="light"] .plan-meter, :root[data-theme="sand"] .plan-meter { background: rgba(0,0,0,.08); }
+:root:not([data-theme="carbon"]):not([data-theme="light"]) .plan-meter { background: var(--bg-elev, #1b1830); }
+:root[data-theme="light"] .plan-meter { background: rgba(0,0,0,.08); }
 
 /* ---------- 5.6.9 full menu everywhere + collapse ---------- */
 .sidebar .collapse-btn { color: var(--text-muted); }

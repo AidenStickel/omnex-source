@@ -7,7 +7,7 @@ export const AI_LOOK: Record<string, [string, string, string]> = {
   groq: ["Q", "#fb923c", "Groq"], xai: ["X", "#94a3b8", "Grok"],
   llamacpp: ["L", "#fbbf24", "Local AI"], jan: ["L", "#fbbf24", "Local AI"], gpt4all: ["L", "#fbbf24", "Local AI"], "local-openai": ["L", "#fbbf24", "Local AI"],
   ollama: ["L", "#fbbf24", "Local AI"], lmstudio: ["L", "#fbbf24", "Local AI"], local: ["L", "#fbbf24", "Local AI"],
-  elevenlabs: ["E", "#f9a8d4", "ElevenLabs"], mock: ["T", "#94a3b8", "Test"],
+  elevenlabs: ["E", "#f9a8d4", "ElevenLabs"],
 };
 // 5.7.1: Carbon Pro is less colorful, so each AI keeps its hue but at low saturation.
 const CARBON_MUTED: Record<string, string> = {

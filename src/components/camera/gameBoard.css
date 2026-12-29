@@ -1,0 +1,49 @@
+/* Companion games Part 5: boards, choices, letter keys and the text box (GameBoard.tsx), in CRT Bot's Neon orange
+   on dark, for the full game window and (gb-compact) the small game card. */
+.gb-root { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.gb-board { display: grid; gap: 6px; width: min(420px, 90%); }
+.gb-cell { aspect-ratio: 1; border: 2px solid rgba(255, 165, 60, 0.55); border-radius: 10px; background: rgba(255, 255, 255, 0.04); color: #fff; font: 800 34px/1 "Audiowide", ui-monospace, monospace; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+.gb-cell:hover:not(:disabled) { border-color: #ffa53c; box-shadow: 0 0 8px rgba(255, 165, 60, 0.5); }
+.gb-cell:disabled { cursor: default; }
+.gb-hot { border-color: #7dff9a; box-shadow: 0 0 12px rgba(125, 255, 154, 0.7); }
+.gb-v-X { color: #ffa53c; text-shadow: 0 0 8px #ffa53c; }
+.gb-v-O { color: #7fc8ff; text-shadow: 0 0 8px #7fc8ff; }
+.gb-c4 { width: min(460px, 92%); gap: 4px; padding: 8px; border-radius: 12px; background: #1d3a8a; }
+.gb-c4 .gb-cell { border-radius: 50%; border: none; background: #0b1020; }
+.gb-c4 .gb-v-R { background: #ff4d4d; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3); }
+.gb-c4 .gb-v-Y { background: #ffd34f; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3); }
+.gb-c4 .gb-hot { outline: 3px solid #7dff9a; }
+.gb-slide { width: min(360px, 80%); }
+.gb-slide .gb-cell { font-size: 26px; background: rgba(255, 165, 60, 0.16); }
+.gb-slide .gb-empty { background: transparent; border-style: dashed; border-color: rgba(255, 255, 255, 0.15); }
+.gb-pads { width: min(320px, 70%); gap: 12px; }
+.gb-pads .gb-cell { opacity: 0.45; border-radius: 18px; font-size: 14px; transition: opacity 0.08s, transform 0.08s; }
+.gb-pads .gb-lit { opacity: 1; transform: scale(1.05); box-shadow: 0 0 22px currentColor, 0 0 18px rgba(255, 255, 255, 0.6); }
+.gb-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: min(620px, 95%); }
+.gb-choice { text-align: left; white-space: normal; border: 1px solid rgba(255, 165, 60, 0.5); background: rgba(255, 255, 255, 0.05); color: #f3ecff; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 15px; }
+.gb-choice:hover:not(:disabled) { border-color: #ffa53c; }
+.gb-choice b { color: #ffa53c; margin-right: 4px; }
+.gb-right { border-color: #7dff9a !important; box-shadow: 0 0 10px rgba(125, 255, 154, 0.6); }
+.gb-wrong { border-color: #ff6b6b !important; opacity: 0.8; }
+.gb-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 560px; }
+.gb-key { width: 34px; height: 34px; border-radius: 8px; border: 1px solid rgba(255, 165, 60, 0.5); background: rgba(255, 255, 255, 0.05); color: #fff; font-weight: 700; cursor: pointer; }
+.gb-key:disabled { opacity: 0.25; cursor: default; }
+.gb-input { display: flex; gap: 6px; width: min(480px, 90%); }
+.gb-input input { flex: 1; padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(255, 165, 60, 0.6); background: rgba(0, 0, 0, 0.4); color: #fff; font-size: 16px; }
+.gb-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gb-mark { fill: none; stroke-width: 0.012; }
+.gb-mark-target { stroke: #ffa53c; fill: rgba(255, 165, 60, 0.25); }
+.gb-mark-throw { stroke: #ff4d4d; fill: rgba(255, 77, 77, 0.55); }
+.gb-mark-hit { stroke: #7dff9a; fill: rgba(125, 255, 154, 0.35); }
+/* The small game card: everything smaller, no keys or text box (say or type in the full window). */
+.gb-compact { gap: 4px; }
+.gb-compact .gb-board { width: 120px; gap: 3px; }
+.gb-compact .gb-c4 { width: 150px; padding: 3px; gap: 2px; }
+.gb-compact .gb-cell { font-size: 14px; border-width: 1px; border-radius: 5px; }
+.gb-compact .gb-pads { width: 90px; gap: 4px; }
+.gb-compact .gb-pads .gb-cell { font-size: 8px; border-radius: 8px; }
+.gb-compact .gb-slide .gb-cell { font-size: 11px; }
+.gb-compact .gb-choices { gap: 3px; }
+.gb-compact .gb-choice { font-size: 10px; padding: 2px 5px; line-height: 1.2; }
+.gb-compact .gb-keys { gap: 2px; max-width: 230px; }
+.gb-compact .gb-key { width: 15px; height: 16px; border-radius: 4px; font-size: 9px; padding: 0; }

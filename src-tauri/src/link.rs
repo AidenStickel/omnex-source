@@ -165,6 +165,8 @@ struct Link {
     app: AppHandle,
     /// sha256(token) → valid until (ms)
     tokens: Arc<Mutex<HashMap<String, i64>>>,
+    /// Phone voice update: the certificate fingerprint, for the pairing reply.
+    fp: String,
 }
 
 /// 5.12: why a phone's token was refused, so the phone can say what to do.
@@ -212,18 +214,50 @@ async fn verify(link: &Link, token: &str) -> Result<(), (StatusCode, &'static st
     out
 }
 
-async fn guard(State(link): State<Link>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
-    if !allowed_peer(peer.ip()) {
-        let _ = link.app.state::<Db>().audit("mobile.link.refused", &peer.ip().to_string());
-        return (StatusCode::FORBIDDEN, "Only Tailscale and home-network devices may connect.").into_response();
+/// Phone voice update: who may in, before any account check (pure, tested).
+#[derive(Debug, PartialEq)]
+enum Admit {
+    /// Let the request through.
+    Pass,
+    Refuse(StatusCode, &'static str),
+    /// A bearer token that isn't a paired phone's: ask the sync server whose it is.
+    CheckAccount(String),
+}
+
+fn admit(path: &str, peer_ok: bool, token: Option<String>, is_paired: impl FnOnce(&str) -> bool) -> Admit {
+    if !peer_ok {
+        return Admit::Refuse(StatusCode::FORBIDDEN, "Only Tailscale and home-network devices may connect.");
     }
-    let Some(token) = bearer(req.headers()) else {
-        return (StatusCode::UNAUTHORIZED, "Sign in to Omnex on the phone first.").into_response();
+    // Pairing with a code shown on the PC needs no sign-in (phone_pair.rs).
+    if path == "/v1/pair" {
+        return Admit::Pass;
+    }
+    let Some(token) = token else {
+        return Admit::Refuse(StatusCode::UNAUTHORIZED, "Sign in to Omnex on the phone first, or pair it with a code (Server → Phone and PCs).");
     };
-    if let Err((code, why)) = verify(&link, &token).await {
-        return (code, why).into_response();
+    // A phone paired with a code on this PC (works while the sync server is down).
+    if is_paired(&token) {
+        return Admit::Pass;
     }
-    next.run(req).await
+    Admit::CheckAccount(token)
+}
+
+async fn guard(State(link): State<Link>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
+    let ok = allowed_peer(peer.ip());
+    let verdict = admit(req.uri().path(), ok, bearer(req.headers()), |t| crate::phone_pair::check_token(&link.app.state::<Db>(), t));
+    match verdict {
+        Admit::Pass => next.run(req).await,
+        Admit::Refuse(code, why) => {
+            if !ok {
+                let _ = link.app.state::<Db>().audit("mobile.link.refused", &peer.ip().to_string());
+            }
+            (code, why).into_response()
+        }
+        Admit::CheckAccount(token) => match verify(&link, &token).await {
+            Ok(()) => next.run(req).await,
+            Err((code, why)) => (code, why).into_response(),
+        },
+    }
 }
 
 fn err(e: impl std::fmt::Display) -> Response {
@@ -320,7 +354,7 @@ struct PhoneImage {
     data: String,
 }
 
-async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
+async fn chat(State(link): State<Link>, headers: HeaderMap, Json(body): Json<ChatIn>) -> Response {
     let app = link.app.clone();
     let privacy = match body.privacy.as_deref() {
         Some("allow") => Privacy::Allow,
@@ -350,6 +384,11 @@ async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
             Err(e) => return err(e),
         }
     }
+    // N206: the home AI answers one or two questions at a time; devices wait their turn and see it.
+    if crate::home_queue::is_home(&app.state::<Db>(), &body.provider_id, &body.model) {
+        drop(sink);
+        return home_chat(app, &headers, conv, body.provider_id, body.model, body.text, privacy, atts);
+    }
     let (stream_id, message_id) = match crate::gateway::begin_chat(&app, &conv, &body.provider_id, &body.model, &body.text, privacy, &atts, sink) {
         Ok(v) => v,
         Err(e) => return err(e),
@@ -363,6 +402,58 @@ async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
     });
     use futures_util::StreamExt;
     Sse::new(head.chain(body)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))).into_response()
+}
+
+/// N206: a home-AI chat through the queue. The stream starts at once with `queue` events (place and
+/// expected wait), then the usual `conversation` event and the answer. The device id comes from the
+/// `X-Omnex-Device` header (per-device limits).
+#[allow(clippy::too_many_arguments)]
+fn home_chat(app: AppHandle, headers: &HeaderMap, conv: String, provider: String, model: String, text: String, privacy: Privacy, atts: Vec<String>) -> Response {
+    let device = crate::home_queue::device_key(headers.get("x-omnex-device").and_then(|v| v.to_str().ok()));
+    let ticket = match crate::home_queue::HOME.join(&device, now_ms()) {
+        Ok(t) => t,
+        Err(why) => return (StatusCode::TOO_MANY_REQUESTS, Json(json!({ "error": why }))).into_response(),
+    };
+    let (qrx, crx) = crate::home_queue::queued(ticket, move |sink| {
+        crate::gateway::begin_chat(&app, &conv, &provider, &model, &text, privacy, &atts, sink)
+            .map(|(stream_id, message_id)| json!({ "conversationId": conv, "streamId": stream_id, "messageId": message_id }))
+            .map_err(|e| e.to_string())
+    });
+    let head = futures_util::stream::unfold(qrx, |mut rx| async move {
+        let v = rx.recv().await?;
+        let ev = if v["event"] == "conversation" { Event::default().event("conversation").json_data(&v["data"]) } else { Event::default().json_data(&v) };
+        Some((Ok::<_, Infallible>(ev.unwrap_or_else(|_| Event::default().data("{}"))), rx))
+    });
+    let body = futures_util::stream::unfold(crx, |mut rx| async move {
+        let e = rx.recv().await?;
+        let ev = Event::default().json_data(&e).unwrap_or_else(|_| Event::default().data("{}"));
+        Some((Ok::<_, Infallible>(ev), rx))
+    });
+    use futures_util::StreamExt;
+    Sse::new(head.chain(body)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))).into_response()
+}
+
+/// N206: the home AI's queue and limits, for devices.
+async fn home(State(link): State<Link>) -> Json<Value> {
+    let db = link.app.state::<Db>();
+    Json(json!({ "queue": crate::home_queue::HOME.view(), "wake": wake_for(&addresses()), "pc": db.device_id() }))
+}
+
+/// N206: the wake-on-LAN details for this PC's home-network address (checked at most every 10 minutes).
+fn wake_for(addrs: &[Value]) -> Option<crate::home_queue::Wake> {
+    static CACHE: Mutex<Option<(i64, String, Option<crate::home_queue::Wake>)>> = Mutex::new(None);
+    let ip = addrs.iter().find(|a| a["kind"] == "wifi").and_then(|a| a["ip"].as_str())?.to_string();
+    let now = now_ms();
+    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, cip, w)) = c.as_ref()
+        && cip == &ip
+        && now - at < 10 * 60_000
+    {
+        return w.clone();
+    }
+    let w = crate::home_queue::wake_info(&ip);
+    *c = Some((now, ip, w.clone()));
+    w
 }
 
 #[derive(Deserialize)]
@@ -382,6 +473,40 @@ async fn code_action(Json(action): Json<Value>) -> Response {
     match tauri::async_runtime::spawn_blocking(move || crate::code::dispatch(action, true)).await {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err(e)) => err(e),
+        Err(e) => err(e),
+    }
+}
+
+/// Phone voice update: pair with the 6-digit code the PC shows.
+async fn pair(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    match crate::phone_pair::pair_request(&link.app, &body, &link.fp) {
+        Ok(v) => Json(v).into_response(),
+        Err((code, msg)) => (StatusCode::from_u16(code).unwrap_or(StatusCode::UNAUTHORIZED), Json(json!({ "error": msg }))).into_response(),
+    }
+}
+
+/// Phone voice update: "Hey Omnex" from the phone (phone_voice.rs).
+async fn voice(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    match crate::phone_voice::handle(&link.app, body).await {
+        Ok(v) => Json(v).into_response(),
+        Err(crate::phone_voice::Refused(code, msg)) => (StatusCode::from_u16(code).unwrap_or(StatusCode::BAD_REQUEST), Json(json!({ "error": msg }))).into_response(),
+    }
+}
+
+/// Phone voice 9.5: a voice turn with the spoken reply streamed (phone_voice_stream.rs).
+async fn voice_stream(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    crate::phone_voice_stream::handle(&link.app, body).await
+}
+
+/// Phone voice 9.5: only what was said, for phone commands (phone_voice_stream.rs).
+async fn voice_hear(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    crate::phone_voice_stream::handle_hear(&link.app, body).await
+}
+
+/// Phone voice update: home AI engines, graphics card mode and Learn from the phone (phone_extras.rs).
+async fn pcx(State(link): State<Link>, Json(action): Json<Value>) -> Response {
+    match crate::phone_extras::dispatch(&link.app, action).await {
+        Ok(v) => Json(v).into_response(),
         Err(e) => err(e),
     }
 }
@@ -412,7 +537,7 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
         let config = axum_server::tls_rustls::RustlsConfig::from_pem(cert.into_bytes(), key.into_bytes())
             .await
             .map_err(|e| AppError::Invalid(format!("Link TLS setup failed: {e}")))?;
-        let link = Link { app: app.clone(), tokens: Arc::new(Mutex::new(HashMap::new())) };
+        let link = Link { app: app.clone(), tokens: Arc::new(Mutex::new(HashMap::new())), fp: fp.clone() };
         let router = Router::new()
             .route("/v1/hello", get(hello))
             .route("/v1/status", get(status))
@@ -424,10 +549,23 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             .route("/v1/control", post(control))
             .route("/v1/chat", post(chat))
             .route("/v1/chat/cancel", post(cancel))
+            // N206: the home AI's queue for devices.
+            .route("/v1/home", get(home))
             // 5.10 (N150, N151): Code sessions from the phone and from other PCs.
             .route("/v1/code", post(code_action))
             // 5.11: browser tasks from the phone (list, start, approve, stop).
             .route("/v1/chrome", post(chrome_action))
+            // Phone voice update: pairing without the sync server, and voice commands.
+            .route("/v1/pair", post(pair))
+            .route("/v1/pcx", post(pcx))
+            .route("/v1/voice", post(voice).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
+            // Phone voice 9.5: streamed replies, and hearing only (phone_voice_stream.rs).
+            .route("/v1/voice/stream", post(voice_stream).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
+            .route("/v1/voice/hear", post(voice_hear).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
+            // Phone companion: CRT Bot's check-in, pokes and hand-off; the phone as a second camera.
+            .route("/v1/companion", get(phone_routes::companion_get).post(phone_routes::companion_post))
+            .route("/v1/camera", get(phone_routes::camera_ask))
+            .route("/v1/camera/frame", post(phone_routes::camera_frame).layer(DefaultBodyLimit::max(crate::camera::phone_cam::MAX_FRAME + 4096)))
             // 5.12: photos from the phone are larger than axum's 2 MB default.
             .layer(DefaultBodyLimit::max(BODY_LIMIT))
             .layer(middleware::from_fn_with_state(link.clone(), guard))
@@ -443,12 +581,15 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
         *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some((handle, p));
         let _ = db.audit("mobile.link.start", &p.to_string());
     }
+    let addrs = addresses();
     let info = json!({
         "device": db.device_id(),
         "name": crate::mobile::device_name(),
         "port": p,
         "fingerprint": fp,
-        "addresses": addresses(),
+        // N206: lets the phone wake this PC from the same Wi-Fi.
+        "wake": wake_for(&addrs),
+        "addresses": addrs,
         "updatedAt": now_ms(),
     });
     // Synced, so the phone learns where to connect and which certificate to trust.
@@ -466,109 +607,7 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
     Ok(json!({ "running": true, "port": p, "fingerprint": info["fingerprint"], "addresses": info["addresses"] }))
 }
 
+mod phone_routes;
+
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_private_networks_may_connect() {
-        for ok in ["100.101.102.103", "100.64.0.1", "192.168.1.20", "10.0.0.5", "172.20.1.1", "127.0.0.1", "169.254.3.4", "::1", "fd7a:115c:a1e0::1", "fe80::1", "::ffff:192.168.1.2"] {
-            assert!(allowed_peer(ok.parse().unwrap()), "{ok}");
-        }
-        for bad in ["8.8.8.8", "100.128.0.1", "100.63.255.255", "172.32.0.1", "2001:4860:4860::8888", "::ffff:8.8.8.8", "203.0.113.9"] {
-            assert!(!allowed_peer(bad.parse().unwrap()), "{bad}");
-        }
-    }
-
-    #[test]
-    fn bearer_tokens_are_parsed_strictly() {
-        let mut h = HeaderMap::new();
-        assert!(bearer(&h).is_none());
-        h.insert("authorization", "Basic abc".parse().unwrap());
-        assert!(bearer(&h).is_none());
-        h.insert("authorization", "Bearer   ".parse().unwrap());
-        assert!(bearer(&h).is_none());
-        h.insert("authorization", "Bearer eyJ.abc.def".parse().unwrap());
-        assert_eq!(bearer(&h).as_deref(), Some("eyJ.abc.def"));
-    }
-
-    #[tokio::test]
-    async fn serves_https_with_the_generated_certificate() {
-        let _ = rustls::crypto::ring::default_provider().install_default();
-        let ck = rcgen::generate_simple_self_signed(vec!["omnex-pc".to_string()]).unwrap();
-        let (cert, key) = (ck.cert.pem(), ck.key_pair.serialize_pem());
-        let expected = fingerprint(ck.cert.der());
-        let config = axum_server::tls_rustls::RustlsConfig::from_pem(cert.into_bytes(), key.into_bytes()).await.unwrap();
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let addr = listener.local_addr().unwrap();
-        let router: Router = Router::new().route("/v1/ping", get(|| async { "pong" }));
-        let handle = axum_server::Handle::new();
-        let h2 = handle.clone();
-        tokio::spawn(async move { axum_server::from_tcp_rustls(listener, config).handle(h2).serve(router.into_make_service()).await });
-        handle.listening().await;
-        // The phone pins the fingerprint; here we only check TLS works end to end.
-        let client = reqwest::Client::builder().danger_accept_invalid_certs(true).tls_info(true).build().unwrap();
-        let res = client.get(format!("https://{addr}/v1/ping")).send().await.unwrap();
-        let info = res.extensions().get::<reqwest::tls::TlsInfo>().and_then(|t| t.peer_certificate().map(fingerprint));
-        assert_eq!(res.text().await.unwrap(), "pong");
-        assert_eq!(info.as_deref(), Some(expected.as_str()), "served certificate matches the published fingerprint");
-        handle.shutdown();
-    }
-
-    /// 5.12 (MOB-03): a chat with several phone photos is far over axum's 2 MB default.
-    #[tokio::test]
-    async fn photo_sized_bodies_fit_under_the_link_limit() {
-        // 4 photos of 6 MB, base64, plus text (checked when compiling).
-        const _: () = assert!(BODY_LIMIT >= 4 * 6 * 1024 * 1024 * 4 / 3 + 64 * 1024);
-        async fn serve(router: Router) -> (SocketAddr, axum_server::Handle) {
-            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-            let addr = listener.local_addr().unwrap();
-            let handle = axum_server::Handle::new();
-            let h2 = handle.clone();
-            tokio::spawn(async move { axum_server::from_tcp(listener).handle(h2).serve(router.into_make_service()).await });
-            handle.listening().await;
-            (addr, handle)
-        }
-        let echo = |limit: Option<usize>| {
-            let r = Router::new().route("/v1/chat", post(|Json(v): Json<Value>| async move { v["images"][0]["data"].as_str().map(str::len).unwrap_or(0).to_string() }));
-            match limit {
-                Some(l) => r.layer(DefaultBodyLimit::max(l)),
-                None => r,
-            }
-        };
-        // About 8 MB of base64, like two or three camera photos.
-        let body = json!({ "text": "what is this?", "images": [{ "name": "a.jpg", "data": "A".repeat(8 * 1024 * 1024) }] });
-        let client = reqwest::Client::new();
-        let (plain, h1) = serve(echo(None)).await;
-        // axum's default refuses it: a 413, or the connection closes before the upload ends.
-        if let Ok(res) = client.post(format!("http://{plain}/v1/chat")).json(&body).send().await {
-            assert_eq!(res.status(), reqwest::StatusCode::PAYLOAD_TOO_LARGE);
-        }
-        let (limited, h2) = serve(echo(Some(BODY_LIMIT))).await;
-        let res = client.post(format!("http://{limited}/v1/chat")).json(&body).send().await.unwrap();
-        assert_eq!(res.status(), reqwest::StatusCode::OK);
-        assert_eq!(res.text().await.unwrap(), (8 * 1024 * 1024).to_string());
-        h1.shutdown();
-        h2.shutdown();
-    }
-
-    /// 5.12 (MOB-23): the phone learns why its token was refused.
-    #[test]
-    fn refused_tokens_say_why() {
-        assert!(verdict(Some(200), true).is_ok());
-        assert_eq!(verdict(Some(200), false).unwrap_err().1, "This phone is signed in to a different Omnex account.");
-        let (code, why) = verdict(Some(401), false).unwrap_err();
-        assert_eq!(code, StatusCode::UNAUTHORIZED);
-        assert!(why.contains("expired"));
-        assert_eq!(verdict(None, false).unwrap_err().0, StatusCode::SERVICE_UNAVAILABLE, "an unreachable sync server isn't a wrong account");
-        assert_eq!(verdict(Some(502), false).unwrap_err().0, StatusCode::SERVICE_UNAVAILABLE);
-    }
-
-    #[test]
-    fn certificate_fingerprints_are_sha256_hex_pairs() {
-        let ck = rcgen::generate_simple_self_signed(vec!["omnex-pc".to_string()]).unwrap();
-        let fp = fingerprint(ck.cert.der());
-        assert_eq!(fp.len(), 32 * 3 - 1);
-        assert_eq!(pem_der(&ck.cert.pem()).map(|d| fingerprint(&d)), Some(fp));
-    }
-}
+mod tests;

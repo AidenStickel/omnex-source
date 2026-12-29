@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ProviderIcon } from "../components/ProviderIcon";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import "../pills-libai.css";
 
 const openExternal = (url: string) => openUrl(url).catch(() => {});
 

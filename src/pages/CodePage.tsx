@@ -3,23 +3,33 @@
 // launcher). Environments are local folders; each session is Claude Code or Codex in its own worktree.
 import { GlassRing } from "../components/GlassRing";
 import { useGreeting } from "../lib/greeting";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, OPEN_CODE_SESSION, stateOf, useCodeState, type Environment, type ExternalSession, type Host, type Mode, type Session, type Snapshot } from "../lib/code";
+import { agentOptions, isAcp } from "../lib/acp";
 import { useLook } from "../lib/looks";
 import { errorText } from "../lib/api";
 import { SidePanel } from "../components/code/SidePanel";
 import { EnvDialog, EnvList, EnvPicker, ImportDialog, SyncBanner } from "../components/code/Envs";
 import { Composer, KeepGoingDialog, ModeChip, PickChip, SessionComposer, Transcript } from "../components/code/SessionView";
-import { PrPanel, ReviewPanel } from "../components/code/Review";
-import { FilesPanel, InstructionsPanel, RunPanel, TermPanel, ToolsPanel } from "../components/code/Panels";
+import { ProofCard } from "../components/code/ProofCard";
+import { boardLabel } from "../lib/proof";
+import { CodePane, type Panel } from "../components/code/CodePane";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Ico } from "../components/code/Ico";
 import "../code.css";
 import "../code2.css";
+import "../pills-code.css";
+import { useSettings } from "../lib/settings";
+import { isPillTheme } from "../lib/themes";
+import { HubActions } from "../components/pills/PillShell";
+import { SessionsColumn } from "../components/code/SessionsColumn";
+import { MiniDiff, PanelSeg, SessionLine, SummaryRow } from "../components/code/SlateBits";
+import { useShown } from "../components/code/useShown";
 import { TOGGLE_SIDE_PANEL } from "../lib/shellEvents";
+import { HomeAiBar, PlaceChip, useHomeCheck } from "../components/code/HomeAi";
+import { loadHomeAi, otherPlace, placeName, placeOf, placeTitle, saveHomeAi, startDecision, type HomeAi, type HomeCheck, type Place } from "../lib/homeAi";
 
-type Panel = "changes" | "terminal" | "files" | "run" | "test" | "pr" | "instructions" | "tools";
 const ENV_KEY = "omnex.codeEnv";
 const SES_KEY = "omnex.codeSession";
 const SIDE_KEY = "omnex.codeSideHidden";
@@ -27,8 +37,9 @@ const OPTS_KEY = "omnex.codeStart";
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* storage unavailable */ } };
 
-interface StartOpts { agent: "claude" | "codex"; account: string; model: string; effort: string; mode: Mode; worktree: boolean }
-const DEFAULT_OPTS: StartOpts = { agent: "claude", account: "", model: "smart", effort: "high", mode: "ask", worktree: true };
+/** agent: claude | codex | acp:<id> (N182). */
+interface StartOpts { agent: string; account: string; model: string; effort: string; mode: Mode; worktree: boolean; place: Place }
+const DEFAULT_OPTS: StartOpts = { agent: "claude", account: "", model: "smart", effort: "high", mode: "ask", worktree: true, place: "cloud" };
 
 function useHosts() {
   const [h, setH] = useState<{ server: { name: string } | null; isServer: boolean }>({ server: null, isServer: false });
@@ -50,6 +61,10 @@ function Board({ snap, onOpen }: { snap: Snapshot; onOpen: (id: string) => void 
 
 export function CodePage() {
   const look = useLook();
+  // Pill Tabs (Clean Slate): sessions column + soft transcript panel; the classic looks keep the side panel.
+  const slate = isPillTheme(useSettings().settings.theme);
+  const root = useRef<HTMLDivElement>(null);
+  const shown = useShown(root);
   const greeting = useGreeting();
   const hosts = useHosts();
   const [host, setHost] = useState<Host>("local");
@@ -66,12 +81,18 @@ export function CodePage() {
     return () => window.removeEventListener(TOGGLE_SIDE_PANEL, t);
   }, []);
   const [toast, setToast] = useState<string | null>(null);
-  const [keepGoing, setKeepGoing] = useState(false);
+  const [keepGoing, setKeepGoing] = useState<false | true | Place>(false);
+  // 5.14 (N181): the Home AI preset and the server check (only while Home is picked).
+  const [homeAi, setHomeAiRaw] = useState<HomeAi>(loadHomeAi);
+  const setHomeAi = (h: HomeAi) => { setHomeAiRaw(h); saveHomeAi(h); };
+  const [homeWarned, setHomeWarned] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; label: string; danger?: boolean; run: () => void } | null>(null);
   const [opts, setOpts] = useState<StartOpts>(() => { try { return { ...DEFAULT_OPTS, ...JSON.parse(read(OPTS_KEY) ?? "{}") }; } catch { return DEFAULT_OPTS; } });
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const home = opts.place === "home";
+  const { check: homeCheck, recheck } = useHomeCheck(home && !sessionId, homeAi, host);
 
   useEffect(() => { write(ENV_KEY, envId); }, [envId]);
   useEffect(() => { write(SES_KEY, sessionId); }, [sessionId]);
@@ -137,8 +158,19 @@ export function CodePage() {
   const start = async (prompt: string) => {
     if (!env) { setDialog("new"); return; }
     setErr(null);
+    // 5.14 (N181): Home asks the server first; a missing one stops, a loading one asks once.
+    let force = false;
+    if (home) {
+      const c = await codeCall<HomeCheck>({ type: "homeCheck", url: homeAi.baseUrl, model: homeAi.model }, host).catch(() => null);
+      const msg = c?.warning || c?.message || "Omnex couldn't reach the home AI server.";
+      const d = c ? startDecision(c, homeWarned === msg) : "stop";
+      if (d === "stop") { setErr(msg); throw new Error(msg); }
+      if (d === "ask") { setHomeWarned(msg); setErr(`${msg} Send again to start anyway.`); throw new Error(msg); }
+      force = d === "force";
+    }
     try {
-      const s = await codeCall<Session>({ type: "start", envId: env.id, prompt, agent: opts.agent, account: opts.account || null, model: opts.model, effort: opts.effort, mode: opts.mode, worktree: opts.worktree }, host);
+      const s = await codeCall<Session>({ type: "start", envId: env.id, prompt, agent: home ? "claude" : opts.agent, account: home ? null : opts.account || null, model: opts.model, effort: opts.effort, mode: opts.mode, worktree: opts.worktree, place: opts.place, homeAi: home ? homeAi : null, force }, host);
+      setHomeWarned(null);
       setSessionId(s.id);
       reload();
     } catch (e) {
@@ -181,18 +213,30 @@ export function CodePage() {
 
   const header = () => {
     const s = session;
+    const title = renaming !== null && s ? (
+      <input className="cx-in cx-rename" autoFocus value={renaming} onChange={(e) => setRenaming(e.target.value)} onBlur={() => { void call({ type: "rename", id: s.id, title: renaming }); setRenaming(null); }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(null); }} aria-label="Session name" />
+    ) : (
+      <b onDoubleClick={() => s && setRenaming(s.title)} title={s ? "Double-click to rename" : undefined}>{s ? s.title : "New session"}</b>
+    );
+    const moveBtn = s && !s.finished && <button className="cx-chip cx-ghost" onClick={() => setKeepGoing(otherPlace(placeOf(s)))} title="Carry this task over with a short written handoff">Move to {placeName(otherPlace(placeOf(s)))}</button>;
+    const panels = panelButtons();
+    if (slate) return (
+      <header className="cx-mh pc-th">
+        <div className="pc-tt">{title}{s && <SessionLine s={s} />}</div>
+        <span className="cx-sp" />
+        {moveBtn}
+        <PanelSeg panel={panel} onPick={setPanel} changes={s?.filesChanged || undefined} hasSession={!!s} />
+        {panels}
+      </header>
+    );
     const left = look.picker === "breadcrumb" ? (
       <div className="cx-crumbs">{picker("breadcrumb")}{s?.branch && <><span className="cx-sl">/</span><span className="cx-crumb"><Ico n="branch" s={13} />{s.branch}</span></>}{s && <><span className="cx-sl">/</span><span className="cx-crumb cx-t">{s.title}</span></>}</div>
     ) : (
       <div className="cx-h-t">
-        {renaming !== null && s ? (
-          <input className="cx-in cx-rename" autoFocus value={renaming} onChange={(e) => setRenaming(e.target.value)} onBlur={() => { void call({ type: "rename", id: s.id, title: renaming }); setRenaming(null); }} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); if (e.key === "Escape") setRenaming(null); }} aria-label="Session name" />
-        ) : (
-          <b onDoubleClick={() => s && setRenaming(s.title)} title={s ? "Double-click to rename" : undefined}>{s ? s.title : "New session"}</b>
-        )}
+        {title}
         {s?.branch && <span className="cx-chip cx-ghost"><Ico n="branch" s={12} />{s.branch}</span>}
         {s?.worktree && <span className="cx-chip cx-ghost" title={s.worktree}><Ico n="worktree" s={12} />worktree</span>}
-        {s && <span className={"cx-chip cx-ghost cx-st-" + stateOf(s)}>{s.status === "waiting" ? "Needs you" : s.status === "limited" ? "Out of usage" : s.finished ? s.finished === "handedOff" ? "Moved" : s.finished : s.status}</span>}
+        {s && <span className={"cx-chip cx-ghost cx-st-" + stateOf(s)}>{s.status === "waiting" ? "Needs you" : s.status === "limited" ? "Out of usage" : s.finished ? s.finished === "handedOff" ? "Moved" : s.finished : s.status === "idle" ? boardLabel(s) : s.status}</span>}
       </div>
     );
     return (
@@ -201,30 +245,36 @@ export function CodePage() {
         <span className="cx-sp" />
         {look.picker === "topbar" && picker("topbar")}
         {s && <span className="cx-chip cx-ghost" title={s.accountLabel ?? "This computer's sign-in"}><Ico n="code" s={12} />{agentName(s.agent)}</span>}
+        {s && <span className="cx-chip cx-ghost" title={placeTitle(placeOf(s), s.homeAi?.model)}><Ico n={placeOf(s) === "home" ? "laptop" : "globe"} s={12} />{placeName(placeOf(s))}</span>}
+        {moveBtn}
         {s && (s.costUsd > 0 || s.planPct != null || s.contextPct != null) && (
           <span className="cx-chip cx-ghost" title="Cost, plan used and context in use">
             {s.costUsd > 0 ? `$${s.costUsd.toFixed(2)}` : ""}{s.planPct != null ? `${s.costUsd > 0 ? " · " : ""}plan ${Math.round(s.planPct)}%` : ""}{s.tokensOut ? ` · ${s.tokensOut < 1000 ? s.tokensOut : (s.tokensOut / 1000).toFixed(1) + "k"} out` : ""}{s.contextPct != null ? ` · ctx ${Math.round(s.contextPct)}%` : ""}
           </span>
         )}
+        {panels}
+      </header>
+    );
+  };
+  const panelButtons = () => (
         <div className="cx-panels">
-          {pbtn("changes", "diff", "Changes (review)", session?.filesChanged || undefined)}
-          {pbtn("terminal", "terminal", "Terminal")}
+          {!slate && pbtn("changes", "diff", "Changes (review)", session?.filesChanged || undefined)}
+          {!slate && pbtn("terminal", "terminal", "Terminal")}
           {pbtn("files", "folder", "Files")}
           {pbtn("run", "play", "Run and preview")}
           {pbtn("test", "test", "Tests")}
           {session?.branch && pbtn("pr", "pr", "Pull request", session.pr ? `#${session.pr.number}` : undefined)}
           {pbtn("instructions", "docs", "Instructions (CLAUDE.md and AGENTS.md)")}
           {pbtn("tools", "plug", "Skills and connectors for this project")}
-          {session && local && <button className="cx-ib" onClick={() => void call({ type: "openTerminal", id: session.id })} title="Open in terminal (the CLI, resumed)"><Ico n="open" /></button>}
+          {local && (env || session) && pbtn("voice", "mic", "Voice lines for this game (Voice Studio)")}
+          {session && local && placeOf(session) === "cloud" && <button className="cx-ib" onClick={() => void call({ type: "openTerminal", id: session.id })} title="Open in terminal (the CLI, resumed)"><Ico n="open" /></button>}
           {session?.agentSession && <button className="cx-ib" onClick={() => void call<Session>({ type: "fork", id: session.id }, "Side chat opened").then((s) => setSessionId(s.id))} title="Side chat: a fork of this session"><Ico n="side" /></button>}
           {session && <button className="cx-ib" onClick={() => {
             const s = session;
             setConfirm({ title: `Delete "${s.title}"?`, body: s.worktree && !s.shared && !s.finished ? "Finish it first (Merge, Keep as branch or Discard) so its worktree isn't left behind; Omnex will say so if it's still open." : "Removes the session and its log from Omnex. Files and branches stay. This can't be undone.", label: "Delete", danger: true, run: () => void call({ type: "delete", id: s.id }, "Session deleted").then(() => setSessionId(null)) });
           }} title="Delete this session"><Ico n="x" /></button>}
         </div>
-      </header>
-    );
-  };
+  );
 
   const startScreen = () => {
     const accounts = snap?.accounts.filter((a) => a.agent === opts.agent) ?? [];
@@ -233,7 +283,8 @@ export function CodePage() {
       : [{ id: "smart", label: "Smart pick", desc: "Codex's default for your plan" }];
     const chips = (
       <>
-        {look.picker === "composer" && picker("composer")}
+        {(look.picker === "composer" || (slate && look.picker === "topbar")) && picker("composer")}
+        <PlaceChip place={opts.place} onPick={(p) => { setOpts({ ...opts, place: p, ...(p === "home" ? { agent: "claude" as const, account: "", model: "smart" } : {}) }); setErr(null); setHomeWarned(null); }} />
         <ModeChip mode={opts.mode} worktree={opts.worktree} onPick={(m) => setOpts({ ...opts, mode: m })} />
         <button className="cx-chip cx-ghost" onClick={() => setMore((m) => !m)} aria-expanded={more}>{more ? "Fewer options" : "More options"}<Ico n={more ? "chevU" : "chevD"} s={12} /></button>
       </>
@@ -247,13 +298,15 @@ export function CodePage() {
         <p className="cx-m">{env ? <>Working in <b>{env.name}</b>{env.folders[0] ? <> · <code>{env.folders[0]}</code></> : null}</> : "Pick an environment, then describe the task."}</p>
         {look.picker === "home" && <div className="cx-home-pk">{picker("home", true)}</div>}
         {err && <p className="cx-err">{err}</p>}
-        <Composer autoFocus host={host} envId={env?.id} placeholder={`Ask ${agentName(opts.agent)} to build or change something…  Type @ for files, folders, notes, chats or web pages`} onSend={start} extra={chips} />
+        {home && <HomeAiBar value={homeAi} onChange={(h) => { setHomeAi(h); setHomeWarned(null); }} check={homeCheck} onRecheck={recheck} />}
+        <Composer autoFocus host={host} envId={env?.id} placeholder={home ? "Ask your home AI to build or change something…  Type @ for files, folders, notes, chats or web pages" : `Ask ${agentName(opts.agent)} to build or change something…  Type @ for files, folders, notes, chats or web pages`} onSend={start} extra={chips} />
         {more && (
           <div className="cx-more">
-            <PickChip icon="code" label={agentName(opts.agent)} value={opts.agent} options={[{ id: "claude", label: "Claude Code", desc: snap?.agents.claude ? "Anthropic" : "Not installed" }, { id: "codex", label: "Codex", desc: snap?.agents.codex ? "OpenAI" : "Not installed" }]} onPick={(a) => setOpts({ ...opts, agent: a as "claude" | "codex", account: "", model: "smart" })} up={false} />
-            <PickChip icon="key" label={accounts.find((a) => a.id === opts.account)?.label ?? "This computer's sign-in"} value={opts.account} options={[{ id: "", label: "This computer's sign-in" }, ...accounts.map((a) => ({ id: a.id, label: a.label }))]} onPick={(v) => setOpts({ ...opts, account: v })} title="Account" up={false} />
-            <PickChip icon="spark" label={modelOpts.find((m) => m.id === opts.model)?.label ?? opts.model} value={opts.model} options={modelOpts} onPick={(v) => setOpts({ ...opts, model: v })} title="Model" up={false} />
-            <PickChip label={`Effort: ${opts.effort}`} value={opts.effort} options={["low", "medium", "high", "xhigh", "max"].map((e) => ({ id: e, label: e[0].toUpperCase() + e.slice(1) }))} onPick={(v) => setOpts({ ...opts, effort: v })} title="Thinking effort" up={false} />
+            {/* N181: Home is Claude Code only. N182: ACP agents run on Cloud with their own sign-in, model and effort. */}
+            <PickChip icon="code" label={agentName(opts.agent)} value={opts.agent} options={agentOptions(snap?.agents, snap?.acp)} onPick={(a) => setOpts({ ...opts, agent: a, account: "", model: "smart", place: a === "claude" ? opts.place : "cloud" })} title="Agent" up={false} />
+            {!home && !isAcp(opts.agent) && <PickChip icon="key" label={accounts.find((a) => a.id === opts.account)?.label ?? "This computer's sign-in"} value={opts.account} options={[{ id: "", label: "This computer's sign-in" }, ...accounts.map((a) => ({ id: a.id, label: a.label }))]} onPick={(v) => setOpts({ ...opts, account: v })} title="Account" up={false} />}
+            {!home && !isAcp(opts.agent) && <PickChip icon="spark" label={modelOpts.find((m) => m.id === opts.model)?.label ?? opts.model} value={opts.model} options={modelOpts} onPick={(v) => setOpts({ ...opts, model: v })} title="Model" up={false} />}
+            {!home && !isAcp(opts.agent) && <PickChip label={`Effort: ${opts.effort}`} value={opts.effort} options={["low", "medium", "high", "xhigh", "max"].map((e) => ({ id: e, label: e[0].toUpperCase() + e.slice(1) }))} onPick={(v) => setOpts({ ...opts, effort: v })} title="Thinking effort" up={false} />}
             <label className="cx-chip cx-tglchip"><input type="checkbox" checked={opts.worktree} onChange={(e) => setOpts({ ...opts, worktree: e.target.checked, mode: !e.target.checked && opts.mode === "auto" ? "ask" : opts.mode })} />Own worktree</label>
             {hosts.server && (
               <PickChip icon={local ? "laptop" : "server"} label={local ? "Runs on this PC" : `Runs on ${hosts.server.name}`} value={host} options={[{ id: "local", label: "This PC" }, { id: "server", label: hosts.server.name, desc: "Keeps working when this computer sleeps; steer it from anywhere" }]} onPick={(h) => { setHost(h as Host); setEnvId(null); }} up={false} />
@@ -295,50 +348,59 @@ export function CodePage() {
 
   const limited = session && session.status === "limited";
 
+  const pane = panel && (env || session) ? <CodePane panel={panel} setPanel={setPanel} session={session} env={env} host={host} slate={slate} onFinished={() => { reload(); setToast("Finished. The worktree was removed."); }} /> : null;
+  const dialogs = (
+    <>
+      {dialog === "new" && <EnvDialog style={look.dialog} dense={look.dense} host={host} onClose={() => setDialog(null)} onSaved={(e) => { setDialog(null); setEnvId(e.id); setSessionId(null); reload(); setToast(`Environment "${e.name}" created`); }} />}
+      {dialog && typeof dialog === "object" && <EnvDialog style={look.dialog} dense={look.dense} host={host} edit={dialog.edit} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); reload(); setToast("Saved"); }} />}
+      {dialog === "import" && snap && <ImportDialog style={look.dialog} host={host} snap={snap} onClose={() => setDialog(null)} onDone={(m) => { setDialog(null); reload(); setToast(m); }} />}
+      {keepGoing && session && snap && <KeepGoingDialog session={session} snap={snap} host={host} place={typeof keepGoing === "string" ? keepGoing : undefined} onClose={() => setKeepGoing(false)} onStarted={(s) => { setKeepGoing(false); setSessionId(s.id); reload(); }} />}
+      {confirm && <ConfirmDialog title={confirm.title} body={confirm.body} confirmLabel={confirm.label} danger={confirm.danger} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
+      {toast && <div className="cx-toast" role="status" onClick={() => setToast(null)}>{toast}</div>}
+    </>
+  );
+  const hostBar = !local && <div className="cx-hostbar"><Ico n="server" s={13} /> Sessions on {hosts.server?.name}<button className="cx-link" onClick={() => setHost("local")}>This PC</button></div>;
+  const syncBanner = snap && <SyncBanner snap={snap} host={host} onReview={() => setDialog("import")} reload={reload} />;
+  const envList = snap && <EnvList style={look.env} dense={look.dense} snap={snap} envId={env?.id ?? null} sessionId={sessionId} host={host} act={{ pick: (id) => { setEnvId(id); if (session && session.envId !== id) setSessionId(null); }, open: setSessionId, menu: envAction, adopt }} />;
+
+
   return (
-    <div className={`cx code-page cx-look${look.look}${look.dense ? " cx-dense" : ""}${look.quiet ? " cx-quiet" : ""}${sideHidden ? " cx-side-hidden" : ""}`}>
+    <div ref={root} className={`cx code-page cx-look${look.look}${look.dense ? " cx-dense" : ""}${look.quiet ? " cx-quiet" : ""}${sideHidden ? " cx-side-hidden" : ""}${slate ? " pc-code" : ""}`}>
+      {slate ? (
+        <>
+          {shown && <HubActions><div className="pc-acts">{actions}</div></HubActions>}
+          <SessionsColumn snap={snap} sessionId={sessionId} onOpen={setSessionId} onNew={() => { setSessionId(null); setPanel(null); }} footer={footer} top={<>{hostBar}{syncBanner}{error && <p className="cx-err cx-pad">{error}</p>}</>} projects={envList} />
+        </>
+      ) : (
       <SidePanel page="code" actions={actions} footer={footer}>
-        {!local && <div className="cx-hostbar"><Ico n="server" s={13} /> Sessions on {hosts.server?.name}<button className="cx-link" onClick={() => setHost("local")}>This PC</button></div>}
-        {snap && <SyncBanner snap={snap} host={host} onReview={() => setDialog("import")} reload={reload} />}
+        {hostBar}
+        {syncBanner}
         {snap && <Board snap={snap} onOpen={setSessionId} />}
         {error && <p className="cx-err cx-pad">{error}</p>}
-        {snap && <EnvList style={look.env} dense={look.dense} snap={snap} envId={env?.id ?? null} sessionId={sessionId} host={host} act={{ pick: (id) => { setEnvId(id); if (session && session.envId !== id) setSessionId(null); }, open: setSessionId, menu: envAction, adopt }} />}
+        {envList}
         {!snap && !error && <p className="cx-m cx-pad">Loading…</p>}
       </SidePanel>
-      <main className={"cx-main" + (panel ? " cx-with-pane" : "")}>
+      )}
+      <main className={"cx-main" + (panel && !slate ? " cx-with-pane" : "")}>
         {header()}
-        {session && snap ? (
+        {slate && pane ? pane : session && snap ? (
           <>
             <Transcript key={session.id} session={session} host={host} snap={snap} onKeepGoing={() => setKeepGoing(true)} />
             {limited && <div className="cx-finbar cx-limitbar"><span><b>{agentName(session.agent)} ran out of usage.</b> Keep going on another AI or account?</span><span className="cx-sp" /><button className="cx-btn cx-sm cx-pri" onClick={() => setKeepGoing(true)}>Keep going…</button></div>}
             {session.handedTo && <div className="cx-finbar"><span>This task continues in another session.</span><span className="cx-sp" /><button className="cx-btn cx-sm" onClick={() => setSessionId(session.handedTo!)}>Open it</button></div>}
-            {finishBar()}
+            {(() => {
+              const e = snap.envs.find((x) => x.id === session.envId);
+              return e ? <ProofCard session={session} env={e} host={host} /> : null;
+            })()}
+            {slate ? <><MiniDiff session={session} host={host} onOpen={() => setPanel("changes")} /><SummaryRow session={session} onPanel={setPanel} /></> : finishBar()}
             {!session.finished && <SessionComposer session={session} host={host} onOpenSession={(id) => { setSessionId(id); reload(); }} />}
           </>
         ) : (
           startScreen()
         )}
       </main>
-      {panel && (env || session) && (
-        <section className="cx-side-pane" aria-label="Panel">
-          {panel === "changes" && session && <ReviewPanel session={session} host={host} onClose={() => setPanel(null)} onFinished={() => { reload(); setToast("Finished. The worktree was removed."); }} />}
-          {panel === "changes" && !session && <div className="cx-pane"><div className="cx-pane-h"><b>Changes</b><span className="cx-sp" /><button className="cx-ib" onClick={() => setPanel(null)}><Ico n="x" s={15} /></button></div><p className="cx-m cx-pad">Open a session to review its changes.</p></div>}
-          {panel === "pr" && session && <PrPanel session={session} host={host} onClose={() => setPanel(null)} />}
-          {/* 5.12: one terminal per folder: switching sessions opens the terminal in the new session's folder. */}
-          {panel === "terminal" && (local ? <TermPanel key={session?.id ?? env?.id ?? ""} cwd={session?.cwd ?? env?.folders[0] ?? ""} onClose={() => setPanel(null)} /> : <div className="cx-pane"><p className="cx-m cx-pad">The terminal opens on the computer the session runs on.</p></div>)}
-          {env && panel === "files" && <FilesPanel env={env} session={session} host={host} onClose={() => setPanel(null)} />}
-          {env && (panel === "run" || panel === "test") && <RunPanel key={panel + (session?.id ?? env.id)} env={env} session={session} host={host} kind={panel} onClose={() => setPanel(null)} />}
-          {env && panel === "instructions" && <InstructionsPanel env={env} host={host} onClose={() => setPanel(null)} />}
-          {env && panel === "tools" && <ToolsPanel key={env.id} env={env} host={host} onClose={() => setPanel(null)} />}
-          {!env && ["files", "run", "test", "instructions", "tools"].includes(panel) && <div className="cx-pane"><p className="cx-m cx-pad">This session's environment was removed from Omnex, so this panel has nothing to show.</p></div>}
-        </section>
-      )}
-      {dialog === "new" && <EnvDialog style={look.dialog} dense={look.dense} host={host} onClose={() => setDialog(null)} onSaved={(e) => { setDialog(null); setEnvId(e.id); setSessionId(null); reload(); setToast(`Environment "${e.name}" created`); }} />}
-      {dialog && typeof dialog === "object" && <EnvDialog style={look.dialog} dense={look.dense} host={host} edit={dialog.edit} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); reload(); setToast("Saved"); }} />}
-      {dialog === "import" && snap && <ImportDialog style={look.dialog} host={host} snap={snap} onClose={() => setDialog(null)} onDone={(m) => { setDialog(null); reload(); setToast(m); }} />}
-      {keepGoing && session && snap && <KeepGoingDialog session={session} snap={snap} host={host} onClose={() => setKeepGoing(false)} onStarted={(s) => { setKeepGoing(false); setSessionId(s.id); reload(); }} />}
-      {confirm && <ConfirmDialog title={confirm.title} body={confirm.body} confirmLabel={confirm.label} danger={confirm.danger} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
-      {toast && <div className="cx-toast" role="status" onClick={() => setToast(null)}>{toast}</div>}
+      {!slate && pane}
+      {dialogs}
     </div>
   );
 }

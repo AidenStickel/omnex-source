@@ -1,0 +1,76 @@
+<section>
+<h2 id="trouble">8. Troubleshooting</h2>
+<table class="fix">
+<thead><tr><th style="width:30%">What you see</th><th>What to do</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="2">During the backup</td></tr>
+<tr><td>"This won't fit"</td><td>Untick the AI models (about 51 GB) or pick a bigger drive [4].</td></tr>
+<tr><td>"The backup can't go inside a folder it copies"</td><td>You picked a folder on G: inside a copied folder. Pick the external drive [1].</td></tr>
+<tr><td>Some files "couldn't be copied"</td><td>A program held them open. Close the voice servers, Ollama or LM Studio, then run the backup again. The list in <code>manifest.json</code> names each file [2], [5].</td></tr>
+<tr><td>"database snapshot failed"</td><td>Another program locked that database. Close it, or close Omnex and use the by-hand way for that folder (Section 2.5) [2].</td></tr>
+<tr><td>"dump failed" or "the dump is only N bytes"</td><td>Docker or the <code>supabase-db</code> container isn't running. Start Docker Desktop, wait for the containers, and run it again [3].</td></tr>
+<tr><td>The git bundle is missing</td><td>Git isn't on the Path for Omnex. Install Git and restart Omnex [3].</td></tr>
+<tr><td>The Total line stays at "still measuring"</td><td>A huge folder is being counted. Wait, or untick it.</td></tr>
+<tr class="grp"><td colspan="2">On the new PC</td></tr>
+<tr><td>Omnex opens empty</td><td>The data went to the wrong folder, or Omnex was open during the copy. Exit Omnex, copy <code>omnex-data\app-data</code> to <code>%APPDATA%\com.omnex.app</code> again, and delete stray <code>-wal</code>/<code>-shm</code> files [7].</td></tr>
+<tr><td>Omnex shows an old copy of the data</td><td>It was started from inside a sandboxed app, which sees a virtual copy of <code>%APPDATA%</code> {INF}. Start Omnex from the Start menu.</td></tr>
+<tr><td>Argus is silent</td><td>Start the voice servers (Section 5.6). Check that <code>G:\OmnexWork\voicelab\dl</code> came back; the voice model loads from there [17].</td></tr>
+<tr><td>Speech isn't heard</td><td>Check <code>G:\OmnexWork\tools</code> and <code>G:\OmnexWork\models</code> exist at those exact paths [14].</td></tr>
+<tr><td>Python errors in the voice lab</td><td><code>G:\OmnexWork\uv-python</code> is missing or the drive isn't G:. The venvs point at that path [13] {INF}.</td></tr>
+<tr><td>The wallpaper doesn't switch</td><td>The startup shortcut is missing, or the drive isn't G:. Run the watcher's script by hand to see its error [16].</td></tr>
+<tr><td>Docker says "unable to start"</td><td>Turn on WSL 2 and virtualization in the BIOS. Restart [18].</td></tr>
+<tr><td>The Mac can't reach the server</td><td>Same Tailscale login on both? Serve on? The address changed? Rename the new PC to the old name, or use Change server on the Mac (Section 4.5) [18].</td></tr>
+<tr><td>The Mac signs in but shows no keys</td><td>Enter your sync passphrase. The vault is encrypted with it [9].</td></tr>
+<tr><td>The phone won't connect</td><td>The link certificate is new. Pair the phone again [11].</td></tr>
+<tr><td>Releases fail to sign</td><td><code>%USERPROFILE%\.tauri\omnex.key</code> is missing or in the wrong folder (Section 3) [19].</td></tr>
+<tr><td>Local AI is slow</td><td>Re-run the AI test with and without the fast launcher. Pick the model that fits the card (Section 6) [21].</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2 id="quick">9. The one-page quick checklist</h2>
+<div class="two">
+<div>
+<h4>On the old PC</h4>
+<ul class="check">
+<li>External drive plugged in, NTFS, 30 GB free (85 GB with models).</li>
+<li>Settings &rarr; Backup: sizes filled in, models ticked if wanted.</li>
+<li>Back up now &rarr; pick the drive &rarr; size line OK &rarr; Start backup.</li>
+<li>"Backup done", with no skipped files or only known ones.</li>
+<li>Docker running? Tick the sync server dump too.</li>
+<li>Secrets copied by hand to <code>secrets</code>: <code>omnex.key</code>, <code>.env</code>, <code>CONNECT.txt</code>, env variable names.</li>
+<li><code>git push --all</code> done.</li>
+<li><code>ollama list</code> written down.</li>
+<li>Drive ejected safely.</li>
+</ul>
+<h4>Never</h4>
+<ul class="tight">
+<li>Never copy <code>N:\DockerData</code> while Docker runs.</li>
+<li>Never use robocopy <code>/MIR</code> or <code>/PURGE</code>.</li>
+<li>Never put secrets in the repo or a cloud folder.</li>
+<li>Never wipe the old PC before Section 7 passes.</li>
+</ul>
+</div>
+<div>
+<h4>On the new PC</h4>
+<ul class="check">
+<li>Windows updated, graphics driver installed.</li>
+<li>Drives lettered G: and N:.</li>
+<li>Git, Build Tools, Rust, Node.js (Flutter and Android SDK if you build the phone app).</li>
+<li>Docker Desktop (disk on N:) and Tailscale.</li>
+<li><code>drive-G</code> copied to <code>G:\</code>; <code>npm install</code> in <code>orpheus-server</code>.</li>
+<li>Ollama models and LM Studio models back.</li>
+<li>Omnex installed to <code>N:\Omnex</code>, opened once, exited.</li>
+<li><code>app-data</code> &rarr; <code>%APPDATA%\com.omnex.app</code>; web view folders back.</li>
+<li>Startup and Start menu shortcuts back.</li>
+<li>Claude Code memory back; repo cloned to <code>N:\CodingStuff\Omnex</code>; bundle and patch applied.</li>
+<li>Secrets back: <code>omnex.key</code>, <code>.env</code>, <code>CONNECT.txt</code>, env variables.</li>
+<li>Sync server set up and restored; nightly task scheduled.</li>
+<li>Tailscale name, Serve and HTTPS on; Mac checked; phone paired.</li>
+<li>AI test re-run; GPU switch kept or dropped.</li>
+<li>Every box in Section 7 ticked.</li>
+</ul>
+</div>
+</div>
+</section>

@@ -1,0 +1,81 @@
+<section>
+<h2 id="calling">5. Calling him and talking to him</h2>
+<p class="grp-intro">There are five ways to get his attention. After the first command he keeps listening for a few seconds, so you can go on without the wake word.</p>
+
+<h3>Five ways to call him</h3>
+<table>
+<thead><tr><th>Way</th><th>How</th><th>Setting (default)</th></tr></thead>
+<tr><td><b>Wake word</b></td><td>Say <span class="say">"Hey Argus"</span>, then your command. You can say it in one breath: <span class="say">"Hey Argus, lights off"</span> [4], [10].</td><td>Calling it &rarr; Wake word (on); Always listen (on) [10], [11]</td></tr>
+<tr><td><b>Click</b></td><td>Click the ring once. If he sleeps, the click wakes him. Otherwise he starts listening [7].</td><td>Calling it &rarr; Click on it (on) [10]</td></tr>
+<tr><td><b>Push-to-talk</b></td><td>Hold the push-to-talk key from Settings &rarr; Voice control {ASSUME}.</td><td>Calling it &rarr; Push-to-talk key (on) [10]</td></tr>
+<tr><td><b>Right-click menu</b></td><td>Right-click the ring and pick <b>Talk</b> [9].</td><td>Always there</td></tr>
+<tr><td><b>Type</b></td><td>Double-click him, or press <b>/</b> or <b>Enter</b> in his window. A typing box opens. Esc closes it [7].</td><td>Always there</td></tr>
+</table>
+
+<h3>The right-click menu</h3>
+<div class="diagram">
+<svg viewBox="0 0 520 170" width="470" height="154" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<circle cx="260" cy="85" r="34" fill="none" stroke="#2fe6ff" stroke-width="3"/><circle cx="260" cy="85" r="9" fill="#dffcff"/>
+<g fill="#16212b" stroke="#2fe6ff" stroke-width="1.2">
+<rect x="215" y="8" width="90" height="26" rx="13"/><rect x="345" y="45" width="90" height="26" rx="13"/><rect x="345" y="100" width="90" height="26" rx="13"/><rect x="85" y="100" width="90" height="26" rx="13"/><rect x="85" y="45" width="90" height="26" rx="13"/>
+</g>
+<g fill="#dffcff" text-anchor="middle"><text x="260" y="25">Talk</text><text x="390" y="62">Gestures</text><text x="390" y="117">Hide</text><text x="130" y="117">Sleep</text><text x="130" y="62">Settings</text></g>
+</svg>
+</div>
+<table class="sm">
+<tr><td class="nw"><b>Talk</b></td><td>Starts listening [9].</td></tr>
+<tr><td class="nw"><b>Gestures</b></td><td>Opens the gesture quick menu in the main window (Chapter 13) [9], [43].</td></tr>
+<tr><td class="nw"><b>Hide</b></td><td>Hides him. Say <span class="say">"come back"</span> to bring him back [9], [40].</td></tr>
+<tr><td class="nw"><b>Sleep</b></td><td>Puts him to sleep. He shrinks to a dim dot [5], [9].</td></tr>
+<tr><td class="nw"><b>Settings</b></td><td>Opens the Companion page [9].</td></tr>
+</table>
+<p class="small">CRT Bot's Pet, Play, Games and Feed buttons are left out of Argus's menu [9]. The menu was not tried in the real companion window {NT} [3]. You can also say <span class="say">"show me your menu"</span> [39].</p>
+
+<h3>Keyboard shortcuts</h3>
+<table class="sm">
+<tr><td class="nw"><b>Ctrl+Alt+G</b></td><td>Opens the gesture quick menu while the main Omnex window has focus [3], [43].</td></tr>
+<tr><td class="nw"><b>Esc</b></td><td>Stops his speech. Stops screen work. Closes his typing box and menu [7], [14], [32].</td></tr>
+<tr><td class="nw"><b>/ or Enter</b></td><td>Opens the typing box in his window [7].</td></tr>
+<tr><td class="nw"><b>Your own hotkey</b></td><td>Settings &rarr; Voice control lets you give any voice command a shortcut. Example: give <span class="say">"open the gesture menu"</span> a hotkey that works in every app [3].</td></tr>
+</table>
+
+<h3>Conversation: talk without repeating "Hey Argus"</h3>
+<ul class="tight">
+<li>After he answers, he listens again for <b>8 seconds</b> without the wake word. You can set 4 to 30 seconds (<code>convoSecs</code>) [13].</li>
+<li>Turn this off with the <code>convo</code> setting in the <b>Argus: talk</b> card [13].</li>
+<li>End it early with <span class="say">"that's all"</span>, <span class="say">"that will be all"</span>, <span class="say">"nothing else"</span>, <span class="say">"we're done"</span>, <span class="say">"dismissed"</span>, <span class="say">"thanks, that's all"</span>, <span class="say">"thank you, that's it"</span> or <span class="say">"goodbye Argus"</span> {ARGUS} [12].</li>
+<li>He answers in his current style. Butler: <span class="reply">"Very good. I'll be here."</span> Professional: <span class="reply">"Understood. Standing by."</span> Casual: <span class="reply">"Okay, catch you later."</span> [16].</li>
+<li><span class="say">"let's chat"</span> or <span class="say">"keep me company"</span> stretches follow-up listening to 120 seconds. Say <span class="say">"bye"</span> to end it [39]. Between questions you can talk freely; the conversation brain answers (Chapter 16) [52].</li>
+</ul>
+
+<h3>Voice lock: he only obeys you</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"learn my voice"</span>, <span class="say">"remember my voice"</span>, <span class="say">"set up voice recognition"</span> {ARGUS}</td><td>Opens the Companion page at the voiceprint step. You read 5 lines; at least 3 are needed [12], [19].</td><td><span class="reply">"Please read the lines on screen in your normal voice."</span> Then: <span class="reply">"Thank you. I shall know your voice now."</span></td></tr>
+<tr><td><span class="say">"only listen to me"</span>, <span class="say">"only obey my voice"</span>, <span class="say">"turn on voice lock"</span> {ARGUS}</td><td>Turns voice lock on [12].</td><td><span class="reply">"I'll only obey your voice."</span> With no voiceprint yet, he asks you to say "learn my voice".</td></tr>
+<tr><td><span class="say">"listen to anyone"</span>, <span class="say">"turn off voice lock"</span> {ARGUS}</td><td>Turns voice lock off [12].</td><td><span class="reply">"I'll listen to anyone now."</span></td></tr>
+</table>
+<p>The five enrollment lines are [19]:</p>
+<ol class="tight">
+<li>"Argus, what's the weather like this morning?"</li>
+<li>"Open my music and turn the volume down a little."</li>
+<li>"Remind me at five thirty to call about the project."</li>
+<li>"How is my computer doing today? Give me a status report."</li>
+<li>"That's all for now, thank you very much."</li>
+</ol>
+<ul class="tight">
+<li>A local speaker model (CAM++, 29.6 MB, via sherpa-onnx) turns each reading into a voiceprint. It runs on the CPU [2], [19].</li>
+<li>A voice counts as yours when it matches at 0.5 or more (you can set 0.30&ndash;0.80) [13].</li>
+<li>Voice lock is <b>on</b> by default, but it does nothing until a voiceprint exists [13], [19].</li>
+<li>He lets a phrase through when he cannot tell: no voiceprint, under 0.9 s of speech, or the model missing [19].</li>
+<li>Other voices are ignored quietly. The only trace is a debug log line [19].</li>
+<li>Telling you apart from others on the real mic has not been checked {NT} [2].</li>
+</ul>
+
+<h3>The name in front</h3>
+<p>You can put his name in front of any command: <span class="say">"Argus, open Notepad"</span>. The conversation layer strips a leading name when that makes a command match [52], [53]. Small talk ignores names too: <span class="say">"thanks Argus"</span> is a thank-you [53].</p>
+
+<h3>Phrase grammar in the code</h3>
+<p>The phrase lists use a small grammar [12], [22]. [x] means optional. (a|b) means one of the choices. {slot} is a free slot, such as a name or a city. Spoken numbers become digits, so "thirty percent" works like "30 percent" [22]. Endings like "please" or "thanks" after other words are ignored [41].</p>
+</section>

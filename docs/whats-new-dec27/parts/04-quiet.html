@@ -1,0 +1,12 @@
+<section class="flow">
+<h2 id="quiet">4. Quiet mode {MRG}</h2>
+<p>The owner asked for a way to silence the companion when it talks too much, and to bring it back with a phrase. It works for CRT Bot and Argus [4].</p>
+<table class="sm">
+<colgroup><col style="width:42%"><col style="width:58%"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td><span class="say">you talk too much</span> &middot; stay quiet &middot; keep quiet &middot; go quiet &middot; be quiet until I say so &middot; quiet mode &middot; stop talking so much &middot; silence yourself</td><td>It stops speaking at once. "How much it talks" goes to <b>Silent</b>, and it remembers the level from before. Answers still show in its bubble: "Okay, I'll keep quiet. Say &ldquo;you can talk again&rdquo; whenever you want me back."</td></tr>
+<tr><td><span class="say">you can talk again</span> &middot; talk normally &middot; unmute yourself &middot; quiet mode off &middot; end quiet mode</td><td>The level from before comes back (Normal if there was none), and any timed mute ends: "Thanks! I'm back to normal."</td></tr>
+</tbody></table>
+<p class="small">Quiet mode has no timer. "Be quiet for an hour" still mutes for a set time. While quiet, Argus's Guardian and Talk lines show as panels or in the bubble without speaking. Not tried in the running app yet {NV}.</p>
+</section>

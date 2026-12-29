@@ -1,0 +1,110 @@
+<section>
+<h2 id="quick">1. Quick start tutorials</h2>
+<p>Twenty-seven short tutorials. Each says what you will learn, the steps with the exact button labels, what to say, the settings with their defaults, and what to do if it does not work. Do T1 first; the others work in any order.</p>
+
+<div class="tut">
+<h3 class="tt" id="t1">T1. Set up voice and your wake word</h3>
+<div class="learn"><b>You'll learn:</b> how to turn voice control on, set the wake phrase and hotkey, pick a microphone and check that Omnex hears you.</div>
+<ol class="steps">
+<li>Open the menu &rarr; <b>Chat</b> place &rarr; <b>Voice</b>. The Voice page opens on its home: a mic, a command box and twelve tiles [16].</li>
+<li>Click the <b>Listening</b> tile. Tick <b>Turn on voice control</b> (it is off by default).</li>
+<li>Under <b>Start listening</b>, pick <b>Also listen for a wake phrase</b>. The mic then stays on, and short clips go only to the speech server on this PC.</li>
+<li>Set <b>Wake phrase</b>. Leave it as <b>Hey Omnex</b> or type your own (up to 40 characters). Set <b>Hotkey</b>; the default is <b>Ctrl+Shift+Space</b>.</li>
+<li>Under <b>Hearing (speech to text)</b>, keep <b>Local: Parakeet on this computer (whisper.cpp as backup)</b>. It shows "&middot; running" when ready.</li>
+<li>Press <b>Back</b> (or Esc). Open <b>Mic &amp; switches</b>. Pick your microphone and speaker, then press <b>Test speaker</b>. Raise <b>Mic boost</b> (1&ndash;4&times;) if the level bar barely moves [3].</li>
+<li>Open <b>Test my voice</b> and run the 2-minute test. It shows how well Omnex hears you.</li>
+<li>Say <span class="say">"Hey Omnex, what time is it?"</span>. Omnex answers out loud.</li>
+</ol>
+<div class="saybox"><b>Say:</b> <span class="say">"change the wake word to Jarvis"</span> &middot; <span class="say">"speak slower"</span> &middot; <span class="say">"use a British voice"</span> &middot; <span class="say">"stop listening"</span> &middot; <span class="say">"help"</span> (lists commands) [5].</div>
+<table class="sm set"><thead><tr><th>Setting</th><th>Where</th><th>Default</th></tr></thead><tbody>
+<tr><td>Turn on voice control</td><td>Voice &rarr; Listening</td><td>Off</td></tr>
+<tr><td>Start listening</td><td>Voice &rarr; Listening</td><td>Hotkey or mic button only</td></tr>
+<tr><td>Wake phrase / Hotkey</td><td>Voice &rarr; Listening</td><td>Hey Omnex / Ctrl+Shift+Space</td></tr>
+<tr><td>Wake phrase sensitivity</td><td>Voice &rarr; Listening (Voice control 3 part)</td><td>A 1&ndash;10 slider</td></tr>
+<tr><td>Always listen for my wake word</td><td>Companion &rarr; Calling it card</td><td>On [1]</td></tr>
+</tbody></table>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>"Hey Omnex" is missed: Parakeet sometimes writes it as "Hey I'm next". The wake check accepts that and whisper's text, so try again closer to the mic, or raise the sensitivity [3].</li>
+<li>Nothing is heard: open <b>Health</b> and press <b>Fix it</b>. It starts the speech services and runs the start-up check (mic, hearing, speaking).</li>
+<li>Replies sound robotic: the realistic voice servers were down. Health &rarr; <b>Fix it</b> starts them (2.7).</li>
+<li>Omnex says "I don't have that command": say <span class="say">"help"</span>, or check Section 10 for the wording.</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t2">T2. Turn on the companion and meet CRT Bot</h3>
+<div class="sechead">{CRT:waving}<p><b>You'll learn:</b> how to bring CRT Bot onto your desktop, call him, move him and put him back when he is stuck. CRT Bot is a small pixel robot with an amber CRT face and orange antennas. He is the only character [1].</p></div>
+<ol class="steps">
+<li>Open the menu &rarr; <b>Chat</b> place &rarr; <b>Companion</b>. The <b>Home</b> tab shows the Live Stage and the <b>Right now</b> card [17].</li>
+<li>Flip <b>Companion on</b> in the page header. CRT Bot appears on your desktop in a see-through, always-on-top window.</li>
+<li>Press <b>&#9654; Test it</b>. He shows himself and waves.</li>
+<li>Say <span class="say">"Hey CRT Bot, come here."</span> He walks to your mouse pointer: "On my way!"</li>
+<li>Drag him with the mouse and let go. Fling him and he bounces off the screen edges. Rest the mouse on him to pet him (hearts).</li>
+<li>Click him once: he giggles and starts listening. Double-click him: a box "Ask me anything&hellip;" opens. Right-click him: his ring menu (Talk, Pet, Play, Games, Feed, Hide, Sleep, Settings).</li>
+<li>Say <span class="say">"follow me"</span>, <span class="say">"stay there"</span> or <span class="say">"wander around"</span> to set where he lives.</li>
+<li>If he ever hides, sleeps, sulks or looks wrong, press <b>&#8634; Reset</b>. He stands straight, wakes, forgives, walks back to the main screen and waves (4.7).</li>
+</ol>
+<div class="saybox"><b>Say:</b> <span class="say">"come here"</span> &middot; <span class="say">"go to the top left corner"</span> &middot; <span class="say">"sit on this window"</span> &middot; <span class="say">"get bigger"</span> &middot; <span class="say">"take a nap"</span> / <span class="say">"wake up"</span> &middot; <span class="say">"go away"</span> / <span class="say">"come back"</span> &middot; <span class="say">"do a dance"</span>.</div>
+<table class="sm set"><thead><tr><th>Setting</th><th>Where (Companion &rarr; Home)</th><th>Default</th></tr></thead><tbody>
+<tr><td>Where it lives</td><td>Where and when card: Wander the screen, Sit on window edges, Follow the mouse, Stay put</td><td>Wander the screen</td></tr>
+<tr><td>Personality</td><td>Character card: Friendly buddy, Calm assistant, Playful, Custom</td><td>Friendly buddy</td></tr>
+<tr><td>Size</td><td>Live Stage Size slider (48&ndash;256 px); or say "get bigger"</td><td>96 px</td></tr>
+<tr><td>Wake word, push-to-talk, click on it</td><td>Calling it card</td><td>All on</td></tr>
+</tbody></table>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>He doesn't appear: he hides when the front window covers its whole monitor (a full-screen game or video). Leave full screen, or say <span class="say">"come back"</span> [3].</li>
+<li>He is stuck, sideways, asleep or sulking: press <b>&#8634; Reset</b>.</li>
+<li>"Hey CRT Bot" does nothing: "CRT Bot" and "Bot" count only while the companion is on. Check <b>Companion on</b> and that voice control is on (T1).</li>
+<li>A black box shows behind him: that was fixed (the Carbon theme painted the window). Update to the current build.</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t3">T3. Your first voice commands</h3>
+<div class="learn"><b>You'll learn:</b> ten commands that show what voice control does: pages, questions, timers, the PC, media and the companion. All of them are understood with no AI.</div>
+<ol class="steps">
+<li>Make sure voice control is on (T1). Say <span class="say">"Hey Omnex"</span> and wait for the listening sound, or press Ctrl+Shift+Space.</li>
+<li>Say <span class="say">"open notes"</span>. The Notes page opens.</li>
+<li>Say <span class="say">"set a timer for 5 minutes"</span>. With the companion on, CRT Bot holds a countdown sign.</li>
+<li>Say <span class="say">"what's playing?"</span> with music on, then <span class="say">"next song"</span> and <span class="say">"volume down"</span>.</li>
+<li>Say <span class="say">"how is my PC doing?"</span>. Omnex reads the processor, memory, graphics card, disk and temperature.</li>
+<li>Say <span class="say">"open Chrome"</span>, then <span class="say">"snap chrome to the left"</span>.</li>
+<li>Say <span class="say">"remember my game project is RovePlay"</span>. Later, ask about it; Omnex Memory has the fact.</li>
+<li>Say <span class="say">"tell me a joke"</span> and <span class="say">"how are you feeling?"</span>. CRT Bot answers with his real mood.</li>
+<li>Say <span class="say">"undo that"</span> after any step to undo it, or <span class="say">"wrong"</span> to teach Omnex what you meant (2.2).</li>
+<li>Teach your own: <span class="say">"when I say work mode, open VS Code and open Chrome"</span>. Then say <span class="say">"work mode"</span>.</li>
+</ol>
+<div class="saybox"><b>Chains work:</b> <span class="say">"open Spotify and set a timer for 10 minutes"</span> runs both. <b>Think harder:</b> start with <span class="say">"think harder,"</span> or <span class="say">"use the cloud,"</span> to send one question to a cloud AI {TOK} [5].</div>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>"Did you mean &hellip;?": Omnex was unsure. Say yes, or the right command. It learns from the answer.</li>
+<li>Close or shut-down commands ask first: that is on purpose. Say <span class="say">"yes"</span> or press the button.</li>
+<li>A command did the wrong thing: say <span class="say">"wrong"</span> right after. It undoes and asks what you meant. The &#10007; next to the last action in the voice panel does the same.</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t4">T4. Use the Companion chat</h3>
+<div class="learn"><b>You'll learn:</b> how to type or say anything to CRT Bot and have it go to the right AI or app, with full answers in one thread [1], [22].</div>
+<ol class="steps">
+<li>Open Companion and click the <b>Chat</b> tab (after Home, Lessons, Knowledge, Skills and Memory). Or type in the <b>Ask CRT Bot anything&hellip;</b> line under the Live Stage on Home.</li>
+<li>Type a question, for example <code>how do black holes form?</code>, and press Enter. It goes to the AI in the picker under the box, else the last one used, else the home AI.</li>
+<li>Send one message to a chosen AI with a routing word: <code>@claude</code>, <code>@chatgpt</code> (or <code>@gpt</code>, <code>@openai</code>), <code>@home</code> (or <code>@local</code>). The picker goes back afterward.</li>
+<li>Hand off work: <code>@agent open Chrome and search for lo-fi</code> uses voice control's agent; <code>@code run the tests</code> or "fix the build in omnex" starts a Code session.</li>
+<li>Run a saved prompt: type <code>/</code> to see chips. Starters: <code>/standup</code>, <code>/fixbuild</code>, <code>/explain closures in JavaScript</code>. Add your own in the side panel; <code>{input}</code> takes the words after the command.</li>
+<li>Type an Omnex command, for example <code>open Spotify and set a timer for 10 minutes</code>. A plan card shows <b>Go now</b> and <b>Change</b>; it runs after 4 s unless you change it.</li>
+<li>Use the side panel: <b>Stop</b>, <b>Talk</b>, <b>Use my screen</b>, <b>Private</b> (home AI only, nothing to the cloud) and <b>Compare with Claude</b> (both answers side by side).</li>
+</ol>
+<div class="saybox"><b>One thread:</b> spoken requests while the companion is on, the double-click box on the desktop, the Home line and the global shortcut all land in this same chat. <span class="say">"remember that I like green tea"</span> saves to shared memory without asking an AI.</div>
+<table class="sm set"><thead><tr><th>Setting</th><th>Where</th><th>Default</th></tr></thead><tbody>
+<tr><td>Where answers show</td><td>Chat side panel &rarr; Settings</td><td>This chat, the bubble and voice, the companion acting it out (AI Chat off)</td></tr>
+<tr><td>Coding requests</td><td>Chat side panel &rarr; Settings</td><td>Start a session, or "Ask which project and tool first"</td></tr>
+<tr><td>Plan wait</td><td>Chat side panel &rarr; Settings</td><td>4 s (0&ndash;10 s)</td></tr>
+</tbody></table>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>"Start the home AI, or pick an AI above the message box.": no AI is ready. Start LM Studio or pick one in the picker.</li>
+<li>"Claude isn't set up in Omnex yet": add it on My AI &rarr; Connections.</li>
+<li>An e-mail address never counts as a routing word. Only a word after a space or at the start does.</li>
+<li>Private mode blocks <code>@claude</code>, <code>@chatgpt</code> and Code sessions, with a short note.</li>
+</ul></div>
+</div>
+</section>

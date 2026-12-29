@@ -19,7 +19,7 @@ pub const ENGINE: &str = "speech.engine";
 const DEFAULT_LOCAL: &str = "http://127.0.0.1:8081/inference";
 const MAX_AUDIO: usize = 20 * 1024 * 1024;
 
-fn local_url(db: &Db) -> AppResult<String> {
+pub(crate) fn local_url(db: &Db) -> AppResult<String> {
     let u = db.setting_get(LOCAL_URL)?.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| DEFAULT_LOCAL.into());
     if !crate::providers::is_loopback(&u) {
         return Err(AppError::Invalid("The local speech server must be on this computer (localhost).".into()));
@@ -81,28 +81,71 @@ pub async fn speech_transcribe(app: AppHandle, wav_base64: String, engine: Optio
         }
         v["text"].as_str().unwrap_or("").to_string()
     } else {
-        let url = local_url(&db)?;
-        let form = reqwest::multipart::Form::new().part("file", part()).text("response_format", "json").text("temperature", "0");
-        let r = crate::providers::http()
-            .post(&url)
-            .multipart(form)
-            .timeout(Duration::from_secs(180))
-            .send()
-            .await
-            .map_err(|_| AppError::Invalid(format!("No local speech server answered at {url}. Start whisper.cpp's server (see Settings → General → Push-to-talk).")))?;
-        if !r.status().is_success() {
-            return Err(AppError::Invalid(format!("The local speech server answered {}.", r.status())));
-        }
-        let v: Value = r.json().await.unwrap_or_default();
-        v["text"].as_str().unwrap_or("").to_string()
+        transcribe_local(&db, wav, 180).await?
     };
     let _ = db.audit("speech.transcribe", &engine);
     Ok(text.trim().to_string())
 }
 
+/// A WAV recording to text with the whisper.cpp server on this computer (never the cloud).
+/// Also used by voice control's wake phrase check (voice.rs).
+pub(crate) async fn transcribe_local(db: &Db, wav: Vec<u8>, timeout_secs: u64) -> AppResult<String> {
+    let url = local_url(db)?;
+    let part = reqwest::multipart::Part::bytes(wav).file_name("speech.wav").mime_str("audio/wav").expect("mime");
+    // Speed: no timestamps, no temperature retries, and a fixed language (device.voice.language, default English;
+    // "auto" lets whisper detect it). The server ignores options it doesn't know.
+    let lang = db.setting_get("device.voice.language").ok().flatten().filter(|l| !l.trim().is_empty()).unwrap_or_else(|| "en".into());
+    let mut form = reqwest::multipart::Form::new().part("file", part).text("response_format", "json").text("temperature", "0").text("temperature_inc", "0").text("no_timestamps", "true");
+    if lang != "auto" {
+        form = form.text("language", lang);
+    }
+    let r = crate::providers::http()
+        .post(&url)
+        .multipart(form)
+        .timeout(Duration::from_secs(timeout_secs))
+        .send()
+        .await
+        .map_err(|_| AppError::Invalid(format!("Speech to text isn't running on this PC (nothing answered at {url}). Open Installs → New PC setup to install whisper.cpp and its base.en model, then press Start speech server.")))?;
+    if !r.status().is_success() {
+        return Err(AppError::Invalid(format!("The local speech server answered {}.", r.status())));
+    }
+    let v: Value = r.json().await.unwrap_or_default();
+    Ok(clean_transcript(v["text"].as_str().unwrap_or("")))
+}
+
+/// N207: whisper writes noise and silence as tags ("[BLANK_AUDIO]", "(wind blowing)", "*coughs*", "[Music]").
+/// They are dropped, so a noisy recording with no words counts as nothing heard.
+pub fn clean_transcript(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut close: Option<char> = None;
+    for c in text.chars() {
+        match close {
+            Some(end) if c == end => close = None,
+            Some(_) => {}
+            None => match c {
+                '[' => close = Some(']'),
+                '(' => close = Some(')'),
+                '*' => close = Some('*'),
+                '♪' => {}
+                _ => out.push(c),
+            },
+        }
+    }
+    let joined = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    if joined.chars().any(char::is_alphanumeric) { joined } else { String::new() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn noise_tags_are_dropped_and_noise_alone_is_nothing() {
+        assert_eq!(clean_transcript(" [BLANK_AUDIO] "), "");
+        assert_eq!(clean_transcript("(wind blowing) [Music] ♪ *coughs* ..."), "");
+        assert_eq!(clean_transcript("[noise] What's the weather (static) today?"), "What's the weather today?");
+        assert_eq!(clean_transcript(" Hello there. "), "Hello there.");
+    }
 
     #[test]
     fn local_speech_server_must_be_on_this_computer() {

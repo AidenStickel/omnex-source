@@ -4,7 +4,11 @@ import { invoke } from "@tauri-apps/api/core";
 
 export type NotificationKind = "update" | "usage_low" | "usage_out" | "usage_reset" | "task" | "sync" | "info" | "agent_waiting" | "agent_done" | "pace" | "context" | "spike" | "weekly" | "reset" | "server"
   // 5.12: kinds the backend already pushed (USE-01).
-  | "usage_fast" | "scheduled" | "report" | "heat" | "chrome" | "chrome_wait" | "chrome_watch" | "handoff" | "files" | "reimport" | "budget";
+  | "usage_fast" | "scheduled" | "report" | "heat" | "chrome" | "chrome_wait" | "chrome_watch" | "handoff" | "files" | "reimport" | "budget"
+  // One-press local AI setup: finished, or better models found (asks first).
+  | "models"
+  // Autonomy: the 24/7 worker's every-change notes (quiet) and approvals / problems (needs you).
+  | "auto" | "auto_needs";
 
 export interface OmnexNotification {
   id: string;
@@ -64,6 +68,9 @@ export const KIND_ICON: Record<NotificationKind, string> = {
   files: "📎",
   reimport: "⟲",
   budget: "$",
+  models: "◆",
+  auto: "⟲",
+  auto_needs: "✋",
 };
 
 /** Days / hours / minutes / seconds until `ms` (all zero once passed). */

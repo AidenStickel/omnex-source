@@ -176,6 +176,7 @@ fn describe(exe: &Path, downloads: &Path, current_exe: &Path) -> Option<VersionE
 /// Folders searched for builds: the ones you added, plus `<drive>:\CodingStuff\omnex-build` and
 /// `<drive>:\CodingStuff\Omnex` when they exist.
 fn folders(db: &Db) -> Vec<PathBuf> {
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut v: Vec<PathBuf> = db.setting_get("versions.folders").ok().flatten().and_then(|t| serde_json::from_str::<Vec<String>>(&t).ok()).unwrap_or_default().into_iter().map(PathBuf::from).collect();
     #[cfg(windows)]
     for d in b'C'..=b'Z' {
@@ -355,6 +356,7 @@ fn fill(db: &Db, folder: &Path, backups: &Path, schema: Option<i64>, mode: &str)
 
 /// The helper script: waits for this Omnex to close, starts the chosen version (with its test data),
 /// waits for it to close, puts everything back and reopens your normal Omnex.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn helper_script(swap: bool) -> String {
     let swap_in = if swap {
         r#"
@@ -529,10 +531,15 @@ pub fn portable_signed(version: &str) -> bool {
 #[tauri::command]
 pub async fn version_download(app: AppHandle, version: String, url: String) -> AppResult<String> {
     check_version(&version)?;
+    crate::dltrack::track(crate::dltrack::sources::version(&version, &url), download_now(app, version, url)).await
+}
+
+async fn download_now(app: AppHandle, version: String, url: String) -> AppResult<String> {
     if !url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) { return Err(AppError::Invalid("Only Omnex's own GitHub releases can be downloaded here.".into())); }
     let dir = version_dir(&versions_root(app.path())?.join("_downloads"), &version)?;
+    crate::dltrack::dest(&dir);
     let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(600)).build().map_err(net)?;
-    let bytes = client.get(&url).send().await.map_err(net)?.error_for_status().map_err(net)?.bytes().await.map_err(net)?;
+    let bytes = crate::dltrack::body(client.get(&url).send().await.map_err(net)?.error_for_status().map_err(net)?).await.map_err(AppError::Invalid)?;
     // 5.12 (SRV-25): check the download against the updater key before anything is written.
     let sig = client.get(format!("{url}.sig")).send().await.map_err(net)?;
     let signed = if sig.status().is_success() {
@@ -612,7 +619,7 @@ pub async fn version_install(app: AppHandle, version: String) -> AppResult<()> {
         .build().map_err(|e| AppError::Invalid(e.to_string()))?
         .check().await.map_err(|e| AppError::Invalid(e.to_string()))?
         .ok_or_else(|| AppError::Invalid(format!("Omnex {version} has no installer for this computer on GitHub.")))?;
-    let bytes = update.download(|_, _| {}, || {}).await.map_err(|e| AppError::Invalid(e.to_string()))?;
+    let bytes = crate::dltrack::track(crate::dltrack::sources::update(&version), async { update.download(crate::dltrack::chunk, || {}).await.map_err(|e| AppError::Invalid(e.to_string())) }).await?;
     // Only now (signature checked, about to install) take the data back to the older schema.
     if let Some(t) = target.filter(|t| *t < now) {
         let path = db.path().to_path_buf();

@@ -1,0 +1,269 @@
+{
+ "note": "Model answers recorded by scripts/understanding-score.mjs --live on the owner's PC; replayed for the zero-token score.",
+ "recorded": "2026-12-28",
+ "models": {
+  "quick": "qwen3:4b",
+  "hard": "qwen4:35b-a3b"
+ },
+ "answers": {
+  "qwen3:4b:5gtm4f:i need the calculator": {
+   "content": "{\"kind\":\"command\",\"command\":\"open calculator\"}",
+   "tool_calls": [],
+   "ms": 742,
+   "evalMs": 160,
+   "promptMs": 557
+  },
+  "qwen3:4b:cl4axa:make chrome smaller phrases argus knows ": {
+   "content": "{\"kind\":\"command\",\"command\":\"minimize chrome\"}",
+   "tool_calls": [],
+   "ms": 443,
+   "evalMs": 173,
+   "promptMs": 261
+  },
+  "qwen3:4b:bn71zu:i cant see anything": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the lights\"}",
+   "tool_calls": [],
+   "ms": 271,
+   "evalMs": 187,
+   "promptMs": 76
+  },
+  "qwen3:4b:1161n65:i cant see anything it may mean turn on ": {
+   "content": "{\"intent\":\"lights\",\"sure\":1}",
+   "tool_calls": [],
+   "ms": 1055,
+   "evalMs": 184,
+   "promptMs": 846
+  },
+  "qwen3:4b:12b5hi9:record a video of me phrases argus knows": {
+   "content": "{\"kind\":\"command\",\"command\":\"start recording\"}",
+   "tool_calls": [],
+   "ms": 458,
+   "evalMs": 159,
+   "promptMs": 259
+  },
+  "qwen3:4b:ck1x2r:never mind the timer": {
+   "content": "{\"kind\":\"command\",\"command\":\"cancel the timer\"}",
+   "tool_calls": [],
+   "ms": 255,
+   "evalMs": 172,
+   "promptMs": 76
+  },
+  "qwen3:4b:1w23ex0:how far away is the moon": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 172,
+   "evalMs": 88,
+   "promptMs": 76
+  },
+  "qwen3:4b:elgtrl:explain how vaccines work": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 170,
+   "evalMs": 84,
+   "promptMs": 77
+  },
+  "qwen3:4b:j8299c:what should i make for dinner": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 170,
+   "evalMs": 87,
+   "promptMs": 75
+  },
+  "qwen3:4b:3dil4u:whats a good name for a dog": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 172,
+   "evalMs": 88,
+   "promptMs": 76
+  },
+  "qwen3:4b:kws2o4:how do airplanes stay in the air": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 172,
+   "evalMs": 88,
+   "promptMs": 77
+  },
+  "qwen3:4b:dvq9c7:can you help me write an email to my bos": {
+   "content": "{\"kind\":\"command\",\"command\":\"open mail\"}",
+   "tool_calls": [],
+   "ms": 245,
+   "evalMs": 158,
+   "promptMs": 80
+  },
+  "qwen3:4b:9y70ro:can you help me write an email to my bos": {
+   "content": "{\"intent\":\"reply_email_saying\",\"sure\":1}",
+   "tool_calls": [],
+   "ms": 1117,
+   "evalMs": 220,
+   "promptMs": 876
+  },
+  "qwen3:4b:1qhgrav:whats the difference between a virus and": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 207,
+   "evalMs": 88,
+   "promptMs": 80
+  },
+  "qwen3:4b:rzbmlm:uh": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 187,
+   "evalMs": 88,
+   "promptMs": 91
+  },
+  "qwen3:4b:1utex8x:um": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 164,
+   "evalMs": 85,
+   "promptMs": 71
+  },
+  "qwen3:4b:vnlurm:ox o d 2": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the lights\"}",
+   "tool_calls": [],
+   "ms": 266,
+   "evalMs": 184,
+   "promptMs": 74
+  },
+  "qwen3:4b:sumkla:ox o d 2 it may mean turn on the lights": {
+   "content": "{\"intent\":\"lights\",\"sure\":1}",
+   "tool_calls": [],
+   "ms": 802,
+   "evalMs": 186,
+   "promptMs": 580
+  },
+  "qwen3:4b:1hkjxaa:the": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 190,
+   "evalMs": 87,
+   "promptMs": 72
+  },
+  "qwen3:4b:m3ct8s:and": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 167,
+   "evalMs": 88,
+   "promptMs": 72
+  },
+  "qwen3:4b:1s2dzqw:uh um": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 187,
+   "evalMs": 88,
+   "promptMs": 92
+  },
+  "qwen3:4b:9u8maz:zzz": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 167,
+   "evalMs": 87,
+   "promptMs": 72
+  },
+  "qwen3:4b:2evsv1:a b c": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 185,
+   "evalMs": 87,
+   "promptMs": 91
+  },
+  "qwen3:4b:1g6u3yz:ffff": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 167,
+   "evalMs": 88,
+   "promptMs": 71
+  },
+  "qwen3:4b:xn1o6h:so": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 164,
+   "evalMs": 85,
+   "promptMs": 71
+  },
+  "qwen3:4b:e83i5m:eddie argus open spotify": {
+   "content": "{\"kind\":\"command\",\"command\":\"open spotify\"}",
+   "tool_calls": [],
+   "ms": 239,
+   "evalMs": 157,
+   "promptMs": 74
+  },
+  "qwen3:4b:16ekzre:august turn on the lights": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the lights\"}",
+   "tool_calls": [],
+   "ms": 264,
+   "evalMs": 183,
+   "promptMs": 75
+  },
+  "qwen3:4b:15ry5dl:argos what time is it": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 165,
+   "evalMs": 83,
+   "promptMs": 75
+  },
+  "qwen3:4b:1ht8rp6:argus paws the music": {
+   "content": "{\"kind\":\"command\",\"command\":\"pause the music\"}",
+   "tool_calls": [],
+   "ms": 251,
+   "evalMs": 169,
+   "promptMs": 75
+  },
+  "qwen3:4b:7akffv:volum up": {
+   "content": "{\"kind\":\"command\",\"command\":\"volume up\"}",
+   "tool_calls": [],
+   "ms": 234,
+   "evalMs": 156,
+   "promptMs": 71
+  },
+  "qwen3:4b:dx03f7:take a screen shoot phrases argus knows ": {
+   "content": "{\"kind\":\"command\",\"command\":\"take a screenshot\"}",
+   "tool_calls": [],
+   "ms": 437,
+   "evalMs": 169,
+   "promptMs": 261
+  },
+  "qwen3:4b:hu29vb:turn of the lights phrases argus knows t": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn off the lights\"}",
+   "tool_calls": [],
+   "ms": 466,
+   "evalMs": 183,
+   "promptMs": 275
+  },
+  "qwen3:4b:1k3jkdo:set a time for five minutes phrases argu": {
+   "content": "{\"kind\":\"command\",\"command\":\"set a timer for 5 minutes\"}",
+   "tool_calls": [],
+   "ms": 514,
+   "evalMs": 226,
+   "promptMs": 280
+  },
+  "qwen3:4b:1t7rtwl:flip a coins": {
+   "content": "{\"kind\":\"command\",\"command\":\"flip a coin\"}",
+   "tool_calls": [],
+   "ms": 248,
+   "evalMs": 170,
+   "promptMs": 71
+  },
+  "qwen3:4b:6ym1ei:show desk top phrases argus knows that m": {
+   "content": "{\"kind\":\"command\",\"command\":\"scroll to the top\"}",
+   "tool_calls": [],
+   "ms": 438,
+   "evalMs": 183,
+   "promptMs": 247
+  },
+  "qwen3:4b:wek5j7:next song please august phrases argus kn": {
+   "content": "{\"kind\":\"command\",\"command\":\"next song\"}",
+   "tool_calls": [],
+   "ms": 410,
+   "evalMs": 160,
+   "promptMs": 243
+  },
+  "qwen3:4b:18qs2m1:arcus dim the lights": {
+   "content": "{\"kind\":\"command\",\"command\":\"dim the lights\"}",
+   "tool_calls": [],
+   "ms": 251,
+   "evalMs": 170,
+   "promptMs": 74
+  }
+ }
+}

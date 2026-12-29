@@ -7,6 +7,7 @@ import { useSettings } from "../lib/settings";
 import { TourButton } from "./Tour";
 import { MenuUsage, SPACE_COLOR, SPACE_INFO, SpaceTiles, useInboxUnread, WorkspaceSwitcher } from "./MenuExtras";
 import { NavGlyph } from "./NavGlyph";
+import { PlacesNav } from "./PlacesNav";
 
 export type Page =
   | "overview"
@@ -17,12 +18,18 @@ export type Page =
   | "messages"
   | "inbox"
   | "voice"
+  | "voicecontrol"
+  | "companion"
+  | "camera"
   | "projects"
   | "automation"
   | "models"
   | "studio"
   | "installs"
+  | "pcsetup"
+  | "downloads"
   | "aimodels"
+  | "library"
   | "skills"
   | "github"
   | "accounts"
@@ -33,8 +40,8 @@ export type Page =
   | "developer"
   | "storage"
   | "usage"
-  | "roadmap"
   | "server"
+  | "autonomy"
   | "workflows"
   | "documents"
   | "notes"
@@ -46,6 +53,8 @@ export type Page =
   | "pdf"
   | "chatgpt"
   | "images"
+  | "improve"
+  | "selfbuild"
   | "profile";
 
 /** 5.5: the sidebar lists hubs (see lib/hubs.ts); every hub, as in Advanced mode. */
@@ -66,16 +75,8 @@ export interface NavProps {
   onToggleCollapse?: () => void;
 }
 
-/** All destinations for the current mode, including What's New and the hidden developer page. */
-export function allNav(devMode: boolean, advanced = true, menu?: { order: string; hidden: string }) {
-  const hubs = menu ? arrangeHubs(visibleHubs(advanced), menu.order, menu.hidden) : visibleHubs(advanced);
-  const items: { id: Page; label: string; icon: string }[] = [
-    ...hubs.map(({ id, label, icon }) => ({ id, label, icon })),
-    { id: NEWS_HUB.id, label: NEWS_HUB.label, icon: NEWS_HUB.icon },
-  ];
-  if (devMode) items.push({ id: "developer", label: "Developer tools", icon: "⌘" });
-  return items;
-}
+/** All destinations for the current mode (moved to lib/hubs.ts so the start-up shell needs no sidebar). */
+export { allNav } from "../lib/hubs";
 
 /** 5.5: the Advanced mode switch (sidebar bottom; also Settings → General and Ctrl+Shift+A). */
 export function AdvancedSwitch(props: { advanced: boolean; onToggle: () => void; compact?: boolean }) {
@@ -111,6 +112,8 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
   const main = arranging && draft ? draft.map((id) => arranged.find((h) => h.id === id)).filter((h): h is (typeof arranged)[number] => !!h) : arranged;
   const hidden = hiddenSet(settings.menuHidden);
   const inboxUnread = useInboxUnread();
+  // N199: Settings → General → "Seven places" swaps the hub list for the seven places (props.page is then the open page).
+  const places = settings.navPlaces;
   const saveOrder = (ids: Page[]) => void set("menuOrder", JSON.stringify(ids));
   const moveTo = (from: Page, to: Page) => {
     if (from === to) return;
@@ -234,8 +237,10 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       {!rail && <WorkspaceSwitcher offline={props.offline} onToggleOffline={props.onToggleOffline} onNavigate={props.onNavigate} />}
       {!rail && <SpaceTiles page={props.page} onNavigate={props.onNavigate} />}
       <div className={"nav-group" + (arranging ? " arranging" : "")}>
-        {arranging ? main.map(arrangeRow) : main.map((n, i) => item(n, i))}
-        {!rail && (
+        {places ? (
+          <PlacesNav page={props.page} advanced={props.advanced} rail={rail} onNavigate={props.onNavigate} inboxUnread={inboxUnread} />
+        ) : arranging ? main.map(arrangeRow) : main.map((n, i) => item(n, i))}
+        {!rail && !places && (
           <div className="nav-arrange-bar">
             {arranging && <button className="link-btn small" onClick={() => { setDraft(null); void set("menuOrder", ""); void set("menuHidden", ""); }} title="Standard order, nothing hidden">Reset</button>}
             <button className="link-btn small" onClick={() => (arranging ? finishArrange() : startArrange())} title={arranging ? "Finish arranging" : "Drag to reorder the menu and hide pages you don't use"}>

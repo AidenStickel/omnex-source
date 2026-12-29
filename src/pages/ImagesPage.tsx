@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
 import { CreativeStudio } from "../components/CreativeStudio";
 import { openChatGpt } from "./ChatGptPage";
+import { askYes } from "../lib/ask";
 
 interface Generated {
   path: string;
@@ -18,11 +19,14 @@ interface Engines {
   localUrl: string;
   /** 5.9: the free online engine (no key, no install). */
   freeReady: boolean;
+  /** 5.13: ComfyUI answers on this computer, and a workflow is saved. */
+  comfyReady: boolean;
+  comfyWorkflow: boolean;
 }
 
 export function ImagesPage() {
   const [engines, setEngines] = useState<Engines | null>(null);
-  const [engine, setEngine] = useState<"local" | "cloud" | "free">("local");
+  const [engine, setEngine] = useState<"comfy" | "local" | "cloud" | "free">("local");
   const [prompt, setPrompt] = useState("");
   const [size, setSize] = useState("1024x1024");
   const [busy, setBusy] = useState(false);
@@ -34,7 +38,8 @@ export function ImagesPage() {
     void invoke<Engines>("image_engines")
       .then((e) => {
         setEngines(e);
-        if (!e.localReady && e.cloudReady) setEngine("cloud");
+        if (e.comfyReady && e.comfyWorkflow) setEngine("comfy");
+        else if (!e.localReady && e.cloudReady) setEngine("cloud");
         else if (!e.localReady && !e.cloudReady && e.freeReady) setEngine("free");
       })
       .catch(() => {});
@@ -43,14 +48,14 @@ export function ImagesPage() {
 
   const generate = async (allowSensitive = false) => {
     setBusy(true);
-    setMsg(engine === "local" ? "Generating on this computer… (can take a minute)" : "Generating in the cloud…");
+    setMsg(engine === "local" || engine === "comfy" ? "Generating on this computer… (can take a minute)" : "Generating in the cloud…");
     try {
       const g = await invoke<Generated>("image_generate", { engine, prompt, size, allowSensitive });
       setRecent((r) => [g, ...r].slice(0, 12));
       setMsg(`Saved ${g.path}`);
     } catch (e) {
       const t = errorText(e);
-      if (t.includes("PRIVACY_CONSENT_REQUIRED") && window.confirm("The prompt looks like it contains sensitive data (for example a key, password or personal details). Send it to the cloud anyway?")) {
+      if (t.includes("PRIVACY_CONSENT_REQUIRED") && (await askYes("The prompt looks like it contains sensitive data (for example a key, password or personal details). Send it to the cloud anyway?"))) {
         setBusy(false);
         return generate(true);
       }
@@ -59,12 +64,27 @@ export function ImagesPage() {
     setBusy(false);
   };
 
+  // 5.13: the workflow is checked in Rust (API format, with {{prompt}} in it).
+  const pickWorkflow = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      await invoke("comfy_workflow_set", { workflow: await f.text() });
+      setEngines((e) => e && { ...e, comfyWorkflow: true });
+      setMsg("Workflow saved.");
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  };
+
   return (
     <div className="page images-page">
-      <h1>Images</h1>
+      <h1 className="pg-dup">Images</h1>
       <p className="muted">Describe a picture and Omnex makes it. Choose for each image where it's made.</p>
       <div className="card">
         <div className="seg" role="radiogroup" aria-label="Where to generate">
+          <button role="radio" aria-checked={engine === "comfy"} className={engine === "comfy" ? "on" : ""} onClick={() => setEngine("comfy")}>
+            ⌂ ComfyUI {engines && (!engines.comfyReady ? "· not running" : engines.comfyWorkflow ? "· ready" : "· add a workflow")}
+          </button>
           <button role="radio" aria-checked={engine === "local"} className={engine === "local" ? "on" : ""} onClick={() => setEngine("local")}>
             ⌂ Local {engines && (engines.localReady ? "· ready" : "· not running")}
           </button>
@@ -76,7 +96,16 @@ export function ImagesPage() {
           </button>
         </div>
         <p className="muted small">
-          {engine === "free" ? (
+          {engine === "comfy" ? (
+            <>
+              Free and private: runs your own ComfyUI workflow on this computer. Put <code>{"{{prompt}}"}</code> in its prompt box, choose Workflow → Export (API), then add the file here. Omnex frees the graphics card first and loads
+              your chat model again afterwards.{" "}
+              <label className="link-btn small">
+                {engines?.comfyWorkflow ? "Replace workflow" : "Add workflow"}
+                <input type="file" accept=".json,application/json" hidden onChange={(e) => void pickWorkflow(e.target.files?.[0])} />
+              </label>
+            </>
+          ) : engine === "free" ? (
             <>Free, nothing to set up: made by Pollinations, a free online image service (your description goes to it; pictures carry a small mark). Offline mode blocks it; the privacy firewall checks the prompt first.</>
           ) : engine === "local" ? (
             <>

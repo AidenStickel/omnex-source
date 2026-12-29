@@ -1,42 +1,35 @@
-# STATUS (generated 2026-12-05 03:30 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-12-28 18:56 by scripts/handoff-status.ps1 - do not edit by hand)
 
-Version 5.11.1 is published.
+Version 5.12.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 12b91cf Handoff: 5.11.1 published on every platform, Windows first |
-| Sync with origin | ## main...origin/main [ahead 1] |
-| Source version (package.json) | 5.11.1 |
-| Published version (live feed) | 5.11.1 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
-| Signed Windows installer built for 5.11.1 | yes (N:\CodingStuff\omnex-build\5.11.1\src-tauri\target\release\bundle\nsis\Omnex_5.11.1_x64-setup.exe) |
-| Newest tags | v5.11.1, v5.11.0, v5.10.1, v5.10.0, v5.9.0, v5.8.5 |
+| Branch / HEAD | overhaul / bf897f7 Handoff 2026-12-28 18:55: main Omnex on f6a76e9; Mac hand control, Code progress card, 32k context; open owner questions in HANDOFF_NOW.md |
+| Sync with origin | ## overhaul...origin/overhaul |
+| Source version (package.json) | 5.12.0 |
+| Published version (live feed) | 5.12.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
+| Signed Windows installer built for 5.12.0 | yes (N:\CodingStuff\omnex-build\5.12.0\src-tauri\target\release\bundle\nsis\Omnex_5.12.0_x64-setup.exe) |
+| Newest tags | v5.12.0, v5.11.1, v5.11.0, v5.10.1, v5.10.0, v5.9.0 |
 | Sync server | OK (200) at https://desktop-o4rslts.tail8b74d9.ts.net |
 | Docker containers running | 11 |
-| Newest server backup | omnex-db-20261205-023003.sql.gz (2026-12-05 02:30) |
+| Newest server backup | omnex-db-20261228-023002.sql.gz (2026-12-28 02:30) |
 
 ## Uncommitted changes
-```n?? docs/Omnex_200_New_Ideas.pdf
-?? docs/Omnex_Complete_AI_Dashboard.pdf
-?? docs/Omnex_Roadmap_Next_Chapter.pdf
-?? docs/complete-dashboard/
-?? docs/ideas-next-200/
-?? docs/progress-5.9/
-?? docs/roadmap-next/
-```
+None.
 
 ## Last commits
-- 12b91cf 2026-12-05 Handoff: 5.11.1 published on every platform, Windows first
-- d5b20c7 2026-12-05 STATUS: 5.11.0 published (5.11.1 built, waiting for the OK)
-- 024f0e4 2026-12-05 5.11.1: guided extension install; test copies never re-register the browser helper
-- e5ca340 2026-12-05 5.11.0 Mac: find the selfhost folder without Path (macOS splits only on '/')
-- 2bf1acc 2026-12-05 5.11.0: Omnex in Chrome
-- 7c6f0c2 2026-12-05 Merge 5.11 Server page: Docker and Tailscale inside Omnex, five looks
-- bb66c77 2026-12-05 5.11: telemetry never takes the browser bridge port; What's New tour for 5.11
-- f83b2be 2026-12-05 5.11 Server page: Docker and Tailscale inside Omnex
-- 06369f0 2026-12-05 5.11: connect live sync to the extension; blocked check before opening a tab; release notes draft
-- b97e9f7 2026-12-05 Merge 5.11 live sync: Claude and ChatGPT chats and Code sessions into Omnex
-- a6f187a 2026-12-05 5.11 live sync: Claude and ChatGPT chats and Code sessions into Omnex
-- bfab1ac 2026-12-05 5.11: the Omnex browser extension, protocol matched, bundled; page layouts, feature ideas and Server designs
+- bf897f7 2026-12-28 Handoff 2026-12-28 18:55: main Omnex on f6a76e9; Mac hand control, Code progress card, 32k context; open owner questions in HANDOFF_NOW.md
+- f6a76e9 2026-12-28 Code page progress card: what the agent is doing now (reading the instructions, thinking, writing, a step, waiting for you), a bar (to-do progress or moving), each step with a check, the elapsed time, and "Done in m:ss" with files changed; thinking is counted from the agent stream
+- b33fe8f 2026-12-28 Code page: a Home session shows the home model (e.g. qwen4:35b-a3b), not "Claude Code", in its header, status, board, list and message box; hover says Claude Code is only the file tool
+- 7fbe2b3 2026-12-28 Mac showcase and test guide PDF: setup, hands on screen, mouse, Argus, HUD, chat, sync, limits, troubleshooting
+- 7b5b974 2026-12-28 Hands on screen and the hands-free mouse on a Mac: Accessibility API moves, resizes, minimizes and closes windows; Quartz events move, click, double-click and scroll; see-through windows (macOS private API) for the hands overlay and HUD; voice close on Mac
+- 0931494 2026-12-28 Spotify card: show "Disconnected" right after the status refresh, before loading the runtime; the screen test waits for it (CI flake)
+- 81f1fb6 2026-12-28 Mac workflow: a test build can pick Intel, Apple Silicon or both (tag releases still build both)
+- 073500a 2026-12-28 Merge auto-voice: Argus voice 2.1 reads numbers/dates/money in words, 2.4 learns pronunciations by voice
+- de40af5 2026-12-28 Argus voice 2.4: learn pronunciations by voice (pronounce, you say it wrong, forget, how do you say)
+- 6ef547d 2026-12-28 Argus voice 2.1: read numbers, times, dates, money, units, versions, addresses, files, phones and symbols in words
+- e8fff9b 2026-12-28 Argus voice 2.1: 241 reading cases and a copy of the server's text rules, written before any rule change
+- 9a86f78 2026-12-28 Merge auto into auto-mute; the guide has the mute button chapter
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.

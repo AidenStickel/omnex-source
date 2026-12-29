@@ -11,6 +11,7 @@ import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { windowDownload } from "./useDownloads";
 
 export const UPDATE_REPO = "AidenStickel/Omnex";
 export const RELEASES_URL = `https://github.com/${UPDATE_REPO}/releases`;
@@ -31,6 +32,8 @@ export async function checkForUpdate(): Promise<Update | null> {
   if (!info) return null;
   const shim = {
     ...info,
+    // The backend's update_install_channel reports to Downloads itself.
+    tracked: true,
     body: info.channel === "beta" ? `Beta. ${info.body ?? ""}` : info.body ?? undefined,
     async downloadAndInstall(cb?: (e: { event: string; data: { contentLength?: number; chunkLength: number } }) => void) {
       const un = await listen<{ event: string; total?: number; chunk?: number }>("omnex://update-progress", (e) => {
@@ -59,17 +62,27 @@ export async function downloadAndInstall(
 ): Promise<void> {
   let received = 0;
   let total: number | null = null;
-  await update.downloadAndInstall((e) => {
-    if (e.event === "Started") {
-      total = e.data.contentLength ?? null;
-      onProgress({ received, total });
-    } else if (e.event === "Progress") {
-      received += e.data.chunkLength;
-      onProgress({ received, total });
-    } else if (e.event === "Finished") {
-      onInstalling();
-    }
-  });
+  // Downloads: the Stable updater runs here in the window, so it reports to the tracker itself.
+  const dl = (update as { tracked?: boolean }).tracked ? null : windowDownload({ kind: "update", source: "updater", key: update.version, name: `Omnex ${update.version} update` });
+  await dl?.begin();
+  try {
+    await update.downloadAndInstall((e) => {
+      if (e.event === "Started") {
+        total = e.data.contentLength ?? null;
+        onProgress({ received, total });
+      } else if (e.event === "Progress") {
+        received += e.data.chunkLength;
+        dl?.report(received, total);
+        onProgress({ received, total });
+      } else if (e.event === "Finished") {
+        void dl?.end(true);
+        onInstalling();
+      }
+    });
+  } catch (e) {
+    await dl?.end(false, String(e));
+    throw e;
+  }
   // On Windows the NSIS installer closes Omnex itself; relaunch covers the rest.
   await relaunch();
 }

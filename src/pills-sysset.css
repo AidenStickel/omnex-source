@@ -1,0 +1,67 @@
+/* Pill Tabs phase 2, P2-E: System and Settings in Clean Slate (docs/overhaul-looks/preview/r2-cs-a.js + r2-cs.css).
+   Loaded with the System and Settings pages only. Start-up rules (.ss-dup, the Downloads bar) are in downloadsBar.css. */
+html:root[data-look="slate"] .ss-ic { flex: none; }
+/* Settings: the category list on the left, the open category on the right. */
+html:root[data-look="slate"] .ss-set { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 30px; align-items: start; }
+html:root[data-look="slate"] .ss-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 10px; min-height: calc(100vh - 240px); }
+html:root[data-look="slate"] .ss-find { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--rd-surface); color: var(--rd-muted); box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .ss-find input { flex: 1; min-width: 0; height: 30px; padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--rd-text); font-size: 12.5px; }
+html:root[data-look="slate"] .ss-find kbd { font: 11px var(--rd-mono); color: var(--rd-dim); background: none; border: 0; }
+html:root[data-look="slate"] .ss-x { border: 0; background: none; color: var(--rd-muted); cursor: pointer; padding: 0 2px; }
+html:root[data-look="slate"] .ss-cats { display: flex; flex-direction: column; gap: 2px; }
+html:root[data-look="slate"] .ss-cats button { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border: 0; border-radius: 10px; background: transparent; color: var(--rd-muted); font: 550 13px var(--rd-font, inherit); text-align: left; cursor: pointer; box-shadow: none; }
+html:root[data-look="slate"] .ss-cats button:hover { background: var(--rd-surface); color: var(--rd-text); }
+html:root[data-look="slate"] .ss-cats button.on { background: var(--rd-accbg); color: var(--rd-acc2); }
+html:root[data-look="slate"] .ss-tip { margin-top: auto; display: flex; align-items: center; gap: 6px; padding: 0 8px; color: var(--rd-dim); line-height: 1.35; }
+html:root[data-look="slate"] :is(.ss-main, .ss-grp, .ss-gb) { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+html:root[data-look="slate"] .ss-main { gap: 24px; }
+html:root[data-look="slate"] .ss-grp h2 { margin: 4px 0 0; font: 650 18px/1.2 var(--rd-hfont); color: var(--rd-text); }
+html:root[data-look="slate"] .ss-sum { margin: -6px 0 0; color: var(--rd-muted); font-size: 12.5px; }
+html:root[data-look="slate"] .ss-gb > .card { margin: 0 !important; }
+html:root[data-look="slate"] .ss-gb > .card[data-hide="1"] { display: none; }
+/* System Health: four soft stat tiles, the clean-up line, then three panels. */
+html:root[data-look="slate"] .ss-health { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+html:root[data-look="slate"] .ss-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+html:root[data-look="slate"] .ss-tile { display: flex; flex-direction: column; gap: 5px; padding: 16px 18px !important; margin: 0 !important; min-width: 0; }
+html:root[data-look="slate"] .ss-tile > .ss-ic { color: var(--rd-acc2); }
+html:root[data-look="slate"] .ss-tile.warn > .ss-ic { color: var(--rd-warn); }
+html:root[data-look="slate"] .ss-tile small { color: var(--rd-muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root[data-look="slate"] .ss-tile b { font: 650 24px/1.1 var(--rd-hfont); color: var(--rd-text); }
+html:root[data-look="slate"] .ss-warnline { display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 18px; border-radius: 999px; background: rgba(255, 181, 71, .09); color: var(--rd-text); }
+html:root[data-look="slate"] .ss-warnline > .ss-ic { color: var(--rd-warn); }
+html:root[data-look="slate"] .ss-panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+html:root[data-look="slate"] .ss-pnl { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px !important; margin: 0 !important; min-width: 0; }
+html:root[data-look="slate"] .ss-pnl-h { display: flex; align-items: center; gap: 8px; color: var(--rd-muted); }
+html:root[data-look="slate"] .ss-pnl-h h3 { margin: 0; font-size: 13.5px; color: var(--rd-text); border: 0; padding: 0; }
+html:root[data-look="slate"] .ss-link { color: var(--rd-acc2); font-weight: 650; }
+html:root[data-look="slate"] .ss-row { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rd-surface2); }
+html:root[data-look="slate"] .ss-row:last-child { border-bottom: 0; }
+html:root[data-look="slate"] .ss-row > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+html:root[data-look="slate"] :is(.ss-row, .ss-now, .ss-drv) small { color: var(--rd-muted); font-size: 11.5px; }
+html:root[data-look="slate"] .ss-plain { border: 0; background: none; padding: 0; cursor: pointer; }
+html:root[data-look="slate"] .ss-now { display: flex; align-items: center; gap: 12px; }
+html:root[data-look="slate"] .ss-now > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+html:root[data-look="slate"] .ss-pct { font-weight: 650; }
+html:root[data-look="slate"] .ss-spark { width: 100%; height: 44px; }
+html:root[data-look="slate"] .ss-spark .a { fill: var(--rd-accbg); }
+html:root[data-look="slate"] .ss-spark .l { fill: none; stroke: var(--rd-acc); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+html:root[data-look="slate"] .ss-grp-t { font-size: 12px; font-weight: 600; color: var(--rd-muted); padding-top: 4px; }
+html:root[data-look="slate"] .ss-q { display: flex; align-items: center; gap: 9px; padding: 4px 0; color: var(--rd-text); }
+html:root[data-look="slate"] .ss-q small { color: var(--rd-muted); }
+html:root[data-look="slate"] .ss-drv { display: flex; align-items: center; gap: 14px; padding: 6px 0; }
+html:root[data-look="slate"] .ss-drv > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+/* The Server status line stays under Health; its buttons moved to the title row. */
+html:root[data-look="slate"] .srv-page .sv-top { min-height: 0; padding-top: 0; }
+@media (max-width: 1100px) {
+  html:root[data-look="slate"] .ss-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:root[data-look="slate"] .ss-panels { grid-template-columns: 1fr; }
+  html:root[data-look="slate"] .ss-set { grid-template-columns: 200px minmax(0, 1fr); gap: 20px; }
+}
+/* Downloads page: soft panels and the cyan progress line. */
+html:root[data-look="slate"] :is(.dlp-card, .dlp-hero, .dlp-rows, .dlp-select) { border-color: transparent; background: var(--rd-surface); border-radius: var(--rd-r); box-shadow: var(--px-soft); }
+html:root[data-look="slate"] .dlp-select { border-radius: 999px; }
+html:root[data-look="slate"] .dlp-hero:not(.idle) { background: linear-gradient(90deg, var(--rd-accbg), var(--rd-surface) 65%); }
+html:root[data-look="slate"] :is(.dlp-line > i, .dlp-key.net) { background: var(--rd-acc); }
+html:root[data-look="slate"] .dlp-graph { border-right-color: var(--rd-surface2); }
+html:root[data-look="slate"] :is(.dlp-r, .dlp-empty) { border-color: var(--rd-surface2); }
+html:root[data-look="slate"] .ss-now .dl-bar-ico { display: inline-grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--rd-surface2); font-size: 9.5px; font-weight: 700; }

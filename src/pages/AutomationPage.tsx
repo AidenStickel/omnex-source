@@ -1,11 +1,14 @@
 // Automation (4.4): the rebuilt Auto-Resume. Task queue with live state,
 // attempt timeline (agent tracker), worker health, dry run and emergency stop.
 
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { TaskCostCap } from "../components/CostWidgets";
 import { ModelPicker } from "../components/ModelPicker";
+import { SMART_PICK } from "../lib/smartPickKey";
 import { TemplatePicker } from "../components/TemplatePicker";
 import { AutopilotCard } from "../components/AutopilotCard";
+import { PlanBuildCard } from "../components/PlanBuildCard";
+import { HubActions } from "../components/pills/PillShell";
 import {
   api,
   automation,
@@ -24,6 +27,9 @@ import {
   type TaskAction,
 } from "../lib/api";
 import { useSettings } from "../lib/settings";
+import { taskProof } from "../lib/proof";
+import { askYes } from "../lib/ask";
+const SkillStep = lazy(() => import("../components/localskills/SkillStep")); // local AI skills: a "run skill" step
 
 const STATE_LABEL: Record<string, string> = {
   queued: "Queued",
@@ -63,7 +69,7 @@ function NewTaskForm({ onCreated, openTasks }: { onCreated: () => void; openTask
     title: "",
     prompt: "",
     projectId: settings.activeProject && settings.activeProject !== "__all__" ? settings.activeProject : "default",
-    model: "mock::mock-claude-style",
+    model: SMART_PICK,
     priority: 1,
     dryRun: true,
     maxAttempts: 3,
@@ -130,11 +136,12 @@ function NewTaskForm({ onCreated, openTasks }: { onCreated: () => void; openTask
             </option>
           ))}
         </select>
-        <ModelPicker value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
+        <ModelPicker smart value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
       </div>
       <div className="row">
         <span className="muted small grow">Prompt</span>
         <TemplatePicker current={form.prompt} onInsert={(text) => setForm({ ...form, prompt: form.prompt ? form.prompt + "\n" + text : text })} />
+        <Suspense fallback={null}><SkillStep prompt={form.prompt} onPrompt={(prompt) => setForm({ ...form, prompt })} /></Suspense>
       </div>
       <textarea
         className="input"
@@ -232,7 +239,7 @@ function TaskRow({ t, onChanged, titles }: { t: Task; onChanged: () => void; tit
   }, [open, t.updatedAt, t.id]);
 
   const act = async (a: TaskAction) => {
-    if (a === "retry" && t.state === "unknown_submission" && !window.confirm("Omnex can't tell whether the last attempt reached the model. Check the conversation first. Retry anyway?")) return;
+    if (a === "retry" && t.state === "unknown_submission" && !(await askYes("Omnex can't tell whether the last attempt reached the model. Check the conversation first. Retry anyway?"))) return;
     try {
       await automation.action(t.id, a);
       onChanged();
@@ -249,11 +256,14 @@ function TaskRow({ t, onChanged, titles }: { t: Task; onChanged: () => void; tit
   const movable = !["completed", "cancelled", "running", "submitting"].includes(t.state);
   const deps = (t.dependsOn ?? "").split(",").filter(Boolean);
   const wait = t.state === "waiting_limit" && t.nextRunAt > Date.now() ? Math.ceil((t.nextRunAt - Date.now()) / 1000) : null;
+  // N183: a completed task shows a green check or a clear "No check".
+  const proof = taskProof(t);
 
   return (
     <div className={`task task-${t.state}`}>
       <div className="row">
         <span className={`state-badge s-${t.state}`}>{STATE_LABEL[t.state] ?? t.state}</span>
+        {proof && <span className={"badge" + (proof.tone === "ok" ? " ok" : "")} title={proof.tone === "ok" ? "Its checks were set and passed" : "No checks were set for this task, or it was marked done by you"}>{proof.label}</span>}
         <button className="link-btn task-title" onClick={() => setOpen(!open)} aria-expanded={open}>
           {t.title}
         </button>
@@ -456,15 +466,18 @@ export function AutomationPage() {
 
   const s = status;
   return (
-    <div className="page">
+    <div className="page pc-page">
       <div className="row">
         <h1 className="grow">Automation</h1>
-        <button className="btn btn-danger" onClick={() => void automation.emergencyStop().then(load)} title="Stop new submissions now and cancel the running request">
-          ■ Emergency stop
-        </button>
+        <HubActions>
+          <button className="btn btn-danger" onClick={() => void automation.emergencyStop().then(load)} title="Stop new submissions now and cancel the running request">
+            ■ Emergency stop
+          </button>
+        </HubActions>
       </div>
       {msg && <div className="alert" onClick={() => setMsg(null)}>{msg}</div>}
       <AutopilotCard onChanged={load} />
+      <PlanBuildCard />
       <div className="grid">
         <div className="card">
           <h3>Worker</h3>

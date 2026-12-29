@@ -1,0 +1,151 @@
+<!-- title: src/lib/convo/intentHook.ts | Understand any wording: the hook in the conversation layer -->
+<!-- title: src/lib/voice/intent/layer.ts | The model step (remember, rewrite, confirm, smart model) -->
+<!-- title: src/lib/voice/intent/tools.ts | The intent list built from the live command catalogs -->
+<!-- title: src/lib/voice/intent/check.ts | Checks on every model pick -->
+<!-- title: src/lib/voice/intent/cache.ts | Remembered wordings (200 entries, 30 minutes) -->
+<!-- title: src-tauri/src/argus_talk/intent.rs | Rust argus_intent: the local Ollama call -->
+<!-- title: src/lib/argus/talk/settings.ts | Argus Talk and Conversation settings and defaults -->
+<!-- title: src/components/argus/ConvoCard.tsx | Conversation settings (Understand any wording, Knowledge questions) -->
+<!-- title: scripts/understanding-score.mjs | The understanding scorer -->
+<!-- title: tests/fixtures/understanding.json | The understanding test set (256 phrasings) -->
+<!-- title: docs/understanding-score.json | The latest understanding score -->
+<!-- title: src/lib/argus/mind/factSource.ts | Quick facts follow the knowledge setting -->
+<!-- title: src/lib/argus/mind/ops.ts | Argus Mind actions (quick facts, weather, news, scores) -->
+<!-- title: src/lib/convo/offlineWiki.ts | The offline Wikipedia lookup -->
+<!-- title: src/lib/convo/chatRun.ts | Conversation answers (knowledge questions) -->
+<!-- title: src/lib/convo/chatBrain.ts | Knowledge, live and "look it up online" rules -->
+<!-- title: src/lib/voice/argusMindCommands.ts | Argus Mind voice phrases -->
+<!-- title: src/components/companion/p2/HomeP2.tsx | Companion Stage cards -->
+<h3>What it is and why</h3>
+<p>Argus now understands sentences that match none of his fixed phrases. You said on December 27 that Argus "doesn't do a good enough job with its intelligence and understanding like Siri or Echo Dots do" {R:docs/superpowers/specs/2026-12-27-understanding.md}. Before this update a sentence had to match one of about 530 fixed phrase patterns. A paraphrase often ended in "Did you mean...?" or a chat answer.</p>
+<p>Now a quick local AI model turns a new wording into a real command. "Make it brighter in here" brightens the lights {R:git:ac66886}. The model runs in Ollama on this PC. It needs no internet and no cloud tokens.</p>
+<p>A test set of 256 real phrasings measures the gain. The score rose from 68.8% with rules only to 80.5% with the model step {MEAS} {R:docs/understanding-score.json}.</p>
+<p>A second change keeps quick facts local. "Who is ..." and "define ..." used the web even with knowledge set to offline. Now the offline Wikipedia and the local model answer them, unless you ask for the web {R:git:8a5cd15}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Speak naturally. "I can't see anything" turns the lights on. "Pause this" pauses the music {R:tests/fixtures/understanding.json}.</li>
+<li>Get commands through after a misheard wake word. "Hey august, turn on the lights" still turns on the lights.</li>
+<li>Teach Argus by use. A new wording used twice becomes instant, with no model call, even after a restart.</li>
+<li>Ask "who is ..." or "define ..." with no internet. The answer comes from the offline Wikipedia and the local model.</li>
+<li>Add "look it up online" to one question to use the web for that question only {NET}.</li>
+<li>Re-run the understanding score at any time, for zero tokens.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Understand any wording</h4>
+<ol class="steps">
+<li>Make sure Ollama runs with the quick model. Ready on open starts it when Omnex opens {R:src-tauri/src/ready/plan.rs}.</li>
+<li>Leave the switch on: <b>Argus</b> hub pill, <b>Stage</b> tab, open the <b>Argus: talk</b> card, section <b>Conversation</b>, <b>Understand any wording</b> {R:src/components/argus/ConvoCard.tsx} {R:src/components/companion/p2/HomeP2.tsx}. With CRT Bot as the companion, the same switch sits in the <b>Conversation</b> card.</li>
+<li>Say <span class="say">"Hey Argus"</span>, then say what you want in your own words.</li>
+<li>Argus shows "Understanding..." while the model works {R:src/lib/convo/intentHook.ts}.</li>
+<li>The command runs like the built-in phrase. Argus says nothing extra. Risky actions still ask first.</li>
+<li>Say the same wording a second time. It now runs at once as a learned phrasing.</li>
+</ol>
+<h4>Quick facts, offline</h4>
+<ol class="steps">
+<li>Download the English Wikipedia into the Library first: <b>Library</b> hub pill, <b>Offline Library</b> tab {R:src/lib/pillHubs.ts}. Without it, the local model answers from its own memory {INF}.</li>
+<li>Say <span class="say">"who is Ada Lovelace"</span>, <span class="say">"who was ..."</span>, <span class="say">"define entropy"</span>, <span class="say">"what's the definition of ..."</span>, <span class="say">"what does ... mean"</span> or <span class="say">"quick fact about/on ..."</span> {R:src/lib/voice/argusMindCommands.ts}.</li>
+<li>Argus answers in about two sentences. The answer also shows as an answer card beside him {ARGUS}.</li>
+<li>For the web, add <span class="say">"..., look it up online"</span>. Other accepted forms: "search the web", "check online", "google it" {R:src/lib/convo/chatBrain.ts} {NET}.</li>
+</ol>
+<h4>Measure the understanding score</h4>
+<ol class="steps">
+<li>In the repository folder, run <code>node scripts/understanding-score.mjs</code> {R:scripts/understanding-score.mjs}.</li>
+<li>It replays answers recorded on your PC. It makes no model calls and spends no tokens.</li>
+<li>It writes <code>docs/understanding-score.json</code> with every area and every miss.</li>
+<li>Add <code>--live</code> to ask the local Ollama again and re-record. <code>--smart</code>, <code>--tools</code>, <code>--quick M</code> and <code>--hard M</code> measure variants without recording.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Model step</b></td><td>Looks at any sentence nothing else ran: a near miss, an unknown part, "unclear", or chat that shares words with the command lists. It runs before "Did you mean...?" and before the chat brain {R:src/lib/convo/intentHook.ts}.</td><td>Automatic while <b>Understand any wording</b> is on.</td></tr>
+<tr><td><b>Order of checks</b></td><td>Fixed phrases, your corrections and learned phrasings come first and never reach the model. Instant routes come next: small talk, "call me", ratings and self-help. The older fallbacks follow the model step {R:docs/superpowers/specs/2026-12-27-understanding.md}.</td><td>Automatic.</td></tr>
+<tr><td><b>Remembered wordings</b></td><td>A wording understood once runs again at once from memory: 200 entries, 30 minutes {R:src/lib/voice/intent/cache.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Learned phrasings</b></td><td>After two uses the wording becomes a learned phrasing. It works after a restart with no model call.</td><td>Say the wording twice.</td></tr>
+<tr><td><b>Rewrite</b></td><td>The quick model rewrites your sentence as a plain command, in strict JSON. The rewrite must share a word with what you said and run through the normal matcher {R:src/lib/voice/intent/layer.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Confirm pick</b></td><td>An indirect rewrite also needs a pick from the 16 closest commands. The command runs only when both agree.</td><td>Automatic.</td></tr>
+<tr><td><b>Pick checks</b></td><td>The pick must be one of the commands shown. Details must come from your words ("three" counts as 3). The phrase must run as exactly that command {R:src/lib/voice/intent/check.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Never offered</b></td><td>Sending to an AI chat, typing, pressing keys, macros, and anything that forgets, deletes, wipes or resets never go to the model {R:src/lib/voice/intent/tools.ts}.</td><td>Built in.</td></tr>
+<tr><td><b>Live command list</b></td><td>The list of 450+ commands is built from the live catalogs each time. Nobody edits it by hand.</td><td>Automatic.</td></tr>
+<tr><td><b>Smart model when unsure</b></td><td>An unconfirmed pick goes once to the hard model (qwen4:35b-a3b). It took 10&ndash;30 s on your PC {MEAS}.</td><td><b>Ask the smart model when unsure</b> (off by default).</td></tr>
+<tr><td><b>Offline-safe</b></td><td>With Ollama off, the switch off, an error, or no answer within 4.5 s, voice control works as before {R:src/lib/convo/intentHook.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Local model call</b></td><td>The Rust command <code>argus_intent</code> asks the local Ollama. Thinking is off and temperature is 0. The audit entry names only the model {R:src-tauri/src/argus_talk/intent.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Understanding test set</b></td><td>256 real phrasings in 19 areas, each with the expected command, chat, small talk or nothing {R:tests/fixtures/understanding.json}.</td><td><code>node scripts/understanding-score.mjs</code></td></tr>
+<tr><td><b>Offline quick facts</b></td><td>"Who is", "define" and similar facts use the offline Wikipedia and Mind's local model while knowledge is offline {R:src/lib/argus/mind/factSource.ts} {R:src/lib/argus/mind/ops.ts}.</td><td><span class="say">"who is ..."</span>, <span class="say">"define ..."</span></td></tr>
+<tr><td><b>Web for one question</b></td><td>"Look it up online" in the sentence uses DuckDuckGo and online Wikipedia for that question {NET}.</td><td><span class="say">"..., look it up online"</span></td></tr>
+</tbody></table>
+
+<h4>What works offline</h4>
+<table class="sm">
+<thead><tr><th>Ask</th><th>Knowledge set to offline (default)</th><th>Knowledge set to web</th></tr></thead>
+<tr><td>Commands in new wordings</td><td>Fully local: Ollama on this PC.</td><td>Same. The web is never used.</td></tr>
+<tr><td>Quick facts ("who is", "define", "what does ... mean")</td><td>Offline Wikipedia notes, then Mind's local model answers in two sentences. With no model answer he reads the first two sentences of the notes. With neither he says <span class="reply">"I don't have that offline. Say 'look it up online' and I'll check the web."</span> {R:src/lib/argus/mind/ops.ts}</td><td>DuckDuckGo, then online Wikipedia {NET}.</td></tr>
+<tr><td>Knowledge questions in conversation ("who invented ...", "tell me about ...")</td><td>The offline Wikipedia excerpt (up to 3 paragraphs) goes to the local chat model {R:src/lib/convo/chatRun.ts}.</td><td>A web search first, then the offline Wikipedia if the web gives nothing {NET}.</td></tr>
+<tr><td>Weather, headlines, scores</td><td colspan="2">These Mind commands read web feeds {NET} {R:src/lib/argus/mind/ops.ts}. Offline mode has no live data {INF}.</td></tr>
+</table>
+<p class="small">Each offline lookup waits at most 2.5 s for the search and 2.5 s for the article {R:src/lib/convo/offlineWiki.ts}. The lookup reads the Library's Wikipedia archive through the same search as the rest of Omnex.</p>
+
+<h4>The score, per area</h4>
+<table class="sm">
+<thead><tr><th>Area (phrases)</th><th>Rules only</th><th>With the model</th></tr></thead>
+<tr><td><b>Overall (256)</b></td><td><b>68.8% (176)</b></td><td><b>80.5% (206)</b></td></tr>
+<tr><td>Misheard words (14)</td><td>0%</td><td>85.7%</td></tr>
+<tr><td>Apps (28)</td><td>71.4%</td><td>89.3%</td></tr>
+<tr><td>Timers (14)</td><td>50%</td><td>78.6%</td></tr>
+<tr><td>Media (18)</td><td>61.1%</td><td>77.8%</td></tr>
+<tr><td>Camera (15)</td><td>46.7%</td><td>66.7%</td></tr>
+<tr><td>Lights (17)</td><td>41.2%</td><td>64.7%</td></tr>
+<tr><td>Questions (25)</td><td>76%</td><td>72%</td></tr>
+<tr><td>Unchanged areas</td><td colspan="2">Volume 100%, system 100%, notes 100%, small talk 90%, pages 88.9%, monitors 87.5%, voice 85.7%, companion 81.3%, gestures 75%, noise 71.4%, protocols 62.5%, briefings 50%</td></tr>
+</table>
+<p class="small">Source: the spec and the score file {R:docs/superpowers/specs/2026-12-27-understanding.md} {R:docs/understanding-score.json}. All numbers are {MEAS}.</p>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Understand any wording<br><code>argus.understand</code></td><td><b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, Conversation</td><td>On</td><td>Sends unmatched sentences to the quick local model {R:src/lib/argus/talk/settings.ts}.</td></tr>
+<tr><td>Ask the smart model when unsure<br><code>argus.understandSmart</code></td><td>Same place, shown while the first switch is on</td><td>Off</td><td>Asks the hard model once when the quick pick is not confirmed. The time limit grows to 30 s.</td></tr>
+<tr><td>Knowledge questions<br><code>argus.knowledge</code></td><td>Same card, <b>Knowledge questions</b></td><td><code>offline</code> ("Local AI and offline Wikipedia")</td><td><code>web</code> uses a web search when needed {NET}.</td></tr>
+<tr><td>Quick model<br><code>argus.quickModel</code></td><td>Same card, <b>Spoken answers</b>, <b>Quick model</b></td><td><code>qwen3:4b</code></td><td>The model the model step uses.</td></tr>
+<tr><td>Hard model<br><code>argus.hardModel</code></td><td>Same card, <b>Hard model</b></td><td><code>qwen4:35b-a3b</code></td><td>The smart model for "when unsure".</td></tr>
+<tr><td>Mind local model<br><code>argus.mind.localModel</code></td><td><b>Argus mind</b> card on the Stage</td><td><code>ollama::qwen4:35b-a3b</code></td><td>Answers offline quick facts {R:src/lib/argus/mind/settings.ts}.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open Omnex and wait for "All systems ready". Ollama must run.</li>
+<li>Say "Hey Argus, make it brighter in here". The lights should brighten with no extra words from Argus.</li>
+<li>Say "Hey Argus, I can't see anything". The lights should turn on.</li>
+<li>Say "make it brighter in here" again. It should run at once, with no "Understanding..." pause.</li>
+<li>Quit Ollama and repeat a new wording. Voice control should fall back to "Did you mean...?" or a chat answer.</li>
+<li>Turn the PC's network off. Say "Hey Argus, who is Ada Lovelace". Argus should answer from the offline Wikipedia.</li>
+<li>Turn the network on. Say "Hey Argus, who is Ada Lovelace, look it up online". The answer should come from the web.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/intentLayer.test.mjs</code>, <code>intentCheck.test.mjs</code>, <code>intentOrder.test.mjs</code>, <code>intentTools.test.mjs</code> and <code>understandingScore.test.mjs</code> cover the model step, the checks, the order and the score {R:tests/ui/intentLayer.test.mjs} {R:tests/ui/understandingScore.test.mjs}. <code>tests/ui/mindFactOffline.test.mjs</code> covers the offline rule for quick facts {R:tests/ui/mindFactOffline.test.mjs}. The Rust tests in <code>intent.rs</code> cover the Ollama call.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The spoken path from the app (speaking, <code>argus_intent</code>, listening) has unit tests and Rust tests only. A spoken check on your PC is still open {R:docs/superpowers/specs/2026-12-27-understanding.md}.</li>
+<li>The score was measured with qwen3:1.7b as the quick model. The quick model is now qwen3:4b. The score was not re-measured with it {INF}.</li>
+<li>Wrong actions rose from 15 to 22 of 256. Most of the 15 are bugs in fixed phrases. The model adds 7 {MEAS}.</li>
+<li>Questions scored lower with the model (76% to 72%) {MEAS}.</li>
+<li>The model step took a median of 91 ms, p90 240 ms and at most 709 ms on an uncontended run {MEAS}. While another program used Ollama, the median was 0.9 s. The recorded run in the score file shows a median of 842 ms {R:docs/understanding-score.json}.</li>
+<li>Latency was measured with Node calling Ollama directly, not through the app.</li>
+<li>Saying "forget that" right after a wrong learned wording blocks it from memory and learning {INF}.</li>
+<li>{NT} Offline quick facts have not been tried by voice on the real PC.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Understand any wording", "Automatic: say a command in your own words, for example <span class=\"say\">\"make it brighter in here\"</span>"],
+["Learned phrasings", "Say a new wording twice; it then runs at once"],
+["Ask the smart model when unsure", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, Conversation (off by default)"],
+["Understanding score", "<code>node scripts/understanding-score.mjs</code> (zero tokens)"],
+["Offline quick facts", "<span class=\"say\">\"who is ...\"</span>, <span class=\"say\">\"define ...\"</span> with knowledge set to offline"],
+["Web for one question", "Add <span class=\"say\">\"..., look it up online\"</span>"]
+]</script>

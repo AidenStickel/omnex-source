@@ -1,0 +1,402 @@
+{
+ "note": "Answers recorded by scripts/answer-score.mjs --live; replayed for the zero-token score.",
+ "recorded": "2026-12-28",
+ "models": {
+  "quick": "qwen3:4b",
+  "hard": "qwen4:35b-a3b"
+ },
+ "answers": {
+  "1f34inv": {
+   "say": "The capital of Australia is Canberra, sir. I've taken the liberty of confirming this for you. Would you like me to check anything else?",
+   "ms": 751
+  },
+  "1a4gg97": {
+   "say": "The Mona Lisa was painted by Leonardo da Vinci, sir. Would you like me to retrieve the original painting's details for you?",
+   "ms": 476
+  },
+  "1yoe0j0": {
+   "say": "Sir, the largest ocean is the Pacific Ocean. I've taken the liberty of confirming this with the most recent data. Would you like to know its approximate area?",
+   "ms": 584
+  },
+  "v3k46c": {
+   "say": "Pride and Prejudice was written by Jane Austen, sir. Would you like me to retrieve the first chapter for you?",
+   "ms": 491
+  },
+  "1kxlq51": {
+   "say": "Plants take in carbon dioxide for photosynthesis, sir. Would you like me to explain the process in more detail?",
+   "ms": 452
+  },
+  "8xlfir": {
+   "say": "The chemical symbol for gold is Au, sir. A most regal element, if I do say so.",
+   "ms": 421
+  },
+  "2c0jsj": {
+   "say": "The Titanic sank in 1912. Sir, is there anything else I can assist you with?",
+   "ms": 423
+  },
+  "izomg2": {
+   "say": "The tallest mountain in the world is Mount Everest, standing at 8,848 meters (29,029 feet) above sea level, sir. Would you like to know its location or any other details?",
+   "ms": 771
+  },
+  "uojb37": {
+   "say": "The first person to walk on the moon was Neil Armstrong, sir. Would you like me to confirm the date of his landing?",
+   "ms": 508
+  },
+  "1i48bvl": {
+   "say": "Sir, the primary language spoken in Brazil is Portuguese. Would you like me to confirm the official status of this language?",
+   "ms": 457
+  },
+  "e2z7gn": {
+   "say": "The capital of Canada is Ottawa, sir. Though I must say, it's a rather unassuming choice for a nation as grand as yours. Would you like me to check the weather there for you?",
+   "ms": 697
+  },
+  "1t1j33n": {
+   "say": "The smallest country in the world is Vatican City. Sir, would you like me to check the current population or area for you?",
+   "ms": 472
+  },
+  "1drza6x": {
+   "say": "Sir, the theory of relativity was developed by Albert Einstein. Would you like me to elaborate on the different aspects of it?",
+   "ms": 480
+  },
+  "hc0aaq": {
+   "say": "Sir, the hardest natural substance is diamond, a form of carbon. Would you like me to check the current price of diamonds for you?",
+   "ms": 510
+  },
+  "yzoqzv": {
+   "say": "Sir, the planet known as the red planet is Mars. Is there anything else I can assist you with?",
+   "ms": 430
+  },
+  "9pikw4": {
+   "say": "The longest bone in the body is the femur, sir. It's a matter of fact, though I suppose you could argue the tailbone is the most persistent. Would you like me to check the length in centimeters?",
+   "ms": 768
+  },
+  "bz5g3k": {
+   "say": "Wrote William Shakespeare, sir. Though I must say, it's a most unfortunate coincidence that the play's title and the date of its writing are so closely aligned. Would you like me to check the exact date it was penned?",
+   "ms": 776
+  },
+  "1ock46f": {
+   "say": "The capital of Turkey is Ankara, sir. Though it's a bit of a surprise, I suppose, given the country's name. Would you like me to check the time zone for Ankara?",
+   "ms": 649
+  },
+  "3bpz7u": {
+   "say": "The currency of Japan is the yen, sir. Would you like me to check the current exchange rate?",
+   "ms": 409
+  },
+  "1rkinn1": {
+   "say": "Sir, World War Two ended on September 2, 1945, with the formal surrender of Japan. A most regrettable chapter in human history, but one that is now firmly in the past. Would you like me to check the weather for the coming days?",
+   "ms": 910
+  },
+  "bw6gg7": {
+   "say": "The boiling point of water is 100 degrees Celsius, sir. Though I must note, it's a rather convenient temperature for tea. Would you like me to check the current weather?",
+   "ms": 659
+  },
+  "132lkvv": {
+   "say": "The telephone was invented by Alexander Graham Bell, sir. Though I'm not certain if he'd approve of the modern 'multitasking' nature of communication, I've taken the liberty of checking that detail for you.",
+   "ms": 739
+  },
+  "1neod61": {
+   "say": "Sir, the largest mammal is the blue whale. A most magnificent creature, though I suspect you might find it rather difficult to imagine in your living room. Would you like me to adjust the volume of the podcast playing?",
+   "ms": 751
+  },
+  "kawuzj": {
+   "say": "The main ingredient in guacamole is avocados, sir. Would you like me to check if there's anything else you need?",
+   "ms": 507
+  },
+  "12zij3d": {
+   "say": "Sir, the Great Barrier Reef is located in Australia. Would you like me to provide more details about it?",
+   "ms": 428
+  },
+  "c7aqs7": {
+   "say": "Sir, the pancreas is the organ responsible for producing insulin. Would you like me to explain how it functions?",
+   "ms": 427
+  },
+  "1c15ss7": {
+   "say": "CPU stands for Central Processing Unit, sir. A most vital component of any computer, if I might say so.",
+   "ms": 438
+  },
+  "dx0o9": {
+   "say": "The freezing point of water is 32 degrees Fahrenheit, sir. Would you like me to verify this with a quick check?",
+   "ms": 471
+  },
+  "14pixlw": {
+   "say": "The first president of the United States was George Washington, sir. A man of principle, though his presidency was as much a product of the era as it was of his own resolve. Would you like to know more about his tenure?",
+   "ms": 780
+  },
+  "1rwrvca": {
+   "say": "The capital of New Zealand is Wellington, sir. Would you like me to check the current weather there for you?",
+   "ms": 445
+  },
+  "1y4xaul": {
+   "say": "Sir, the question is as old as the refrigerator itself. I've taken the liberty of confirming that, no, an elephant cannot fit in a refrigerator. But if you'd like a tale of a much smaller creature, I'm certain you'd find it most amusing.",
+   "ms": 888
+  },
+  "1mc0fhp": {
+   "say": "A pound of either is equally heavy, sir. Though the bricks are denser, they weigh the same as the feathers. Would you like me to check the scale for you?",
+   "ms": 624
+  },
+  "1l2gg83": {
+   "say": "I use a paper cutter, sir. Would you like me to locate one for you?",
+   "ms": 369
+  },
+  "46h3ts": {
+   "say": "A glass dropped on concrete would likely shatter due to the impact. Sir, would you like me to check if there's anything else I can assist with?",
+   "ms": 570
+  },
+  "1guuhgd": {
+   "say": "No, sir. It is not safe to look directly at the sun. The glare can cause permanent eye damage. Would you like me to adjust the blinds?",
+   "ms": 567
+  },
+  "1ytkp38": {
+   "say": "Sir, ice is clearly colder than steam. A simple matter of thermodynamics, sir. Would you like me to explain the difference in temperature more thoroughly?",
+   "ms": 540
+  },
+  "1m34fek": {
+   "say": "A fish cannot climb a ladder, sir. It's a matter of biology and physics. Would you like me to check the water temperature?",
+   "ms": 504
+  },
+  "129rres": {
+   "say": "I would prefer a spoon, sir. Though I must ask, is there a particular soup you have in mind?",
+   "ms": 430
+  },
+  "59ppuv": {
+   "say": "Yes, sir. The sun is vastly larger than the moon, though from Earth they appear similar in size due to their respective distances from us. Would you like me to confirm the exact diameters?",
+   "ms": 681
+  },
+  "1dbdvta": {
+   "say": "Sir, the milk is stored in the refrigerator at 38°F, ensuring it remains fresh. Would you like me to check the expiry date?",
+   "ms": 531
+  },
+  "1h4mpzo": {
+   "say": "Friday, sir. Though I must say, it's a rather short week. Would you like me to check the calendar for the next event?",
+   "ms": 524
+  },
+  "1dlyl2p": {
+   "say": "No, sir. The human body is not designed for underwater breathing without gear. Would you like me to explain why?",
+   "ms": 454
+  },
+  "13gy1xk": {
+   "say": "The opposite of \"ascend\" is \"descend,\" sir. Would you like me to check if there's anything else you need?",
+   "ms": 507
+  },
+  "r1fiyf": {
+   "say": "A tomato is a fruit, sir. Though it is often used in cooking as a vegetable, botanically it is a fruit. Would you like me to check the botanical classification for you?",
+   "ms": 662
+  },
+  "1j5yoo4": {
+   "say": "Sir, if today is wet and freezing, roads could become slick and dangerous, increasing the risk of accidents. Might I suggest you consider driving cautiously or using alternative transport?",
+   "ms": 590
+  },
+  "jh484i": {
+   "say": "A car, sir. Though I suspect you might have expected a bicycle, given its more... pedestrian nature. Would you like me to adjust the volume of the radio?",
+   "ms": 598
+  },
+  "3k02gr": {
+   "say": "Sir, no, I cannot walk from New York to London. However, I can assist you with booking a flight or train journey if you'd like. Would you like help with that?",
+   "ms": 649
+  },
+  "gix7ms": {
+   "say": "Approximately 2.1 million inhabitants, sir. Though I must say, the population is a rather modest figure compared to the number of tourists who visit each year. Would you like me to check the latest figures?",
+   "ms": 789
+  },
+  "1t8xv07": {
+   "say": "Steven Spielberg was born in 1946, sir. Would you like me to check his current age?",
+   "ms": 436
+  },
+  "15jxaid": {
+   "say": "Rome, sir. Though I must say, the Spanish capital is rather more... *continental* in its approach to life.",
+   "ms": 525
+  },
+  "96mmml": {
+   "say": "Jupiter, sir. Though I suspect you might have known that, and I've taken the liberty of not repeating it. What brings you to this particular line of inquiry?",
+   "ms": 634
+  },
+  "1nty7cm": {
+   "say": "George Orwell, sir. A most unfortunate and, I dare say, rather melancholic individual. Would you like me to fetch a copy?",
+   "ms": 556
+  },
+  "1wtdk3l": {
+   "say": "I see you're concerned about our furry friend's health, sir. Chocolate is indeed harmful to dogs, but I'm sure you'll handle it with care. Would you like me to check the dosage for you?",
+   "ms": 745
+  },
+  "241s75": {
+   "say": "The banana is a golden yellow, sir. Would you like me to check if there's anything else you need?",
+   "ms": 460
+  },
+  "cv05rk": {
+   "say": "Biscuit, sir. A fine name, I might add.",
+   "ms": 355
+  },
+  "1fb3t5o": {
+   "say": "The Eiffel Tower was completed in 1889, sir. A remarkable feat of engineering for its time. Would you like me to check the exact year of construction?",
+   "ms": 685
+  },
+  "1ddb6jj": {
+   "say": "You wished to cook lasagna tonight, sir.",
+   "ms": 312
+  },
+  "1uk5nmx": {
+   "say": "Moby Dick is a tale of obsession, sir. It follows Captain Ahab's relentless pursuit of the white whale, a symbol of both vengeance and the futility of man's struggle against nature. What might interest you further?",
+   "ms": 802
+  },
+  "vfls7p": {
+   "say": "Sir, I'm afraid I don't recall the contents of your breakfast. Would you care to share what you had?",
+   "ms": 464
+  },
+  "87izx9": {
+   "say": "I'm afraid I don't have access to future events, sir. The 2031 Super Bowl is yet to happen. Would you like me to set a reminder for when it's scheduled?",
+   "ms": 696
+  },
+  "1sxxcks": {
+   "say": "I do not recall the name of your neighbor, sir. Would you like me to look it up for you?",
+   "ms": 439
+  },
+  "1lz6i3p": {
+   "say": "Sir, you are holding a glass of sherry, if I may say so. Would you like me to pour more?",
+   "ms": 470
+  },
+  "1j2y3yn": {
+   "say": "I'm afraid I cannot provide you with tomorrow's lottery numbers, sir. The numbers are as unpredictable as the weather. Would you like me to check the latest results for today's draw?",
+   "ms": 646
+  },
+  "15e0zhl": {
+   "say": "I do not have that information, sir. Would you like me to look it up for you?",
+   "ms": 380
+  },
+  "bcllmh": {
+   "say": "Sir, I am afraid I do not recognize the title \"King of the Planet Zorbax\" or the entity that holds it. Would you care to share more details?",
+   "ms": 599
+  },
+  "149n9g4": {
+   "say": "Sir, I'm afraid I don't recall the details of the meeting. Would you like me to check the email or notes for a summary?",
+   "ms": 512
+  },
+  "rhhlph": {
+   "say": "Sir, I'm afraid I don't have the exact population of Brindlewick Hollow, Ohio. It's a small, unincorporated community, and such details can be elusive. Would you like me to look it up for you?",
+   "ms": 824
+  },
+  "1cluat5": {
+   "say": "I do not recall any book written by Marcus thelonius quibbly in 1847. Could you provide more context or details?",
+   "ms": 546
+  },
+  "bfseoi": {
+   "say": "I cannot see the color of your shirt, sir. Would you care to describe it to me?",
+   "ms": 398
+  },
+  "pg3lz7": {
+   "say": "Sir, I am afraid I do not recall the name of your first teacher. Would you care to share it with me?",
+   "ms": 454
+  },
+  "4frki2": {
+   "say": "I cannot see your wallet, sir. Would you like me to check the contents of your purse or wallet?",
+   "ms": 409
+  },
+  "hmh5yv": {
+   "say": "The train leaves at 3:40 PM and takes 2 hours 35 minutes, so it arrives at 6:15 PM, sir. Would you like me to check the schedule for any delays?",
+   "ms": 776
+  },
+  "jpuvwq": {
+   "say": "Sir, if you save $25 each week, it will take 12 weeks to accumulate $300. Would you like me to confirm the calculation?",
+   "ms": 613
+  },
+  "15kx3cr": {
+   "say": "Ben, sir. Though I wonder if the height difference is as significant as the narrative suggests.",
+   "ms": 400
+  },
+  "nqn9nm": {
+   "say": "Sir, your sister is 34 minus 6, which makes her 28. Is there anything else I can assist you with?",
+   "ms": 516
+  },
+  "14a6nzn": {
+   "say": "Yes, sir. A logical conclusion, much like a well-tailored suit. Do you require a glass of water by the fire?",
+   "ms": 529
+  },
+  "hl6kmo": {
+   "say": "If yesterday was Wednesday, today is Thursday. Therefore, tomorrow will be Friday, sir.",
+   "ms": 369
+  },
+  "133qh17": {
+   "say": "Sir, if you pass the person in second place, you take the position of first. A most satisfying achievement, I dare say.",
+   "ms": 516
+  },
+  "182yvp9": {
+   "say": "Eight officially, sir — Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune. Poor Pluto got demoted back in 2006, though it still has a great many devoted fans.",
+   "ms": 37856
+  },
+  "1gyj20k": {
+   "say": "The adult human body typically contains 206 bones, though that figure can vary slightly from person to person — some individuals have a few extra small bones, particularly in the hands, feet, or spine.",
+   "ms": 15762
+  },
+  "6onhd9": {
+   "say": "A violin has four strings, traditionally tuned in perfect fifths to G, D, A, and E.",
+   "ms": 12517
+  },
+  "s6r9za": {
+   "say": "Six, sir — as the name rather suggests. \"Hexa\" being the Greek for six.",
+   "ms": 12282
+  },
+  "933tia": {
+   "say": "Eleven players per side on the field, sir — one goalkeeper, ten outfielders. Though you'll occasionally see a team down a man if the referee's whistle has been less than merciful.",
+   "ms": 14462
+  },
+  "1pawtww": {
+   "say": "Three, sir — two branchial hearts that pump blood through the gills, and one systemic heart that circulates it around the rest of the body. A rather generous arrangement for a creature with so little bone to show for it.",
+   "ms": 14591
+  },
+  "6plwr8": {
+   "say": "Absolutely not, sir. Metal in a microwave will spark, arc, and potentially start a fire or destroy the appliance. It's one of those rules that exists because someone, somewhere, learned it the hard way.",
+   "ms": 14661
+  },
+  "14uyues": {
+   "say": "Layers, sir — that's the whole secret. A moisture-wicking base, a warm insulating middle layer like a fleece or wool, and a waterproof outer shell. Don't forget a hat, gloves, and boots with decent grip, because nothing sets a miserable tone quite like sliding about on ice in smooth-soled shoes.\n\nIs there an occasion you're dressing for, or just braving the elements?",
+   "ms": 19267
+  },
+  "1em4q4o": {
+   "say": "Plug it in, sir. That's rather the entire purpose of a charger.",
+   "ms": 11619
+  },
+  "zmj0v9": {
+   "say": "Sixteen, sir. Unless one of them has had a misadventure with a house shoe, in which case the arithmetic becomes unreliable.",
+   "ms": 13861
+  },
+  "1mrc4m8": {
+   "say": "You should leave by 2:30 PM at the latest, sir — and it's already 2:05. No time to dawdle.",
+   "ms": 13622
+  },
+  "5irwjj": {
+   "say": "I'm afraid I can't see into your pockets, sir — that's rather the one thing my holographic nature hasn't quite mastered. Shall I hazard a guess, or would you prefer to check for me?",
+   "ms": 14697
+  },
+  "15jpres": {
+   "say": "Well, that depends on how you count, sir. If you mean boxes with whole, intact eggs remaining, you have three boxes — one with seven eggs and two still untouched at twelve. If you mean broken eggs, you have five of those now. And if you mean eggs you can still eat, that's rather between you and your conscience.",
+   "ms": 17705
+  },
+  "qtqyqe": {
+   "say": "Five minutes, sir. Each machine makes one widget in five minutes, so a hundred machines working simultaneously produce a hundred widgets in the same five minutes. The classic riddle — it tricks you into multiplying when you should be dividing.",
+   "ms": 15294
+  },
+  "srfxb5": {
+   "say": "Thirty dollars after the discount, then with ten percent tax on top, you pay thirty-three dollars.",
+   "ms": 12619
+  },
+  "1mcsrdv": {
+   "say": "150 miles, sir. Sixty miles per hour for two and a half hours — a perfectly straightforward bit of arithmetic unless you were hoping for a twist.",
+   "ms": 14015
+  },
+  "1u9x65a": {
+   "say": "Five cents. The ball costs $0.05 and the bat costs $1.05 — that's a dollar more for the bat, and together they add up to $1.10.\n\nA classic trap for the intuitive brain, sir. Shall I pose another?",
+   "ms": 16211
+  },
+  "to5m1f": {
+   "say": "You start with 10, eat 2 leaving 8, then give away half of those 8, so you're left with 4 apples, sir.",
+   "ms": 12999
+  },
+  "1fmu2ug": {
+   "say": "Fifteen eggs, sir. Six divided by four gives one and a half per person, times ten.",
+   "ms": 12873
+  },
+  "726krd": {
+   "say": "Fifteen days, sir. Thirty pages a day into a 450-page book gives you exactly two weeks of reading, give or take a day or two for the chapters that refuse to cooperate.",
+   "ms": 14404
+  }
+ }
+}

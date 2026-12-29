@@ -1,0 +1,125 @@
+<!-- title: src/lib/voice/v3/clapWake.ts | Clap twice to wake (ClapDetector, clapWakeOn) -->
+<!-- title: src/lib/argus/talk/welcome.ts | The welcome line -->
+<!-- title: src/lib/argus/talk/welcomePlan.ts | Welcome routine: steps, timings, ducking, away briefing -->
+<!-- title: src/lib/argus/talk/welcomeRun.ts | Welcome routine wiring -->
+<!-- title: src/lib/argus/talk/song.ts | Welcome song player -->
+<!-- title: src-tauri/src/argus_talk/song.rs | Rust argus_song and argus_song_pick (audio files only) -->
+<!-- title: src/components/argus/WelcomeSong.tsx | Welcome home settings (song, volume, clap switch) -->
+<!-- title: src/lib/argus/control/welcomeSweep.ts | Cyan SignalRGB light sweep -->
+<!-- title: src/lib/companion/holo/celebrate.ts | Boot-up celebration on Argus's rings -->
+<!-- title: src/lib/argus/talk/talkCommands.ts | Argus Talk voice phrases -->
+<!-- title: src/lib/voice/smart.ts | Sentence splitting (one fixed command stays whole) -->
+<!-- title: src/lib/voice/cameraCommands.ts | Camera voice phrases -->
+<!-- title: src/lib/camera/powerPlan.ts | Camera power by voice -->
+<!-- title: tests/ui/clapWake.test.mjs | Clap wake tests -->
+<!-- title: tests/ui/welcomeHome.test.mjs | Welcome routine tests -->
+<!-- title: tests/ui/welcomeSongScreen.test.mjs | Welcome song card tests -->
+<!-- title: tests/ui/cameraPower.test.mjs | Camera power tests -->
+<h3>What it is and why</h3>
+<p>Two just-for-fun touches from December 27: clap twice to wake Argus, and "wake up, daddy's home" for a welcome with a song {R:git:7d5d006}. You then gave ten answers for the full routine: the line, the song, a boot-up celebration, a cyan light sweep, a 30-second intro, a fade and a briefing on what you missed {R:docs/superpowers/specs/2026-12-27-argus-jarvis.md} {R:git:d7238cd}.</p>
+<p>The routine never runs by itself when you come back. You start it with the phrase. The clap detector is plain code. It uses no AI and no tokens {R:src/lib/voice/v3/clapWake.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Wake Argus with two sharp claps instead of "Hey Argus".</li>
+<li>Get a full welcome: "Welcome home, sir.", your song, ring fireworks, a cyan light sweep and four popup cards.</li>
+<li>Hear what happened while you were away in at most 4 sentences.</li>
+<li>Talk over the song. It drops to 25% while Argus listens or speaks.</li>
+<li>Pick any song from your PC and set its volume.</li>
+<li>Turn the camera on or off by voice. This came in the same batch {R:git:5b574e1}.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Set up the song once</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub pill, the <b>Stage</b> tab, then the <b>Argus: talk</b> card. Argus must be the companion.</li>
+<li>Find the <b>Welcome home</b> section {R:src/components/argus/WelcomeSong.tsx}.</li>
+<li>Click <b>Choose song...</b>. A Windows file dialog opens. It accepts MP3, WAV, OGG, M4A, FLAC, AAC and Opus, up to 40 MB {R:src-tauri/src/argus_talk/song.rs}.</li>
+<li>Click <b>Test</b> to hear it at the set volume. The button reads <b>Stop</b> while it plays.</li>
+<li>Move <b>Song volume</b> (0&ndash;100, steps of 5). It also changes a test that is playing.</li>
+<li><b>Clear</b> forgets the song.</li>
+</ol>
+<h4>Come home</h4>
+<ol class="steps">
+<li>Clap twice, sharply. You hear the listening beep, as after "Hey Argus". Or say <span class="say">"Hey Argus"</span>.</li>
+<li>Say <span class="say">"wake up, daddy's home"</span>. Also accepted: <span class="say">"wake up, dad's home"</span>, <span class="say">"wake up, dad is home"</span>, <span class="say">"daddy's home"</span> {R:src/lib/argus/talk/talkCommands.ts}. It also works inside a conversation.</li>
+<li>Argus says <span class="reply">"Welcome home, sir."</span> With your name as the form of address: "Welcome home, Sam." With none: "Welcome home." {R:src/lib/argus/talk/welcome.ts}</li>
+<li>When the line ends, the song, the ring celebration, the light sweep and the four popup cards start together.</li>
+<li>About 30 s later the song fades over 3 s and stops.</li>
+<li>Argus says <span class="reply">"Here's what happened while you were away."</span> and the items, or <span class="reply">"Nothing much happened while you were away."</span> {R:src/lib/argus/talk/welcomePlan.ts}</li>
+<li>To end early, say <span class="say">"stop the song"</span> (also "pause/end the song"), say the phrase again, or click <b>Stop</b> on the now-playing card. The rest of the routine is skipped.</li>
+</ol>
+<h4>Camera by voice</h4>
+<ol class="steps">
+<li>Say <span class="say">"turn on the camera"</span>, <span class="say">"switch the webcam on"</span> or <span class="say">"camera on"</span> {R:src/lib/voice/cameraCommands.ts}.</li>
+<li>Say <span class="say">"turn off the camera"</span> or <span class="say">"camera off"</span> to force it off until you turn it on again.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Clap twice to wake</b></td><td>Two sharp claps 0.15&ndash;0.7 s apart start listening. A clap is a sudden loud click that dies away within about 0.1 s; speech and music stay loud longer. After a double clap nothing counts for 1.5 s. Works only while voice control waits for the wake phrase {R:src/lib/voice/v3/clapWake.ts}.</td><td>Clap twice. {ARGUS}</td></tr>
+<tr><td><b>No claps during the song</b></td><td>Claps never wake him while the welcome song plays. The song's drums can sound like claps.</td><td>Automatic.</td></tr>
+<tr><td><b>Welcome line</b></td><td>Says the line in his main voice. The routine waits until the line has finished.</td><td><span class="say">"wake up, daddy's home"</span></td></tr>
+<tr><td><b>One command</b></td><td>The sentence stays one command. Argus no longer splits it at the comma and answers "wake up" first {R:src/lib/voice/smart.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Welcome song</b></td><td>Plays your song at the set volume, 60% by default. The window plays it itself; no player window opens {R:src/lib/argus/talk/song.ts}.</td><td>Starts after the line.</td></tr>
+<tr><td><b>Ring celebration</b></td><td>For about 3 s his rings draw in again, faster than the 1.8 s boot. A burst beats every 0.4 s with a flash and a shockwave ripple. The color runs near white, then settles {R:src/lib/companion/holo/celebrate.ts}.</td><td>Starts with the song.</td></tr>
+<tr><td><b>Cyan light sweep</b></td><td>SignalRGB dims, turns Argus cyan (#2fe6ff) and sweeps brightness 10, 25, 45, 70, 100. It holds 1.8 s, then restores your scene, even after a failed step. Skipped quietly with Control's SignalRGB switch off or no API answer {R:src/lib/argus/control/welcomeSweep.ts}.</td><td>Starts with the song.</td></tr>
+<tr><td><b>Popup cards</b></td><td>Welcome, now playing, while you were away and system status. The popup cards chapter covers them.</td><td>Start with the song.</td></tr>
+<tr><td><b>30-second intro and fade</b></td><td>About 30 s of the song, then a 3 s fade in 30 steps. A shorter song plays out.</td><td>Automatic.</td></tr>
+<tr><td><b>Away briefing</b></td><td>Finished downloads, reminders that rang, Guardian notes and up to two lines he held back. At most 4 sentences.</td><td>After the fade.</td></tr>
+<tr><td><b>No song set</b></td><td>The line, celebration and lights still run. The briefing follows 1.5 s after the line.</td><td>Automatic.</td></tr>
+<tr><td><b>Ducking</b></td><td>The song drops to 25% while Argus speaks, works, asks or confirms, and while you talk to him. It eases down in about 150 ms and back up in about 400 ms. The quiet follow-up window right after the line does not duck {R:docs/superpowers/specs/2026-12-27-argus-jarvis.md}.</td><td>Automatic.</td></tr>
+<tr><td><b>Stop the song</b></td><td>Stops the song and skips the rest of the routine.</td><td><span class="say">"stop the song"</span> or <b>Stop</b></td></tr>
+<tr><td><b>Song picker</b></td><td><b>Choose song...</b>, <b>Test</b>/<b>Stop</b>, <b>Clear</b>. Leaving the page stops a test but never the routine's song.</td><td><b>Argus: talk</b>, <b>Welcome home</b></td></tr>
+<tr><td><b>Song volume</b></td><td>Slider 0&ndash;100.</td><td>Same place.</td></tr>
+<tr><td><b>Camera on by voice</b></td><td>Clears a force-off and sets presence, gestures and expressions to always. Tracking starts now {R:src/lib/camera/powerPlan.ts}.</td><td><span class="say">"turn on the camera"</span></td></tr>
+<tr><td><b>Camera off by voice</b></td><td>Forces the camera off until you turn it on again.</td><td><span class="say">"turn off the camera"</span></td></tr>
+</tbody></table>
+<p class="small">The routine never touches your wallpaper. Your own wallpaper watcher handles that. The sweep never changes the "last color" that "lights on" uses.</p>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Welcome song<br><code>device.argus.welcomeSong</code></td><td><b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, <b>Welcome home</b></td><td>No song</td><td>The song file's path. This PC only {R:src/lib/argus/talk/welcomePlan.ts}.</td></tr>
+<tr><td>Song volume<br><code>device.argus.welcomeVolume</code></td><td>Same place</td><td>60</td><td>The song's volume in percent. This PC only.</td></tr>
+<tr><td>Clap twice to wake<br><code>device.voice.clapWake</code></td><td>Same place (checkbox)</td><td>Unset: on while Argus is the companion, off with CRT Bot</td><td>"1" on, "0" off. Never synced.</td></tr>
+<tr><td>Welcome home cards<br><code>argus.cardsWelcome</code></td><td>Same card, <b>HUD panels</b></td><td>On</td><td>The four welcome cards.</td></tr>
+<tr><td>What it calls you<br><code>argus.address</code></td><td>Same card, <b>What it calls you</b></td><td><code>sir</code></td><td>The form of address in the welcome line.</td></tr>
+</tbody></table>
+<p class="small">The <b>Clap twice to wake</b> checkbox came later the same day (commit aeb2c2d). Its own chapter covers it. Before it, the key existed with no switch on screen.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Choose a song and press <b>Test</b>. Check the volume.</li>
+<li>Wait for voice control to listen for the wake phrase. Clap twice. Listen for the beep.</li>
+<li>Say "wake up, daddy's home". Check the line, then song, rings, lights and cards together.</li>
+<li>Say "Hey Argus, what time is it?" while the song plays. The song should drop, then come back.</li>
+<li>Wait for the fade and the away briefing.</li>
+<li>Repeat and say "stop the song" mid-way. The routine should end with no briefing.</li>
+<li>Check that SignalRGB is back to your own scene.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/clapWake.test.mjs</code> covers the clap detector and the line {R:tests/ui/clapWake.test.mjs}. <code>tests/ui/welcomeHome.test.mjs</code> covers step order and timings with a fake clock, ducking, the briefing, the sweep and the celebration {R:tests/ui/welcomeHome.test.mjs}. <code>tests/ui/welcomeSongScreen.test.mjs</code> covers the settings card {R:tests/ui/welcomeSongScreen.test.mjs}. <code>tests/ui/cameraPower.test.mjs</code> covers camera on and off {R:tests/ui/cameraPower.test.mjs}. Rust tests in <code>song.rs</code> cover audio-only reads.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Whether the song leaks into the microphone during follow-up listening {R:docs/superpowers/specs/2026-12-27-argus-jarvis.md}.</li>
+<li>{NT} How SignalRGB restores a Solid Color scene's own color.</li>
+<li>{NT} How the celebration looks at your ring size.</li>
+<li>{NT} How long the main voice takes to make the line. The song waits for it.</li>
+<li>{NT} Clap detection with your real microphone and room.</li>
+<li>Clap wake works only while voice control waits for the wake phrase, not during a reply.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Clap twice to wake", "Clap twice, sharply, while voice control waits for the wake phrase"],
+["Welcome home routine", "<span class=\"say\">\"wake up, daddy's home\"</span>"],
+["Stop the welcome song", "<span class=\"say\">\"stop the song\"</span> or <b>Stop</b> on the now-playing card"],
+["Pick the welcome song", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, <b>Welcome home</b>, <b>Choose song...</b>"],
+["Song ducking", "Automatic: the song drops to 25% while you talk or Argus speaks"],
+["Camera on/off by voice", "<span class=\"say\">\"turn on/off the camera\"</span>"]
+]</script>

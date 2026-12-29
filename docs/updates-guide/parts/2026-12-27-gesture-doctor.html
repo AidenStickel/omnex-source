@@ -1,0 +1,103 @@
+<!-- title: src/lib/camera/doctor/clip.ts | Gesture doctor: the 6-second ring and saved clips -->
+<!-- title: src/lib/camera/doctor/poseModel.ts | Personal model for held gestures -->
+<!-- title: src/lib/camera/doctor/traj.ts | Personal model for swipes and the wave (path matching) -->
+<!-- title: src/lib/camera/doctor/runner.ts | The vote: rules first, then your model -->
+<!-- title: src/lib/camera/doctor/thresholds.ts | Adaptive thresholds -->
+<!-- title: src/lib/camera/doctor/train.ts | Training through the safe rule -->
+<!-- title: src/lib/camera/doctor/why.ts | Why a gesture missed, in plain words -->
+<!-- title: src/lib/camera/doctor/store.ts | Gesture doctor data and versions -->
+<!-- title: src/lib/camera/hub/voiceParse.ts | Gestures hub voice parsing (doctor and miss) -->
+<!-- title: src/lib/camera/hub/voiceRun.ts | Gestures hub voice replies -->
+<!-- title: src/lib/voice/gestureCommands.ts | Gesture voice phrases -->
+<!-- title: src/components/camera/hub/GesturesHub.tsx | Gestures hub page -->
+<!-- title: src/components/camera/hub/DoctorPanel.tsx | Gesture doctor panel -->
+<!-- title: src/components/camera/hub/DoctorLive.tsx | Gesture doctor live view -->
+<!-- title: src/components/camera/hub/DoctorPractice.tsx | Gesture doctor 3-minute practice -->
+<!-- title: src/lib/camera/hub/reliability.ts | Gesture reliability counts -->
+<h3>What it is and why</h3>
+<p>The Gesture doctor learns from the gestures the camera misses. You said on December 27: "I still struggle with gestures working 100% of the time." The worst were swipes, the wave, and point left and right. You approved "Build it all now" {R:docs/superpowers/specs/2026-12-27-gesture-doctor.md}.</p>
+<p>Before this update, Omnex counted only gestures that fired. A miss was never recorded, so nothing could learn from it {R:git:60ddced}. The 8 hand gestures were fixed rules on the camera's 21 hand points. Now each miss can become an example, and Omnex trains a small personal model on your own hand. Everything runs on this PC. It uses no AI service and no tokens {R:docs/superpowers/specs/2026-12-27-gesture-doctor.md}.</p>
+<p>The 8 gestures it learns: wave, thumbs up, thumbs down, open palm (stop), point left, point right, swipe left and swipe right {R:src/lib/camera/hub/voiceParse.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Tell the camera it missed a gesture, by voice or with one button, and have it learn from that try.</li>
+<li>See live why a gesture did not fire: too short, too slow, not sideways enough, and more.</li>
+<li>Run a 3-minute practice that trains on your hand and shows the score before and after.</li>
+<li>Answer yes or no to near misses, so only real gestures become examples.</li>
+<li>Roll back to an older model, down to the plain rules, if a new one feels worse.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open the <b>Camera</b> hub pill, then the <b>Gestures</b> tab. In the <b>Practice</b> panel, pick the <b>Gesture doctor</b> tab {R:src/components/camera/hub/GesturesHub.tsx}. Or say <span class="say">"open the gesture doctor"</span>, <span class="say">"fix my gestures"</span> or <span class="say">"practice my gestures"</span> {R:src/lib/voice/gestureCommands.ts} {R:src/lib/camera/hub/voiceRun.ts}.</li>
+<li>Argus answers <span class="reply">"Here's the gesture doctor. The practice takes about three minutes, worst gestures first."</span></li>
+<li>Press <b>Start the gesture doctor (about 3 minutes)</b>. Follow the prompts: swipes, wave and points 8 times each, then thumbs and the open palm 4 times each, then 3 moves that are not gestures {R:src/components/camera/hub/DoctorPractice.tsx}.</li>
+<li>Watch the text progress bar and the time left. Press <b>Skip this one</b> to skip a step, or <b>Stop and train on what I did</b> to end early.</li>
+<li>At the end it trains and shows the held-out scores: rules alone, before, and after.</li>
+<li>In daily use, when a gesture does not fire, say <span class="say">"that was a swipe left"</span>, <span class="say">"I did a thumbs up"</span>, <span class="say">"you missed my point right"</span> or <span class="say">"the swipe left didn't work"</span> within a few seconds {R:src/lib/camera/hub/voiceParse.ts}.</li>
+<li>Argus says <span class="reply">"Got it, I saved that as a swipe left and I'll learn from it."</span> and then why it missed {R:src/lib/camera/hub/voiceRun.ts}. If you say only "that was a swipe", he asks left or right.</li>
+<li>Or press <b>Missed?</b> in the live view and pick the gesture you meant {R:src/components/camera/hub/DoctorLive.tsx}.</li>
+<li>Check <b>Near misses: were these gestures?</b> in the panel. Press <b>Yes, learn it</b> or <b>No</b> {R:src/components/camera/hub/DoctorPanel.tsx}.</li>
+<li>Press <b>Train now</b> any time. Press <b>Roll back one version</b> to undo the last model.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Miss capture</b></td><td>The camera keeps the last 6 seconds of your main hand. A miss report saves the best 2.5 seconds as a labeled example. Swipes and waves take the most sideways movement; held gestures take the stillest hand {R:src/lib/camera/doctor/clip.ts}.</td><td><span class="say">"that was a swipe left"</span> or <b>Missed?</b></td></tr>
+<tr><td><b>Near misses</b></td><td>A gesture that got 65% of the way and then did not fire within 0.8 seconds is logged. It waits for your yes or no before it becomes an example {R:src/lib/camera/doctor/runner.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Personal model, held gestures</b></td><td>Thumbs, open palm and points: hand shape plus index and thumb direction, matched against your examples {R:src/lib/camera/doctor/poseModel.ts}.</td><td>Trains from your examples.</td></tr>
+<tr><td><b>Personal model, moving gestures</b></td><td>Swipes and the wave: the palm path, compared in order, so a swipe left never matches a swipe right {R:src/lib/camera/doctor/traj.ts}.</td><td>Trains from your examples.</td></tr>
+<tr><td><b>The vote</b></td><td>The rules go first. Your model fires only what the rules missed, through the same tracker. It can never lose a gesture the rules caught {R:src/lib/camera/doctor/runner.ts}.</td><td>On by default.</td></tr>
+<tr><td><b>Adaptive thresholds</b></td><td>Per person, only ever easier, inside bounds: swipe distance 0.5-1 times the rule, swipe time 450-900 ms, wave turns 3 or 2, point sideways ratio 0.35-0.6, hold time 0.6-1 times {R:src/lib/camera/doctor/thresholds.ts}.</td><td>On by default.</td></tr>
+<tr><td><b>Safe training</b></td><td>Each candidate is scored by replaying held-out clips through the real tracker. It is kept only when it scores strictly better. The last 6 versions are kept for rollback {R:src/lib/camera/doctor/train.ts}.</td><td>3 s after a miss, after practice, or <b>Train now</b>.</td></tr>
+<tr><td><b>Live why overlay</b></td><td>A mirrored hand skeleton with its trail, the best guesses now, the last try and why it failed, in plain words {R:src/lib/camera/doctor/why.ts}.</td><td>The <b>Gesture doctor</b> tab.</td></tr>
+<tr><td><b>3-minute practice</b></td><td>55 steps of about 3 seconds each, about 2 minutes 50 seconds. Gestures do not run actions while you practice.</td><td><b>Start the gesture doctor</b></td></tr>
+<tr><td><b>Reliability counts</b></td><td>The Gestures hub badges now count reported misses and near misses. A near miss weighs a third of a reported miss {R:src/lib/camera/hub/reliability.ts}.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>Why-reasons you may see</h4>
+<p class="small">Each reason comes from the code {R:src/lib/camera/doctor/why.ts}: "Too short: move your hand farther." "Too slow: make the move a bit quicker." "It went back and forth: swipe one way only." "Too much up or down: keep the move level." "Not enough side-to-side turns: wave a little longer." "Not sideways enough: point more to the side." "Not held long enough: hold it for a moment." "The camera wasn't sure about your hand: more light, or come a little closer." "It was seen, but it does nothing here." "Mouse mode or guest mode stopped it."</p>
+
+<h3>Settings and defaults</h3>
+<p>The three switches live in the doctor's panel and are saved with its data in the browser store (<code>omnex.camera.doctor.v1</code> for you) {R:src/lib/camera/doctor/store.ts}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>My model votes with the rules<br><code>vote</code></td><td>Camera, Gestures, Gesture doctor, Settings</td><td>on</td><td>Your model fires what the rules miss.</td></tr>
+<tr><td>Use thresholds adapted to me<br><code>adapt</code></td><td>Camera, Gestures, Gesture doctor, Settings</td><td>on</td><td>Uses your easier thresholds.</td></tr>
+<tr><td>Notice near misses<br><code>nearOn</code></td><td>Camera, Gestures, Gesture doctor, Settings</td><td>on</td><td>Logs near misses for your yes or no.</td></tr>
+</tbody></table>
+<p class="small">Limits in the store: 16 examples per gesture, 10 near misses, 6 model versions {R:docs/superpowers/specs/2026-12-27-gesture-doctor.md}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Turn the camera on. Say <span class="say">"open the gesture doctor"</span>.</li>
+<li>Run the full practice. Note the before and after scores.</li>
+<li>Make a short, slow swipe left on purpose. Watch the live why text.</li>
+<li>Say <span class="say">"that was a swipe left"</span>. Check that Argus names a reason.</li>
+<li>Make a natural point up and to the side several times. Check whether point left and right fire more often after training.</li>
+<li>Press <b>Roll back one version</b> and confirm the counts change back.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/gestureDoctor.test.mjs</code> covers clips, path and shape learning, the vote, thresholds, near misses, why-reasons and cost {R:tests/ui/gestureDoctor.test.mjs}. <code>tests/ui/gestureDoctorRun.test.mjs</code> covers the store, versions and rollback, the practice and voice phrases {R:tests/ui/gestureDoctorRun.test.mjs}. <code>tests/ui/gestureDoctorScreen.test.mjs</code> checks the tab on the real screen {R:tests/ui/gestureDoctorScreen.test.mjs}. {MEAS} The rules, the ring and a trained model together cost 0.03 ms a picture, measured on 1,320 pictures in the test.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The movement speed line, the match distances and the 65% near-miss line were tuned on synthetic hands. Real camera jitter may need them adjusted.</li>
+<li>{NT} How well a voice label said 1-3 seconds after the gesture finds it in the 6-second ring.</li>
+<li>{NT} A failed wave can turn into "stop" (open palm still up). The doctor's model cannot prevent that; only a rule change can.</li>
+<li>{NT} Before and after scores on your own practice round have not been taken yet.</li>
+<li>The doctor learns only the 8 hand gestures. Signs, air drawings and face moves are not covered.</li>
+<li>Idioms like "you missed the point" are ignored on purpose {R:src/lib/camera/hub/voiceParse.ts}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Gesture doctor", "<b>Camera</b> hub, <b>Gestures</b> tab, <b>Gesture doctor</b>; or <span class=\"say\">\"open the gesture doctor\"</span>"],
+["Report a missed gesture", "<span class=\"say\">\"that was a swipe left\"</span> or the <b>Missed?</b> button"],
+["3-minute gesture practice", "<b>Start the gesture doctor (about 3 minutes)</b>; or <span class=\"say\">\"practice my gestures\"</span>"],
+["Why a gesture missed", "Live why overlay in the <b>Gesture doctor</b> tab"],
+["Roll back a gesture model", "<b>Roll back one version</b> in the Gesture doctor panel"]
+]</script>

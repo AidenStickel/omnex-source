@@ -11,11 +11,19 @@ import 'package:crypto/crypto.dart';
 /// Same format as link::fingerprint: lowercase hex pairs joined with ':'.
 String fingerprintOf(List<int> der) => sha256.convert(der).bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(':');
 
+/// N206: how to wake the PC from the same Wi-Fi (its network card address and broadcast address).
+class WakeInfo {
+  final String mac, broadcast;
+  const WakeInfo(this.mac, this.broadcast);
+}
+
 class LiveHost {
   final String name, fingerprint;
   final int port, updatedAt;
   final List<({String kind, String ip})> addresses;
-  LiveHost(this.name, this.fingerprint, this.port, this.updatedAt, this.addresses);
+  /// N206: null when the PC didn't publish it (older Omnex, or no network card found).
+  final WakeInfo? wake;
+  LiveHost(this.name, this.fingerprint, this.port, this.updatedAt, this.addresses, {this.wake});
 
   static LiveHost? parse(String? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -29,7 +37,9 @@ class LiveHost {
       ];
       // Tailscale first: it works away from home too.
       list.sort((a, b) => a.kind == b.kind ? 0 : (a.kind == 'tailscale' ? -1 : 1));
-      return LiveHost((v['name'] ?? 'PC') as String, fp, port, (v['updatedAt'] ?? 0) as int, list);
+      final w = v['wake'];
+      final wake = w is Map && w['mac'] is String ? WakeInfo(w['mac'] as String, w['broadcast'] is String ? w['broadcast'] as String : '') : null;
+      return LiveHost((v['name'] ?? 'PC') as String, fp, port, (v['updatedAt'] ?? 0) as int, list, wake: wake);
     } catch (_) {
       return null;
     }
@@ -65,7 +75,9 @@ Stream<SseEvent> parseSse(Stream<String> lines) async* {
 
 class LiveError implements Exception {
   final String message;
-  LiveError(this.message);
+  /// The PC's HTTP status, when it answered with an error (404: an older PC without the route).
+  final int? status;
+  LiveError(this.message, {this.status});
   @override
   String toString() => message;
 }
@@ -124,7 +136,10 @@ class LiveLink {
   /// 5.12: the kind ('tailscale' or 'wifi') of the address in use.
   String? kind;
 
-  LiveLink(this.host, this.token) {
+  /// N206: this phone's device id, sent so the home AI's per-device limits apply to it.
+  final Future<String?> Function()? device;
+
+  LiveLink(this.host, this.token, {this.device}) {
     HttpClient pinned() => HttpClient(context: SecurityContext(withTrustedRoots: false))
       ..connectionTimeout = const Duration(seconds: 4)
       ..badCertificateCallback = (cert, h, p) => fingerprintOf(cert.der) == host.fingerprint;
@@ -193,6 +208,8 @@ class LiveLink {
     req.persistentConnection = false; // a fresh connection every time (see _once)
     final t = await token();
     if (t != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $t');
+    final d = await device?.call();
+    if (d != null && d.isNotEmpty) req.headers.set('x-omnex-device', d);
     return req;
   }
 
@@ -210,7 +227,7 @@ class LiveLink {
       try {
         msg = (jsonDecode(body) as Map)['error'] as String? ?? body;
       } catch (_) {}
-      throw LiveError(msg.isEmpty ? 'Your PC answered ${res.statusCode}.' : msg);
+      throw LiveError(msg.isEmpty ? 'Your PC answered ${res.statusCode}.' : msg, status: res.statusCode);
     }
     return body.isEmpty ? null : jsonDecode(body);
   }
@@ -234,6 +251,47 @@ class LiveLink {
     }
 
     return run().timeout(timeout);
+  }
+
+  /// Phone companion: raw bytes (a camera picture) on the pooled connection, so a stream of pictures doesn't open a
+  /// new TLS connection each time. [timeout] covers the whole request.
+  Future<dynamic> postBytes(String path, List<int> bytes, String contentType, {Map<String, String> headers = const {}, Duration timeout = const Duration(seconds: 8)}) async {
+    if (base == null) throw LiveError('Not connected to your PC.');
+    Future<dynamic> run() async {
+      final HttpClientRequest req;
+      try {
+        req = await _open('POST', '$base$path');
+      } catch (e) {
+        throw LiveUnreachable(e);
+      }
+      req.headers.contentType = ContentType.parse(contentType);
+      headers.forEach(req.headers.set);
+      req.contentLength = bytes.length;
+      req.add(bytes);
+      return _read(await req.close());
+    }
+
+    return run().timeout(timeout);
+  }
+
+  /// Phone voice 9.5: server-sent events from a POST (the streamed voice reply). [idle] ends it when
+  /// nothing arrives for that long.
+  Stream<SseEvent> stream(String path, Object body, {Duration open = const Duration(seconds: 75), Duration idle = const Duration(seconds: 30)}) async* {
+    if (base == null) throw LiveError('Not connected to your PC.');
+    final req = await _connect('POST', '$base$path');
+    req.headers.contentType = ContentType.json;
+    req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
+    req.write(jsonEncode(body));
+    final res = await req.close().timeout(open);
+    if (res.statusCode >= 400) {
+      await _read(res);
+      return;
+    }
+    final lines = res.transform(utf8.decoder).transform(const LineSplitter()).timeout(idle, onTimeout: (sink) {
+      sink.addError(TimeoutException('Your PC stopped answering.'));
+      sink.close();
+    });
+    yield* parseSse(lines);
   }
 
   /// Streams a chat reply. Yields decoded events: first

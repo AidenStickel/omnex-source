@@ -1,0 +1,85 @@
+<section class="flow">
+<h2 id="gestures">4. Every gesture and the gesture manager</h2>
+<p>Gestures use the hand model on this PC. It follows up to two hands (finger counts and heart hands need both; Section 10). "Left" and "right" mean <b>your</b> left and right, as in a mirror. With more than one person in view, only the main user's hands count, unless you pick otherwise (Section 14).</p>
+
+<h3>When gestures work</h3>
+<ul class="tight">
+<li><b>Gestures = Whenever Omnex runs:</b> all the time, even with Omnex minimized to the tray.</li>
+<li><b>Gestures = Only while I use it:</b> while <b>Watch me</b> is ticked on the Camera page.</li>
+<li><b>During a call with CRT Bot:</b> always, unless Calls is Off. This holds even when Gestures is Off.</li>
+<li><b>Gestures = Off</b> {DEF:Off}: never, except during a call.</li>
+<li><b>Mouse mode on:</b> every other gesture pauses (Section 13).</li>
+</ul>
+
+<div class="how"><b>New December 27:</b> the <b>Gestures hub</b> on the Live tab shows the same gestures grouped by activity, with practice, reliability badges, several actions per gesture, context, profiles and a quick menu (Ctrl+Alt+G). It edits the same settings as this tab. See Section 16.</div>
+
+<h3>The Gestures tab (new)</h3>
+<p>Camera &rarr; <b>Gestures</b> lists every gesture the camera acts on outside games: the 8 hand gestures, 18 signs and moves, finger counts 1&ndash;5 and your taught gestures. That is 31 built-in gestures plus yours. Face shortcuts stay on the Face &amp; body tab. Games ignore these settings: in a game, your hands do what the game says. Everything stays on this PC.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Panel or control</th><th>What it does</th></tr></thead>
+<tr><td><b>What your hands do</b></td><td>A plain list of every active gesture that does something, with gestures that do the same thing on one line ("Swipe right or Point right: next song (next step in a tour)"). It also has the <b>Gestures</b> switch: Off / Only while I use it / Whenever Omnex runs. With nothing active it says "No gesture does anything right now." By voice: "what do my gestures do".</td></tr>
+<tr><td><b>Your swipes and waves</b></td><td>What calibration learned about how far and how fast you swipe and how you wave, or "not learned yet". <b>Calibrate swipes</b> runs Chapter 4 (Angles and speed) alone; <b>Forget</b> goes back to the defaults. Each gesture's own sensitivity still counts (Section 12).</td></tr>
+<tr><td><b>Hands-free mouse</b></td><td>Finger mouse on, Head mouse on, and a link to its settings (Section 13).</td></tr>
+<tr><td><b>Search</b></td><td>"Search: &lsquo;pause&rsquo;, &lsquo;swipe&rsquo;, &lsquo;thumbs&rsquo;&hellip;". It filters both lists by name, kind or what a gesture does. Every word must match.</td></tr>
+<tr><td><b>Try it</b> / Stop Try-it</td><td>Do a gesture in front of the camera. The row it saw lights up for 4 s with "Seen! Would run: &hellip;", and the status line says "Saw: &hellip; Would run: &hellip; Nothing ran." Nothing runs while you try, and it works even with Gestures set to Off. It needs the camera on ("Try-it needs the camera." with a <b>Turn camera on</b> button).</td></tr>
+<tr><td><b>&#10024; Teach a new gesture</b></td><td>Opens the teaching window (Section 12). A taught gesture joins the Active list, kind "Taught", running the command you typed.</td></tr>
+<tr><td><b>Restore defaults</b></td><td>Asks first, then puts every built-in gesture back as it came: shown, on, default action and sensitivity. Taught gestures stay as they are. "<i>N</i> deleted." shows how many built-ins are hidden.</td></tr>
+<tr><td><b>Active</b> (<i>n</i>) &middot; "these run"</td><td>Gestures that run. "Nothing is active. Enable a gesture below." when empty.</td></tr>
+<tr><td><b>Disabled</b> (<i>n</i>) &middot; "these do nothing"</td><td>Gestures that do nothing. Drag a row from one list to the other, or use its button.</td></tr>
+</table>
+
+<h3>One gesture's row</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Tick box</b></td><td>On or off. Unticking moves it to Disabled.</td></tr>
+<tr><td><b>Kind</b></td><td>Hand gesture, Hand sign, Fingers, Head, Body, Air drawing or Taught.</td></tr>
+<tr><td><b>What it does now</b></td><td>In plain words, or "Does nothing yet".</td></tr>
+<tr><td><b>Disable</b> / <b>Enable</b></td><td>Moves it to the other list.</td></tr>
+<tr><td><b>Edit</b> &rarr; <b>Action</b></td><td><b>Default</b>, a built-in action (Next song, Previous song, Pause or play music, Stop Omnex talking, Wake Omnex (listen), Yes, No, Like, Dislike, Mouse mode on / off, Nothing) or <b>Voice command&hellip;</b>: type any command as you'd say it ("open music") and press Save or Enter.</td></tr>
+<tr><td><b>Edit</b> &rarr; <b>Sensitivity</b></td><td>Default, Careful, Normal or Easy. Hand gestures: Default follows Gesture sensitivity in Settings. Signs and finger counts: "How sure the camera must be" (Careful 0.85, Normal 0.65, Easy and Default add no check). Taught gestures: "How long you hold it" (Careful 0.9 s, Normal and Default 0.6 s, Easy 0.35 s). Air drawings: "How clearly you must draw the shape" (Careful 0.65, Normal 0.55, Easy 0.45; Default follows the Tune setting). Head and body moves: fixed.</td></tr>
+<tr><td><b>Edit</b> &rarr; <b>Delete</b></td><td>A built-in hides until Restore defaults. A taught gesture shows <b>Delete for good</b>, asks first, and removes the gesture and its examples.</td></tr>
+</table>
+<div class="how"><b>Context rules stay.</b> During the What's New tour, swipes and points move the tour. While Omnex asks a question, thumbs up, OK and the air-drawn check mean <b>yes</b>, thumbs down and the air-drawn X mean <b>no</b>, and finger counts pick options. A gesture keeps that meaning only while its action is still Default. The old <b>Sign and move commands</b> setting (Off / A few / Many) and its custom map were moved into these per-gesture settings with no change in behavior. Gestures taught under the old "A few" load switched off: press <b>Enable</b> to use them.</div>
+
+<h3>The built-in gestures and their defaults</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Gesture</th><th style="width:16%">Kind</th><th>Default action</th></tr></thead>
+<tr><td>Wave</td><td>Hand gesture</td><td>Wake Omnex so it listens.</td></tr>
+<tr><td>Thumbs up</td><td>Hand gesture</td><td>Yes when Omnex asks; otherwise like (the answer or the song).</td></tr>
+<tr><td>Thumbs down</td><td>Hand gesture</td><td>No when Omnex asks; otherwise dislike.</td></tr>
+<tr><td>Open palm</td><td>Hand gesture</td><td>Pause or play music; stops Omnex talking.</td></tr>
+<tr><td>Swipe right, Point right</td><td>Hand gesture</td><td>Next song (next step in a tour).</td></tr>
+<tr><td>Swipe left, Point left</td><td>Hand gesture</td><td>Previous song (back in a tour).</td></tr>
+<tr><td>OK sign</td><td>Hand sign</td><td>Yes when Omnex asks.</td></tr>
+<tr><td>Peace / V, Rock on, Pinch, Three fingers, Heart hands</td><td>Hand sign</td><td>Nothing until you give it an action. (The peace sign's screenshot is off for now.)</td></tr>
+<tr><td>Look left, Look right, Look up</td><td>Head</td><td>Nothing until you give it an action.</td></tr>
+<tr><td>Arms up, Clap, Lean in, Lean back, Stand up</td><td>Body</td><td>Nothing until you give it an action.</td></tr>
+<tr><td>Air-drawn check</td><td>Air drawing</td><td>Yes when Omnex asks.</td></tr>
+<tr><td>Air-drawn X</td><td>Air drawing</td><td>No when Omnex asks; otherwise cancel.</td></tr>
+<tr><td>Air-drawn circle / arrow</td><td>Air drawing</td><td>Say that again / next.</td></tr>
+<tr><td colspan="3" class="small"><b>Air drawings work everywhere</b> {NV}: hold the pen sign (index finger up, or a pinch) still for a moment, draw the shape, then lift. Other hand gestures wait while you draw. Each shape runs its row's action, and Try-it shows them without running anything. Arrows must point right.</td></tr>
+<tr><td>1 finger &hellip; 5 fingers</td><td>Fingers</td><td>Picks option 1&ndash;5 when Omnex asks.</td></tr>
+</table>
+
+<h3>How to make the eight hand gestures</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Gesture</th><th style="width:30%">How to make it</th><th style="width:28%">Default, in more detail</th><th>CRT Bot {ON}</th></tr></thead>
+<tr><td><b>Wave</b></td><td>Open hand, fingers up, moved side to side. It needs about three changes of direction in 1.6 s, without travelling far.</td><td>Wakes the companion and starts voice control listening, even when the companion is off.</td><td>Wakes up and waves back {A:waving} (with Mirror on)</td></tr>
+<tr><td><b>Thumbs up</b></td><td>Fist with the thumb pointing up. Hold it still.</td><td>When "Want details?" or "want me to look?" is waiting: the full answer. Otherwise it rates what the "Thumbs up / down rates" setting says (Section 10).</td><td>Yes: {A:thumbsup}. Like: {A:pet}, and its brain likes the move it was just showing.</td></tr>
+<tr><td><b>Thumbs down</b></td><td>Fist with the thumb pointing down. Hold it still.</td><td>A dislike skips a song.</td><td>No: {A:shrug}. Dislike: {A:sorry}.</td></tr>
+<tr><td><b>Open palm</b> (stop)</td><td>Open hand, fingers up, held still toward the camera.</td><td>While voice control talks or works: stop talking (like Esc). Otherwise: play / pause media.</td><td>&mdash;</td></tr>
+<tr><td><b>Point right / left</b></td><td>Index finger out to your right or left, other fingers curled. Hold it still.</td><td>Next / previous song; next / back in the tour.</td><td>&mdash;</td></tr>
+<tr><td><b>Swipe right / left</b></td><td>Open hand (or pointing hand) moved quickly to your right or left, in one direction.</td><td>Same as the points.</td><td>&mdash;</td></tr>
+</table>
+
+<h3>Timing and false triggers</h3>
+<ul class="tight">
+<li><b>Held gestures</b> (thumbs, palm, point) must stay the same shape and nearly still for the hold time. The hold time comes from the gesture's sensitivity: 700 ms at the left end of the Gesture sensitivity slider, 250 ms at the right end. The default (0.3) gives about 565 ms.</li>
+<li><b>Swipes</b> must cross about a fifth of the picture's width within 0.45 s at the default sensitivity. After "calibrate my swipes", the distance (60&ndash;130 % of normal) and the time (0.45, 0.6 or 0.75 s) are your own, and the distance shrinks when your hand looks smaller.</li>
+<li><b>Waves</b> need three direction changes at the default. Above 0.6 sensitivity, two are enough. Calibration can set your own number.</li>
+<li>After any gesture, nothing fires for 1.2 s. The same gesture can't fire twice in a row until your hand changes shape.</li>
+</ul>
+
+<h3>Holding something up</h3>
+<p>With <b>Notice when I hold something up</b> on {DEF:off}, the hand model also looks for a hand gripping something in the upper part of the picture. The hand must hold still for 1.5 s and must not be making a gesture. CRT Bot then pulls out binoculars {A:binoculars} and says <i>"Want me to look at what you're holding? Give me a thumbs up."</i> A thumbs up or "tell me more" within 30 s makes it look and answer. It offers at most once every 2 minutes. This needs Sees you to be running, and Show-and-ask must not be Off.</p>
+</section>

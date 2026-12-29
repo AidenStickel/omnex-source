@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, automation } from "../lib/api";
+import { askYes } from "../lib/ask";
 import { PlanBars, usePlanUsage } from "./PlanUsage";
 import { DashboardWidgets } from "./Dashboard";
+import { GpuModeButtons, useGpuMode } from "./GpuModeCard";
+import { offerGame, statusLine } from "../lib/gpuMode";
 
 function useAutomation(): [boolean | null, () => void, string] {
   const [on, setOn] = useState<boolean | null>(null);
@@ -25,7 +28,20 @@ function PauseButtons() {
     <div className="row pop-actions">
       {err && <span className="muted small" title={err}>Could not read the automation state.</span>}
       <button className="btn btn-sm" onClick={toggle} disabled={on === null}>{on ? "⏸ Pause agents" : "▶ Resume agents"}</button>
-      <button className="btn btn-sm danger-text" onClick={() => { if (window.confirm("Stop every running AI task and pause automation?")) void invoke("automation_emergency_stop"); }}>■ Emergency stop</button>
+      <button className="btn btn-sm danger-text" onClick={() => void askYes("Stop every running AI task and pause automation?").then((ok) => { if (ok) void invoke("automation_emergency_stop"); })}>■ Emergency stop</button>
+    </div>
+  );
+}
+
+// N176: who gets the graphics card, one click from the tray.
+function CardMode() {
+  const { state, busy, error, pick } = useGpuMode();
+  return (
+    <div className="pop-section">
+      <div className="row small"><span className="muted grow">Graphics card</span><span className="muted">{busy ? "Switching…" : statusLine(state)}</span></div>
+      <GpuModeButtons mode={state?.mode ?? null} busy={busy || !state} onPick={pick} />
+      {offerGame(state) && <div className="small warn-text">A full-screen game is running. Choose Game to free the card.</div>}
+      {error && <div className="small danger-text" title={error}>{error}</div>}
     </div>
   );
 }
@@ -66,6 +82,7 @@ export function TrayPopover() {
         {active.length ? active.slice(0, 4).map((a) => <div key={a.sessionId} className="row small"><i className={"live-dot" + (a.status === "working" || a.status === "tool" ? " on" : "")} /><span className="grow">{a.project ?? a.ai}</span><span className="muted">{a.detail ?? a.status}</span></div>) : <div className="muted small">No agents running.</div>}
       </div>
       <button className="pop-section pop-link" onClick={() => open("inbox")}><span className="grow">Inbox</span><b>{unread}</b></button>
+      <CardMode />
       <PauseButtons />
       <div className="row small"><button className="link-btn" onClick={() => void invoke("quick_open")}>Quick entry</button><span className="grow" /><button className="link-btn" onClick={() => void invoke("wallboard_open")}>Wallboard</button></div>
     </div>

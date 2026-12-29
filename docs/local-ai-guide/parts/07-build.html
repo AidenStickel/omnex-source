@@ -1,0 +1,146 @@
+<section>
+<h2 id="build">9. The Omnex reference build</h2>
+<div class="px"><b>Summary:</b> keep the Ryzen 7 5800XT and the B550M board. Upgrade to Windows 11 first. Add 64 GB of RAM (the second kit is on order), a used 24 GB RTX 3090, an 850 W PSU if the label shows less, and a dynamic cardioid USB mic. Run the voice stack and a quick brain on the card at all times, and a 35B-A3B big brain beside them.</div>
+<div class="two">
+<div>
+<table>
+<thead><tr><th colspan="2">Hardware</th></tr></thead>
+<tr><td style="width:32%">CPU</td><td>Ryzen 7 5800XT (keep)</td></tr>
+<tr><td>Board</td><td>MSI B550M PRO-VDH WIFI (keep) [@omx-wmi]</td></tr>
+<tr class="pick"><td>GPU</td><td><b>RTX 3090 24 GB, used</b> (or 3090 Ti / 4090; 5090 for most room)</td></tr>
+<tr class="pick"><td>RAM</td><td><b>64 GB</b>: 4 &times; 16 GB (second kit on order); 2 &times; 32 GB is faster later</td></tr>
+<tr><td>PSU</td><td>850 W Gold or better, ATX 3.x {I}</td></tr>
+<tr><td>Storage</td><td>Models on NVMe (1 TB now; add 2 TB for ZIMs and image models) {I}</td></tr>
+<tr><td>Mic</td><td>Dynamic cardioid USB (Samson Q2U or Shure MV7+) [@riverside-mic]</td></tr>
+<tr class="warn"><td>OS</td><td><b>Windows 11, before the card</b> [@g3d-nv-win10]</td></tr>
+</table>
+</div>
+<div>
+<table>
+<thead><tr><th colspan="2">Always on the GPU {E}</th></tr></thead>
+<tr><td style="width:46%">Orpheus 3B voice (Q8)</td><td class="num">~4&ndash;5 GB</td></tr>
+<tr><td>Quick brain Qwen3.5-4B / LFM3-1.7B</td><td class="num">~2&ndash;4.5 GB</td></tr>
+<tr><td>Parakeet + streaming hearing</td><td class="num">~1&ndash;2 GB</td></tr>
+<tr><td>Meaning model + reranker</td><td class="num">~0.5&ndash;1.5 GB</td></tr>
+<tr><td>Windows, four displays</td><td class="num">~0.5&ndash;1 GB</td></tr>
+<tr><td><b>Subtotal</b></td><td class="num"><b>~8&ndash;14 GB</b></td></tr>
+<tr class="pick"><td>Big brain Qwen4 / Qwen3.6 35B-A3B Q4 (shared layers + most experts; rest in RAM)</td><td class="num">~10&ndash;15 GB</td></tr>
+</table>
+<p class="small">For image runs, ComfyUI calls <code>/free</code> afterward. For deep coding without voice, unload Orpheus and load Qwen3.8-27B fully {I}.</p>
+</div>
+</div>
+
+<h3>Model line-up</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Slot / job</th><th>Model</th><th style="width:18%">Runner</th></tr></thead>
+<tr><td>Thinking (quick brain)</td><td>Qwen3.5-4B, or LFM3-1.7B for JSON commands</td><td>LM Studio</td></tr>
+<tr><td>Big brain</td><td>Qwen4-35B-A3B (or Qwen3.6-35B-A3B)</td><td>llama.cpp CUDA</td></tr>
+<tr><td>Deep work / code</td><td>Qwen3.8-27B + MTP; Qwen3-Coder-Next for big repos</td><td>llama.cpp CUDA</td></tr>
+<tr><td>Biggest</td><td>gpt-oss-120b, expert offload</td><td>llama.cpp CUDA</td></tr>
+<tr><td>Eyes</td><td>MiniCPM-V 4.6, or the big model's vision</td><td>LM Studio</td></tr>
+<tr><td>Meaning model</td><td>Qwen3-Embedding-4B + Qwen3-Reranker-0.6B</td><td>LM Studio</td></tr>
+<tr><td>Hearing / Live words</td><td>Parakeet TDT 0.6B v3 / Nemotron streaming 0.6B</td><td>sherpa-onnx CUDA</td></tr>
+<tr><td>Backup hearing</td><td>Whisper large-v3-turbo</td><td>whisper.cpp CUDA</td></tr>
+<tr><td>Wake word, VAD</td><td>openWakeWord or sherpa-onnx KWS; Silero VAD v6</td><td>CPU</td></tr>
+<tr><td>Speaking / Fast voice</td><td>Orpheus 3B voice copy / Kokoro-82M</td><td>llama.cpp CUDA / sherpa-onnx CPU</td></tr>
+<tr><td>Images</td><td>Qwen-Image-2512 + Edit-2511; Z-Image Turbo</td><td>ComfyUI</td></tr>
+<tr><td>Video / music</td><td>Wan 2.2 A14B / ACE-Step 1.5</td><td>ComfyUI</td></tr>
+<tr><td>Knowledge</td><td>Wikipedia nopic ZIM + own files</td><td>Kiwix, Omnex Library</td></tr>
+<tr><td>Training</td><td>QLoRA on the quick brain from the brain export</td><td>Unsloth Studio</td></tr>
+</table>
+
+<h3>What this build reaches {E}</h3>
+<div class="three">
+<div class="card best"><h4>Speed</h4><p>First word ~0.5&ndash;0.7 s for known commands and ~0.7&ndash;0.9 s for AI answers. Orpheus at ~3&times; real time.</p></div>
+<div class="card best"><h4>Smarts</h4><p>A GPQA-Diamond ~86&ndash;89 model class locally [@qwen4-35b, qwen38-27b]. Coding at SWE-bench Verified ~73&ndash;77 [@qwen36-35b, qwen36-27b].</p></div>
+<div class="card best"><h4>Everything else</h4><p>Qwen-Image and Wan 2.2 locally; QLoRA up to 14B; offline Wikipedia with cited passages.</p></div>
+</div>
+</section>
+
+<section>
+<h2 id="method">10. Estimate method, inferences and assumptions</h2>
+<ul class="tight">
+<li><b>Text speed follows bandwidth.</b> Each new token reads every active weight once, so tok/s &asymp; effective bandwidth &divide; active model bytes. Effective bandwidth = tg128 &times; 3.82 GB (the Llama 2 7B Q4_0 file) from the scoreboards [@lcpp-vk, lcpp-cuda]. That is ~193 GB/s for the RX 6600 and ~604 GB/s for the RTX 3090.</li>
+<li><b>"8B est."</b> = tg128 &times; 3.82 &divide; 4.9 GB (an 8B Q4_K_M file). Cards without tg128 use 65% of spec bandwidth {E}.</li>
+<li><b>Model file sizes</b> without a source use 0.61 / 0.71 / 1.06 GB per billion parameters for Q4_K_M / Q5_K_M / Q8_0 {E}.</li>
+<li><b>MoE offload speed</b> = RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4, then reduced for overhead. Example: gpt-oss-120b has 5.1B active parameters [@gptoss-120b]; about 2.2 GB per token comes from RAM, so the ceiling is ~18 tok/s {E}.</li>
+<li><b>Orpheus headroom</b> scales its measured ~79&ndash;80 tok/s on the RX 6600 [@omx-meas] by each card's tg128 ratio. On an RTX 3090 that is ~250 tok/s, or ~3&times; the ~82&ndash;86 tok/s needed {E}.</li>
+<li><b>Session measurements</b> dated December 26, 2026 (RAM in use, Orpheus on CPU vs GPU, reply waits) come from Omnex notes [@omx-dec26].</li>
+<li><b>Latency budgets</b> add typical stage times: VAD silence window, final decode, ladder or quick-brain first token, and first audio. They are design targets, not measurements. Prompt reading assumes a cached system prompt {E}.</li>
+<li><b>VRAM budgets</b> add model files plus ~1&ndash;2 GB working memory each. Orpheus's ~2.5 GB is measured [@omx-meas]; the rest are {E}.</li>
+<li><b>Vendor numbers:</b> benchmark scores and time-to-first-audio figures come from vendors, often on datacenter GPUs. Consumer cards will be slower {I}.</li>
+<li><b>Not verified:</b> Q4 sizes for Qwen4-35B-A3B, Devstral Small 2, GLM-4.7-Flash and Mistral Small 4; the gpt-oss-120b context length; LFM license terms; RX 6600 support in current ComfyUI on Windows; card lengths for AMD and Intel cards; the owner's PSU and case. Section 4 marks these.</li>
+<li><b>Changing facts:</b> model releases, flags and driver policies change monthly. Check <code>llama-server --help</code> and the model card before relying on a flag or size {I}.</li>
+<li><b>Prices:</b> left out on purpose. Check current listings.</li>
+</ul>
+<h3>Tool opportunities (zero tokens first)</h3>
+<ul class="tight">
+<li>A scheduled PowerShell script can run <code>lms ls</code>, <code>llama-server --help</code> and the GitHub Releases API weekly and flag new builds or removed flags. It spends no LLM tokens {I}.</li>
+<li>A local Python script can measure time-to-first-audio and real-time factor for each voice model on this PC. It replaces the vendor numbers above with real ones {I}.</li>
+<li>Claude Code's <code>/schedule</code> can do the same as a cloud task, but it spends tokens on every run. Prefer Windows Task Scheduler {I}.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="checklist">11. One-page checklist</h2>
+<div class="two">
+<div>
+<h4>Before buying</h4>
+<ul class="check">
+<li>Read the PSU label (watts, plugs)</li>
+<li>Measure card length and free slots in the case</li>
+<li>Run PC Health Check for Windows 11</li>
+<li>Check current listings for a used RTX 3090 / 3090 Ti; ask for a stress-test video</li>
+<li>Upgrade to Windows 11 (new NVIDIA drivers need it)</li>
+<li>Pick a dynamic cardioid USB mic</li>
+</ul>
+<h4>Install day</h4>
+<ul class="check">
+<li>Fit the second RAM kit; XMP/DOCP on (step down if unstable)</li>
+<li>MemTest86 pass; Task Manager shows 64 GB</li>
+<li>Enable Above 4G and Re-Size BAR; install the NVIDIA driver</li>
+<li>Seat the GPU with separate PSU cables per plug</li>
+<li>Stress-test GPU and RAM for 30 minutes</li>
+</ul>
+<h4>Software (now, before the card)</h4>
+<ul class="check">
+<li>Turn on the Self-improve autopilot</li>
+<li>Normal mode: try Qwen3-8B Q4 on the GPU</li>
+<li>Check the Kokoro natural voice folder</li>
+<li>Pin quick brain + meaning model with <code>lms load</code></li>
+<li>Try LFM3-1.7B / Qwen3.5-2B as the JSON command model</li>
+<li>Download Qwen3-Embedding-0.6B; rebuild the meaning index</li>
+<li>Download the Wikipedia nopic ZIM; add it in Installs &rarr; Library</li>
+<li>Tune the end-of-speech window to ~300 ms</li>
+</ul>
+</div>
+<div>
+<h4>Software (after the card)</h4>
+<ul class="check">
+<li>Switch llama.cpp, sherpa-onnx and whisper.cpp to CUDA builds</li>
+<li>Move Parakeet and the quick brain to the GPU beside Orpheus</li>
+<li>Try a Q8 Orpheus quant</li>
+<li>Load Qwen4-35B-A3B with <code>--n-cpu-moe</code>; add it in Connections</li>
+<li>Load Qwen3.8-27B + MTP for code; add it in Connections</li>
+<li>Write the Auto by task rules</li>
+<li>Build the main-voice reply cache</li>
+<li>Install Comfy Desktop + GGUF + nunchaku; test Z-Image and Qwen-Image</li>
+</ul>
+<h4>Smarter over time</h4>
+<ul class="check">
+<li>Export the brain; train a QLoRA on the quick brain in Unsloth Studio</li>
+<li>Test with "Switch with tests"; keep only if the score rises</li>
+<li>Add every fixed mistake to the graded benchmark</li>
+<li>Run the graded set nightly with Task Scheduler</li>
+<li>Index own folders; add the reranker</li>
+</ul>
+<h4>Done when</h4>
+<ul class="check">
+<li>Median end-of-speech to first audio under 1 s over 20 requests</li>
+<li>Known commands act in under 0.7 s</li>
+<li>No voice stutter while the big brain writes</li>
+<li>Hard questions answered locally, with cited passages</li>
+</ul>
+</div>
+</div>
+</section>

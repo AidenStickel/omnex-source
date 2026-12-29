@@ -1,0 +1,65 @@
+<section class="first">
+<div class="hero"><h1>Omnex Companion Voice Commands</h1><div class="meta">Every command, what it does, what it plays and how to see each animation &middot; read from the code on branch <i>overhaul</i> (99ed593) &middot; December 27, 2026 &middot; built so far and coming next</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one reference for every desktop-companion voice command and every companion animation.<br>
+<b>EX:</b> New on December 27: <b>Argus</b>, a calm hologram companion you can pick instead of CRT Bot, with the Atlas voice (Section 33). Argus adds Control, Guardian, Hands, Talk and Mind phrases for lights, protocols, PC health, apps on screen, games, briefings, memory, email and research (Section 34). Quiet mode keeps either companion silent until "you can talk again", and CRT Bot's menu has a new Gestures button (Section 35). None of the December 27 parts was tried in the running app yet. Before that, the companion was CRT Bot only. It understands 170 companion phrase groups (148 before December 27), and it has its own chat page that routes what you type to the right AI, runs saved /commands and remembers things. New on the afternoon of December 26: he climbs and rides your windows and roams all your screens (Section 28), reacts to the app in front and reads your screen with the local AI when you ask (Section 29), learns your routine and remembers moments (Section 30), teaches guided and wiki lessons with spoken quizzes (Section 31), and lives on your phone with a widget, pokes, alerts, hand-off and phone camera games (Section 32). Tune everything now has 1036 live settings. Earlier December 26 work is in Sections 1, 20, 21, 23 and 25&ndash;27. Section 38 lists what is still planned.</div>
+
+<div class="kpis">
+<div class="kpi"><b>170</b><span>Companion phrase groups: the 148 from December 26, 20 Argus talk, 2 quiet mode. Argus Control, Hands and Mind add 109 more, plus 6 Guardian actions</span></div>
+<div class="kpi"><b>3</b><span>New sections on December 27: Argus, Argus voice phrases, quiet mode and the Gestures button</span></div>
+<div class="kpi"><b>2</b><span>Characters: CRT Bot and Argus (new). Vio, Axolotl and Holo Cube are gone</span></div>
+<div class="kpi"><b>226</b><span>CRT Bot animations: 26 main, 113 extras (new: climb), 87 mood styles; 29 emotions</span></div>
+</div>
+
+<p class="small">Labels used in the tables: {A:happy} = the animation's state id (the name in the code and in the preview list); {ON} = the phrase only counts while the companion is on, and keeps its older Omnex meaning when it is off; {ASK} = it waits for your yes before acting; {NET} = it needs the internet; {NV} = read from the code but not tested on the desktop. Quoted lines in <i>italics</i> are what it says with the default confirm style. Phrases in brackets are optional words; a slash separates alternatives.</p>
+
+<h3 style="break-before: page">Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. How to talk to it</span><span class="dots"></span><span class="pg" data-pg="talk"></span></div>
+<div><span class="t">2. Move &amp; place</span><span class="dots"></span><span class="pg" data-pg="move"></span></div>
+<div><span class="t">3. Fun</span><span class="dots"></span><span class="pg" data-pg="fun"></span></div>
+<div><span class="t">4. Attention</span><span class="dots"></span><span class="pg" data-pg="attention"></span></div>
+<div><span class="t">5. Timers</span><span class="dots"></span><span class="pg" data-pg="timers"></span></div>
+<div><span class="t">6. Modes</span><span class="dots"></span><span class="pg" data-pg="modes"></span></div>
+<div><span class="t">7. Personality</span><span class="dots"></span><span class="pg" data-pg="personality"></span></div>
+<div><span class="t">8. Pet care</span><span class="dots"></span><span class="pg" data-pg="pet"></span></div>
+<div><span class="t">9. Chat &amp; memory</span><span class="dots"></span><span class="pg" data-pg="chat"></span></div>
+<div><span class="t">10. Omnex control</span><span class="dots"></span><span class="pg" data-pg="omnex"></span></div>
+<div><span class="t">11. Media</span><span class="dots"></span><span class="pg" data-pg="media"></span></div>
+<div><span class="t">12. Info</span><span class="dots"></span><span class="pg" data-pg="info"></span></div>
+<div><span class="t">13. Routines</span><span class="dots"></span><span class="pg" data-pg="routines"></span></div>
+<div><span class="t">14. Teach</span><span class="dots"></span><span class="pg" data-pg="teach"></span></div>
+<div><span class="t">15. Capture</span><span class="dots"></span><span class="pg" data-pg="capture"></span></div>
+<div><span class="t">16. What's New tour</span><span class="dots"></span><span class="pg" data-pg="tour"></span></div>
+<div><span class="t">17. AI status &amp; usage</span><span class="dots"></span><span class="pg" data-pg="status"></span></div>
+<div><span class="t">18. Job control and account switch</span><span class="dots"></span><span class="pg" data-pg="jobs"></span></div>
+<div class="sub"><span class="t">Job control &middot; Account switch &middot; alerts it raises by itself &middot; the status card</span></div>
+<div><span class="t">19. Rough handling and the toss game</span><span class="dots"></span><span class="pg" data-pg="rough"></span></div>
+<div><span class="t">20. Play: windows, games, toys and more</span><span class="dots"></span><span class="pg" data-pg="play"></span></div>
+<div class="sub"><span class="t">Games &middot; photo &middot; toys &middot; menu &middot; sounds &middot; camera games &middot; 13 more games</span></div>
+<div><span class="t">21. The companion chat page (prompt hub)</span><span class="dots"></span><span class="pg" data-pg="chatpage"></span></div>
+<div><span class="t">22. Other Omnex commands it reacts to</span><span class="dots"></span><span class="pg" data-pg="reacts"></span></div>
+<div><span class="t">23. Animations, emotions and the brain</span><span class="dots"></span><span class="pg" data-pg="anims"></span></div>
+<div class="sub"><span class="t">Main moves &middot; extras &middot; camera &middot; brain &middot; emotions &middot; 20 everyday</span></div>
+<div><span class="t">24. How to see any animation</span><span class="dots"></span><span class="pg" data-pg="see"></span></div>
+<div><span class="t">25. The Companion page, Reset, talk slider</span><span class="dots"></span><span class="pg" data-pg="page"></span></div>
+<div><span class="t">26. Lyrics and captions in his bubble</span><span class="dots"></span><span class="pg" data-pg="lyrics"></span></div>
+<div><span class="t">27. Tune everything: 1036 live settings</span><span class="dots"></span><span class="pg" data-pg="tune"></span></div>
+<div><span class="t">28. Desktop life: windows and screens</span><span class="dots"></span><span class="pg" data-pg="desktop"></span></div>
+<div><span class="t">29. Screen awareness and help on ask</span><span class="dots"></span><span class="pg" data-pg="screen"></span></div>
+<div><span class="t">30. Memory of you: routines and moments</span><span class="dots"></span><span class="pg" data-pg="memory"></span></div>
+<div><span class="t">31. Lessons: guided help and wiki lessons</span><span class="dots"></span><span class="pg" data-pg="lessons"></span></div>
+<div><span class="t">32. CRT Bot on your phone</span><span class="dots"></span><span class="pg" data-pg="phone"></span></div>
+<div><span class="t">33. Argus: the hologram companion (new)</span><span class="dots"></span><span class="pg" data-pg="argus"></span></div>
+<div class="sub"><span class="t">Switching &middot; size &middot; Atlas voice &middot; looks &middot; menu &middot; cards</span></div>
+<div><span class="t">34. Argus voice phrases (new)</span><span class="dots"></span><span class="pg" data-pg="argusvoice"></span></div>
+<div class="sub"><span class="t">Control &middot; Guardian &middot; Hands &middot; Talk &middot; Mind</span></div>
+<div><span class="t">35. Quiet mode and the Gestures button (new)</span><span class="dots"></span><span class="pg" data-pg="quiet"></span></div>
+<div><span class="t">36. Settings that change commands</span><span class="dots"></span><span class="pg" data-pg="settings"></span></div>
+<div><span class="t">37. Quick reference: 64 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat"></span></div>
+<div><span class="t">38. Coming next (planned)</span><span class="dots"></span><span class="pg" data-pg="next"></span></div>
+<div class="sub"><span class="t">The owner's 10 answers &middot; lessons &middot; coding &middot; Improve</span></div>
+<div><span class="t">39. Found while reading the code</span><span class="dots"></span><span class="pg" data-pg="found"></span></div>
+<div><span class="t">40. Sources in the code</span><span class="dots"></span><span class="pg" data-pg="sources"></span></div>
+</div>
+</section>

@@ -1,0 +1,196 @@
+<section>
+<h2 id="moncam">15. Moving Argus between monitors with the camera</h2>
+<p class="grp-intro">You can send Argus to any of your monitors with your webcam, your voice or the mouse. Built and merged on December 27, 2026 [2], [49]. There are four camera ways, and each has its own switch [2], [13]. Nothing changes unless Argus is out [2]. The real feel on your four monitors has not been checked yet {NT}.</p>
+
+<h3>15.1 Set it up first: where is your camera?</h3>
+<ol class="steps">
+<li>Open the Companion page, then <b>Argus: talk</b>. Find the <b>Move with the camera</b> group [50].</li>
+<li>Set <b>Camera is on monitor</b> to <b>Monitor 2</b>. That is where your camera sits [46].</li>
+<li>The default is <b>Main screen</b> (&minus;1), the monitor that holds the top-left corner of the desktop [2], [13]. If your main screen is not monitor 2, looking around will point at the wrong monitor {INF} [49].</li>
+<li>Monitors are counted left to right by their centers [2], [49].</li>
+</ol>
+
+<div class="diagram">
+<svg viewBox="0 0 640 170" width="600" height="160" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<g stroke="#2fe6ff" stroke-width="1.5" fill="#16212b">
+<rect x="20" y="40" width="135" height="85" rx="4"/><rect x="170" y="40" width="135" height="85" rx="4"/><rect x="320" y="40" width="135" height="85" rx="4"/><rect x="470" y="40" width="135" height="85" rx="4"/>
+</g>
+<g fill="#dffcff" text-anchor="middle" font-size="13"><text x="87" y="88">Monitor 1</text><text x="237" y="88">Monitor 2</text><text x="387" y="88">Monitor 3</text><text x="537" y="88">Monitor 4</text></g>
+<rect x="222" y="27" width="30" height="12" rx="3" fill="#2fe6ff"/><text x="237" y="20" fill="#cfe9ef" text-anchor="middle">camera</text>
+<g fill="#cfe9ef" text-anchor="middle" font-size="10"><text x="87" y="145">1 finger</text><text x="237" y="145">2 fingers</text><text x="387" y="145">3 fingers</text><text x="537" y="145">4 fingers</text></g>
+<g fill="#7f9aa3" text-anchor="middle" font-size="9.5"><text x="87" y="160">turn head left</text><text x="237" y="160">look straight ahead</text><text x="387" y="160">small turn right</text><text x="537" y="160">bigger turn right</text></g>
+</svg>
+</div>
+<p class="small">Figure 2. Your four monitors with the camera on monitor 2, drawn by the guide writer from the mapping rules [2], [18], [49]. The head-turn labels are an estimate {INF}.</p>
+
+<h3>15.2 The four camera ways</h3>
+<table>
+<thead><tr><th>Way</th><th>How you do it</th><th>Switch (default)</th></tr></thead>
+<tr><td><b>Look + gesture</b></td><td>Look at the monitor you want, then make the look gesture. The default gesture is a <b>pinch</b>, like picking him up and putting him there. With no face seen for 2 s, he goes to the monitor with the window in front [2], [49].</td><td>Look + gesture (on); Gesture (Pinch) [13], [50]</td></tr>
+<tr><td><b>Fingers = monitor</b></td><td>Hold up 1, 2, 3 or 4 fingers. He glides to that monitor, counted left to right. A number beyond your monitors does nothing and says nothing. Five fingers does nothing new [2].</td><td>Fingers = monitor (on) [13]</td></tr>
+<tr><td><b>Point left / right</b></td><td>Point left or right. He moves one monitor that way. He does not wrap around from monitor 4 to monitor 1 [2].</td><td>Point left or right (on) [13]</td></tr>
+<tr><td><b>Follow my eyes</b></td><td>He goes by himself to the monitor you look at, after 1.5 s (6.5) [18].</td><td>Follow my eyes (off; it is the <code>monitors</code> setting, default stay) [2], [50]</td></tr>
+</table>
+<p><b>Other look gestures</b> you can pick instead of pinch: Rock on, Peace / V, Three fingers, Heart hands, OK sign, and an air-drawn check [49]. None of them does anything by default outside a question [49].</p>
+
+<h3>15.3 When a gesture keeps its old meaning</h3>
+<ul class="tight">
+<li><b>Music playing:</b> pointing still means next or previous song [2], [51].</li>
+<li><b>What's New tour:</b> pointing still moves the tour [2], [49].</li>
+<li><b>Lessons and slideshows:</b> pointing still moves the step or the slide [2], [51].</li>
+<li><b>Point moves Argus only in the plain desktop context</b> [49].</li>
+<li><b>While Omnex asks a question:</b> fingers still pick option 1&ndash;4, and OK or the air check still answer yes [2], [49].</li>
+<li><b>Swipes</b> are unchanged. They stay song controls [2].</li>
+<li><b>Your own gesture actions win.</b> Only a gesture's default action changes. If you gave a gesture another action in the Gestures hub, it keeps yours. With a switch off, the old default comes back exactly [2], [49].</li>
+</ul>
+<div class="card warn"><h4>Pinch and the air pen</h4><p>If "Air pen down" is set to Pinch, a long pinch starts an air drawing instead. A quick pinch still moves Argus [2]. Pick another look gesture if this gets in the way. Not checked on the real camera {NT}.</p></div>
+
+<h3>15.4 Moving him by voice</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"go to monitor 3"</span>, <span class="say">"move to screen number two"</span>, <span class="say">"move to the second screen"</span>, <span class="say">"jump to the fourth monitor"</span> {ARGUS}</td><td>Glides to that monitor, counted left to right [12], [49].</td><td><span class="reply">"Monitor 3."</span> If it does not exist: <span class="reply">"There's no monitor 5. You have 4 monitors."</span></td></tr>
+<tr><td><span class="say">"move to the left screen"</span>, <span class="say">"go one monitor to the left"</span>, <span class="say">"slide one screen left"</span> {ARGUS}</td><td>One monitor left [12].</td><td><span class="reply">"One monitor left."</span></td></tr>
+<tr><td><span class="say">"move to the right screen"</span>, <span class="say">"move one monitor to the right"</span> {ARGUS}</td><td>One monitor right [12].</td><td><span class="reply">"One monitor right."</span></td></tr>
+<tr><td><span class="say">"come to this screen"</span>, <span class="say">"come to my monitor"</span>, <span class="say">"come to the screen I'm looking at"</span> {ARGUS}</td><td>Goes to the monitor you look at, else the one with the window in front [2], [12].</td><td><span class="reply">"Coming."</span></td></tr>
+</table>
+<p class="small">Monitor words he understands: 1&ndash;9, "1st" to "9th", and one to six or first to sixth [49]. With CRT Bot, "come to this screen" keeps its older meaning [2].</p>
+
+<h3>15.5 Gestures hub actions</h3>
+<p>Seven move actions can be ticked on any gesture in the Gestures hub (Chapter 13) [2]:</p>
+<ul class="tight">
+<li>Move Argus to the monitor I look at</li>
+<li>Move Argus one monitor left; one monitor right</li>
+<li>Move Argus to monitor 1, 2, 3 or 4</li>
+</ul>
+<p>By voice: <span class="say">"make pinch move Argus to the monitor I look at"</span>, <span class="say">"move Argus to monitor 3"</span>, <span class="say">"move Argus left"</span> [2].</p>
+
+<h3>15.6 How the move works</h3>
+<ul class="tight">
+<li>He glides to the same spot on the new monitor [2].</li>
+<li>He skips the move while you drag him, while he is already gliding, or when he is already there [2].</li>
+<li>After any move, follow mode waits 10 s before it follows your eyes again. A planned home-mode visit is dropped [2], [18].</li>
+<li>You can always drag him to any monitor with the mouse. He stays where you drop him [7].</li>
+</ul>
+
+<h3>15.7 Not tested on real hardware yet</h3>
+<ul class="check">
+<li>The head-turn steps on your four monitors with the camera on monitor 2 {NT} [2].</li>
+<li>How often 1&ndash;4 finger counts read by accident at desk distance, causing a false move {NT} [2].</li>
+<li>Pinch versus the air pen {NT} [2].</li>
+<li>The glide across monitors with different display scaling {NT} [2].</li>
+</ul>
+<p class="small">If finger counts move him by accident, turn off <b>Fingers = monitor</b> and keep look + gesture {INF}.</p>
+</section>
+
+<section>
+<h2 id="smalltalk">16. Conversation and small talk</h2>
+<p class="grp-intro">Built and merged on December 27, 2026, from the owner's 20 conversation answers [52]. Argus now says "You're welcome, sir," chats with the local AI, follows up within a conversation, and learns from your fixes and ratings [52], [53]. The same brain also serves CRT Bot (as a playful buddy) and plain Omnex voice (neutral) [52]. Real speech timing has not been measured {NT}.</p>
+
+<h3>16.1 Where each sentence goes</h3>
+<div class="flowx">
+<div class="st"><b>1. Command?</b>A clear action that matches a command runs, as before [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Small talk?</b>24 kinds of everyday phrases get an instant canned reply. No AI [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. Special?</b>Self-help, ratings, "call me &hellip;", "don't call me sir", "don't say it like that", several asks [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Chat</b>Questions and remarks go to the local brain and are answered in place, by voice [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>5. Unclear action</b>"I believe you meant &ldquo;&hellip;&rdquo;, sir. Shall I?" [52], [53]</div>
+</div>
+<ul class="tight">
+<li>"I don't have that command" now only follows a clear action that nothing matched [52].</li>
+<li>"Thanks, open Spotify" splits into small talk plus the command. The command runs [52], [53].</li>
+<li>A leading name is stripped when that makes a command match. "Argus, open Notepad" works [52], [53].</li>
+<li>Plain questions no longer need "ask". A plain "ask &hellip;" with no AI named is also answered in place, with no switch to the Chat page [52], [53].</li>
+</ul>
+
+<h3>16.2 Small talk: instant replies</h3>
+<p>Names ("Argus", "buddy", "Jarvis") and fillers ("oh", "well") are ignored [53]. Each phrase has several replies, and back-to-back repeats are avoided [52], [54]. The commonest lines are pre-rendered in the voice, so they play at once [52].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>You say (examples)</th><th>Kind</th><th>Argus replies (examples)</th></tr></thead>
+<tr><td><span class="say">"thank you"</span>, <span class="say">"thanks Argus"</span>, <span class="say">"cheers"</span>, <span class="say">"much appreciated"</span>, <span class="say">"that helped"</span></td><td>thanks</td><td><span class="reply">"You're welcome, sir."</span> / <span class="reply">"My pleasure, sir."</span> Witty: <span class="reply">"Think nothing of it, sir. I certainly shan't."</span></td></tr>
+<tr><td><span class="say">"you're the best"</span>, <span class="say">"good job"</span>, <span class="say">"well done"</span>, <span class="say">"that was perfect"</span></td><td>praise</td><td><span class="reply">"Most kind, sir."</span> Witty: <span class="reply">"I do try, sir."</span></td></tr>
+<tr><td><span class="say">"I love you"</span>, <span class="say">"missed you"</span></td><td>love</td><td><span class="reply">"Very kind of you, sir."</span> Witty: <span class="reply">"Steady on, sir. People will talk."</span></td></tr>
+<tr><td><span class="say">"hello"</span>, <span class="say">"hey Argus"</span>, <span class="say">"hi again"</span></td><td>hello</td><td>A greeting.</td></tr>
+<tr><td><span class="say">"good morning"</span>, <span class="say">"good afternoon"</span>, <span class="say">"good evening"</span></td><td>morning, afternoon, evening</td><td>A time-of-day greeting. "Good morning" with the companion on can still give the morning briefing {INF} [40].</td></tr>
+<tr><td><span class="say">"good night"</span>, <span class="say">"sleep well"</span></td><td>goodnight</td><td><span class="reply">"Good night, sir."</span></td></tr>
+<tr><td><span class="say">"bye"</span>, <span class="say">"see you later"</span>, <span class="say">"gotta go"</span></td><td>bye</td><td><span class="reply">"Goodbye, sir."</span> Witty: <span class="reply">"I'll be here, sir. I rarely go anywhere."</span></td></tr>
+<tr><td><span class="say">"how are you"</span>, <span class="say">"how's it going"</span>, <span class="say">"you ok"</span></td><td>howAreYou</td><td><span class="reply">"All systems nominal, sir."</span> Sometimes a status quip with real readings: <span class="reply">"All systems nominal, sir. Processor at 12 percent."</span></td></tr>
+<tr><td><span class="say">"what's up"</span>, <span class="say">"what's new"</span></td><td>whatsUp</td><td><span class="reply">"All quiet on my end, sir."</span></td></tr>
+<tr><td><span class="say">"who are you"</span>, <span class="say">"what's your name"</span></td><td>whoAreYou</td><td><span class="reply">"Argus, at your service, sir. I live on this PC and help with whatever you need."</span></td></tr>
+<tr><td><span class="say">"sorry"</span>, <span class="say">"my bad"</span>, <span class="say">"oops"</span></td><td>sorry</td><td>A gracious reply.</td></tr>
+<tr><td><span class="say">"are you there"</span>, <span class="say">"can you hear me"</span>, <span class="say">"Argus?"</span></td><td>present</td><td>Confirms he is listening.</td></tr>
+<tr><td><span class="say">"lol"</span>, <span class="say">"that's funny"</span>, <span class="say">"good one"</span></td><td>laugh</td><td>A light reply.</td></tr>
+<tr><td><span class="say">"no worries"</span>, <span class="say">"you're welcome"</span>, <span class="say">"forget it"</span>; <span class="say">"ok"</span>, <span class="say">"got it"</span>, <span class="say">"cool"</span></td><td>noWorries, ack</td><td>A word or nothing. These need no answer [53].</td></tr>
+<tr><td><span class="say">"you're useless"</span>, <span class="say">"bad bot"</span></td><td>insult</td><td>A calm, dry reply.</td></tr>
+<tr><td><span class="say">"I'm tired"</span>, <span class="say">"long day"</span>, <span class="say">"I'm stressed"</span>, <span class="say">"I'm sad"</span>, <span class="say">"I'm happy"</span>, <span class="say">"I'm bored"</span></td><td>tired, stressed, sad, happy, bored</td><td>A gentle reply. Sometimes an offer: <span class="reply">"Shall I remind you to take a break in twenty minutes?"</span> or <span class="reply">"Shall I set a ten minute timer for a breather?"</span> [55]</td></tr>
+<tr><td><span class="say">"tell me more"</span>, <span class="say">"go on"</span>, <span class="say">"elaborate"</span>, <span class="say">"what else"</span></td><td>more</td><td>The fuller version of the last answer, up to six sentences [56].</td></tr>
+</table>
+<p class="small">Source: [53] for the kinds, [54] for the replies. Replies in gray without quotes describe the reply instead of quoting it.</p>
+</section>
+
+<section class="flow">
+<h3>16.3 Real conversation with the local brain</h3>
+<ul class="tight">
+<li><b>Model per sentence:</b> simple chat goes to the quick model (qwen3:1.7b, under 1 s). Questions that need thinking go to qwen4:35b-a3b (2&ndash;5 s) [52], [56].</li>
+<li><b>"One moment, sir."</b> He says this first when the answer is slow: the strong model, or a knowledge lookup [56].</li>
+<li><b>Short answers:</b> 1&ndash;2 sentences. Say <span class="say">"tell me more"</span> for up to six [52], [56].</li>
+<li><b>Follow-ups:</b> the last 5 minutes of conversation go into the prompt. So "what about tomorrow?", "it", "that" and "do that again" work within a conversation [52], [56].</li>
+<li><b>Asking back:</b> by default he sometimes ends with one short question [52].</li>
+<li><b>Serious at work:</b> with a work app in front (professional style), no wit and no questions back [52].</li>
+<li><b>Mood:</b> mood words and clear camera expressions set a mood for 10 minutes. He gets gentler. A rare offer follows the proactivity setting and never comes with "only when asked" [52], [55].</li>
+<li><b>Memory:</b> with Argus, Mind records each turn. He uses it only when you ask ("what did I tell you about &hellip;"). He never brings it up by himself [52].</li>
+<li>If Ollama is not running: <span class="reply">"I'm afraid my thinking engine isn't running just now, sir. Start Ollama and ask me again."</span> [56].</li>
+<li>The answer streams sentence by sentence through the same path as Argus's fast answers [52]. Real Ollama streaming in the app is untested {NT}.</li>
+</ul>
+
+<h3>16.4 Knowledge questions: offline by default</h3>
+<ul class="tight">
+<li>"How far is the moon", "who invented radio", "what is the capital of Australia" count as knowledge questions [56].</li>
+<li><b>Default: offline.</b> The local AI answers, checked against the Library's offline Wikipedia. No internet [13], [57].</li>
+<li><b>One question online:</b> add <span class="say">"&hellip;, look it up online"</span>, <span class="say">"search the web"</span> or <span class="say">"google it"</span>. Only that question uses a web search [56].</li>
+<li><b>Always online:</b> set <b>Knowledge questions</b> to "Look it up online" in the Conversation settings [60], [13].</li>
+<li>This follows the owner's end-goal answer 6, which overrides the earlier "web by default" answer [57].</li>
+<li><span class="say">"who is &hellip;"</span>, <span class="say">"define &hellip;"</span> and <span class="say">"what does &hellip; mean"</span> match Mind's quick-fact command first. Since December 27 that command follows the same knowledge setting, so it stays offline too (Chapter 19.4) [71].</li>
+</ul>
+
+<h3>16.5 Teaching him how to talk to you</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"call me Sam"</span>, <span class="say">"you can call me Sam"</span></td><td>He uses that name [53].</td><td>Sets "Calls you" to your first name</td></tr>
+<tr><td><span class="say">"don't call me sir"</span>, <span class="say">"call me sir"</span>, <span class="say">"use my name"</span></td><td>Changes the form of address [53].</td><td>Default: sir</td></tr>
+<tr><td><span class="say">"don't say it like that"</span>, <span class="say">"don't say cheers"</span></td><td>Avoids that reply from now on [53].</td><td>Saved on this PC</td></tr>
+<tr><td><span class="say">"no, I meant &hellip;"</span></td><td>Uses the existing corrections and remembers the fix [52].</td><td></td></tr>
+<tr><td><span class="say">"good answer"</span>, <span class="say">"that's right"</span> / <span class="say">"bad answer"</span>, <span class="say">"that's wrong"</span></td><td>Rates his last reply, within 3 minutes [53].</td><td></td></tr>
+<tr><td>Thumbs up or down at the camera</td><td>Rates the last reply, within 30 seconds [58].</td><td>{NT}</td></tr>
+</table>
+<ul class="tight">
+<li>Ratings, avoided replies and misunderstood sentences are kept in voice control's brain on this PC [52].</li>
+<li>The nightly autopilot moves a kind of question to the strong model after 2 or more bad ratings on the quick model, if bad outnumber good [52].</li>
+<li>A weekly report of misunderstood phrases goes to the self-change log and the Inbox [52].</li>
+<li>The autopilot jobs have not run on a real night yet {NT}.</li>
+</ul>
+
+<h3>16.6 Self-help: ask him about himself</h3>
+<ul class="tight">
+<li><span class="say">"what can you do"</span>, <span class="say">"what can I say"</span>: he answers from the command groups and opens the help panel [52].</li>
+<li><span class="say">"how do I make you dim the lights?"</span>: he answers <span class="reply">"Just say &ldquo;&hellip;&rdquo;"</span> when the phrase runs, or gives the closest command [52].</li>
+<li>A short FAQ covers his settings: what he calls you, how chatty he is, wit, and online or offline knowledge [59].</li>
+</ul>
+
+<h3>16.7 Signature touches</h3>
+<ul class="tight">
+<li><b>Greeting:</b> when you sit down (camera) or return after 20 minutes or more: <span class="reply">"Good afternoon, sir. Welcome back."</span> Late at night: <span class="reply">"Burning the midnight oil, sir?"</span> At most once every 3 hours. Never with "only when asked", never when the morning briefing is due [52], [55].</li>
+<li><b>Welcome back:</b> lines held while you were away come with the greeting [52].</li>
+<li><b>Styled acknowledgements:</b> "Done." becomes <span class="reply">"Consider it done, sir."</span>, <span class="reply">"Right away, sir."</span> or <span class="reply">"As you wish, sir."</span> At work he just says "Done." [55].</li>
+<li><b>Sign-off:</b> <span class="say">"good night"</span> gets <span class="reply">"Good night, sir."</span> [52].</li>
+<li><b>Quiet mode</b> now uses his own lines, such as <span class="reply">"I shall hold my tongue. Say &ldquo;you can talk again&rdquo; when you want me back."</span> [40], [16].</li>
+<li>The sit-down greeting has not been tried with the real camera {NT}.</li>
+</ul>
+
+<h3>16.8 Several asks in one sentence</h3>
+<p><span class="say">"Turn the lights blue, open Spotify and remind me at 6"</span>: by default he does them all with one confirm: <span class="reply">"Lights blue, Spotify open, reminder set for six."</span> Other choices: ask before each one, or only the first [52].</p>
+
+<h3>16.9 Typing</h3>
+<p>Typed messages in the companion chat get the same small-talk replies, ratings, "call me &hellip;" and self-help. They are spoken unless quiet mode is on. Other typed text still goes to the chat's agent, which keeps the thread [52].</p>
+</section>

@@ -27,16 +27,26 @@ pub async fn list_models(base: &str, key: Option<&str>, default_ctx: u64) -> Res
         .and_then(Value::as_array)
         .map(|a| {
             a.iter()
-                .filter_map(|m| m.get("id").and_then(Value::as_str))
-                .map(|id| {
+                .filter_map(|m| m.get("id").and_then(Value::as_str).map(|id| (m, id)))
+                .map(|(m, id)| {
                     let id = id.trim_start_matches("models/"); // Gemini prefixes ids
-                    ModelInfo { id: id.into(), label: id.into(), context_tokens: Some(default_ctx), cloud: false }
+                    ModelInfo { id: id.into(), label: id.into(), context_tokens: Some(reported_context(m).unwrap_or(default_ctx)), cloud: false }
                 })
                 .collect()
         })
         .unwrap_or_default();
     out.sort_by(|a, b| a.id.cmp(&b.id));
     Ok(out)
+}
+
+/// 5.13: the context window a server reports for a model, under the names in use: vLLM's `max_model_len`,
+/// OpenRouter's `context_length`, Strata's `max_context_length` and llama.cpp's `meta.n_ctx`.
+/// llama.cpp's `meta.n_ctx_train` is the most the model was trained for, not what is loaded, so it is ignored.
+pub fn reported_context(m: &Value) -> Option<u64> {
+    ["/max_model_len", "/context_length", "/max_context_length", "/meta/n_ctx"]
+        .iter()
+        .find_map(|p| m.pointer(p).and_then(Value::as_u64))
+        .filter(|n| *n >= 512)
 }
 
 pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
@@ -82,6 +92,20 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
     } else if super::is_local_compat(provider_id) {
         // 4.7.0: Speed control for local servers (LM Studio; 5.9: llama.cpp, Jan, GPT4All, others).
         super::tuning::apply_openai_local(&mut b, req.max_tokens);
+        // 5.13: real token counts and the chat's Thinking control for llama.cpp and Strata servers.
+        if matches!(provider_id, "llamacpp" | "local-openai") {
+            b["stream_options"] = json!({"include_usage": true});
+            match req.thinking.as_str() {
+                // 5.15 (N191): no level picked in the chat: Improve's live setting (thinking off when it proved better).
+                "" if crate::improve::settings::chat_thinking_off(provider_id) => b["chat_template_kwargs"] = json!({"enable_thinking": false}),
+                "" => {}
+                "off" => b["chat_template_kwargs"] = json!({"enable_thinking": false}),
+                level => b["reasoning_effort"] = json!(level),
+            }
+        } else if provider_id == "lmstudio" && req.thinking == "off" {
+            // LM Studio's control for thinking models: without it they can spend every token thinking.
+            b["reasoning_effort"] = json!("none");
+        }
     } else if req.max_tokens > 0 {
         b["max_tokens"] = json!(req.max_tokens);
     }
@@ -108,6 +132,12 @@ pub fn apply_line(line: &str, st: &mut StreamState, on_delta: &mut (dyn FnMut(&s
         return Err(ProviderError::Invalid(msg.to_string()));
     }
     if let Some(choice) = v.pointer("/choices/0") {
+        // 5.13: local servers stream thinking as `reasoning_content` (some as `reasoning`).
+        if let Some(t) = ["/delta/reasoning_content", "/delta/reasoning"].iter().find_map(|p| choice.pointer(p).and_then(Value::as_str))
+            && !t.is_empty()
+        {
+            on_delta(&super::reasoning(t));
+        }
         if let Some(t) = choice.pointer("/delta/content").and_then(Value::as_str)
             && !t.is_empty()
         {
@@ -172,6 +202,41 @@ mod tests {
         assert_eq!(st.finish, Some(Finish::Complete));
         assert_eq!(st.usage.input_tokens, Some(9));
         assert_eq!(st.usage.output_tokens, Some(2));
+    }
+
+    #[test]
+    fn context_comes_from_the_server() {
+        assert_eq!(reported_context(&json!({"id":"m","max_model_len":131072})), Some(131_072));
+        assert_eq!(reported_context(&json!({"id":"m","meta":{"n_ctx":65536,"n_ctx_train":262144}})), Some(65_536));
+        assert_eq!(reported_context(&json!({"id":"m","meta":{"n_ctx_train":262144}})), None, "the trained size isn't what is loaded");
+        assert_eq!(reported_context(&json!({"id":"m","context_length":0})), None);
+    }
+
+    #[test]
+    fn local_thinking_is_shown_apart_from_the_answer() {
+        let mut got = Vec::new();
+        let mut st = StreamState::default();
+        for l in [
+            r#"data: {"choices":[{"delta":{"reasoning_content":"Let me check."}}]}"#,
+            r#"data: {"choices":[{"delta":{"content":"Four."},"finish_reason":"stop"}]}"#,
+        ] {
+            apply_line(l, &mut st, &mut |d: &str| got.push(d.to_string())).unwrap();
+        }
+        assert_eq!(split_reasoning(&got[0]), (true, "Let me check."));
+        assert_eq!(split_reasoning(&got[1]), (false, "Four."));
+    }
+
+    #[test]
+    fn local_requests_carry_the_thinking_control() {
+        let mut req = ChatRequest { model: "m".into(), system: None, messages: vec![], max_tokens: 0, session: None, thinking: "off".into() };
+        assert_eq!(body("llamacpp", &req)["chat_template_kwargs"]["enable_thinking"], false);
+        // LM Studio (Qwen 3.5 and other thinking models) turns thinking off with reasoning_effort "none".
+        assert_eq!(body("lmstudio", &req)["reasoning_effort"], "none");
+        req.thinking = "low".into();
+        assert_eq!(body("llamacpp", &req)["reasoning_effort"], "low");
+        assert!(body("lmstudio", &req).get("reasoning_effort").is_none(), "LM Studio otherwise keeps the plain request");
+        req.thinking = String::new();
+        assert!(body("llamacpp", &req).get("reasoning_effort").is_none());
     }
 
     /// End-to-end over a real socket: a fake OpenAI-compatible server streams SSE.

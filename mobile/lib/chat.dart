@@ -131,6 +131,8 @@ class _ChatScreenState extends State<ChatScreen> {
   List<Map<String, dynamic>> _msgs = [];
   String? _conv, _provider, _model, _error, _projectId;
   String _reply = '';
+  /// N206: waiting for the home AI, or fetching an answer after a lost connection.
+  String? _wait;
   bool _sending = false, _loading = true;
   /// 5.6: research the web for the next message (cited sources).
   bool _web = false;
@@ -333,6 +335,7 @@ class _ChatScreenState extends State<ChatScreen> {
         setState(() {
           _conv = u.conversationId ?? _conv;
           _reply = u.text;
+          _wait = u.done ? null : u.wait;
           if (u.error != null) _error = u.error;
         });
         _toEnd();
@@ -367,7 +370,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_error == null && _photosSent > 0) setState(() => _photos.clear());
     setState(() => _sending = false);
     await _loadMessages();
-    if (mounted) setState(() => _reply = '');
+    if (mounted) setState(() { _reply = ''; _wait = null; });
   }
 
   /// 5.9: answers on the phone. [save] keeps it as a phone AI chat; otherwise (a PC chat the PC couldn't
@@ -470,7 +473,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ? 'Replies stream live from your PC.'
                                 : 'Your PC runs the chat; the reply appears when it syncs (a few seconds).')),
                   for (final m in _msgs) Bubble(m),
-                  if (_sending) Bubble({'role': 'assistant', 'content': _reply.isEmpty ? '…' : _reply, 'status': 'streaming'}),
+                  if (_sending) Bubble({'role': 'assistant', 'content': _reply.isEmpty ? (_wait ?? '…') : (_wait == null ? _reply : '$_reply\n\n_${_wait}_'), 'status': 'streaming'}),
                   if (_error != null) ErrorText(_error!),
                   // 5.9: the PC couldn't answer; the phone AI can.
                   if (_error != null && !_sending && !_onPhone && _phoneReady && _msgs.isNotEmpty && _msgs.last['role'] == 'user')

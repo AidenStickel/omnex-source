@@ -18,6 +18,8 @@ use serde::Serialize;
 /// How Omnex talks to a provider.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Api {
+    /// Test builds only: the offline stand-in AI the unit tests use. The shipped app has no Mock AI.
+    #[cfg(test)]
     Mock,
     Ollama,
     OpenAiCompat,
@@ -35,6 +37,8 @@ pub enum Api {
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
+    /// Test builds only (see `Api::Mock`).
+    #[cfg(test)]
     Mock,
     Local,
     Cloud,
@@ -51,7 +55,9 @@ pub struct ProviderDef {
 }
 
 pub const PROVIDERS: &[ProviderDef] = &[
-    ProviderDef { id: "mock", label: "Mock AI (offline test)", api: Api::Mock, kind: Kind::Mock, default_endpoint: "", needs_key: false, default_context: 32_000 },
+    // Test builds only: a stand-in AI for unit tests. Release builds have no Mock AI at all (removed 2026-12-28).
+    #[cfg(test)]
+    ProviderDef { id: "mock", label: "Test AI", api: Api::Mock, kind: Kind::Mock, default_endpoint: "", needs_key: false, default_context: 32_000 },
     ProviderDef { id: "ollama", label: "Ollama", api: Api::Ollama, kind: Kind::Local, default_endpoint: "http://localhost:11434", needs_key: false, default_context: 8_192 },
     ProviderDef { id: "lmstudio", label: "LM Studio", api: Api::OpenAiCompat, kind: Kind::Local, default_endpoint: "http://localhost:1234/v1", needs_key: false, default_context: 8_192 },
     ProviderDef { id: "claude-cli", label: "Claude (your subscription)", api: Api::CliClaude, kind: Kind::Cloud, default_endpoint: "", needs_key: false, default_context: 200_000 },
@@ -101,6 +107,45 @@ pub fn active() -> impl Iterator<Item = &'static ProviderDef> {
 
 pub fn def(id: &str) -> Option<&'static ProviderDef> {
     active().find(|p| p.id == id)
+}
+
+/// Smart pick's model key (src/lib/smartPickKey.ts). The window picks the model per message.
+pub const SMART_PICK_PROVIDER: &str = "smart";
+
+/// A call that reaches Rust still naming Smart pick (a text tool in a chat not sent yet, other one-shot helpers)
+/// runs on the user's local model from Argus → Mind: the "Local model" for hard work, else the "Quick model".
+/// Any other provider and model pass through unchanged.
+pub fn resolve_smart(provider_id: &str, model: &str, setting: impl Fn(&str) -> Option<String>, hard: bool) -> (String, String) {
+    if provider_id != SMART_PICK_PROVIDER {
+        return (provider_id.to_string(), model.to_string());
+    }
+    let (key, default) = if hard { ("argus.mind.localModel", "ollama::qwen4:35b-a3b") } else { ("argus.mind.quickModel", "ollama::qwen3:4b") };
+    let saved = setting(key).unwrap_or_default();
+    let usable = |k: &str| {
+        k.split_once("::")
+            .filter(|(p, m)| !p.trim().is_empty() && !m.trim().is_empty() && *p != SMART_PICK_PROVIDER && !is_removed(p))
+            .map(|(p, m)| (p.trim().to_string(), m.trim().to_string()))
+    };
+    usable(&saved).or_else(|| usable(default)).expect("default model key")
+}
+
+/// Provider ids that older versions saved and this one no longer has (the Mock AI, removed 2026-12-28).
+/// Saved chats, defaults and settings that name one fall back to Smart pick or the local model settings.
+pub const REMOVED: &[&str] = &["mock"];
+
+/// True for a "provider::model" key or provider id that names a removed provider.
+pub fn is_removed(key_or_id: &str) -> bool {
+    let id = key_or_id.split_once("::").map_or(key_or_id, |(p, _)| p).trim();
+    REMOVED.contains(&id)
+}
+
+/// Why `def(id)` found nothing: a removed provider gets a clear message instead of "Unknown provider."
+pub fn unknown_message(id: &str) -> String {
+    if is_removed(id) {
+        "The Mock AI was removed. Pick a local model (Smart pick chooses one for you).".into()
+    } else {
+        "Unknown provider.".into()
+    }
 }
 
 /// True when `endpoint` points at this computer.
@@ -300,6 +345,10 @@ pub fn network_error(e: reqwest::Error) -> ProviderError {
     ProviderError::Transient(crate::security::redact(&e.to_string()))
 }
 
+/// How long a reply may stay silent: cloud AIs, and servers on this computer.
+const IDLE_LIMIT: Duration = Duration::from_secs(180);
+const LOCAL_IDLE_LIMIT: Duration = Duration::from_secs(900);
+
 /// Streams a response body line by line, honoring cancel and an idle timeout.
 /// `on_line` returns Ok(true) to stop early (terminal event seen).
 pub async fn read_lines(
@@ -308,11 +357,12 @@ pub async fn read_lines(
     mut on_line: impl FnMut(&str) -> Result<bool, ProviderError>,
 ) -> Result<bool, ProviderError> {
     use futures_util::StreamExt;
+    // 5.13: a model on this computer can read a long prompt for minutes before its first word.
+    let idle_limit = if is_loopback(resp.url().as_str()) { LOCAL_IDLE_LIMIT } else { IDLE_LIMIT };
     let mut stream = resp.bytes_stream();
     let mut buf = lines::LineBuffer::default();
     let mut idle = Duration::ZERO;
     const TICK: Duration = Duration::from_millis(200);
-    const IDLE_LIMIT: Duration = Duration::from_secs(180);
     loop {
         if cancel.load(Ordering::SeqCst) {
             return Ok(false);
@@ -320,8 +370,8 @@ pub async fn read_lines(
         match tokio::time::timeout(TICK, stream.next()).await {
             Err(_) => {
                 idle += TICK;
-                if idle >= IDLE_LIMIT {
-                    return Err(ProviderError::Transient("No data from provider for 3 minutes.".into()));
+                if idle >= idle_limit {
+                    return Err(ProviderError::Transient(format!("No data from the AI for {} minutes.", idle_limit.as_secs() / 60)));
                 }
             }
             Ok(None) => {
@@ -345,6 +395,7 @@ pub async fn read_lines(
 
 pub async fn list_models(d: &ProviderDef, endpoint: &str, key: Option<&str>) -> Result<Vec<ModelInfo>, ProviderError> {
     match d.api {
+        #[cfg(test)]
         Api::Mock => Ok(mock_models()),
         Api::Ollama => ollama::list_models(endpoint).await,
         Api::OpenAiCompat => openai::list_models(endpoint, key, d.default_context).await,
@@ -362,7 +413,8 @@ pub async fn stream_chat(
     on_delta: &mut (dyn FnMut(&str) + Send),
 ) -> Result<Outcome, ProviderError> {
     match d.api {
-        Api::Mock => Err(ProviderError::Invalid("mock adapter is driven by the gateway".into())),
+        #[cfg(test)]
+        Api::Mock => Err(ProviderError::Invalid("the test AI does not answer".into())),
         Api::Ollama => ollama::stream_chat(endpoint, req, cancel, on_delta).await,
         Api::OpenAiCompat => openai::stream_chat(d.id, endpoint, key, req, cancel, on_delta).await,
         Api::Anthropic => anthropic::stream_chat(endpoint, key.unwrap_or_default(), req, cancel, on_delta).await,
@@ -370,6 +422,8 @@ pub async fn stream_chat(
     }
 }
 
+/// Test builds only: the models of the test AI.
+#[cfg(test)]
 pub fn mock_models() -> Vec<ModelInfo> {
     let m = |id: &str, label: &str| ModelInfo { id: id.into(), label: label.into(), context_tokens: Some(32_000), cloud: false };
     vec![
@@ -382,6 +436,35 @@ pub fn mock_models() -> Vec<ModelInfo> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn removed_mock_ai_is_named_in_the_error() {
+        assert!(is_removed("mock"));
+        assert!(is_removed("mock::mock-claude-style"));
+        assert!(!is_removed("ollama::qwen3:4b"));
+        assert!(!is_removed("smart::local"));
+        assert!(unknown_message("mock").contains("Mock AI was removed"));
+        assert_eq!(unknown_message("nope"), "Unknown provider.");
+        // The test AI keeps its own label: nothing calls it "Mock AI" in a list.
+        assert!(PROVIDERS.iter().all(|p| !p.label.contains("Mock")));
+    }
+
+    #[test]
+    fn smart_pick_resolves_to_the_local_mind_models() {
+        let none = |_: &str| None;
+        assert_eq!(resolve_smart("smart", "local", none, false), ("ollama".into(), "qwen3:4b".into()));
+        assert_eq!(resolve_smart("smart", "local", none, true), ("ollama".into(), "qwen4:35b-a3b".into()));
+        let saved = |k: &str| match k {
+            "argus.mind.quickModel" => Some("lmstudio::qwen3-1.7b".to_string()),
+            "argus.mind.localModel" => Some("mock::mock-slow".to_string()),
+            _ => None,
+        };
+        assert_eq!(resolve_smart("smart", "local", saved, false), ("lmstudio".into(), "qwen3-1.7b".into()));
+        // A saved Mock AI (removed) is never used: the default local model answers instead.
+        assert_eq!(resolve_smart("smart", "local", saved, true), ("ollama".into(), "qwen4:35b-a3b".into()));
+        // Real models pass through untouched.
+        assert_eq!(resolve_smart("ollama", "llama3.2", saved, true), ("ollama".into(), "llama3.2".into()));
+    }
 
     #[test]
     fn loopback_detection() {

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ModelPicker } from "./ModelPicker";
 import { errorText, workspaces, type Project } from "../lib/api";
+import { askYes } from "../lib/ask";
 
 interface PlanStatus {
   plan: { id: string; name: string; items: string[]; providerId: string; model: string; createdAt: number };
@@ -122,7 +123,7 @@ export function AutopilotCard(props: { onChanged: () => void }) {
             <button
               className="btn btn-sm btn-ghost"
               onClick={() => {
-                if (window.confirm(`Stop "${p.plan.name}" and cancel its unfinished steps?`)) void invoke("autopilot_stop", { id: p.plan.id }).then(() => { load(); props.onChanged(); });
+                void askYes(`Stop "${p.plan.name}" and cancel its unfinished steps?`).then((ok) => { if (ok) void invoke("autopilot_stop", { id: p.plan.id }).then(() => { load(); props.onChanged(); }); });
               }}
             >
               Stop

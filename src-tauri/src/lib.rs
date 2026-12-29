@@ -1,3 +1,5 @@
+mod handlers; // every Tauri command (kept out of lib.rs for the N200 size limit)
+mod untar;
 mod studio;
 // 5.11: the Omnex browser extension (Chrome, Edge, Brave, Arc, Opera, Vivaldi).
 mod chrome;
@@ -6,6 +8,8 @@ mod refresh;
 mod artifacts;
 mod approvals;
 mod mcp;
+mod mcp_server; // N205: Omnex as a tool for other AIs
+mod home_queue; // N206: Home AI on every device
 mod shared_memory;
 mod status_line;
 mod habits;
@@ -13,25 +17,44 @@ mod replay;
 mod metrics;
 mod telemetry;
 mod insights;
+mod gpu;
+#[path = "argus/guardian.rs"]
+mod argus_guardian; // Argus Guardian and away (spec 2026-12-27-argus-jarvis.md)
 mod elevenlabs;
 mod versions;
 mod hf_hub;
 mod skills;
+mod local_skills;
 mod handoff;
 mod mobile;
+mod push;
+mod improve_phone;
+mod senses;
 mod installs;
 mod link;
 mod accounts;
 mod github;
 mod local_center;
 mod local_server;
+// 5.13 (N175): starts, stops and watches the home AI engine.
+mod engine;
+// N197: the setup wizard (home AI in one evening).
+mod setup_wizard;
+// N198: tool kits per project (critics live in personas.rs).
+mod kits;
+// N176: Code, Images or Game: who gets the graphics card.
+mod modes;
 mod actions;
 mod attachments;
 mod cloud;
 mod automation;
 mod backup;
+mod fullbackup; // Settings → Backup: everything onto a drive for a new PC
 mod catalog;
 mod commands;
+// N200: Rust structs checked against the TypeScript interfaces in src/lib/api.ts.
+#[cfg(test)]
+mod contracts;
 mod context;
 mod desktop;
 mod diagnostics;
@@ -54,6 +77,8 @@ mod scoring;
 mod docker_app;
 mod fleet;
 mod autopilot;
+mod planbuild; // N184: plan in the cloud, build at home
+mod route_learn; // N185: router that learns from results
 mod docs;
 mod notes;
 mod health;
@@ -61,8 +86,33 @@ mod channels;
 mod watchdog;
 mod guards;
 mod resume;
+mod comfy;
 mod images;
+mod learn;
+mod library;
+mod zim;
+#[allow(dead_code)] // 5.15: rules for the Improve page; the page and loop call these
+mod improve;
+mod selfbuild; // N208 Build itself (Omnex Next)
+mod evals; // N191: graded questions for Improve; N178: the graded benchmark
+mod brain; // portable brain
 mod speech;
+mod voice;
+mod phone_extras;
+mod phone_pair;
+mod phone_voice;
+mod phone_voice_stream;
+mod voice_tts;
+mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects, export
+mod voice_library;
+mod voice_pron; // pronunciation list for the voice lab's speech server
+mod pc;
+mod argus_control; // Argus Control: SignalRGB, wallpaper, game watcher
+mod argus_control_ha; // Argus Control: Home Assistant
+mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
+mod model_slots; // a model per voice task
+mod onepress; // one-press local AI setup: best models for this PC, installed and tested
+mod voice3; // Voice control 3
 mod workflows;
 mod research;
 mod security;
@@ -94,12 +144,25 @@ mod gptweb;
 mod handoff_devices;
 mod texttools;
 mod filesearch;
+mod everything; // N195: Search everything you own
 mod routine;
 mod creative;
 mod localtools;
 mod code;
 mod server; // 5.11 Server page
 mod startup; // 5.12: setup-failure message and single-instance guard
+mod dltrack; // Downloads: one queue for everything Omnex downloads
+mod companion; // Companion: the desktop companion's window
+mod argus_talk; // Argus: spoken answers, weather, voiceprint
+mod lyrics; // Lyrics and captions in the companion's bubble
+mod spotify; // Spotify for Argus: sign-in, playback on this PC, library, ducking, beat, listening log
+mod camera; // Camera: webcam recordings folder, files and the local vision models
+mod gloves; // Smart gloves: DIY glove packets over UDP 9876, pairing, haptics (spec 2026-12-27-gloves)
+mod argus; // Argus: the JARVIS-like assistant (Hands: apps on screen, games)
+mod ready; // Ready on open + Close: start everything when Omnex opens, shut it down when it quits
+#[path = "argus/mind.rs"]
+mod argus_mind; // Argus Mind: memory, inbox, research, builder and the cloud fallback (spec 2026-12-27-argus-jarvis)
+mod auto; // Autonomy: the 24/7 worker's reports in the Inbox, STOP, answers, backups, Omnex Lab (spec 2026-12-28-autonomy)
 
 use tauri::Manager;
 
@@ -150,6 +213,7 @@ pub fn run() {
             accounts::load(&db)?;
             resume::on_start(&db);
             app.manage(db);
+            local_skills::init(app.handle()); // local AI skills: data and Documents folders
             app.manage(gateway::Streams::default());
             app.manage(gateway::ModelCache::default());
             app.manage(automation::Automation::default());
@@ -159,9 +223,13 @@ pub fn run() {
             channels::init(app.handle());
             providers::tuning::load(&app.state::<storage::Db>());
             automation::start(app.handle().clone());
+            argus::aware::start(app.handle().clone()); // Argus awareness + private day log (spec 2026-12-27-jarvis-next)
             session_sync::start(app.handle().clone());
             cloud::start(app.handle().clone());
             mobile::start(app.handle().clone());
+            everything::start(app.handle().clone()); // N195
+            mcp_server::start(app.handle().clone()); // N205 (off unless switched on)
+            home_queue::start(&app.state::<storage::Db>()); // N206: saved per-device limits
             {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || docker_app::autostart(&handle));
@@ -182,239 +250,31 @@ pub fn run() {
             code::init(app.handle());
             // 5.11: the browser extension bridge, browser tasks, schedules and page watching.
             chrome::init(app.handle());
+            // 5.13 (N175): engines switched to "Start with Omnex" start a few seconds after launch.
+            engine::start_with_omnex(app.handle().clone());
+            // N176: the card's mode in the title and tray, and the full-screen game watcher.
+            modes::setup(app.handle());
+            // N188: Learn's weekly refresh (once a week at most; off with its switch or in Offline mode).
+            learn::start(app.handle().clone());
+            // Downloads: history, settings and the omnex://downloads event loop.
+            dltrack::start(app.handle().clone(), &dir);
+            companion::start(app.handle());
+            ready::start(app.handle()); // Ready on open (spec 2026-12-27-ready-on-open)
+            gloves::start(app.handle()); // Smart gloves: listens on 127.0.0.1:9876 (every network with Gloves over Wi-Fi)
+            auto::start(app.handle()); // Autonomy: worker reports into the Inbox every 15 s
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
-            plan_usage::plan_usage, plan_usage::ai_accounts, live_usage::live_usage, metrics::metrics_sources, metrics::metrics_series, metrics::metrics_totals, telemetry::telemetry_status, telemetry::telemetry_connect, telemetry::agents_live, insights::plan_pace, insights::reset_remind, insights::reset_reminders, insights::local_live, insights::voice_credits, insights::plan_value, insights::metrics_export, insights::model_list_price, versions::versions_list, versions::versions_add_folder, versions::version_launch, versions::versions_github, versions::version_download, versions::version_install, versions::version_forget_data, versions::versions_open_folder, versions::version_test_info, elevenlabs::el_status, elevenlabs::el_voices, elevenlabs::el_voice_settings, elevenlabs::el_voice_settings_save, elevenlabs::el_voice_edit, elevenlabs::el_voice_delete, elevenlabs::el_models, elevenlabs::el_tts, elevenlabs::el_design, elevenlabs::el_design_save, elevenlabs::el_pick_audio, elevenlabs::el_save_recording, elevenlabs::el_clone, elevenlabs::el_library, elevenlabs::el_library_add, elevenlabs::el_sts, elevenlabs::el_sfx, elevenlabs::el_isolate, elevenlabs::el_transcribe, elevenlabs::el_history, elevenlabs::el_history_audio, elevenlabs::el_save_as, elevenlabs::el_open_folder, elevenlabs::el_preview, elevenlabs::el_open_site, elevenlabs::el_connect_start, elevenlabs::el_connect_stop, elevenlabs::el_permissions_refresh, github::github_accounts_info, github::github_open_token_page, accounts::connection_account_rename, accounts::cli_sign_out, workbench::workbench_folder_get, workbench::workbench_folder_pick, workbench::workbench_folder_clear, workbench::term_open, workbench::term_write, workbench::term_resize, workbench::term_close, workbench::changes_list, workbench::changes_diff, workbench::changes_revert, workbench::files_for_chat, workbench::file_open, workbench::file_preview, workbench::browser_show, workbench::browser_hide, workbench::browser_nav, studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, hf_hub::hf_browse, hf_hub::hf_model, hf_hub::hf_open_window, skills::skills_search, skills::skills_key_status, skills::skills_key_set, skills::skill_detail, skills::skill_install, skills::skill_remove, skills::skills_installed, skills::skill_open, handoff::handoff_import, handoff::handoff_forget, handoff::handoff_list, handoff::handoff_context, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, channels::update_channel_get, channels::update_channel_set, channels::update_check_channel, channels::update_install_channel, channels::crash_reports, channels::crash_reports_set, channels::crash_report_js, channels::crash_reports_clear, channels::crash_reports_email, channels::perf_ready, channels::perf_status, health::account_health, watchdog::watchdog_check, watchdog::watchdog_fix, resume::session_save, resume::session_resume_info, resume::session_resume_dismiss, resume::since_last_visit, resume::since_last_visit_seen, notes::notes_list, notes::note_save, notes::note_delete, notes::note_attach, notes::note_attach_paths, notes::note_file_remove, notes::note_file_open, notes::note_file_preview, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
-            github::github_connect,
-            github::github_disconnect,
-            local_center::local_runtime_token,
-            local_center::local_models,
-            local_center::local_model_action,
-            local_center::local_downloads,
-            local_center::local_download_start,
-            local_center::local_download_cancel,
-            local_center::local_hardware,
-            accounts::connection_accounts, accounts::connection_alternatives,
-            accounts::connection_account_add,
-            accounts::connection_account_select,
-            accounts::connection_account_remove,
-            local_server::local_server_status,
-            local_server::local_server_control,
-            local_server::local_profiles,
-            local_server::local_profile_save,
-            local_server::local_profile_remove,
-            commands::app_info,
-            commands::settings_get_all,
-            commands::settings_set,
-            commands::conversation_list,
-            commands::conversation_create,
-            commands::message_versions,
-            commands::message_edit,
-            commands::version_restore,
-            commands::conversation_options,
-            commands::temporary_purge,
-            artifacts::artifact_put,
-            approvals::agent_permissions,
-            gateway::style_from_sample,
-            gateway::memory_suggest,
-            mcp::mcp_list,
-            habits::habits,
-            replay::session_replay,
-            habits::automation_stats,
-            images::chat_image,
-            images::image_read, images::image_fetch, ai_status::ai_status, ai_status::ai_status_public, ai_status::model_hints, rotation::rotation_check, rotation::rotation_rules_save, rotation::budget_status, rotation::budget_set, history::conversation_organize, history::chat_brief, history::history_folders,
-            telemetry::agent_sessions,
-            telemetry::agent_resume,
-            shared_memory::shared_memory_status,
-            shared_memory::shared_memory_sync,
-            mcp::mcp_add,
-            mcp::mcp_remove,
-            approvals::agent_permission_decide,
-            commands::conversation_rename,
-            commands::conversation_set_model,
-            commands::conversation_delete,
-            commands::conversation_delete_all,
-            commands::conversation_messages,
-            commands::credential_status,
-            commands::credential_store,
-            commands::credential_delete,
-            commands::diagnostics_run,
-            commands::audit_recent,
-            commands::open_data_dir,
-            commands::window_open,
-            gateway::provider_status_list,
-            gateway::provider_models,
-            gateway::provider_set_endpoint,
-            gateway::chat_preflight,
-            gateway::chat_send,
-            gateway::chat_regenerate,
-            gateway::chat_cancel,
-            gateway::usage_summary,
-            gateway::usage_daily,
-            gateway::cli_sign_in,
-            gateway::cli_install,
-            gateway::offline_set,
-            attachments::attachments_pick,
-            attachments::attachments_from_paths, attachments::attachment_preview,
-            attachments::attachment_from_bytes,
-            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, share::share_scan, share::share_redact, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set, browser_agent::browser_agent_read, browser_agent::browser_agent_act, browser_agent::browser_agent_think, quick::quick_send, quick::quick_hide, quick::quick_open, gdrive::gdrive_status, gdrive::gdrive_config_set, gdrive::gdrive_sign_in, gdrive::gdrive_sign_out, gdrive::gdrive_list, gdrive::gdrive_links, gdrive::gdrive_link, gdrive::gdrive_unlink, gdrive::gdrive_sync, office::office_status, fleet::fleet_forget_device, slackweb::slackweb_show, slackweb::slackweb_hide, slackweb::slackweb_theme, slackweb::slackweb_nav, gptweb::gptweb_show, gptweb::gptweb_hide, gptweb::gptweb_nav, gptweb::gptweb_save_latest, handoff_devices::handoff_to_phone, handoff_devices::send_files_to_phone, messaging::slack_setup_url, messaging::slack_search, messaging::slack_ai, texttools::text_tool, texttools::file_save_as, filesearch::files_search, routine::scheduled_prompts, routine::scheduled_prompts_save, routine::scheduled_prompt_run, routine::scheduled_exports, routine::scheduled_exports_save, routine::export_folder_pick, routine::export_now, routine::time_tick, routine::weekly_report, routine::templates_to_cli, routine::wallboard_open, desktop::popover_hide, desktop::app_show_main, desktop::mini_mode, creative::image_edit, creative::image_upscale, creative::music_make, creative::video_make, creative::creative_open, localtools::hw_now, localtools::model_benchmark, localtools::best_models, localtools::best_model_use, localtools::local_update_now, docread::pdf_pick, docread::pdf_notes_get, docread::pdf_notes_set, office::office_install, office::office_uninstall,
-            projects::project_list,
-            projects::project_create,
-            projects::project_update,
-            projects::project_delete,
-            projects::conversation_move,
-            projects::memory_list,
-            projects::memory_save,
-            projects::memory_delete,
-            projects::conversation_branch,
-            projects::search_messages,
-            portability::import_conversations,
-            portability::project_export,
-            portability::project_import,
-            portability::snapshot_create,
-            portability::snapshot_list,
-            portability::snapshot_restore,
-            portability::snapshot_delete,
-            backup::backup_now,
-            backup::backup_list,
-            backup::backup_open_dir,
-            backup::backup_restore,
-            office::office_new_code, // 5.12 (CORE-28)
-            gateway::conversation_summarize,
-            gateway::conversation_summary,
-            knowledge::document_add,
-            knowledge::document_list,
-            knowledge::document_delete,
-            knowledge::kb_build_index,
-            knowledge::kb_search,
-            automation::automation_status,
-            automation::automation_set,
-            automation::automation_emergency_stop,
-            automation::task_list,
-            automation::task_create,
-            automation::task_attempts,
-            automation::task_action,
-            automation::task_delete,
-            automation::automation_user_active,
-            automation::task_move,
-            limits::usage_meter,
-            limits::usage_limit_clear,
-            desktop::shortcuts_set,
-            desktop::window_fullscreen,
-            desktop::app_location_warning,
-            desktop::move_to_applications,
-            desktop::open_releases_page,
-            code::code_call, chrome::chrome_call, refresh::refresh_all, code::remote::code_remote, code::remote::code_hosts,
-            desktop::open_support_page, desktop::support_options, desktop::feedback_send,
-            desktop::app_quit,
-            providers::tuning::local_tuning_get,
-            providers::tuning::local_tuning_set,
-            notify::notifications_list,
-            notify::notifications_unread,
-            notify::notifications_mark_read,
-            notify::notifications_clear,
-            notify::notification_add,
-            cloud::auth_status,
-            cloud::auth_configure,
-            cloud::auth_sign_up,
-            cloud::auth_sign_in,
-            cloud::auth_sign_in_saved,
-            cloud::auth_accounts,
-            cloud::auth_forget_account,
-            cloud::auth_profile,
-            cloud::auth_profile_set,
-            cloud::auth_change_password,
-            cloud::auth_upgrade_local,
-            cloud::vault_recovery_key,
-            cloud::vault_unlock_recovery,
-            cloud::auth_start_fresh,
-            cloud::server_health,
-            cloud::auth_reset_password,
-            cloud::auth_google,
-            cloud::auth_sign_out,
-            cloud::auth_use_offline,
-            cloud::sync_now,
-            cloud::sync_resync,
-            cloud::vault_create,
-            cloud::vault_unlock,
-            session_sync::session_sync_folders,
-            session_sync::session_sync_set,
-            session_sync::session_sync_now,
-            // 5.11 live sync
-            chatsync::chatsync_import, chatsync::chatsync_status, chatsync::chatsync_set, chatsync::chatsync_now, chatsync::chatsync_forget_deleted,
-            actions::actions_list,
-            actions::actions_set_enabled,
-            actions::action_decide,
-            actions::action_grants,
-            actions::action_grant_add,
-            actions::action_grant_remove,
-            templates::template_list,
-            templates::template_save,
-            templates::template_delete,
-            gateway::cli_open_session,
-            stats::system_stats,
-            stats::drives,
-            stats::known_folders,
-            stats::storage_breakdown,
-            messaging::slack_connect,
-            messaging::slack_status,
-            messaging::slack_disconnect,
-            messaging::slack_conversations,
-            messaging::slack_users,
-            messaging::slack_history,
-            messaging::slack_send,
-            messaging::slack_open_dm,
-            // 4.9 Usage and cost
-            usage::price_catalog,
-            usage::price_refresh_openrouter,
-            usage::usage_report,
-            usage::conversation_cost,
-            usage::cost_preview,
-            usage::subscription_list,
-            usage::subscription_save,
-            usage::subscription_delete,
-            usage::subscription_presets,
-            usage::task_set_cost_cap,
-            usage::task_cost,
-            usage::usage_export_csv,
-            // 4.9 Multi-AI
-            multi::multi_estimate,
-            multi::multi_run,
-            multi::multi_cancel,
-            multi::prompt_improve,
-            router::router_pick,
-            router::router_candidates,
-            router::fallback_next,
-            personas::persona_list,
-            personas::persona_save,
-            personas::persona_delete,
-            personas::persona_add_starters,
-            personas::persona_assign,
-            personas::persona_assigned,
-            scoring::score_vote,
-            scoring::score_blind_vote,
-            scoring::score_votes,
-            scoring::score_leaderboard,
-            catalog::model_cards,
-            catalog::preset_list,
-            catalog::preset_apply,
-            // 5.11 Server page
-            server::overview::server_overview,
-            server::docker::docker_info, server::docker::docker_containers, server::docker::docker_stats, server::docker::docker_inspect,
-            server::docker::docker_container_action, server::docker::docker_logs, server::docker::docker_logs_stop,
-            server::docker::docker_images, server::docker::docker_image_action, server::docker::docker_volumes,
-            server::docker::docker_compose_list, server::docker::docker_compose_action, server::docker::docker_engine,
-            server::docker::docker_hub_login, server::docker::docker_hub_login_web, server::docker::docker_hub_logout,
-            server::install::server_install, server::install::docker_license_accept,
-            server::tailscale::ts_status, server::tailscale::ts_serve_status, server::tailscale::ts_profiles, server::tailscale::ts_ping,
-            server::tailscale::ts_login, server::tailscale::ts_login_cancel, server::tailscale::ts_logout, server::tailscale::ts_switch,
-            server::tailscale::ts_connect, server::tailscale::ts_exit_node, server::tailscale::ts_serve_set, server::tailscale::ts_funnel_set,
-            server::tailscale::ts_open_admin,
-            server::backups::server_backups, server::backups::server_backup_now, server::backups::server_backup_schedule,
-            server::backups::server_backup_open, server::backups::server_selfhost_pick, server::backups::server_backup_copy_pick,
-            server::tracking::server_tracking, server::tracking::server_tracking_set, server::tracking::server_incidents_clear,
-        ])
+        // Close: the main window's X fully quits Omnex (asking once when something is busy) unless switched off.
+        .on_window_event(|w, e| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = e
+                && w.label() == "main"
+                && ready::close::wants_quit(w.app_handle())
+            {
+                api.prevent_close();
+                ready::close::begin(w.app_handle().clone());
+            }
+        })
+        .invoke_handler(crate::handlers::omnex_handlers!())
         .build(tauri::generate_context!());
     // 5.12 (CORE-04): a setup error shows a message instead of the process disappearing.
     let app = match built {
@@ -429,6 +289,9 @@ pub fn run() {
             if let tauri::RunEvent::Exit = event {
                 code::shutdown();
                 local_server::shutdown(); // 5.12 (CORE-27)
+                engine::shutdown(); // 5.13 (N175): only the engines Omnex started
+                voice3::hearing::stop_ours(); // Voice control 3: only the speech servers Omnex started
+                ready::close::shutdown(app); // Close: brains, voice, sync, the test copy (device.shutdown.*)
                 resume::on_exit(app);
             }
         });

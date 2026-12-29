@@ -4,9 +4,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { errorText } from "../lib/api";
 import {
-  ago, BROWSER_AIS, chromeCall, onBrowserChanged, STATUS_LABEL,
-  type BrowserSettings, type BrowserState, type BrowserTask, type Schedule, type Shortcut, type Watch, type When,
+  ago, BROWSER_AIS, chromeCall, learnedSummary, onBrowserChanged, siteHost, STATUS_LABEL,
+  type BrowserSettings, type BrowserState, type BrowserTask, type LearnedPage, type Schedule, type Shortcut, type Watch, type When,
 } from "../lib/chrome";
+import { askYes } from "../lib/ask";
 
 type Tab = "tasks" | "shortcuts" | "schedules" | "setup";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -232,6 +233,56 @@ function SchedulesTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
   );
 }
 
+/** 5.14 (N189): Learn from pages I read. Pages stay on this PC; the home AI searches them in the project "Learned from my browsing". */
+function LearnCard(props: { s: BrowserSettings; save: (next: BrowserSettings) => void; onMsg: (m: string) => void }) {
+  const { s, save } = props;
+  const [list, setList] = useState<LearnedPage[]>([]);
+  const [site, setSite] = useState("");
+  const load = useCallback(() => { void chromeCall<LearnedPage[]>({ type: "learned" }).then(setList).catch(() => {}); }, []);
+  useEffect(() => {
+    load();
+    const un = onBrowserChanged((what) => { if (what === "learned") load(); });
+    return () => { void un.then((f) => f()); };
+  }, [load]);
+  const forget = (what: Record<string, string>) => void chromeCall<{ removed: number }>({ type: "learnForget", ...what })
+    .then((r) => { props.onMsg(r.removed ? `Forgot ${r.removed} page${r.removed === 1 ? "" : "s"}.` : "Nothing to forget."); load(); })
+    .catch((e) => props.onMsg(errorText(e)));
+  const sites = s.learnSites ?? [];
+  const scope = s.learnScope === "all" ? "all" : "listed";
+  const add = () => { const h = siteHost(site); if (h) save({ ...s, learnSites: [...sites.filter((x) => x !== h), h] }); setSite(""); };
+  return (
+    <div className="card">
+      <h3>Learn from pages I read</h3>
+      <label className="br-radio"><input type="checkbox" checked={!!s.learnPages} onChange={(e) => save({ ...s, learnPages: e.target.checked })} /> <b>Learn from pages I read</b> <span className="muted small">pages you read for 30 seconds become notes your home AI can search; they stay on this PC (off by default)</span></label>
+      {s.learnPages && (
+        <>
+          <label className="br-radio"><input type="radio" checked={scope === "listed"} onChange={() => save({ ...s, learnScope: "listed" })} /> <b>Only sites I list</b></label>
+          <label className="br-radio"><input type="radio" checked={scope === "all"} onChange={() => save({ ...s, learnScope: "all" })} /> <b>Every site except blocked ones</b></label>
+          {scope === "listed" && (
+            <div className="row wrap">
+              {sites.map((h) => <span key={h} className="br-chip">{h} <button className="btn btn-sm btn-ghost" onClick={() => save({ ...s, learnSites: sites.filter((x) => x !== h) })} aria-label={`Stop learning from ${h}`}>×</button></span>)}
+              <input className="input" value={site} onChange={(e) => setSite(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="site.com" aria-label="Site to learn from" />
+              <button className="btn btn-sm" disabled={!siteHost(site)} onClick={add}>Add</button>
+            </div>
+          )}
+        </>
+      )}
+      <p className="muted small">Never private windows, pages with password or card fields, email, work, bank, health or government sites, or sites you blocked. Chat in the project "Learned from my browsing" with a home model to use them.</p>
+      <div className="row"><b className="grow small">{learnedSummary(list)}</b>
+        <button className="btn btn-sm btn-ghost" disabled={!list.length} onClick={() => forget({ what: "today" })}>Forget today</button>
+        <button className="btn btn-sm btn-ghost" disabled={!list.length} onClick={() => void askYes("Forget every page Omnex learned from your browsing? This cannot be undone.").then((ok) => { if (ok) forget({ what: "all" }); })}>Forget everything</button>
+      </div>
+      {list.slice(0, 100).map((l) => (
+        <div key={l.id} className="row">
+          <span className="grow small" title={l.url}>{l.title || l.host} <span className="muted">· {l.host} · {ago(l.at)}</span></span>
+          <button className="btn btn-sm btn-ghost" onClick={() => forget({ what: "page", url: l.url })}>Forget this page</button>
+          <button className="btn btn-sm btn-ghost" onClick={() => forget({ what: "site", host: l.host })}>Forget this site</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
   const { st } = props;
   const [s, setS] = useState<BrowserSettings>(st.settings);
@@ -339,6 +390,7 @@ function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
           <button className="btn btn-sm" disabled={!site.trim()} onClick={() => { save({ ...s, blocked: [...s.blocked, site.trim()] }); setSite(""); }}>Block</button>
         </div>
       </div>
+      <LearnCard s={s} save={save} onMsg={props.onMsg} />
       <div className="card">
         <h3>More</h3>
         <label className="br-radio"><input type="checkbox" checked={s.codeTools} onChange={(e) => save({ ...s, codeTools: e.target.checked })} /> <b>Browser tools for Code sessions</b> <span className="muted small">Claude Code and Codex can open your app, click through it and read console and network logs</span></label>
@@ -374,14 +426,16 @@ export function BrowserPage() {
   }, [load]);
   const waiting = st?.tasks.filter((t) => t.status === "waiting").length ?? 0;
   return (
-    <div className="page browser-page">
+    <div className="page browser-page pc-page">
       <div className="row br-head">
         <h2 className="grow">Browser</h2>
+        <div className="br-tabs" role="tablist" aria-label="Browser">
         {(["tasks", "shortcuts", "schedules", "setup"] as Tab[]).map((t) => (
-          <button key={t} className={"btn btn-sm" + (tab === t ? " btn-primary" : " btn-ghost")} onClick={() => setTab(t)}>
+          <button key={t} role="tab" aria-selected={tab === t} className={"btn btn-sm" + (tab === t ? " btn-primary on" : " btn-ghost")} onClick={() => setTab(t)}>
             {t === "tasks" ? `Tasks${waiting ? ` (${waiting} need you)` : ""}` : t === "shortcuts" ? "Shortcuts" : t === "schedules" ? "Schedules & watching" : "Setup"}
           </button>
         ))}
+        </div>
       </div>
       {msg && <p className="small muted" role="status">{msg} <button className="btn btn-sm btn-ghost" onClick={() => setMsg("")}>×</button></p>}
       {!st ? <p className="muted">Loading…</p> : tab === "tasks" ? <TasksTab st={st} onMsg={setMsg} go={setTab} /> : tab === "shortcuts" ? <ShortcutsTab st={st} onMsg={setMsg} /> : tab === "schedules" ? <SchedulesTab st={st} onMsg={setMsg} /> : <SetupTab st={st} onMsg={setMsg} />}

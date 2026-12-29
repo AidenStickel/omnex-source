@@ -25,21 +25,63 @@ List<Map<String, dynamic>> _maps(dynamic v) => [
     ];
 Map<String, dynamic> _map(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 
-/// Claude Code or Codex.
-String agentName(dynamic agent) => agent == 'codex' ? 'Codex' : 'Claude Code';
+/// N182 ACP agents ("acp:pi") by the names in the PC's agent list (the snapshot's `acp`).
+final Map<String, String> _acpNames = {};
+
+/// Remembers the ACP agents' names from a Code snapshot.
+void rememberAcp(dynamic acp) {
+  for (final a in (acp is Map && acp['agents'] is List ? acp['agents'] as List : const [])) {
+    if (a is Map && a['id'] is String && a['name'] is String) _acpNames[a['id'] as String] = a['name'] as String;
+  }
+}
+
+/// Claude Code, Codex, or an ACP agent's name (Pi, OpenCode, Gemini CLI…), like the desktop's agentName.
+String agentName(dynamic agent) {
+  if (agent is String && agent.startsWith('acp:')) {
+    final known = _acpNames[agent];
+    if (known != null) return known;
+    final id = agent.substring(4);
+    return id.isEmpty ? 'Agent' : id[0].toUpperCase() + id.substring(1);
+  }
+  return agent == 'codex' ? 'Codex' : 'Claude Code';
+}
 
 // ---------------------------------------------------------------- board
 
 /// Board column for a session, like the desktop (src/lib/code.ts, stateOf):
 /// need (waiting or out of usage), run, done (idle and not finished), fail, or idle.
+/// N183: a running check counts as running and a failed one as failed (src/lib/proof.ts).
 String boardState(Map s) {
   final st = s['status'];
   if (st == 'waiting' || st == 'limited') return 'need';
   if (st == 'running' || st == 'starting' || st == 'queued') return 'run';
   if (st == 'failed') return 'fail';
-  if (st == 'idle' && s['finished'] == null) return 'done';
+  if (st == 'idle' && s['finished'] == null) {
+    final p = _proofState(s);
+    if (p == 'running') return 'run';
+    if (_checkFailed(p)) return 'fail';
+    return 'done';
+  }
   return 'idle';
 }
+
+String? _proofState(Map s) {
+  final p = s['proof'];
+  return p is Map ? _str(p['state']) : null;
+}
+
+bool _checkFailed(String? p) => p == 'fail' || p == 'timeout' || p == 'weakened';
+
+/// N183: a stopped session says Done only with a passing check, otherwise a clear "No check".
+String _doneLabel(Map s) => switch (_proofState(s)) {
+      'pass' => 'Done ✓',
+      'running' => 'Checking…',
+      'fail' => 'Check failed',
+      'timeout' => 'Check timed out',
+      'weakened' => 'Tests weakened',
+      'needsOk' => 'Done · Check needs your OK',
+      _ => 'Done · No check',
+    };
 
 /// The board's groups in order. Other holds failed (first), stopped and finished sessions.
 const boardGroups = [('need', 'Needs you'), ('run', 'Running'), ('done', 'Done'), ('other', 'Other')];
@@ -87,7 +129,7 @@ String sessionStatus(Map s) {
     'queued' => 'Queued',
     'starting' => 'Starting',
     'running' => 'Working',
-    'idle' => 'Done',
+    'idle' => _doneLabel(s),
     'failed' => 'Failed',
     'stopped' => 'Stopped',
     'finished' => 'Finished',
@@ -97,6 +139,10 @@ String sessionStatus(Map s) {
 
 /// The agent is busy (queued, starting or running).
 bool isWorking(Map s) => const ['running', 'starting', 'queued'].contains(s['status']);
+
+/// N204 (CODE-23): the session is still being written in Claude Code or Codex on the PC (same rule as the
+/// desktop's isLiveOutside: written there in the last 2 minutes).
+bool isLiveOutside(Map s, int now) => (s['origin'] ?? '') != '' && s['liveAt'] is int && now - (s['liveAt'] as int) < 120000;
 
 // ---------------------------------------------------------------- modes
 
@@ -389,6 +435,7 @@ class _CodeTabState extends State<CodeTab> {
       if (!mounted) return;
       setState(() {
         _state = _map(s);
+        rememberAcp(_state?['acp']);
         _error = null;
         _loading = false;
       });
@@ -610,6 +657,12 @@ class _SessionScreenState extends State<SessionScreen> {
   Future<void> _send() async {
     final text = _input.text.trim();
     if (text.isEmpty) return;
+    // N204 (CODE-23): warn before a second program writes the same live session.
+    if (isLiveOutside(_s, DateTime.now().millisecondsSinceEpoch) &&
+        !await _confirm(context, 'Still live in ${agentName(_s['origin'])}',
+            'Continuing it here too means two programs write the same session and edit the same folder.', 'Send anyway')) {
+      return;
+    }
     if (await _act({'type': 'send', 'id': widget.id, 'text': text})) {
       _input.clear();
       _toEnd();

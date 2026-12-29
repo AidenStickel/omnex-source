@@ -1,0 +1,197 @@
+<section class="flow">
+<div class="stephead"><div class="n">10</div><h3 id="s10">Wiring with jumpers and the breadboard</h3></div>
+<div class="meta2"><span>40 minutes</span><span>Parts: board, mini breadboard, 5 F-F, 13 F-M and 2 M-M jumpers</span><span>Tools: none (multimeter optional)</span></div>
+<div class="warnbox"><b>USB unplugged.</b> The board must not be connected to anything while you wire. Plug in only after the checks at the end of this step.</div>
+
+<h3>How 3.3 V and GND are shared (no soldering)</h3>
+<p>Each dial needs 3.3 V on one outer pin and GND on the other. The board has only <b>one</b> 3V3 pin, and each pin holds one push-on wire. The mini breadboard solves this [8] {INF}:</p>
+<ul class="tight">
+<li><b>Red zone = column 3.</b> One wire brings 3.3 V from the board into column 3. Five more wires take it from column 3 to each dial's pin 1.</li>
+<li><b>Black zone = column 15.</b> One wire brings GND from the board into column 15. Five more wires take it to each dial's pin 3. One more joins the board's D33 pin to GND, so the firmware sees "no battery".</li>
+<li>Each half-column has only 5 holes, so a short <b>male-male "bridge"</b> joins the top half of each column to its bottom half, across the center gap. Each zone then has 8 free holes.</li>
+<li>Columns 3 and 15 are 12 columns apart. A wire cannot slip from one zone into the other by accident.</li>
+</ul>
+
+<div class="wd"><svg viewBox="0 0 660 330" width="650" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="20" y="20" width="620" height="290" rx="8" fill="#f7f7f2" stroke="#9aa1ae" stroke-width="1.5"/>
+<rect x="20" y="156" width="620" height="24" fill="#e7e7df"/>
+<rect x="96" y="34" width="28" height="122" rx="4" fill="#fde3e3" stroke="#d64545" stroke-width="1.5"/><rect x="96" y="180" width="28" height="122" rx="4" fill="#fde3e3" stroke="#d64545" stroke-width="1.5"/>
+<rect x="528" y="34" width="28" height="122" rx="4" fill="#e1e3e8" stroke="#2a2e37" stroke-width="1.5"/><rect x="528" y="180" width="28" height="122" rx="4" fill="#e1e3e8" stroke="#2a2e37" stroke-width="1.5"/>
+<g fill="#dfe2e7">
+<g id="bcol"><rect x="34" y="44" width="8" height="8"/><rect x="34" y="68" width="8" height="8"/><rect x="34" y="92" width="8" height="8"/><rect x="34" y="116" width="8" height="8"/><rect x="34" y="140" width="8" height="8"/><rect x="34" y="188" width="8" height="8"/><rect x="34" y="212" width="8" height="8"/><rect x="34" y="236" width="8" height="8"/><rect x="34" y="260" width="8" height="8"/><rect x="34" y="284" width="8" height="8"/></g>
+<use href="#bcol" x="36"/><use href="#bcol" x="72"/><use href="#bcol" x="108"/><use href="#bcol" x="144"/><use href="#bcol" x="180"/><use href="#bcol" x="216"/><use href="#bcol" x="252"/><use href="#bcol" x="288"/><use href="#bcol" x="324"/><use href="#bcol" x="360"/><use href="#bcol" x="396"/><use href="#bcol" x="432"/><use href="#bcol" x="468"/><use href="#bcol" x="504"/><use href="#bcol" x="540"/><use href="#bcol" x="576"/>
+</g>
+<g fill="#f7f7f2"><rect x="127" y="38" width="206" height="116"/><rect x="127" y="182" width="206" height="116"/><rect x="335" y="38" width="190" height="116"/><rect x="335" y="182" width="190" height="116"/></g>
+<g><circle cx="110" cy="48" r="6" fill="#d64545"/><circle cx="110" cy="72" r="6" fill="#d64545"/><circle cx="110" cy="96" r="6" fill="#f08a2c"/><circle cx="110" cy="216" r="6" fill="#d64545"/><circle cx="110" cy="240" r="6" fill="#f08a2c"/><circle cx="110" cy="264" r="6" fill="#d64545"/></g>
+<g><circle cx="542" cy="48" r="6" fill="#16181d"/><circle cx="542" cy="72" r="6" fill="#16181d"/><circle cx="542" cy="96" r="6" fill="#7a4a24"/><circle cx="542" cy="120" r="6" fill="#9aa1ae" stroke="#5a6170"/><circle cx="542" cy="216" r="6" fill="#16181d"/><circle cx="542" cy="240" r="6" fill="#7a4a24"/><circle cx="542" cy="264" r="6" fill="#16181d"/></g>
+<path d="M110 144 C 70 150 70 186 110 192" fill="none" stroke="#d64545" stroke-width="4"/><circle cx="110" cy="144" r="4" fill="#d64545"/><circle cx="110" cy="192" r="4" fill="#d64545"/>
+<path d="M542 144 C 582 150 582 186 542 192" fill="none" stroke="#16181d" stroke-width="4"/><circle cx="542" cy="144" r="4" fill="#16181d"/><circle cx="542" cy="192" r="4" fill="#16181d"/>
+<g text-anchor="middle" fill="#5a6170" font-size="9.5"><text x="38" y="16">col 1</text><text x="110" y="16" fill="#a02020" font-weight="700">column 3</text><text x="542" y="16" font-weight="700" fill="#16181d">column 15</text><text x="614" y="16">col 17</text></g>
+<g font-size="10">
+<text x="132" y="52">a3: board 3V3 (red F-M)</text><text x="132" y="76">b3: T dial pin 1</text><text x="132" y="100">c3: I dial pin 1</text><text x="132" y="124" fill="#7a8090">d3: spare</text><text x="132" y="148">e3: red bridge</text>
+<text x="132" y="196">f3: red bridge</text><text x="132" y="220">g3: M dial pin 1</text><text x="132" y="244">h3: R dial pin 1</text><text x="132" y="268">i3: P dial pin 1</text><text x="132" y="292" fill="#7a8090">j3: spare</text>
+</g>
+<g font-size="10" text-anchor="end">
+<text x="520" y="52">a15: board GND (black F-M)</text><text x="520" y="76">b15: T dial pin 3</text><text x="520" y="100">c15: I dial pin 3</text><text x="520" y="124">d15: board D33 (grey F-M)</text><text x="520" y="148">e15: black bridge</text>
+<text x="520" y="196">f15: black bridge</text><text x="520" y="220">g15: M dial pin 3</text><text x="520" y="244">h15: R dial pin 3</text><text x="520" y="268">i15: P dial pin 3</text><text x="520" y="292" fill="#7a8090">j15: spare</text>
+</g>
+<text x="330" y="172" text-anchor="middle" fill="#5a6170" font-size="9.5">center gap: the bridges cross it</text>
+</svg><div class="cap">Figure 6.12. The breadboard hole map. Red zone on the left, black zone on the right. Exact holes inside a zone do not matter; this map just keeps it tidy. The middle pins (pin 2) never come to the breadboard.</div></div>
+</section>
+
+<section>
+<h3>The power wiring</h3>
+<div class="wd"><svg viewBox="0 0 660 360" width="650" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="200" y="28" width="440" height="18" rx="3" fill="#fde3e3" stroke="#d64545" stroke-width="1.5"/><text x="420" y="41" text-anchor="middle" font-weight="700" fill="#a02020">RED ZONE: breadboard column 3 = 3.3 V</text>
+<rect x="200" y="312" width="440" height="18" rx="3" fill="#e1e3e8" stroke="#2a2e37" stroke-width="1.5"/><text x="420" y="325" text-anchor="middle" font-weight="700">BLACK ZONE: breadboard column 15 = GND</text>
+<rect x="20" y="110" width="130" height="140" rx="6" fill="#1f3b2d" stroke="#16181d" stroke-width="2"/><text x="70" y="132" text-anchor="middle" fill="#fff" font-weight="700">ESP32</text><text x="70" y="146" text-anchor="middle" fill="#cfe" font-size="9">DevKit</text>
+<g fill="#e0b84a" stroke="#8a6a10"><circle cx="150" cy="170" r="5"/><circle cx="150" cy="195" r="5"/><circle cx="150" cy="230" r="5"/></g>
+<g fill="#fff" font-family="Consolas, monospace" font-size="10.5" text-anchor="end"><text x="140" y="174">3V3</text><text x="140" y="199">GND</text><text x="140" y="234">D33</text></g>
+<path d="M155 170 H175 V40 H200" fill="none" stroke="#d64545" stroke-width="3"/>
+<path d="M155 195 H185 V318 H200" fill="none" stroke="#16181d" stroke-width="3"/>
+<path d="M155 230 H165 V326 H200" fill="none" stroke="#9aa1ae" stroke-width="3"/>
+<defs><g id="dl">
+<rect x="-20" y="150" width="40" height="40" rx="3" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="-12" y="190" width="4" height="14"/><rect x="-2" y="190" width="4" height="14"/><rect x="8" y="190" width="4" height="14"/></g>
+<path d="M-10 204 V214 H-28 V46" fill="none" stroke="#d64545" stroke-width="3"/>
+<path d="M10 204 V312" fill="none" stroke="#16181d" stroke-width="3"/>
+<path d="M0 204 V246" fill="none" stroke="#e0a325" stroke-width="3" stroke-dasharray="4 2"/>
+</g></defs>
+<use href="#dl" x="270"/><use href="#dl" x="350"/><use href="#dl" x="430"/><use href="#dl" x="510"/><use href="#dl" x="590"/>
+<g font-weight="800" font-size="15" text-anchor="middle"><text x="270" y="176">T</text><text x="350" y="176">I</text><text x="430" y="176">M</text><text x="510" y="176">R</text><text x="590" y="176">P</text></g>
+<g font-family="Consolas, monospace" font-size="9.5" text-anchor="end" fill="#8a4b00"><text x="266" y="240">to VP</text><text x="346" y="240">to VN</text><text x="426" y="240">to D34</text><text x="506" y="240">to D35</text><text x="586" y="240">to D32</text></g>
+<g font-size="9" text-anchor="middle" fill="#5a6170"><text x="270" y="142">1 2 3</text></g>
+<text x="70" y="275" text-anchor="middle" font-size="9.5" fill="#5a6170">grey wire: D33 to GND</text><text x="70" y="288" text-anchor="middle" font-size="9.5" fill="#5a6170">means "no battery"</text>
+</svg><div class="cap">Figure 6.13. Power: the board's 3V3 and GND feed the two zones. Each dial's pin 1 (left) goes to the red zone and pin 3 (right) to the black zone. Pin 2 (middle, dashed) goes to the board: see Figure 6.14. All of these are F-M wires: the socket end on a pin, the pin end in the breadboard.</div></div>
+
+<h3>The finger wiring</h3>
+<div class="wd"><svg viewBox="0 0 660 330" width="650" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="470" y="30" width="110" height="290" rx="6" fill="#1f3b2d" stroke="#16181d" stroke-width="2"/><text x="525" y="300" text-anchor="middle" fill="#fff" font-weight="700">ESP32</text><text x="525" y="314" text-anchor="middle" fill="#cfe" font-size="9">USB end</text>
+<g fill="#e0b84a" stroke="#8a6a10"><circle cx="482" cy="50" r="4.5"/><circle cx="482" cy="70" r="4.5"/><circle cx="482" cy="90" r="4.5"/><circle cx="482" cy="110" r="4.5"/><circle cx="482" cy="130" r="4.5"/><circle cx="482" cy="150" r="4.5"/><circle cx="482" cy="170" r="4.5"/><circle cx="482" cy="190" r="4.5"/><circle cx="482" cy="210" r="4.5"/></g>
+<g font-family="Consolas, monospace" font-size="10" fill="#fff"><text x="492" y="54">EN</text><text x="492" y="74" font-weight="700">VP</text><text x="492" y="94" font-weight="700">VN</text><text x="492" y="114" font-weight="700">D34</text><text x="492" y="134" font-weight="700">D35</text><text x="492" y="154" font-weight="700">D32</text><text x="492" y="174">D33</text><text x="492" y="194">D25</text><text x="492" y="214">...</text></g>
+<path d="M477 170 H460 V190" stroke="#9aa1ae" stroke-width="3" fill="none"/><text x="466" y="203" text-anchor="end" font-size="9.5" fill="#5a6170">grey: D33 to black zone</text>
+<defs><g id="dr"><rect x="40" y="-20" width="50" height="40" rx="3" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="90" y="-12" width="14" height="4"/><rect x="90" y="-2" width="14" height="4"/><rect x="90" y="8" width="14" height="4"/></g>
+<path d="M104 -10 H122" stroke="#d64545" stroke-width="2.5"/><path d="M104 10 H122" stroke="#16181d" stroke-width="2.5"/></g></defs>
+<use href="#dr" y="70"/><use href="#dr" y="125"/><use href="#dr" y="180"/><use href="#dr" y="235"/><use href="#dr" y="290"/>
+<g font-weight="800" font-size="15" text-anchor="middle"><text x="65" y="75">T</text><text x="65" y="130">I</text><text x="65" y="185">M</text><text x="65" y="240">R</text><text x="65" y="295">P</text></g>
+<path d="M104 70 L 477 70" stroke="#7a8090" stroke-width="5"/><path d="M104 70 L 477 70" stroke="#ffffff" stroke-width="3"/>
+<path d="M104 125 C 300 125 300 90 477 90" fill="none" stroke="#e0c020" stroke-width="3"/>
+<path d="M104 180 C 300 180 300 110 477 110" fill="none" stroke="#2fa04a" stroke-width="3"/>
+<path d="M104 235 C 300 235 300 130 477 130" fill="none" stroke="#3b6fd8" stroke-width="3"/>
+<path d="M104 290 C 300 290 300 150 477 150" fill="none" stroke="#8a4fc8" stroke-width="3"/>
+<g font-size="9.5"><text x="128" y="88">white: thumb &rarr; VP</text><text x="128" y="143">yellow: index &rarr; VN</text><text x="128" y="198">green: middle &rarr; D34</text><text x="128" y="253">blue: ring &rarr; D35</text><text x="128" y="308">purple: pinky &rarr; D32</text></g>
+<text x="126" y="24" font-size="9.5" fill="#5a6170">short red / black stubs = the power wires from Figure 6.13</text>
+</svg><div class="cap">Figure 6.14. Fingers: each dial's <b>middle</b> pin goes straight to its own pin on the board with an F-F wire. Colors are a suggestion: use what your set has, but keep red/orange for 3.3 V and black/brown for GND only.</div></div>
+</section>
+
+<section>
+<h3>Wire by wire</h3>
+<p>Do the wires in this order. Tick each one when it is on. "Socket" is the female end; "pin" is the male end.</p>
+<table class="sm"><thead><tr><th class="c">{CB}</th><th>#</th><th>Wire</th><th>Color</th><th>From</th><th>To</th></tr></thead><tbody>
+<tr class="grp"><td colspan="6">The bridges</td></tr>
+<tr><td class="c">{CB}</td><td>1</td><td>M-M</td><td><span class="sw" style="background:#d64545"></span>red</td><td>breadboard e3</td><td>breadboard f3 (across the gap)</td></tr>
+<tr><td class="c">{CB}</td><td>2</td><td>M-M</td><td><span class="sw" style="background:#16181d"></span>black</td><td>breadboard e15</td><td>breadboard f15 (across the gap)</td></tr>
+<tr class="grp"><td colspan="6">Board to breadboard</td></tr>
+<tr><td class="c">{CB}</td><td>3</td><td>F-M</td><td><span class="sw" style="background:#d64545"></span>red</td><td>board <b>3V3</b> (socket)</td><td>breadboard a3 (pin)</td></tr>
+<tr><td class="c">{CB}</td><td>4</td><td>F-M</td><td><span class="sw" style="background:#16181d"></span>black</td><td>board <b>GND</b> next to 3V3 (socket)</td><td>breadboard a15 (pin)</td></tr>
+<tr><td class="c">{CB}</td><td>5</td><td>F-M</td><td><span class="sw" style="background:#9aa1ae"></span>grey</td><td>board <b>D33</b> (socket)</td><td>breadboard d15 (pin)</td></tr>
+<tr class="grp"><td colspan="6">Each dial: power first, then its finger wire</td></tr>
+<tr><td class="c">{CB}</td><td>6&ndash;8</td><td>F-M, F-M, F-F</td><td>red, black, <span class="sw" style="background:#fff"></span>white</td><td><b>T</b> dial pins 1, 3, 2</td><td>b3, b15, board <b>VP</b></td></tr>
+<tr><td class="c">{CB}</td><td>9&ndash;11</td><td>F-M, F-M, F-F</td><td>orange, brown, <span class="sw" style="background:#e0c020"></span>yellow</td><td><b>I</b> dial pins 1, 3, 2</td><td>c3, c15, board <b>VN</b></td></tr>
+<tr><td class="c">{CB}</td><td>12&ndash;14</td><td>F-M, F-M, F-F</td><td>red, black, <span class="sw" style="background:#2fa04a"></span>green</td><td><b>M</b> dial pins 1, 3, 2</td><td>g3, g15, board <b>D34</b></td></tr>
+<tr><td class="c">{CB}</td><td>15&ndash;17</td><td>F-M, F-M, F-F</td><td>orange, brown, <span class="sw" style="background:#3b6fd8"></span>blue</td><td><b>R</b> dial pins 1, 3, 2</td><td>h3, h15, board <b>D35</b></td></tr>
+<tr><td class="c">{CB}</td><td>18&ndash;20</td><td>F-M, F-M, F-F</td><td>red, black, <span class="sw" style="background:#8a4fc8"></span>purple</td><td><b>P</b> dial pins 1, 3, 2</td><td>i3, i15, board <b>D32</b></td></tr>
+</tbody></table>
+<p class="small">A 120-piece set has 4 wires of each color per kind {ASSUME}, so red and orange share the 3.3 V job, and black and brown share GND. Total: 2 M-M, 13 F-M, 5 F-F.</p>
+
+<h4>How to push a wire on</h4>
+<ul class="tight">
+<li><b>Socket onto a board pin or a dial pin:</b> line it up straight and press until the plastic touches the base. On the dial pins, the sockets slide in under the reel's edge.</li>
+<li><b>Pin into the breadboard:</b> push straight down until about 5 mm is in. It feels a little stiff the first time.</li>
+<li>The dial pins are thinner than board pins. A socket may feel loose on them. That is fixed in Step 11.</li>
+</ul>
+
+<h3>Check before you plug in</h3>
+<ol class="big">
+<li><b>The middle-pin check.</b> Look at every dial. Its middle pin goes to the <b>board</b>. Only red/orange, black/brown and the grey wire go to the breadboard.</li>
+<li><b>The zone check.</b> Column 3 holds only red/orange wires and the red bridge. Column 15 holds only black/brown wires, the grey wire and the black bridge.</li>
+<li><b>The board check.</b> On the board, wires sit only on 3V3, GND, VP, VN, D34, D35, D32 and D33. Nothing on VIN.</li>
+<li><b>Optional meter check (still unplugged).</b> Resistance from any column-3 hole to any column-15 hole should read a few k&Omega; (five 10 k&Omega; dials side by side make about 2 k&Omega;; the board adds its own parts) {INF}. Under about 100 &Omega; means a short: find it before you plug in.</li>
+<li><b>First power.</b> Plug the USB cable into the PC. The red power LED lights. After 10 seconds, touch the small black regulator next to the USB port. Warm is normal. Too hot to touch means a short: unplug at once and recheck.</li>
+</ol>
+</section>
+
+<section>
+<div class="looks"><b>What it should look like.</b> Three wires on each dial (red or orange, black or brown, one color). Six wires in column 3 plus the bridge. Seven in column 15 plus the bridge. Eight wires on the board. The red power LED is on, and nothing gets hot.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The red LED does not light:</b> check the USB cable (try another one) and the USB port. A short can also stop it: unplug and do the checks again.</li>
+<li><b>The board gets hot:</b> a 3.3 V wire is touching GND somewhere. Most often a dial's pin 1 and pin 3 wires are both in the same zone, or a socket touches two dial pins. Unplug and look.</li>
+<li><b>The PC says "USB device not recognized" or the port shuts off:</b> same cause as above: a short. Unplug and check.</li>
+<li><b>You are not sure which dial pin is the middle:</b> it is the center one of the three in a row. The side legs are never wired.</li>
+</ul></div>
+
+<div class="stephead" style="margin-top:12px"><div class="n">11</div><h3 id="s11">Tidy and secure the wires</h3></div>
+<div class="meta2"><span>20 minutes</span><span>Parts: the wired glove</span><span>Tools: electrical tape, glue gun, velcro</span></div>
+<p>Push-on wires can wiggle loose when you move your hand. This step makes them stay. Unplug the USB cable first.</p>
+<ol class="big">
+<li><b>The tug test.</b> Pull very gently on each wire near its socket. If it slides off easily, it needs securing.</li>
+<li><b>At the dials:</b> wrap one turn of electrical tape around the three sockets and the dial's pin edge. Or put one small dab of hot glue where the three sockets meet the dial (glue on the plastic only). Keep glue off the reel and cap: they turn.</li>
+<li><b>At the board:</b> use tape, not glue. Tape keeps the board usable for other projects. A strip across each row of sockets holds them all.</li>
+<li><b>At the breadboard:</b> pins sit firmly. One strip of tape across each zone is enough.</li>
+<li><b>Bundle the wires.</b> Group the three wires of each dial. Run all bundles together along the back of the hand toward the wrist. Wrap a turn of tape every 4&ndash;5 cm, or use a small velcro strap.</li>
+<li><b>Leave slack at the wrist.</b> Put the glove on. Bend your wrist all the way up and down. The wires must not pull tight. Add slack if they do.</li>
+<li><b>Keep wires off the caps and strings.</b> A wire touching a turning cap slows it down and spoils the reading. Tape the bundle down to the foam between the modules.</li>
+</ol>
+<div class="looks"><b>What it should look like.</b> No loose sockets. One neat bundle from the fan to the wrist, taped to the foam. Caps turn freely, strings run clear, and the wrist bends without pulling any wire.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>A socket stays loose even with tape:</b> pinch the plastic housing gently with pliers to squeeze its metal sleeve, then push it back on. Or use a fresh jumper.</li>
+<li><b>Glue got onto a cap or the reel:</b> peel it off while warm and check the cap turns freely.</li>
+<li><b>After tidying, redo "Check before you plug in"</b> from Step 10. Tidying can pull a wire into the wrong hole.</li>
+</ul></div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">12</div><h3 id="s12">Pouch and power</h3></div>
+<div class="meta2"><span>10 minutes</span><span>Parts: wrist pouch, a small piece of craft foam, USB cable, power bank</span><span>Tools: none</span></div>
+<ol class="big">
+<li><b>Make a tray.</b> Cut a piece of craft foam the size of the pouch's inside (about 6 &times; 9 cm). Peel the paper off the breadboard's back and stick it on one end of the tray.</li>
+<li><b>Place the board.</b> Lay the board next to the breadboard, chip side up, USB port toward the pouch opening. Do not glue the board: you need its BOOT button and its USB port. A loop of tape holds it lightly.</li>
+<li><b>Into the pouch.</b> Slide the tray into the pouch, with the wire bundle coming out of the top. Zip it as far as the wires allow.</li>
+<li><b>Wear it.</b> Pull the pouch onto your forearm, just behind the wrist, with the opening toward your hand.</li>
+<li><b>Power.</b> Plug the micro-USB cable into the board. Run the cable up your sleeve or along your arm to your pocket. Plug it into the power bank.</li>
+</ol>
+
+<div class="side">
+<div class="wd"><svg viewBox="0 0 300 260" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<rect x="30" y="40" width="240" height="150" rx="16" fill="#2a2e37" stroke="#16181d" stroke-width="2"/>
+<rect x="45" y="55" width="210" height="120" rx="4" fill="#cfd5de" stroke="#9aa1ae"/>
+<rect x="55" y="70" width="70" height="90" rx="3" fill="#f7f7f2" stroke="#9aa1ae"/><text x="90" y="118" text-anchor="middle" font-size="9">breadboard</text>
+<rect x="140" y="65" width="100" height="45" rx="3" fill="#1f3b2d" stroke="#16181d"/><text x="190" y="92" text-anchor="middle" fill="#fff" font-size="9">ESP32 (chip up)</text>
+<rect x="238" y="80" width="14" height="16" fill="#b8bfca" stroke="#5a6170"/>
+<path d="M252 88 C 275 88 285 120 285 240" stroke="#16181d" stroke-width="4" fill="none"/><text x="278" y="250" text-anchor="end" font-size="9.5">to the power bank</text>
+<g stroke-width="2.5"><path d="M70 70 C 70 30 90 10 120 5" stroke="#d64545" fill="none"/><path d="M100 70 C 100 35 120 15 150 5" stroke="#16181d" fill="none"/><path d="M160 65 C 160 40 170 20 180 5" stroke="#e0c020" fill="none"/><path d="M180 65 C 180 40 195 20 205 5" stroke="#2fa04a" fill="none"/></g>
+<text x="150" y="210" text-anchor="middle" font-size="9.5">wire bundle comes out toward the hand</text>
+</svg><div class="cap">Figure 6.15. Board and breadboard on a foam tray inside the pouch. USB toward the opening.</div></div>
+<div>
+<h4>What the lights mean right now</h4>
+<p>The red power LED shows the board has power. The blue LED shows what the firmware is doing. If you have not done Chapter 7 yet, the blue LED may do anything, or nothing: the board still has its factory test program {ASSUME}.</p>
+<h4>About the power bank</h4>
+<ul class="tight">
+<li>The board with Wi-Fi on draws roughly 100&ndash;250 mA {ASSUME} [3]. A 5,000 mAh power bank runs it for many hours {INF}.</li>
+<li>Some power banks switch off when the device draws very little. If yours turns off after a while, press its button, use its "low current" mode if it has one, or try another power bank.</li>
+</ul>
+</div>
+</div>
+
+<div class="looks"><b>What it should look like.</b> The pouch sits snugly behind your wrist. The wire bundle runs from the fan into the pouch with slack. The USB cable runs to your pocket. The red LED is on.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The pouch is too small:</b> leave the breadboard outside, stuck to the outside of the pouch or to the wrist end of the foam strip.</li>
+<li><b>Wires pop off when you put the pouch on:</b> secure them more (Step 11) and leave more slack.</li>
+<li><b>Nothing lights on the power bank:</b> some power banks need a button press to start. Check it is charged.</li>
+</ul></div>
+<div class="tip"><b>The build is done.</b> Next: put the Omnex firmware on the board (Chapter 7), then connect it to Omnex (Chapter 8). For flashing, plug the board into the PC with the same cable instead of the power bank.</div>
+</section>

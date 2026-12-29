@@ -3,7 +3,7 @@
 //! Claude prices: Anthropic first-party list prices per 1M tokens, from the
 //! Claude API reference cached 2026-11-03. Other cloud providers: no built-in
 //! prices (they change often); users enter them in Settings as
-//! `price.<provider>.<model>` = "input,output" per 1M tokens. Local and mock
+//! `price.<provider>.<model>` = "input,output" per 1M tokens. Local
 //! models cost $0.
 
 use chrono::{Datelike, Local, TimeZone};

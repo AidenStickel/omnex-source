@@ -1,0 +1,12 @@
+{
+ "generated": "2026-12-28",
+ "model": "qwen3:4b",
+ "cases": 30,
+ "right": 30,
+ "percent": 100,
+ "rightTools": 30,
+ "rightAnswer": 30,
+ "medianLookMs": 0,
+ "medianTotalMs": 672,
+ "misses": []
+}

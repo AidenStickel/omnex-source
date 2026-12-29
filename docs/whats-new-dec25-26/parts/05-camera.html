@@ -1,0 +1,69 @@
+<section class="flow">
+<h2 id="camera">9. The camera {D26} {LIVE}</h2>
+<div class="sechead">{CRT:cam-smileback}<p>A new <b>Camera</b> page (Chat place) and webcam features for CRT Bot. Everything runs on this PC by default, and the watching features start switched off. The Camera guide (docs/Omnex_Camera_Guide.pdf, 22 pages) has every phrase and setting.</p></div>
+
+<h3>Part 1: the Camera page and the basics</h3>
+<div class="two">
+<div>
+<ul class="tight">
+<li><b>Webcam picker</b> with size and frame rate, and a camera-on light (also shown in the companion window).</li>
+<li><b>Per feature:</b> when the camera may be on (Off / Only while I use it / Whenever Omnex runs) and where pictures are processed {DEF:Local only}.</li>
+<li><b>Local vision:</b> MediaPipe Tasks in WebAssembly with three small models, downloaded once through the Downloads queue and checked by SHA-256.</li>
+<li><b>Presence:</b> CRT Bot greets you when you sit down, looks at you and mirrors waves and smiles.</li>
+<li><b>Gestures:</b> wave, thumbs up and down, open palm, point and swipe both ways.</li>
+</ul>
+</div>
+<div>
+<ul class="tight">
+<li><b>Show and ask:</b> <span class="say">what is this?</span>, <span class="say">read this</span>, <span class="say">show me how this works</span>, through the Eyes slot. A short answer ends with "Want details?".</li>
+<li><b>Scan:</b> <span class="say">scan this page</span> makes a straightened PDF; text goes to Notes; QR codes and barcodes.</li>
+<li><b>Record:</b> clips with live .srt captions from the local hearing model, photos, and photo-bombs by CRT Bot.</li>
+<li><b>Call:</b> <span class="say">call CRT Bot</span> opens a face-to-face call, plus a Studio view for OBS.</li>
+<li>Recordings go to Videos\Omnex, never synced, and show in the Library.</li>
+</ul>
+</div>
+</div>
+<p class="small">Deferred, with notes in the app: device and people calls, a real virtual camera, and the phone as a camera.</p>
+
+<h3>Part 2: expressions</h3>
+<p>The face model reads smile and laugh (two levels each), surprise, sad, angry, tired and yawn, looking away, wink, kiss, tongue out (a best guess), nod, head shake, eyebrows, mouth open, talking, covering the face, eyes closed, and blink and wink counts. CRT Bot copies light expressions and answers stronger ones like a friend: on the desktop, on the Companion page stage, in the call and Studio view, and in recordings and photos.</p>
+<div class="how"><b>Settings (Camera &rarr; Face &amp; moves):</b> speaking {DEF:sometimes}, how often {DEF:smart cooldown}, sensitivity {DEF:careful}, long moods {DEF:gentle check-in}, mood log {DEF:Off; daily counts, local only}, thumbs target {DEF:context}, face shortcuts {DEF:a few}. Expressions themselves {DEF:Off}.</div>
+<div class="strip">
+<div class="t">{CRT:cam-laughback}<b>laughback</b></div><div class="t">{CRT:cam-gasp}<b>gasp</b></div><div class="t">{CRT:cam-comfort}<b>comfort</b></div><div class="t">{CRT:cam-winkback}<b>winkback</b></div><div class="t">{CRT:cam-yawnback}<b>yawnback</b></div><div class="t">{CRT:cam-nodyes}<b>nodyes</b></div><div class="t">{CRT:cam-shakeno}<b>shakeno</b></div><div class="t">{CRT:cam-browraise}<b>browraise</b></div>
+</div>
+
+<h3>Part 3: signs, head moves, pose and eight games</h3>
+<ul class="tight">
+<li><b>Hand signs:</b> rock, paper, scissors; finger counts 1&ndash;10 on two hands; OK; peace; rock-on; point; pinch; heart hands.</li>
+<li><b>Head moves:</b> nod, shake, look directions and bob.</li>
+<li><b>Body and pose</b> (a new pose model, 5.8 MB, checked by SHA-256): lean in or back, stand up, walk away and back, stretch, arms up, clap, dance and slouch.</li>
+<li><b>Sign and move commands</b> (a few built in, plus your own) and pose uses: posture tips, stretch breaks, away and back, and dance along. Each is off until you turn it on.</li>
+</ul>
+<table class="sm">
+<colgroup><col style="width:26%"><col style="width:74%"></colgroup>
+<thead><tr><th>Game</th><th>How it plays</th></tr></thead>
+<tbody>
+<tr><td>Rock paper scissors</td><td>Fair, smart or cheeky; two players.</td></tr>
+<tr><td>Simon says</td><td>Easy, normal or hard.</td></tr>
+<tr><td>Staring contest</td><td>Two players; he holds his stare for 6 s at a time.</td></tr>
+<tr><td>Peekaboo / hide and seek</td><td>He looks for you and finds you.</td></tr>
+<tr><td>Copy me / mirror dance</td><td>He leads moves; you copy.</td></tr>
+<tr><td>Guess my face</td><td>Both ways.</td></tr>
+<tr><td>Reaction speed</td><td>Two players.</td></tr>
+<tr><td>Finger math and air drawing</td><td>Shapes and numbers, letters and words, a doodle saved as PNG, and air commands.</td></tr>
+</tbody></table>
+<p>Start a game from the <b>Games</b> card on the Companion page, the Games ring in his right-click menu, or by voice. A local scoreboard keeps streaks, pixel trophies, a daily challenge, and "he remembers". <span class="say">show my game scores</span> opens the Games card. The 33 new camera animations play from these moments.</p>
+
+<h3>The five gap fixes</h3>
+<ol class="tight">
+<li>The local or cloud setting works on all six original features plus expressions. Presence, gestures and expressions double-check unsure readings in the cloud at most every 30 s, and only with "Cloud allowed".</li>
+<li>Every expression is read (the Part 2 list above).</li>
+<li>Thumbs up and down have a target setting: context, the last AI answer, the playing song, or his current move.</li>
+<li>"Whenever Omnex runs" is now a choice for Show and ask (noticing held-up objects) and for Expressions.</li>
+<li>Every QR code and barcode in one picture is read, plus a live scan mode that keeps adding new codes to a list.</li>
+</ol>
+<p class="small">Also in the same merge: CRT Bot is drawn upright and never rotates or leans, and Force camera off stops every loop, game and check.</p>
+
+<h3>Force camera off</h3>
+<p>A <b>Force camera off</b> button on the Camera page stops the camera, presence and gesture tracking, every game loop and check, a recording and a call. It stays off, even after a restart, until you press <b>Turn camera on</b>. Fixed the same day: Turn camera on now lifts the force-off before the preview opens the camera (it raced and refused), then re-applies the camera settings. Saying "turn on the camera" opens the page but does not lift a force-off.</p>
+</section>

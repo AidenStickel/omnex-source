@@ -1,0 +1,71 @@
+<section>
+<h2 id="voice">4. His voice, quiet mode and whisper mode</h2>
+<p class="grp-intro">This chapter covers the voice Argus speaks with, how to change it, and the three ways to make him quieter.</p>
+
+<h3>The voice: Justin, a deep British male</h3>
+<ul class="tight">
+<li>Argus speaks with <code>clone:omnex-justin</code>. It is a deep British male voice at about 90 Hz [4].</li>
+<li>It is the same voice CRT Bot uses [4].</li>
+<li>It runs on the local clone voice server at <code>http://127.0.0.1:8095</code> [4]. Nothing leaves your PC.</li>
+<li>The box placeholder says "Omnex voice". Its tooltip says "Default: clone:omnex-justin (Justin, British male)" [11].</li>
+</ul>
+
+<div class="card warn"><h4>Why he sounded female before</h4>
+<p>Until December 27, 2026, Argus used <code>char:atlas</code>, an Orpheus character voice at about 135 Hz [4]. The owner found that it sounded female [4]. The default changed to Justin the same day (commit a227470).</p>
+<p>Companion settings are saved one key at a time, only when you change them [10]. So if you never typed in the <b>Its voice</b> box, the new default applies by itself {INF}. If the box still shows <code>char:atlas</code>, clear it or type <code>clone:omnex-justin</code>.</p></div>
+
+<h3>How the voice swap works</h3>
+<ol class="steps">
+<li>When Argus comes out, Omnex saves your current voice settings (speaking engine, server address, server voice) [6].</li>
+<li>It then switches all of Omnex to the server at port 8095 with the voice in <b>Its voice</b> [6].</li>
+<li>If you change <b>Its voice</b> while he is out, the new voice applies at once [6].</li>
+<li>When you switch back to CRT Bot or turn the companion off, your old voice comes back [6].</li>
+<li>If you picked another voice on the Voice page while Argus was out, your pick stays [6].</li>
+<li>An empty <b>Its voice</b> box keeps the Voice page's voice the whole time [6], [11].</li>
+</ol>
+<p class="small">Today CRT Bot and Argus both default to Justin, so switching between them changes nothing you can hear {INF}.</p>
+
+<h3>Change the voice</h3>
+<ul class="tight">
+<li>Open the Companion page, then the <b>Character</b> card. With Argus picked, the card shows <b>Size</b> and <b>Its voice</b> [11].</li>
+<li>Type a voice id, such as <code>clone:omnex-justin</code> or <code>char:atlas</code> [4].</li>
+<li>Other voice ids depend on the voices your clone server has {ASSUME}.</li>
+</ul>
+
+<h3>Quiet mode: he stops talking out loud</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"you talk too much"</span>, <span class="say">"quiet mode"</span>, <span class="say">"stay quiet"</span>, <span class="say">"be quiet from now on"</span>, <span class="say">"be quiet until I say so"</span>, <span class="say">"stop talking so much"</span>, <span class="say">"silence yourself"</span></td><td>Saves your talk slider. Sets it to 0 (Silent). Stops the current speech. Answers show only in the bubble [40].</td><td>In the bubble only. Argus (butler): <span class="reply">"I shall hold my tongue. Say &ldquo;you can talk again&rdquo; when you want me back."</span> [16]</td></tr>
+<tr><td><span class="say">"you can talk again"</span>, <span class="say">"talk normally"</span>, <span class="say">"unmute yourself"</span>, <span class="say">"quiet mode off"</span>, <span class="say">"end quiet mode"</span></td><td>Restores your earlier talk level (1&ndash;3, default 2) [40].</td><td>Argus (butler): <span class="reply">"Thank you. I'm back."</span> CRT Bot: <span class="reply">"Thanks! I'm back to normal."</span> [16], [40]</td></tr>
+<tr><td><span class="say">"be quiet for an hour"</span></td><td>Mutes him for 60 minutes [39].</td><td><span class="reply">"Okay, quiet for an hour. I'll still be here."</span></td></tr>
+<tr><td><span class="say">"be quiet for 20 minutes"</span></td><td>Mutes him for 1 to 600 minutes [39].</td><td>A short yes.</td></tr>
+</table>
+<p class="small">Argus uses his own quiet-mode line for his current style: butler, professional or relaxed [16], [40].</p>
+
+<h3>Whisper mode: softer and shorter</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"whisper mode on"</span>, <span class="say">"turn on whisper mode"</span>, <span class="say">"talk quietly"</span>, <span class="say">"speak softly"</span>, <span class="say">"whisper to me"</span> {ARGUS}</td><td>Whisper mode for one hour [12].</td><td><span class="reply">"Whisper mode on for an hour."</span></td></tr>
+<tr><td><span class="say">"whisper mode off"</span>, <span class="say">"stop whisper mode"</span>, <span class="say">"talk normally again"</span> {ARGUS}</td><td>Normal replies again [12].</td><td><span class="reply">"Whisper mode off."</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>What whisper does:</b> each reply is cut to its first sentence (at most 140 characters) and played at 45% volume. Briefings keep their first 2 sentences [14], [19].</li>
+<li><b>Automatic whisper:</b> if you whisper to him, he whispers back. A whisper is quiet, low-voiced speech below 0.55 times your normal level [19].</li>
+<li><b>Quiet hours:</b> inside your quiet hours he whispers instead of going silent [2], [19].</li>
+<li>The <b>whisper</b> setting turns all of this off. It is on by default [13].</li>
+<li>The whisper detector has not been tuned on your real mic {NT}.</li>
+</ul>
+
+<h3>Other voice controls</h3>
+<table class="sm">
+<tr><td class="nw"><span class="say">"talk louder"</span>, <span class="say">"speak up"</span></td><td>Raises the system volume [39].</td></tr>
+<tr><td class="nw"><span class="say">"talk softer"</span>, <span class="say">"too loud"</span>, <span class="say">"be quieter"</span></td><td>Lowers the system volume, with Argus too [12], [39], [52].</td></tr>
+<tr><td class="nw"><span class="say">"talk less"</span>, <span class="say">"keep it short"</span></td><td>Shorter replies (short, normal, long) [39].</td></tr>
+<tr><td class="nw"><span class="say">"talk more"</span></td><td>Longer replies [39].</td></tr>
+<tr><td class="nw">Press <b>Esc</b></td><td>Cuts off a spoken answer at once [14].</td></tr>
+<tr><td class="nw">Talk over him</td><td>Barge-in: clearly louder speech interrupts him. The "Talk over replies" switch in voice control turns it on or off [2], [19].</td></tr>
+</table>
+<p class="small">Barge-in subtracts his own voice from the mic level before it decides (level = mic &minus; 0.035 &times; his level). It has not been tried with the real speakers {NT} [19].</p>
+</section>

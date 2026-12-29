@@ -1,0 +1,86 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+  body { margin:0; background:#15161a; font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif; color:#e9e9ef; }
+  .sheet { width:1600px; padding:36px 40px; box-sizing:border-box; }
+  h1 { margin:0 0 4px; font-size:30px; letter-spacing:-.01em; }
+  .sub { color:#9a98a8; margin-bottom:24px; font-size:15px; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:20px; }
+  .card { background:#1c1d22; border:1px solid #2a2b33; border-radius:14px; height:430px; position:relative; overflow:hidden;
+    background-image: linear-gradient(#1f2026 1px, transparent 1px), linear-gradient(90deg,#1f2026 1px, transparent 1px); background-size:22px 22px; }
+  .tag { position:absolute; left:14px; bottom:12px; font-size:15px; font-weight:600; }
+  .tag small { display:block; font-weight:400; color:#9a98a8; font-size:12.5px; margin-top:2px; }
+  .num { position:absolute; right:14px; bottom:14px; min-width:30px; height:30px; border-radius:8px; background:#7c4ef0; display:grid; place-items:center; font-weight:700; }
+  .bot { position:absolute; left:50%; top:200px; width:140px; transform:translateX(-50%); image-rendering:pixelated; }
+  .stack { position:absolute; left:12px; right:12px; top:22px; display:flex; flex-direction:column; gap:12px; align-items:center; }
+  .msg { max-width:250px; position:relative; }
+
+  /* 6 Neon */
+  .ne { background:#120f0a; color:#ffe2b8; border:2px solid #ffa53c; border-radius:14px; padding:10px 14px; font-size:14px; line-height:1.4;
+    box-shadow:0 0 6px #ffa53c, 0 0 18px rgba(255,165,60,.55), inset 0 0 10px rgba(255,165,60,.25); text-shadow:0 0 4px rgba(255,200,140,.6); }
+  .ne b { color:#ffa53c; font-size:11px; letter-spacing:.1em; display:block; }
+  /* 7 Hologram */
+  .ho { background:linear-gradient(180deg, rgba(80,220,255,.16), rgba(80,220,255,.06)); color:#bff3ff; border:1px solid rgba(120,230,255,.6); padding:10px 14px;
+    clip-path: polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); font-size:14px; line-height:1.4; text-shadow:0 0 6px rgba(120,230,255,.7);
+    background-image: repeating-linear-gradient(0deg, rgba(150,240,255,.10) 0 1px, transparent 1px 4px); }
+  .ho b { font-size:10.5px; letter-spacing:.14em; display:block; color:#7fe7ff; }
+  /* 8 RPG dialog */
+  .rp { background:#14206b; color:#fff; font:600 14px/1.45 "Cascadia Mono",Consolas,monospace; padding:12px 14px 18px; border:3px solid #fff; outline:3px solid #0b0f33; border-radius:4px; box-shadow:0 6px 0 #0b0f33; }
+  .rp .nm { position:absolute; top:-15px; left:10px; background:#14206b; border:3px solid #fff; padding:1px 8px; font-size:11px; }
+  .rp .go { position:absolute; right:10px; bottom:4px; font-size:11px; }
+  /* 9 Portrait */
+  .po { display:flex; gap:10px; align-items:center; background:#1e1f25; border:1px solid #33343d; border-radius:999px; padding:6px 16px 6px 6px; font-size:13.5px; box-shadow:0 10px 24px rgba(0,0,0,.45); }
+  .po .av { width:40px; height:40px; border-radius:50%; background:#2a1d0c; border:2px solid #f0a040; overflow:hidden; flex:none; display:grid; place-items:center; }
+  .po .av img { width:44px; image-rendering:pixelated; }
+  .po small { display:block; color:#f0a040; font-size:11px; font-weight:600; }
+  /* 10 Thought cloud */
+  .th { background:#f4f2fb; color:#1d1a2b; border-radius:26px; padding:11px 16px; font-size:14px; font-weight:600; max-width:230px; }
+  .dots { position:relative; height:20px; width:40px; }
+  .dots i { position:absolute; background:#f4f2fb; border-radius:50%; }
+  /* 11 Aurora */
+  .au { padding:2px; border-radius:16px; background:linear-gradient(120deg,#7c4ef0,#e0609a,#f0a040); box-shadow:0 10px 30px rgba(124,78,240,.35); }
+  .au div { background:#18161f; border-radius:14px; padding:10px 14px; font-size:14px; line-height:1.4; }
+  .au b { font-size:11px; background:linear-gradient(90deg,#b9a7ff,#f0a040); -webkit-background-clip:text; color:transparent; display:block; }
+  /* 12 Sticky note */
+  .st { background:#ffe98a; color:#3a2f00; padding:14px 14px 12px; font:600 15px/1.35 "Segoe Print","Comic Sans MS",cursive; transform:rotate(-2.5deg); box-shadow:2px 6px 14px rgba(0,0,0,.45); }
+  .st::before { content:""; position:absolute; top:-9px; left:50%; width:60px; height:18px; margin-left:-30px; background:rgba(255,255,255,.45); transform:rotate(3deg); }
+  /* 13 Subtitle */
+  .su { font-size:18px; font-weight:800; color:#fff; text-align:center; -webkit-text-stroke:0; text-shadow: 0 2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000, 2px 2px 0 #000, -2px 2px 0 #000, 0 4px 10px rgba(0,0,0,.6); }
+  .su small { display:block; font-size:12px; color:#f0a040; letter-spacing:.08em; }
+  /* 14 Retro window */
+  .w9 { background:#c3c3c3; color:#000; font:12.5px/1.35 Tahoma,"MS Sans Serif",sans-serif; border:2px solid; border-color:#fff #404040 #404040 #fff; box-shadow:1px 1px 0 #000; min-width:230px; }
+  .w9 .tb { background:linear-gradient(90deg,#00007b,#1084d0); color:#fff; font-weight:700; padding:2px 4px; display:flex; justify-content:space-between; }
+  .w9 .tb span { background:#c3c3c3; color:#000; width:14px; height:12px; line-height:10px; text-align:center; border:1px solid; border-color:#fff #404040 #404040 #fff; font-size:10px; }
+  .w9 .bd { padding:10px 10px 8px; display:flex; gap:8px; align-items:flex-start; }
+  .w9 .ok { margin:0 auto 8px; display:block; width:70px; text-align:center; border:2px solid; border-color:#fff #404040 #404040 #fff; padding:2px; }
+  /* 15 Chat app */
+  .ch { background:#2b2d36; border-radius:18px 18px 18px 6px; padding:9px 13px; font-size:14px; line-height:1.4; }
+  .ch.you { background:#7c4ef0; border-radius:18px 18px 6px 18px; align-self:flex-end; margin-right:10px; }
+  .ch .meta { font-size:10.5px; color:#9a98a8; margin-top:3px; text-align:right; }
+  .ch.you .meta { color:#d7ccff; }
+</style></head><body><div class="sheet">
+<h1>Companion speech bubble — 10 more looks</h1>
+<div class="sub">Same moment again: it answers "I didn't hear anything." Numbers continue from the first five.</div>
+<div class="grid">
+
+<div class="card"><div class="stack"><div class="msg ne"><b>CRT BOT</b>I didn't hear anything. Try again?</div></div><img class="bot" src="crt.png"><div class="tag">Neon<small>Glowing tube outline, character color</small></div><div class="num">6</div></div>
+
+<div class="card"><div class="stack"><div class="msg ho"><b>CRT BOT // AUDIO</b>I didn't hear anything. Try again?</div></div><img class="bot" src="crt.png"><div class="tag">Hologram<small>Cut corners, scanlines, light cyan</small></div><div class="num">7</div></div>
+
+<div class="card"><div class="stack" style="top:34px"><div class="msg rp"><span class="nm">CRT BOT</span>I didn't hear anything. Try again?<span class="go">▼</span></div></div><img class="bot" src="crt.png"><div class="tag">RPG dialog<small>Classic game text box with a name tab</small></div><div class="num">8</div></div>
+
+<div class="card"><div class="stack"><div class="msg po"><div class="av"><img src="face.png"></div><div><small>CRT Bot</small>I didn't hear anything. Try again?</div></div></div><img class="bot" src="crt.png"><div class="tag">Portrait<small>Pill with the character's face</small></div><div class="num">9</div></div>
+
+<div class="card"><div class="stack"><div class="msg th">Hmm… I didn't hear anything. Try again?</div>
+  <div class="dots"><i style="width:12px;height:12px;left:16px;top:0"></i><i style="width:7px;height:7px;left:26px;top:13px"></i></div></div><img class="bot" src="crt.png"><div class="tag">Thought cloud<small>Soft cloud with trailing bubbles</small></div><div class="num">10</div></div>
+
+<div class="card"><div class="stack"><div class="msg au"><div><b>CRT Bot</b>I didn't hear anything. Try again?</div></div></div><img class="bot" src="crt.png"><div class="tag">Aurora<small>Violet-to-amber gradient frame</small></div><div class="num">11</div></div>
+
+<div class="card"><div class="stack" style="top:30px"><div class="msg st">I didn't hear anything. Try again? 🎙</div></div><img class="bot" src="crt.png"><div class="tag">Sticky note<small>Tilted note with tape, handwritten</small></div><div class="num">12</div></div>
+
+<div class="card"><div class="stack" style="top:60px"><div class="msg su"><small>CRT BOT</small>I didn't hear anything.<br>Try again?</div></div><img class="bot" src="crt.png"><div class="tag">Subtitle<small>No box, bold outlined captions</small></div><div class="num">13</div></div>
+
+<div class="card"><div class="stack"><div class="msg w9"><div class="tb">CRT Bot <span>×</span></div><div class="bd">⚠️<div>I didn't hear anything. Try again?</div></div><span class="ok">OK</span></div></div><img class="bot" src="crt.png"><div class="tag">Retro window<small>Old-school desktop dialog</small></div><div class="num">14</div></div>
+
+<div class="card"><div class="stack"><div class="msg ch you">hey omnex…<div class="meta">now</div></div><div class="msg ch">I didn't hear anything. Try again?<div class="meta">CRT Bot · now</div></div></div><img class="bot" src="crt.png" style="top:215px"><div class="tag">Chat app<small>Message bubbles with times</small></div><div class="num">15</div></div>
+
+</div></div></body></html>

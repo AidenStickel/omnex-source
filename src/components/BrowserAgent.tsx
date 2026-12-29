@@ -8,6 +8,7 @@ import { errorText } from "../lib/api";
 import { useChatShared } from "../lib/chatShared";
 import { api } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
+import { isRemovedKey } from "../lib/smartPickKey";
 
 interface Step { thought?: string; action: string; id?: number; text?: string; risky?: boolean }
 const MAX_STEPS = 30;
@@ -57,7 +58,7 @@ export function BrowserAgent() {
     if (modelKey || !open) return;
     const id = shared.activeConversationId;
     if (!id) return setModelKey(shared.modelKey || "");
-    api.conversations().then((cs) => { const c = cs.find((x) => x.id === id); setModelKey(c ? `${c.providerId}::${c.model}` : shared.modelKey || ""); }).catch(() => setModelKey(shared.modelKey || ""));
+    api.conversations().then((cs) => { const c = cs.find((x) => x.id === id); setModelKey(c && !isRemovedKey(`${c.providerId}::`) ? `${c.providerId}::${c.model}` : shared.modelKey || ""); }).catch(() => setModelKey(shared.modelKey || ""));
   }, [open, modelKey, shared.activeConversationId, shared.modelKey]);
   const [provider, model] = (modelKey || "").split("::");
   const add = (kind: "step" | "note" | "done" | "error", text: string) => setLog((l) => [...l.slice(-60), { kind, text }]);

@@ -1,0 +1,27 @@
+/* Companion lessons (src/lib/companion/lessons/run.ts, wiki.ts): a pulsing ring around the thing to click (no dimming,
+   so the page stays usable) and the lesson card bottom-right (it reuses the tour card's look from tour.css). */
+.lsn {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+}
+.lsn-ring {
+  position: absolute;
+  border: 3px solid var(--accent, #7aa2ff);
+  border-radius: 10px;
+  pointer-events: none;
+  animation: lsn-pulse 1.4s ease-in-out infinite;
+  transition: all 0.2s ease;
+}
+@keyframes lsn-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #7aa2ff) 50%, transparent); }
+  50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent, #7aa2ff) 0%, transparent); }
+}
+.lsn .tour-card.cmp-tour-card { max-height: 60vh; overflow: auto; }
+.lsn-wait { font-size: 12px; opacity: 0.75; margin: -8px 0 10px; }
+.lsn-choices { margin: -6px 0 12px; padding-left: 20px; }
+.lsn-choices li { margin: 2px 0; }
+@media (prefers-reduced-motion: reduce) {
+  .lsn-ring { animation: none; }
+}

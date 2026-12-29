@@ -1,0 +1,270 @@
+<!-- title: src/lib/argus/talk/talkCommands.ts | Argus Talk voice phrases -->
+<!-- title: src/lib/argus/talk/settings.ts | Argus Talk and Conversation settings (argus.* keys) -->
+<!-- title: src/lib/argus/talk/gate.ts | The proactivity gate -->
+<!-- title: src/lib/argus/talk/briefing.ts | Briefings: sources and order -->
+<!-- title: src/lib/argus/talk/sources.ts | Briefing sources (calendar and Guardian notes) -->
+<!-- title: src/lib/argus/talk/personality.ts | Personality styles and fixed lines -->
+<!-- title: src/components/argus/TalkCard.tsx | The Argus: talk card -->
+<!-- title: src/lib/voice/argusControlCommands.ts | Argus Control voice phrases -->
+<!-- title: src/lib/argus/control/settings.ts | Argus Control settings -->
+<!-- title: src/lib/argus/control/protocols.ts | Protocols and the five ready-made ones -->
+<!-- title: src/lib/argus/control/signalrgb.ts | SignalRGB control -->
+<!-- title: src/lib/argus/control/perfMode.ts | Gaming and AI performance modes -->
+<!-- title: src/lib/argus/control/homeAssistant.ts | Home Assistant control -->
+<!-- title: src/lib/argus/guardian/voiceActions.ts | Guardian voice phrases -->
+<!-- title: src/lib/argus/guardian/settings.ts | Guardian settings -->
+<!-- title: src/lib/argus/guardian/watch.ts | Guardian watch, away and intruder log -->
+<!-- title: src/lib/voice/argusHandsCommands.ts | Argus Hands voice phrases -->
+<!-- title: src/lib/argus/hands/settings.ts | Argus Hands settings -->
+<!-- title: src/lib/argus/hands/safety.ts | Hands hard limits -->
+<!-- title: src-tauri/src/argus/hands_games.rs | Game libraries (Steam, Epic, Riot, EA, GOG) -->
+<!-- title: src/lib/voice/argusMindCommands.ts | Argus Mind voice phrases -->
+<!-- title: src/lib/argus/mind/settings.ts | Argus Mind settings -->
+<!-- title: src/lib/argus/mind/route.ts | Local first, cloud for hard questions -->
+<!-- title: src/components/companion/p2/HomeP2.tsx | The Stage page cards -->
+<h3>What it is and why</h3>
+<p>On December 27 Argus became a full assistant in five parts: <b>Talk</b>, <b>Control</b>, <b>Guardian</b>, <b>Hands</b> and <b>Mind</b>. You asked for a full JARVIS-like assistant, as capable as possible and local first, in 20 answers {R:docs/superpowers/specs/2026-12-27-argus-jarvis.md}. Your answer 20 was "Control first". The five parts were then built side by side and merged the same day {R:git:6da0258} {R:git:ac6a66b} {R:git:9f06e61} {R:git:0e48dd2} {R:git:4f9a552}.</p>
+<ul class="tight">
+<li><b>Talk</b> decides when Argus speaks up, gives briefings, sets his personality, keeps a conversation going without the wake word, and shows HUD panels {R:git:ac6a66b}.</li>
+<li><b>Control</b> runs protocols, your SignalRGB lights, Gaming and AI performance modes, and Home Assistant {R:git:6da0258}.</li>
+<li><b>Guardian</b> watches PC health, graphics memory hogs, security and the PC while you are away {R:git:9f06e61}.</li>
+<li><b>Hands</b> operates apps on screen with your mouse and keyboard, and launches and controls games {R:git:0e48dd2}.</li>
+<li><b>Mind</b> remembers every conversation, reads mail and the calendar, researches, builds apps by voice and writes its own skills {R:git:4f9a552}.</li>
+</ul>
+<p>Matching a voice phrase is plain code and uses no AI tokens. A local model runs only where code cannot do the job, such as planning a screen step or writing a research report {R:docs/superpowers/specs/2026-12-27-argus-jarvis.md}. A later fix makes every briefing include Mind's calendar and the Guardian's notes {R:git:99ed593}. This chapter gives the top phrases for each part. The full phrase lists are in the Argus Guide {R:docs/Omnex_Argus_Guide.pdf}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Hear a morning briefing, an evening wrap-up, or a "status report" on demand: time, weather, calendar, PC health, Guardian notes, Omnex jobs and downloads.</li>
+<li>Choose how often Argus speaks up by himself, and whether he is a butler, strictly professional, or adapts to what you do.</li>
+<li>Keep talking to him without saying "Hey Argus" each time, talk over his replies, and lock him to your own voice.</li>
+<li>Run a named routine such as the Gaming or Movie protocol, or make your own by voice.</li>
+<li>Change your SignalRGB lights by voice: on, off, color, effect, brightness.</li>
+<li>Hand the graphics card to a game or back to the AI, by voice or automatically when a game starts.</li>
+<li>Find out what is hogging graphics memory and close it, check temperatures, and run a security check.</li>
+<li>Leave the PC and get a briefing of what happened when you return.</li>
+<li>Ask Argus to do a task on screen, such as finding a Windows setting or filling in a form, with hard limits that never switch off.</li>
+<li>Launch games by voice, clip the last 30 seconds, mute Discord, and ask for your frame rate.</li>
+<li>Ask "what did I say about the GPU last week?", check your email, add calendar events, and get the weather, news and scores.</li>
+<li>Say "build me a timer app" to start a coding session, or "learn how to..." to have him write and test a new skill.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<p>Every part has a card on the <b>Argus</b> hub pill, <b>Stage</b> tab: <b>Argus: talk</b>, <b>Control</b>, <b>Guardian</b>, <b>Hands and games</b> and <b>Argus mind</b> {R:src/components/companion/p2/HomeP2.tsx}. The <b>Argus: talk</b> card shows only while Argus is the companion. Press a card's <b>All</b> button for every setting.</p>
+
+<h4>Talk</h4>
+<ol class="steps">
+<li>Make Argus the companion: on the <b>Stage</b> tab, press <b>Use Argus</b> on the <b>Live stage</b> card. Talk phrases work only while Argus is out {ARGUS} {R:src/lib/argus/talk/talkCommands.ts}.</li>
+<li>Say <span class="say">"status report"</span> (also "sitrep", "brief me", "catch me up"). Argus speaks a briefing and shows it as a HUD panel for 25 seconds {R:src/lib/argus/talk/briefRun.ts}.</li>
+<li>Say <span class="say">"give me my morning briefing"</span> or <span class="say">"wrap up my day"</span>. The automatic morning briefing comes once a day between 5 am and noon, the first time you are active. The evening wrap-up comes once between 8 pm and midnight {R:src/lib/argus/talk/briefRun.ts}.</li>
+<li>Say <span class="say">"my city is Denver"</span> once. Weather in briefings uses that city {NET} {R:src/lib/argus/talk/weather.ts}.</li>
+<li>Pick a personality: <span class="say">"be a butler"</span>, <span class="say">"be professional"</span> or <span class="say">"adapt to me"</span> (the default) {R:src/lib/argus/talk/personality.ts}.</li>
+<li>Pick how often he speaks up: <span class="say">"only speak up when it matters"</span> (default), <span class="say">"be more proactive"</span> or <span class="say">"only speak when I ask"</span> {R:src/lib/argus/talk/gate.ts}.</li>
+<li>Have a conversation: say "Hey Argus" once, then keep talking. The conversation ends after 8 seconds of silence or when you say <span class="say">"that's all"</span>.</li>
+<li>Lock him to your voice: in <b>Argus: talk</b>, press <b>Learn my voice</b> and read the 5 short lines (3 are enough). Say <span class="say">"only listen to my voice"</span> or <span class="say">"listen to anyone"</span> to switch {R:src/components/argus/EnrollVoice.tsx}.</li>
+<li>Say <span class="say">"whisper mode on"</span> or <span class="say">"talk quietly"</span> for softer, one-sentence answers. Say <span class="say">"talk normally"</span> to end it.</li>
+<li>Say <span class="say">"clear the panels"</span> to hide every HUD panel beside him.</li>
+</ol>
+
+<h4>Control</h4>
+<ol class="steps">
+<li>Say <span class="say">"engage gaming protocol"</span>. Also try Work, Night, Focus and Movie. Say <span class="say">"stand down"</span> to end {R:src/lib/argus/control/protocols.ts}.</li>
+<li>Make your own: <span class="say">"create a protocol called movie night that dims the lights and opens Netflix"</span>. Argus reads the steps back. Say <span class="say">"save it"</span> or <span class="say">"scrap it"</span> within 2 minutes {R:src/lib/voice/argusControlCommands.ts}.</li>
+<li>Say <span class="say">"list my protocols"</span> or <span class="say">"what does the gaming protocol do"</span>.</li>
+<li>For lights, have SignalRGB installed. Say <span class="say">"lights off"</span>, <span class="say">"lights on"</span>, <span class="say">"set the lights to red"</span>, <span class="say">"dim the lights to 30 percent"</span> or <span class="say">"rainbow mode"</span>. Next, previous, shuffle and brightness changes need SignalRGB's local API, turned on in SignalRGB's Settings {R:src/lib/argus/control/signalrgb.ts}.</li>
+<li>Say <span class="say">"switch to gaming performance"</span> to unload the local AI models from the graphics card. Say <span class="say">"AI performance mode"</span> to give it back {R:src/lib/argus/control/perfMode.ts}.</li>
+<li>Home Assistant: on the <b>Control</b> card, turn on <b>Home Assistant by voice</b>, enter the hub address and a long-lived token, then say <span class="say">"find my smart home devices"</span> {R:src/lib/argus/control/homeAssistant.ts}.</li>
+</ol>
+
+<h4>Guardian</h4>
+<ol class="steps">
+<li>Do nothing to start it. Guardian runs in the main window from 20 seconds after launch {R:src/lib/argus/guardian/watch.ts}.</li>
+<li>Say <span class="say">"guardian status"</span> or <span class="say">"how are my temps"</span> for a short PC report {R:src/lib/argus/guardian/voiceActions.ts}.</li>
+<li>Say <span class="say">"show me the hogs"</span>. Argus names programs holding 1,500 MB or more of graphics memory. Say <span class="say">"close the hog Discord"</span> to close one. He asks first {ASK}.</li>
+<li>Say <span class="say">"guard my PC"</span> before you leave. Say <span class="say">"what happened while I was away"</span> when you return. Away also starts by itself after 10 idle minutes.</li>
+<li>Say <span class="say">"run a security check"</span> to compare startup items with the saved baseline, and to list new unsigned programs and failed sign-ins.</li>
+<li>For AMD and processor temperatures, run LibreHardwareMonitor with its web server on port 8085 {R:src-tauri/src/argus/guardian_sense.rs}.</li>
+</ol>
+
+<h4>Hands</h4>
+<ol class="steps">
+<li>Say <span class="say">"Hey Argus, open Notepad and type hello"</span>. The words after his name must start with an action verb {R:src/lib/voice/argusHandsCommands.ts}.</li>
+<li>Or say <span class="say">"take over and change my wallpaper"</span>, <span class="say">"fill in this form"</span>, <span class="say">"organize my downloads folder"</span> or <span class="say">"find the bluetooth settings"</span>.</li>
+<li>A banner at the top reads <b>Argus is working on screen</b>. Clicks pass through it {R:public/argus-hands-overlay.html}.</li>
+<li>Stop him any time: say <span class="say">"hands off"</span> or <span class="say">"stop"</span>, press <b>Esc</b>, or fling the mouse into an outer screen corner.</li>
+<li>Pick a mode: <span class="say">"work on your own"</span> (default), <span class="say">"ask me before risky steps"</span> or <span class="say">"just explain"</span> {R:src/lib/argus/hands/settings.ts}.</li>
+<li>Games: say <span class="say">"what games do I have"</span>, <span class="say">"launch Valorant"</span> or <span class="say">"start my last game"</span>. In a game say <span class="say">"record that"</span>, <span class="say">"screenshot the game"</span>, <span class="say">"mute Discord"</span> or <span class="say">"what's my FPS"</span> {R:src-tauri/src/argus/hands_games.rs}.</li>
+</ol>
+
+<h4>Mind</h4>
+<ol class="steps">
+<li>Talk as usual. Every voice turn and companion-chat turn is kept in the Omnex database on this PC {R:src-tauri/src/argus/mind_mem.rs}.</li>
+<li>Ask <span class="say">"what did I say about the GPU last week"</span> or <span class="say">"what did we talk about yesterday"</span>. Say <span class="say">"forget what we talked about today"</span> to delete a day {R:src/lib/voice/argusMindCommands.ts}.</li>
+<li>Ask <span class="say">"what's the weather"</span>, <span class="say">"what's in the news"</span> or <span class="say">"how did the Lakers do"</span> {NET}.</li>
+<li>Email: open <b>Argus mind</b>, then the <b>Inbox</b> tab. Add your address and an app password. Then say <span class="say">"check my email"</span>, <span class="say">"summarize my email"</span> or <span class="say">"reply to the email from Sam saying Friday works"</span>. Nothing is sent until you say <span class="say">"send it"</span> {ASK} {R:src/lib/argus/mind/mail.ts}.</li>
+<li>Calendar: paste a read-only .ics address in the same tab. Say <span class="say">"what's on my calendar tomorrow"</span> or <span class="say">"add dentist tomorrow at 3 pm to my calendar"</span> {R:src/lib/argus/mind/calendar.ts}.</li>
+<li>Say <span class="say">"deep research on solid-state batteries"</span>. A cited report is saved as an Omnex document {NET} {R:src/lib/argus/mind/research.ts}.</li>
+<li>Say <span class="say">"build me a timer app"</span>. A new project folder and a Code session start, and the <b>Code</b> hub opens {R:src/lib/argus/mind/buildOps.ts}.</li>
+<li>Say <span class="say">"fix my PC problem: the sound keeps cutting out"</span>. Argus proposes up to 4 fix steps. Say <span class="say">"run fix step 1"</span> to run one {ASK}.</li>
+<li>Say <span class="say">"learn how to rename my screenshots"</span>. Argus writes a skill, tests it and waits for <span class="say">"approve the new skill"</span> {R:src/lib/argus/mind/improve.ts}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Talk</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Proactivity gate</b></td><td>Every unprompted line passes one gate. Critical lines always speak. Lines wait while you are away. Two unprompted lines are at least 20 seconds apart. In full-screen games only high lines show, silently {R:src/lib/argus/talk/gate.ts}.</td><td><span class="say">"be more proactive"</span>, or <b>Speaks up</b> on the Talk card.</td></tr>
+<tr><td><b>Briefings</b></td><td>Morning, evening and on-demand. Sources in order: time, weather, calendar, PC, Guardian, Omnex, downloads. A slow source is skipped after 2.5 seconds {R:src/lib/argus/talk/briefing.ts} {R:src/lib/argus/talk/sources.ts}.</td><td><span class="say">"status report"</span>; automatic morning and evening.</td></tr>
+<tr><td><b>Weather in briefings</b></td><td>Current weather and the day's high from open-meteo. Rain is named at 30% chance or more {NET}.</td><td><span class="say">"my city is Denver"</span>.</td></tr>
+<tr><td><b>Personality</b></td><td>Butler, professional or adaptive. Adaptive is professional with a work app in front, relaxed with a game or video, and butler otherwise {R:src/lib/argus/talk/personality.ts}.</td><td><span class="say">"be a butler"</span>.</td></tr>
+<tr><td><b>Conversation without the wake word</b></td><td>Keeps listening after the first "Hey Argus" until a pause or "that's all" {R:src/lib/argus/talk/convo.ts}.</td><td>On by default.</td></tr>
+<tr><td><b>Barge-in</b></td><td>Your voice stops his reply. His own voice never stops it {R:src/lib/argus/talk/barge.ts}.</td><td><b>Talk over it</b> switch.</td></tr>
+<tr><td><b>Voiceprint</b></td><td>A local speaker model of your voice. With <b>Only my voice</b> on, other voices are ignored. Audio never leaves this PC {R:src-tauri/src/argus_talk/voiceprint.rs}.</td><td><b>Learn my voice</b>, then <span class="say">"only listen to my voice"</span>.</td></tr>
+<tr><td><b>Whisper mode</b></td><td>When you whisper or quiet hours run, he answers softer and in one short sentence.</td><td><span class="say">"whisper mode on"</span>.</td></tr>
+<tr><td><b>HUD panels</b></td><td>Cyan panels beside Argus for briefings, timers, PC stats, results and lesson steps. They fade when done {R:src/companion/HudPanels.tsx}.</td><td>Automatic; <span class="say">"clear the panels"</span>.</td></tr>
+<tr><td><b>Monitors</b></td><td>Stay where you put him (default), follow your attention, or live on a home monitor and visit others {R:src/lib/argus/talk/monitors.ts}.</td><td><span class="say">"follow my attention"</span>, <span class="say">"make this monitor your home"</span>.</td></tr>
+<tr><td><b>Fast spoken answers</b></td><td>Quick questions go to a small local model, hard ones to a strong one, with thinking off. The answer is spoken sentence by sentence {R:src/lib/argus/talk/talkAnswer.ts}.</td><td>Ask any question.</td></tr>
+</tbody></table>
+
+<h4>Control</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Ready-made protocols</b></td><td>Gaming, Work, Night, Focus, Movie and Stand down. Each sets lights, performance mode, companion mode, do not disturb or volume, then says one line {R:src/lib/argus/control/protocols.ts}.</td><td><span class="say">"engage night protocol"</span>.</td></tr>
+<tr><td><b>Your own protocols</b></td><td>Your words become steps. Plain rules go first; a local model with thinking off maps only the leftovers. Up to 30 steps per protocol {R:src/lib/argus/control/protocolParse.ts}.</td><td><span class="say">"create a protocol called ..."</span>.</td></tr>
+<tr><td><b>SignalRGB by voice</b></td><td>On, off, 33 color names or any hex code, effects by name, brightness, next, previous and shuffle. Colors use SignalRGB's effect link; the rest uses its local API on port 16038 {R:src/lib/argus/control/signalrgb.ts}.</td><td><span class="say">"set the lights to purple"</span>.</td></tr>
+<tr><td><b>Lights pulse with his voice</b></td><td>Brightness follows Argus while he speaks. Needs the API. Off by default {R:src/lib/argus/control/rgbPulse.ts}.</td><td><span class="say">"pulse the lights with your voice"</span>.</td></tr>
+<tr><td><b>Gaming and AI performance</b></td><td>Gaming unloads every Ollama model from the graphics card. AI gives it back {R:src/lib/argus/control/perfMode.ts}.</td><td><span class="say">"gaming performance on"</span>.</td></tr>
+<tr><td><b>Game auto-switch</b></td><td>Every 15 seconds it looks for a Steam, Epic, Riot, EA or GOG game. A game switches to Gaming; after the game closes it switches back.</td><td>On by default.</td></tr>
+<tr><td><b>Home Assistant</b></td><td>Lights, switches, fans, scenes, TVs and speakers. Locks, garage doors, alarms and scripts are left out on purpose. The token is kept in the Windows credential store {R:src-tauri/src/argus_control_ha.rs}.</td><td><span class="say">"turn on the desk lamp"</span>.</td></tr>
+</tbody></table>
+
+<h4>Guardian</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>PC health</b></td><td>Warns at 90% graphics memory, graphics card 85&nbsp;&deg;C, processor 90&nbsp;&deg;C, 90% RAM, or under 10 GB free disk. Checks every 30 seconds, every 10 during a game {R:src/lib/argus/guardian/rules.ts}.</td><td><span class="say">"guardian status"</span>.</td></tr>
+<tr><td><b>Hogs</b></td><td>Names programs holding 1,500 MB or more of graphics memory. The home AI, your game and Windows never count. Closing asks first, unless the program is on your allow list {R:src-tauri/src/argus/guardian.rs}.</td><td><span class="say">"show me the hogs"</span>.</td></tr>
+<tr><td><b>Security watch</b></td><td>New startup items against a baseline, new unsigned programs, and failed Windows sign-ins. Sign-ins need Omnex to run as administrator {R:src-tauri/src/argus/guardian_sec.rs}.</td><td><span class="say">"run a security check"</span>.</td></tr>
+<tr><td><b>Away briefing</b></td><td>Saves alerts while you are away and briefs you on return, worst first, at most 3 named {R:src/lib/argus/guardian/away.ts}.</td><td><span class="say">"guard my PC"</span>; <span class="say">"what happened while I was away"</span>.</td></tr>
+<tr><td><b>Intruder log</b></td><td>With the camera, logs someone at the PC while you are away. Local only, nothing uploaded {R:src/lib/argus/guardian/watch.ts}.</td><td>On by default while guarding.</td></tr>
+<tr><td><b>Game performance watch</b></td><td>Warns about heat, full graphics memory and new hogs during a game, then logs a summary when it closes {R:src/lib/argus/guardian/gaming.ts}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h4>Hands</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Screen operator</b></td><td>Reads the window with Windows UI Automation, plans one step, acts with real mouse and keyboard input (SendInput), then looks again. Up to 15 steps by default {R:src-tauri/src/argus/hands.rs} {R:src/lib/argus/hands/loop.ts}.</td><td><span class="say">"Hey Argus, open Notepad and type hello"</span>.</td></tr>
+<tr><td><b>Find in pictures</b></td><td>When a control has no name, a screenshot of the window goes to the local vision model. The picture is never saved or sent to a cloud AI.</td><td>On by default.</td></tr>
+<tr><td><b>Windows Settings pages</b></td><td>Opens 42 Settings pages by name with no AI {R:src/lib/argus/hands/plan.ts}.</td><td><span class="say">"find the night light settings"</span>.</td></tr>
+<tr><td><b>Three modes</b></td><td>Fully on its own (default), ask before risky steps, or just explain.</td><td><span class="say">"just explain"</span>.</td></tr>
+<tr><td><b>Hard limits</b></td><td>In every mode: never types passwords or payment details, never buys, sends, posts, deletes or uninstalls, never touches a Windows permission (UAC) prompt. Checked in the app and again in the Rust core {R:src/lib/argus/hands/safety.ts}.</td><td>Always on. No setting.</td></tr>
+<tr><td><b>Stops</b></td><td>Voice, Esc, or the mouse flung into an outer screen corner.</td><td><span class="say">"hands off"</span>.</td></tr>
+<tr><td><b>Games by voice</b></td><td>Reads Steam, Epic, Riot, EA app and GOG Galaxy libraries from their own files. Launches by name or nickname. Game Bar clip, recording and screenshot; Discord mute and deafen keys; FPS through PresentMon when installed {R:src-tauri/src/argus/hands_games.rs}.</td><td><span class="say">"launch Elden Ring"</span>.</td></tr>
+</tbody></table>
+
+<h4>Mind</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Memory of everything</b></td><td>Every voice and companion-chat turn in a full-text index on this PC. Search by meaning when an embedding model is set. Delete one item, a day or everything {R:src-tauri/src/argus/mind_mem.rs}.</td><td><span class="say">"what did I say about ..."</span>.</td></tr>
+<tr><td><b>Inbox</b></td><td>Mail over IMAP and SMTP with an app password in the credential store. Summaries and drafts. Discord and phone texts read from Windows notifications; replies are copied for you to send {R:src-tauri/src/argus/mind_mail.rs}.</td><td><span class="say">"check my email"</span>.</td></tr>
+<tr><td><b>Calendar and reminders</b></td><td>Reads one .ics address. Voice-added events stay on this PC. Reminds you 10 minutes before by default.</td><td><span class="say">"what's on my calendar"</span>.</td></tr>
+<tr><td><b>Live answers</b></td><td>Weather, headlines (BBC by default) and sports scores without any API key {NET} {R:src/lib/argus/mind/live.ts}.</td><td><span class="say">"what's the weather tomorrow"</span>.</td></tr>
+<tr><td><b>Deep research</b></td><td>3 web searches, up to 8 pages read, a cited report written by the local model {NET}.</td><td><span class="say">"deep research on ..."</span>.</td></tr>
+<tr><td><b>Game tips</b></td><td>Reads the game name from the window in front and finds a guide {NET}.</td><td><span class="say">"give me tips for this game"</span>.</td></tr>
+<tr><td><b>Builder by voice</b></td><td>Starts a Code session in a new folder under Documents\Omnex Projects {R:src/lib/argus/mind/builder.ts}.</td><td><span class="say">"build me ..."</span>.</td></tr>
+<tr><td><b>Fix my PC</b></td><td>Reads 24 hours of Windows error events and proposes PowerShell fix steps. Each runs only after your yes. Dangerous commands are refused.</td><td><span class="say">"what's wrong with my computer"</span>.</td></tr>
+<tr><td><b>Cloud fallback</b></td><td>Local first. Hard questions go to Claude or ChatGPT through your plan sign-in, and Argus says <span class="reply">"I asked Claude for that."</span> {R:src/lib/argus/mind/route.ts}.</td><td><span class="say">"ask the cloud ..."</span>, <span class="say">"keep everything local"</span>.</td></tr>
+<tr><td><b>Own skills and self-improvement</b></td><td>Drafts and tests new local skills for things he failed at. Overnight runs between 1 and 6 am by default. Each new skill waits for your OK {R:src/lib/argus/mind/improve.ts}.</td><td><span class="say">"improve yourself"</span>, <span class="say">"any new skills"</span>.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>Talk, Hands and Mind settings are <code>argus.*</code> keys. Control and Guardian settings belong to this PC (<code>device.*</code> keys, never synced) {R:src/lib/argus/talk/settings.ts} {R:src/lib/argus/control/settings.ts} {R:src/lib/argus/guardian/settings.ts}. The list below holds the main ones. The Argus Guide lists every setting.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Speaks up<br><code>argus.proactivity</code></td><td>Stage, <b>Argus: talk</b></td><td>matters</td><td>matters / very / asked. Guardian alerts follow it too.</td></tr>
+<tr><td>Personality<br><code>argus.personality</code></td><td>Stage, <b>Argus: talk</b></td><td>adaptive</td><td>butler / professional / adaptive.</td></tr>
+<tr><td>Briefings<br><code>argus.briefMorning</code>, <code>briefEvening</code>, <code>briefStatus</code>, <code>briefWeather</code></td><td>Stage, <b>Argus: talk</b>, Briefings</td><td>all on</td><td>Each briefing, and weather in them, can be off.</td></tr>
+<tr><td>Units<br><code>argus.units</code></td><td>Stage, <b>Argus: talk</b></td><td>f</td><td>Fahrenheit or Celsius for briefings.</td></tr>
+<tr><td>Keep talking<br><code>argus.convo</code>, <code>argus.convoSecs</code></td><td>Stage, <b>Argus: talk</b>, Conversation</td><td>on, 8 s</td><td>No wake word until a pause (4-30 s) or "that's all".</td></tr>
+<tr><td>Talk over it<br><code>device.voice.sw.bargeIn</code></td><td>Stage, <b>Argus: talk</b></td><td>on</td><td>Your voice stops his reply.</td></tr>
+<tr><td>Only my voice<br><code>argus.ownerOnly</code>, <code>argus.ownerMatch</code></td><td>Stage, <b>Argus: talk</b></td><td>on, 0.50</td><td>Works once a voiceprint is saved. Strictness 0.30-0.80.</td></tr>
+<tr><td>Whisper mode<br><code>argus.whisper</code></td><td>Stage, <b>Argus: talk</b></td><td>on</td><td>Softer, shorter answers when you whisper or in quiet hours.</td></tr>
+<tr><td>Fast local answers<br><code>argus.fastVoice</code>, <code>quickModel</code>, <code>hardModel</code></td><td>Stage, <b>Argus: talk</b>, Spoken answers</td><td>on, qwen3:4b, qwen4:35b-a3b</td><td>Which local models answer spoken questions.</td></tr>
+<tr><td>HUD panels<br><code>argus.panels</code></td><td>Stage, <b>HUD panels</b></td><td>on</td><td>Panels beside Argus.</td></tr>
+<tr><td>Monitors<br><code>argus.monitors</code></td><td>Stage, <b>Argus: talk</b>, Four monitors</td><td>stay</td><td>stay / follow / home.</td></tr>
+<tr><td>SignalRGB by voice<br><code>device.argus.control</code> rgbOn, rgbPort</td><td>Stage, <b>Control</b></td><td>on, 16038</td><td>Light control and the API port.</td></tr>
+<tr><td>Pulse with Argus's voice<br>rgbPulse, rgbPulseFloor</td><td>Stage, <b>Control</b></td><td>off, 30%</td><td>Lights breathe with his speech.</td></tr>
+<tr><td>Gaming when a game starts<br>autoPerf, autoProtocol</td><td>Stage, <b>Control</b></td><td>on, off</td><td>Auto-switch; also run the Gaming protocol.</td></tr>
+<tr><td>Gaming unloads / pauses<br>unloadOllama, pauseVoice</td><td>Stage, <b>Control</b></td><td>on, off</td><td>Unload Ollama models; stop the Orpheus voice servers.</td></tr>
+<tr><td>Home Assistant by voice<br>haOn</td><td>Stage, <b>Control</b></td><td>off</td><td>Needs an address and a token.</td></tr>
+<tr><td>Guardian<br><code>device.guardian.on</code>, health, security, away, gaming</td><td>Stage, <b>Guardian</b></td><td>all on</td><td>The whole Guardian and each of its parts.</td></tr>
+<tr><td>Thresholds<br><code>device.guardian.gpuMemPct</code>, gpuTempC, cpuTempC, ramPct, diskFreeGb, hogMb</td><td>Stage, <b>Guardian</b>, Health</td><td>90%, 85&nbsp;&deg;C, 90&nbsp;&deg;C, 90%, 10 GB, 1,500 MB</td><td>When a warning is raised.</td></tr>
+<tr><td>Close without asking<br><code>device.guardian.allowClose</code></td><td>Stage, <b>Guardian</b>, Hogs</td><td>empty</td><td>Programs Argus may close without asking.</td></tr>
+<tr><td>Away after<br><code>device.guardian.awayMins</code></td><td>Stage, <b>Guardian</b>, Away</td><td>10 min</td><td>No keys or mouse for this long means away.</td></tr>
+<tr><td>On screen<br><code>argus.handsMode</code></td><td>Stage, <b>Hands and games</b></td><td>auto</td><td>auto / ask / explain.</td></tr>
+<tr><td>Stops<br><code>argus.handsEscStop</code>, <code>argus.handsCornerStop</code></td><td>Stage, <b>Hands and games</b></td><td>on, on</td><td>Esc and the corner fling stop him.</td></tr>
+<tr><td>Find in pictures, model, steps<br><code>argus.handsVision</code>, <code>handsModel</code>, <code>handsMaxSteps</code></td><td>Stage, <b>Hands and games</b></td><td>on, qwen4:35b-a3b, 15</td><td>How he sees and how far he goes.</td></tr>
+<tr><td>In-game voice<br><code>argus.gameVoice</code>, <code>discordMute</code>, <code>discordDeafen</code></td><td>Stage, <b>Hands and games</b>, Games</td><td>on, ctrl+shift+m, ctrl+shift+d</td><td>Game hotkeys by voice.</td></tr>
+<tr><td>Remember conversations<br><code>argus.mind.memory</code>, <code>argus.mind.embed</code></td><td>Stage, <b>Argus mind</b></td><td>on, auto</td><td>Memory and search by meaning.</td></tr>
+<tr><td>Hard questions<br><code>argus.mind.cloud</code></td><td>Stage, <b>Argus mind</b></td><td>hard</td><td>Local first, cloud for hard ones / never / ask first.</td></tr>
+<tr><td>Weather, news, scores<br><code>argus.mind.live</code>, <code>units</code>, <code>news</code></td><td>Stage, <b>Argus mind</b>, Settings</td><td>on, us, bbc</td><td>Live answers.</td></tr>
+<tr><td>Coding agent, edits<br><code>argus.mind.buildAgent</code>, <code>buildMode</code></td><td>Stage, <b>Argus mind</b>, Settings</td><td>claude, acceptEdits</td><td>For "build me ...".</td></tr>
+<tr><td>Self-improvement<br><code>argus.selfImprove</code>, <code>argus.mind.ownSkills</code></td><td>Stage, <b>Argus mind</b></td><td>overnight, on</td><td>overnight / auto / asked; draft own skills.</td></tr>
+<tr><td>Reminders<br><code>argus.mind.remindMin</code></td><td>Stage, <b>Argus mind</b>, Inbox</td><td>10</td><td>Minutes before an event (0 = off).</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Make Argus the companion. Say <span class="say">"status report"</span>. Check the spoken briefing and the panel.</li>
+<li>Say <span class="say">"Hey Argus, what time is it?"</span>, then <span class="say">"and the date?"</span> without the wake word. Say <span class="say">"that's all"</span>.</li>
+<li>Press <b>Learn my voice</b> and read the lines. Have someone else speak a command. Argus should ignore it.</li>
+<li>Open SignalRGB. Say <span class="say">"set the lights to red"</span>, then <span class="say">"lights off"</span> and <span class="say">"lights on"</span>.</li>
+<li>Say <span class="say">"engage gaming protocol"</span>, then <span class="say">"stand down"</span>.</li>
+<li>Start a Steam game. Within 30 seconds the bubble should say Gaming performance is on. Close the game and wait for the switch back.</li>
+<li>Say <span class="say">"guardian status"</span> and <span class="say">"show me the hogs"</span>.</li>
+<li>Say <span class="say">"find the bluetooth settings"</span>. Then say <span class="say">"Hey Argus, open Notepad and type hello"</span> and press <b>Esc</b> halfway.</li>
+<li>Say <span class="say">"what games do I have"</span>, then <span class="say">"start my last game"</span>.</li>
+<li>Say <span class="say">"what did I say about the lights"</span>, then <span class="say">"what's the weather tomorrow"</span>.</li>
+</ol>
+<p>{AUTO} Talk: <code>tests/ui/argusTalk.test.mjs</code>, <code>argusTalkScreen.test.mjs</code> {R:tests/ui/argusTalk.test.mjs}. Control: <code>argusControl.test.mjs</code>, <code>argusControlScreen.test.mjs</code>, <code>argusControlVoice.test.mjs</code> {R:tests/ui/argusControl.test.mjs}. Guardian: <code>argusGuardian.test.mjs</code>, <code>argusGuardianScreen.test.mjs</code> {R:tests/ui/argusGuardian.test.mjs}. Hands: <code>argusHands.test.mjs</code>, <code>argusHandsScreen.test.mjs</code> and 19 Rust tests {R:tests/ui/argusHands.test.mjs}. Mind: <code>argusMind.test.mjs</code>, <code>argusMindInbox.test.mjs</code>, <code>argusMindLive.test.mjs</code>, <code>argusMindScreen.test.mjs</code>, <code>argusMindVoice.test.mjs</code> {R:tests/ui/argusMind.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Live SignalRGB calls, its link format, and whether its API needs SignalRGB Pro have not been checked.</li>
+<li>{NT} Home Assistant has never run against a real hub. You do not own one yet.</li>
+<li>{NT} Game detection on your real folders, and the voice-server pause and restart, are untested.</li>
+<li>{NT} LibreHardwareMonitor temperatures, the Security log as administrator, and the camera intruder log are untested end to end.</li>
+<li>{NT} No real app was operated by Hands. The tests use fakes. The corner fling and the banner on four monitors are untested.</li>
+<li>{NT} Game Bar and Discord keys over full-screen games are untested. PresentMon is not installed.</li>
+<li>{NT} Real mail servers, Discord and Phone Link notifications, embeddings, voice-started Code mode and a real overnight self-improvement run are untested.</li>
+<li>{NT} The open-meteo weather call has not run inside the app yet.</li>
+<li>Outlook.com mail needs OAuth sign-in, which is not built.</li>
+<li>With <b>Gaming pauses the Orpheus voice servers</b> on, Argus's main voice falls back until AI mode {R:src/components/argus/ControlCard.tsx}.</li>
+<li>Your answer 16, other devices, was skipped and not built.</li>
+<li>"Free up my GPU" belongs to Guardian's hog list. "Free up the graphics card" belongs to Gaming performance. Which one wins for near wordings is not confirmed {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Argus briefings", "<span class=\"say\">\"status report\"</span>; automatic morning and evening briefings"],
+["Argus personality", "<span class=\"say\">\"be a butler\"</span> / <span class=\"say\">\"be professional\"</span> / <span class=\"say\">\"adapt to me\"</span>"],
+["How often Argus speaks up", "<span class=\"say\">\"be more proactive\"</span> / <span class=\"say\">\"only speak when I ask\"</span>"],
+["Conversation without the wake word", "Say \"Hey Argus\" once, keep talking; <span class=\"say\">\"that's all\"</span> ends it"],
+["Voice lock (voiceprint)", "<b>Argus: talk</b> card, <b>Learn my voice</b>; <span class=\"say\">\"only listen to my voice\"</span>"],
+["Protocols", "<span class=\"say\">\"engage gaming protocol\"</span>; <span class=\"say\">\"stand down\"</span>; <span class=\"say\">\"create a protocol called ...\"</span>"],
+["SignalRGB lights by voice", "<span class=\"say\">\"set the lights to red\"</span>, <span class=\"say\">\"lights off\"</span>, <span class=\"say\">\"rainbow mode\"</span>"],
+["Gaming and AI performance", "<span class=\"say\">\"gaming performance on\"</span> / <span class=\"say\">\"AI performance mode\"</span>; automatic when a game starts"],
+["Home Assistant", "<b>Control</b> card: address + token; <span class=\"say\">\"turn on the desk lamp\"</span>"],
+["Guardian PC health and hogs", "<span class=\"say\">\"guardian status\"</span>, <span class=\"say\">\"show me the hogs\"</span>, <span class=\"say\">\"run a security check\"</span>"],
+["Away briefing", "<span class=\"say\">\"guard my PC\"</span>; <span class=\"say\">\"what happened while I was away\"</span>"],
+["Argus operates apps (Hands)", "<span class=\"say\">\"Hey Argus, open Notepad and type hello\"</span>; stop with <span class=\"say\">\"hands off\"</span> or Esc"],
+["Games by voice", "<span class=\"say\">\"launch Valorant\"</span>, <span class=\"say\">\"record that\"</span>, <span class=\"say\">\"mute Discord\"</span>"],
+["Memory, inbox and calendar", "<span class=\"say\">\"what did I say about ...\"</span>, <span class=\"say\">\"check my email\"</span>, <span class=\"say\">\"what's on my calendar\"</span>"],
+["Research, building and own skills", "<span class=\"say\">\"deep research on ...\"</span>, <span class=\"say\">\"build me ...\"</span>, <span class=\"say\">\"learn how to ...\"</span>"]
+]</script>

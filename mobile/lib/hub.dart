@@ -2,6 +2,8 @@
 // (fast, streaming), otherwise the sync server (relay through phone_requests
 // and the snapshots the PC publishes every minute). Mode: auto / live / server.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,7 +11,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'live_link.dart';
 import 'omnex_api.dart';
+import 'voice_api.dart';
 import 'updates.dart';
+import 'wake.dart';
 import 'phone_notify.dart';
 
 enum LinkMode { auto, live, server }
@@ -25,7 +29,9 @@ class ChatUpdate {
   final String text;
   final bool done;
   final String? error;
-  ChatUpdate(this.conversationId, this.text, {this.done = false, this.error});
+  /// N206: waiting for the home AI ("2 ahead of you, about 1 min"); null once the answer starts.
+  final String? wait;
+  ChatUpdate(this.conversationId, this.text, {this.done = false, this.error, this.wait});
 }
 
 class ModelGroup {
@@ -74,9 +80,55 @@ class Hub extends ChangeNotifier {
   bool _started = false;
   Future<void>? _refreshing;
 
-  Hub({OmnexApi? api, LiveLink Function(LiveHost host)? newLink})
+  /// Phone voice update: a PC paired with a code (works while the sync server is down).
+  PairedPc? paired;
+  final PairStore? pairStore;
+
+  Hub({OmnexApi? api, LiveLink Function(LiveHost host)? newLink, this.pairStore})
       : api = api ?? OmnexApi(),
-        _newLink = newLink ?? ((h) => LiveLink(h, () async => Supabase.instance.client.auth.currentSession?.accessToken));
+        _newLink = newLink ?? _defaultLink;
+
+  static Hub? _current;
+
+  static LiveLink _defaultLink(LiveHost h) => LiveLink(h, () async {
+        // The paired PC's own token when this is that PC; otherwise the Omnex sign-in.
+        final p = _current?.paired;
+        if (p != null && p.fingerprint == h.fingerprint) return p.token;
+        return Supabase.instance.client.auth.currentSession?.accessToken;
+      }, device: () async => (await SharedPreferences.getInstance()).getString('device.id'));
+
+  /// Loads the paired PC (once at start-up). Tests pass a [PairStore] or none.
+  Future<void> loadPaired() async {
+    _current = this;
+    final s = pairStore;
+    if (s == null) return;
+    paired = await s.load();
+    notifyListeners();
+  }
+
+  Future<void> setPaired(PairedPc? p) async {
+    _current = this;
+    final s = pairStore;
+    if (s != null) {
+      if (p == null) {
+        await s.forget();
+      } else {
+        await s.save(p);
+      }
+    }
+    paired = p;
+    host = null; // reconnect with the new host and token
+    _live?.close();
+    _live = null;
+    notifyListeners();
+    if (p != null) {
+      if (_started) {
+        await refreshLink();
+      } else {
+        await start();
+      }
+    }
+  }
 
   String? get effectiveTheme => themeOverride ?? theme;
 
@@ -188,9 +240,18 @@ class Hub extends ChangeNotifier {
     connecting = true;
     notifyListeners();
     try {
-      final s = await api.settings(['ui.theme', 'mobile.liveHost']);
-      theme = s['ui.theme'];
-      final h = LiveHost.parse(s['mobile.liveHost']);
+      Map<String, String?> s = const {};
+      Object? syncError;
+      try {
+        s = await api.settings(['ui.theme', 'mobile.liveHost']);
+      } catch (e) {
+        syncError = e;
+      }
+      final synced = LiveHost.parse(s['mobile.liveHost']);
+      // Phone voice update: a PC paired with a code works without the sync server.
+      final h = paired?.asHost(synced: synced) ?? synced;
+      if (syncError != null && h == null) throw syncError;
+      if (s.containsKey('ui.theme')) theme = s['ui.theme'];
       if (mode == LinkMode.server || h == null) {
         _live?.close();
         _live = null;
@@ -329,6 +390,50 @@ class Hub extends ChangeNotifier {
   /// Runs a PC control (automation, task action, server, emergency stop).
   /// 5.12: falls back to the sync server only when the live request never reached the PC,
   /// so a control can't run twice.
+  /// Phone voice update: one voice turn on the PC (src-tauri/src/phone_voice.rs).
+  Future<VoiceReply> voice(Map<String, dynamic> body) async {
+    final v = await _viaLive((l) => l.post('/v1/voice', body, timeout: const Duration(seconds: 75)));
+    return VoiceReply.parse(v);
+  }
+
+  /// Phone voice 9.5: a voice turn with the reply's voice streamed (src-tauri/src/phone_voice_stream.rs).
+  Stream<SseEvent> voiceStream(Map<String, dynamic> body) async* {
+    final l = _live;
+    if (l == null || l.base == null) throw LiveError('Not connected to your PC.');
+    try {
+      yield* l.stream('/v1/voice/stream', body);
+    } catch (e) {
+      _dropLive(e);
+      rethrow;
+    }
+  }
+
+  /// Phone voice 9.5: only what was said (whisper on the PC), for commands the phone does itself.
+  Future<String> voiceHear(Uint8List wav) async {
+    final v = await _viaLive((l) => l.post('/v1/voice/hear', {'audio': base64Encode(wav)}, timeout: const Duration(seconds: 12)));
+    return v is Map ? '${v['heard'] ?? ''}' : '';
+  }
+
+  /// Phone companion: CRT Bot's check-in (what he's doing, his mood, the last time at the desk, his alerts).
+  /// Live link only; without it the screen uses the short version in the synced PC status.
+  Future<Map<String, dynamic>> companion() async => Map<String, dynamic>.from((await _viaLive((l) => l.get('/v1/companion'))) as Map);
+
+  /// Phone companion: poke, wave, hi, handoff or back (he acts it out on the PC).
+  Future<dynamic> companionOp(String op) => _viaLive((l) => l.post('/v1/companion', {'op': op}, timeout: const Duration(seconds: 10)));
+
+  /// Phone companion: a camera game on the phone, linked to the PC, plays the same move there (rps_rock, trophy…).
+  Future<dynamic> companionPlay(String anim) => _viaLive((l) => l.post('/v1/companion', {'op': 'play', 'anim': anim}, timeout: const Duration(seconds: 5)));
+
+  /// Phone as the PC's camera: whether the PC wants pictures now, and how many a second and how wide.
+  Future<Map<String, dynamic>> cameraAsk() async => Map<String, dynamic>.from((await _viaLive((l) => l.get('/v1/camera'))) as Map);
+
+  /// Phone as the PC's camera: one JPEG picture. The answer says whether to go on.
+  Future<Map<String, dynamic>> cameraFrame(List<int> jpeg, String device) async => Map<String, dynamic>.from(
+      (await _viaLive((l) => l.postBytes('/v1/camera/frame', jpeg, 'image/jpeg', headers: {'x-omnex-device-name': device}))) as Map);
+
+  /// Phone voice update: home AI engines, graphics card mode and Learn (src-tauri/src/phone_extras.rs).
+  Future<dynamic> pcx(Map<String, dynamic> action) => _viaLive((l) => l.post('/v1/pcx', action, timeout: const Duration(minutes: 2)));
+
   Future<dynamic> control(Map<String, dynamic> action) async {
     _requireRoute();
     if (live) {
@@ -383,8 +488,10 @@ class Hub extends ChangeNotifier {
     final l = _live;
     if (live && l != null) {
       String? conv = conversationId;
+      String? answerId;
       final buf = StringBuffer();
       var viaRelay = false;
+      Object? lost;
       try {
         await for (final e in l.chat({
           'conversationId': conversationId,
@@ -400,8 +507,12 @@ class Hub extends ChangeNotifier {
         })) {
           final d = e['data'];
           switch (e['event']) {
+            case 'queue':
+              // N206: the home AI is answering someone else first.
+              yield ChatUpdate(conv, '', wait: queueLine(d is Map<String, dynamic> ? d : null));
             case 'conversation':
               conv = d['conversationId'] as String?;
+              answerId = d['messageId'] as String?;
               _stream = d['streamId'] as String?;
               yield ChatUpdate(conv, '');
             case 'delta':
@@ -421,7 +532,27 @@ class Hub extends ChangeNotifier {
       } catch (e) {
         _stream = null;
         _dropLive(e);
-        rethrow;
+        // N206: lost mid-answer (mobile data dropped): the PC keeps answering and saves it in the chat.
+        if (!canRecover(conv, answerId, e)) rethrow;
+        lost = e;
+      }
+      if (lost != null) {
+        yield ChatUpdate(conv, buf.toString(), wait: 'Connection lost. Your PC keeps answering; fetching it from the chat…');
+        final end = DateTime.now().add(const Duration(minutes: 10));
+        while (DateTime.now().isBefore(end)) {
+          await Future.delayed(relayPoll);
+          try {
+            final m = (await messages(conv!)).where((x) => x['id'] == answerId).firstOrNull;
+            final status = m?['status'] as String?;
+            if (m == null || status == 'streaming' || status == 'pending') continue;
+            yield ChatUpdate(conv, (m['content'] ?? '') as String, done: true, error: status == 'error' ? (m['error'] as String? ?? 'The AI returned an error.') : null);
+            return;
+          } catch (_) {
+            // Still offline: try again.
+          }
+        }
+        yield ChatUpdate(conv, buf.toString(), done: true, error: 'No connection yet. The answer will be in this chat once your phone reconnects.');
+        return;
       }
       if (!viaRelay) {
         yield ChatUpdate(conv, buf.toString(), done: true);
@@ -434,6 +565,8 @@ class Hub extends ChangeNotifier {
           'privacy': privacy,
           'web': web,
           'phone': ?phone,
+          // N206: per-device limits for the home AI.
+          'device': ?await _deviceId(),
           // Through the sync server one photo travels in the request (keep it small).
           if (images.isNotEmpty) 'image': {'name': images.first.name, 'data': images.first.data},
         });
@@ -463,6 +596,15 @@ class Hub extends ChangeNotifier {
       if (done) return;
     }
     yield ChatUpdate(conv, '', done: true, error: 'No reply yet. It will appear in this chat once your PC syncs.');
+  }
+
+  /// N206: this phone's id for the home AI's per-device limits; never blocks a send.
+  Future<String?> _deviceId() async {
+    try {
+      return await api.deviceId();
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> cancelChat() async {

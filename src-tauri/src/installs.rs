@@ -11,6 +11,21 @@ use tauri::AppHandle;
 
 use crate::error::{AppError, AppResult};
 
+/// The owner's game and app tools (engines, SDKs, editors, design and audio).
+pub(crate) mod maker;
+/// Where an app gets installed (the install dialog) and winget installs into that folder.
+pub(crate) mod place;
+/// Verified downloads Omnex places itself (local voice tools, RustDesk), their detection, move and uninstall.
+pub(crate) mod downloads;
+/// The voice lab's servers and the running-services list.
+pub(crate) mod voicelab;
+/// Pause and cancel for a download in progress, Show folder and running services' memory (Launcher look).
+pub(crate) mod jobs;
+/// Coding agents Omnex installs with npm from a fixed list (OpenCode, Pi, Gemini CLI, Codex CLI).
+pub(crate) mod npm;
+/// Starts whisper.cpp's speech server (127.0.0.1:8081) from the files the Installs page placed.
+pub(crate) mod speech_server;
+
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallStatus {
@@ -216,6 +231,25 @@ async fn omniroute() -> InstallStatus {
     s
 }
 
+/// An npm tool from npm.rs: installed when every program it adds is found (Pi needs pi and pi-acp).
+async fn npm_tool(id: &str) -> InstallStatus {
+    let Some(p) = npm::package(id) else { return status(id) };
+    let mut dirs = npm::global_dirs();
+    dirs.push(home().map(|h| h.join(".local/bin")));
+    let mut s = program(id, &exe(p.programs[0]), &dirs, &["--version"]).await;
+    let missing: Vec<&str> = p.programs[1..].iter().copied().filter(|n| find(&exe(n).iter().map(String::as_str).collect::<Vec<_>>(), &dirs).is_none()).collect();
+    if s.installed == Some(true) && !missing.is_empty() {
+        s.installed = Some(false);
+        s.detail = Some(format!("{} is here but {} is missing. Install again to add it.", p.programs[0], missing.join(", ")));
+    }
+    s
+}
+
+/// Graphics drivers: Omnex can't read the driver version, so these are links to the maker's page.
+fn gpu_driver(id: &str) -> InstallStatus {
+    InstallStatus { id: id.into(), applies: cfg!(windows), detail: Some("Keep your graphics driver current from the maker's page; Omnex can't tell its version.".into()), ..Default::default() }
+}
+
 async fn omnex_mobile(app: &AppHandle) -> InstallStatus {
     use tauri::Manager;
     let mut s = status("omnex-mobile");
@@ -245,7 +279,10 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
     let node_x = [env_dir("ProgramFiles", "nodejs")];
     let lms_app = local("Programs/LM Studio/LM Studio.exe").filter(|p| p.exists()).or_else(|| Some(PathBuf::from("/Applications/LM Studio.app")));
     let (ollama_port, lms_port) = (runtime_port(&app, "ollama", 11434), runtime_port(&app, "lmstudio", 1234));
-    let (w, t, o, l, g, cc, cx, n, orr, d, m) = tokio::join!(
+    let uv_x = [h(".local/bin"), h(".cargo/bin"), local("Microsoft/WinGet/Links")];
+    let uv_n = exe("uv");
+    let (oc, gem, pi) = tokio::join!(npm_tool("opencode"), npm_tool("gemini-cli"), npm_tool("pi"));
+    let (w, t, o, l, g, cc, cx, n, orr, d, m, tools, uv) = tokio::join!(
         webview2(),
         tailscale(),
         local_runtime("ollama", &ollama_n, &ollama_x, Some(PathBuf::from("/Applications/Ollama.app")), ollama_port),
@@ -257,10 +294,45 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
         omniroute(),
         docker(),
         omnex_mobile(&app),
+        maker::statuses(),
+        program("uv", &uv_n, &uv_x, &["--version"]),
     );
-    let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m];
+    let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m, uv, oc, gem, pi, gpu_driver("gpu-nvidia"), gpu_driver("gpu-amd")];
+    all.extend(tools);
+    // Local voice generation: whisper.cpp, llama.cpp, Orpheus, SNAC, Chatterbox and the voice lab.
+    let (voice, roots) = {
+        use tauri::Manager;
+        downloads::statuses(&app.state::<crate::storage::Db>()).await
+    };
+    // Voice control's free natural voice (sherpa-onnx + Kokoro): the folder it was installed to, else the
+    // folders the voice tools live in (the owner's tools folder next to the voice lab).
+    {
+        use tauri::Manager;
+        let own = crate::voice_tts::installed(&app.state::<crate::storage::Db>());
+        let more = if own.iter().any(|(_, p)| p.is_none()) { downloads::natural_in(&roots) } else { Vec::new() };
+        for (id, path) in own {
+            let path = path.or_else(|| more.iter().find(|(m, _)| *m == id).and_then(|(_, p)| p.clone()));
+            let mut s = status(id);
+            s.installed = Some(path.is_some());
+            s.path = path;
+            all.push(s);
+        }
+    }
+    // Python 3.11 that uv manages (the Chatterbox environment runs on it) counts as Python 3.11.
+    let mut voice = voice;
+    if let Some(k) = voice.iter().position(|s| s.id == "python311-venv") {
+        let v = voice.remove(k);
+        if let Some(p) = all.iter_mut().find(|s| s.id == "python311" && s.installed != Some(true) && v.installed == Some(true)) {
+            p.installed = Some(true);
+            p.version = v.version;
+            p.path = v.path;
+            p.detail = Some("Found through a Python environment (uv manages this Python).".into());
+        }
+    }
+    all.extend(voice);
     // 5.5: switched-off providers (OmniRoute) aren't offered.
     all.retain(|s| crate::providers::enabled(&s.id));
+    jobs::remember_paths(&all);
     Ok(all)
 }
 
@@ -278,7 +350,28 @@ pub(crate) fn download_url(id: &str) -> Option<&'static str> {
         "omniroute" => "https://github.com/diegosouzapw/OmniRoute",
         "docker" => "https://www.docker.com/products/docker-desktop/",
         "omnex-mobile" => "https://github.com/AidenStickel/Omnex/releases/latest",
-        _ => return None,
+        "voice-runtime" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4",
+        "voice-kokoro" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+        "voice-kokoro-small" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+        "voice-asr-parakeet" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models",
+        "voice-asr-live" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models",
+        "whisper-cpp" => "https://github.com/ggml-org/whisper.cpp/releases/tag/b5907",
+        "whisper-base-en" => "https://huggingface.co/ggerganov/whisper.cpp",
+        "llama-cpp" => "https://github.com/ggml-org/llama.cpp/releases/tag/b13707",
+        "orpheus-ft" => "https://huggingface.co/unsloth/orpheus-3b-0.1-ft-GGUF",
+        "snac-24khz" => "https://huggingface.co/onnx-community/snac_24khz-ONNX",
+        "orpheus-pretrained" => "https://huggingface.co/unsloth/orpheus-3b-0.1-pretrained",
+        "chatterbox" => "https://github.com/resemble-ai/chatterbox",
+        "voicelab" => "https://github.com/canopyai/Orpheus-TTS",
+        "rustdesk" => "https://github.com/rustdesk/rustdesk/releases/tag/1.5.5",
+        "uv" => "https://docs.astral.sh/uv/getting-started/installation/",
+        // New PC setup: coding agents (npm) and graphics drivers (link only).
+        "opencode" => "https://opencode.ai/docs/",
+        "gemini-cli" => "https://github.com/google-gemini/gemini-cli",
+        "pi" => "https://github.com/earendil-works/pi",
+        "gpu-nvidia" => "https://www.nvidia.com/en-us/drivers/",
+        "gpu-amd" => "https://www.amd.com/en/support/download/drivers.html",
+        other => return maker::rule(other).map(|r| r.url),
     })
 }
 
@@ -304,7 +397,7 @@ mod tests {
 
     #[test]
     fn every_item_has_an_https_download_page() {
-        for id in ["webview2", "tailscale", "ollama", "lmstudio", "git", "claude-cli", "codex-cli", "node", "omniroute", "docker", "omnex-mobile"] {
+        for id in ["webview2", "tailscale", "ollama", "lmstudio", "git", "claude-cli", "codex-cli", "node", "omniroute", "docker", "omnex-mobile", "opencode", "gemini-cli", "pi", "gpu-nvidia", "gpu-amd"] {
             assert!(download_url(id).is_some_and(|u| u.starts_with("https://")), "{id}");
         }
         assert!(download_url("https://evil.example").is_none());
@@ -341,7 +434,10 @@ mod machine_probe {
             program("node", &exe("node"), &[env_dir("ProgramFiles", "nodejs")], &["--version"]).await,
             omniroute().await,
             docker().await,
-        ] {
+        ]
+        .into_iter()
+        .chain(maker::statuses().await)
+        {
             println!("{:<11} installed={:?} running={:?} version={:?} detail={:?}", s.id, s.installed, s.running, s.version, s.detail);
         }
     }

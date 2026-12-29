@@ -1,0 +1,75 @@
+<section>
+<h2 id="look">3. How he looks and moves</h2>
+<p class="grp-intro">Argus is drawn live on a transparent window, about 60 times a second while he is busy [1], [7]. He is made of rings that react to his voice and to yours. The look on the real desktop has not been checked yet {NT}.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 640 250" width="600" height="234" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<g transform="translate(125,125)" fill="none" stroke-linecap="round">
+<circle r="110" stroke="#2fe6ff" stroke-width="1" stroke-dasharray="1 5" opacity="0.8"/>
+<circle r="96" stroke="#2fe6ff" stroke-width="1" opacity="0.7"/>
+<circle r="96" stroke="#bff8ff" stroke-width="4" stroke-dasharray="2 98" opacity="0.9"/>
+<circle r="82" stroke="#2fe6ff" stroke-width="7" stroke-dasharray="90 39" opacity="0.55"/>
+<circle r="64" stroke="#2fe6ff" stroke-width="1.2" opacity="0.8"/>
+<circle r="58" stroke="#2fe6ff" stroke-width="9" stroke-dasharray="1.2 3.8" opacity="0.6"/>
+<circle r="44" stroke="#2fe6ff" stroke-width="1" stroke-dasharray="4 4" opacity="0.8"/>
+<circle r="34" stroke="#7ff0ff" stroke-width="2" opacity="0.9"/>
+<circle r="18" fill="#2fe6ff" opacity="0.35" stroke="none"/>
+<circle r="10" fill="#dffcff" stroke="none"/>
+</g>
+<g fill="#cfe9ef">
+<line x1="235" y1="20" x2="300" y2="20" stroke="#47606a"/><text x="305" y="24">L0 outer tick ring</text>
+<line x1="221" y1="50" x2="300" y2="50" stroke="#47606a"/><text x="305" y="54">L1 thin circle with 6 orbiting data blips (the idle "busy HUD")</text>
+<line x1="207" y1="80" x2="300" y2="80" stroke="#47606a"/><text x="305" y="84">L2 four segmented arcs; a radar sweep runs here while he thinks</text>
+<line x1="189" y1="110" x2="300" y2="110" stroke="#47606a"/><text x="305" y="114">L3 inner circle with a sweeping arc at idle</text>
+<line x1="183" y1="140" x2="300" y2="140" stroke="#47606a"/><text x="305" y="144">L4 72 radial bars: wobble, follow your mic, flicker while thinking</text>
+<line x1="169" y1="170" x2="300" y2="170" stroke="#47606a"/><text x="305" y="174">L5 dashed ring</text>
+<line x1="159" y1="200" x2="300" y2="200" stroke="#47606a"/><text x="305" y="204">L6 inner ring that flares on stressed syllables</text>
+<line x1="135" y1="230" x2="300" y2="230" stroke="#47606a"/><text x="305" y="234">L7 glowing core: flares with his voice, your mic and emphasis</text>
+</g>
+</svg>
+</div>
+<p class="small">Figure 1. The eight ring layers, drawn by the guide writer from the layer list in the drawing code [5]. Sizes and spacing are approximate {INF}.</p>
+
+<h3>His five states</h3>
+<table>
+<thead><tr><th>State</th><th>Color</th><th>What you see</th><th>When</th></tr></thead>
+<tr><td><b>Idle</b></td><td>Cyan (47, 230, 255)</td><td>The "busy HUD": rings rotate, blips orbit, an arc sweeps the inner circle.</td><td>Nothing is happening.</td></tr>
+<tr><td><b>Listening</b></td><td>Teal (47, 214, 184)</td><td>The rings tighten to 92%. The radial bars follow your mic. Ripples run inward on your loud syllables.</td><td>After the wake word, a click, or during a follow-up.</td></tr>
+<tr><td><b>Thinking</b></td><td>Blue-cyan (60, 205, 255)</td><td>A radar beam sweeps the big arc ring with a fading tail.</td><td>A command or question is being worked on.</td></tr>
+<tr><td><b>Speaking</b></td><td>Cyan-white (200, 250, 255)</td><td>The bars unfold into a wave ring of 4 strands. The peaks follow his voice. The other rings fade by 78%.</td><td>He talks.</td></tr>
+<tr><td><b>Error</b></td><td>Amber (255, 176, 46)</td><td>The core blinks amber for 2.5 s.</td><td>Something failed.</td></tr>
+</table>
+<p>The priority is speaking, then error, then listening, then thinking, then idle [5]. Colors ease from one state to the next [1].</p>
+
+<h3>How the rings follow voices</h3>
+<ul class="tight">
+<li><b>His voice:</b> the speech is split into 12 frequency bands from 90 Hz to 5.2 kHz every 30 ms [8]. The bands are spread to 36 and mirrored to 72 bars [5].</li>
+<li><b>Emphasis:</b> a syllable louder than 1.45 times the running average (and above 0.08) flashes the core and pops the ring. This happens at most every 190 ms [1], [5].</li>
+<li><b>Your voice:</b> while he listens, the bars follow your mic level. A loud peak sends a ripple inward, at most every 170 ms [5].</li>
+<li><b>Tone:</b> calm, neutral, excited and sorry change only the speed and strength. Words like "sorry", "can't", "failed" or "error" in his reply pick the sorry tone [5].</li>
+</ul>
+
+<h3>Waking, sleeping and moving</h3>
+<table class="sm">
+<tr><td class="nw"><b>Wake</b></td><td>The layers draw in one by one over 1.8 s. The core ignites with a small pulse [1], [5].</td></tr>
+<tr><td class="nw"><b>Sleep</b></td><td>The boot runs backward over 1.2 s and leaves a dim dot. Moving the mouse within 0.6 times his size wakes him [5], [7].</td></tr>
+<tr><td class="nw"><b>Drag</b></td><td>He tilts toward the drag and leaves a faint light trail [1], [7].</td></tr>
+<tr><td class="nw"><b>Drop</b></td><td>A shockwave ripple and a small pop. He floats where you drop him. The spot is saved. You cannot throw him [7].</td></tr>
+<tr><td class="nw"><b>Bob</b></td><td>A gentle bob of 0.8% of his size while you are not dragging him [7].</td></tr>
+<tr><td class="nw"><b>Click-through</b></td><td>Clicks pass through him except on the ring. While he sleeps only the small dot catches the mouse [4], [7].</td></tr>
+<tr><td class="nw"><b>Light wallpapers</b></td><td>A thin dark-navy edge under every cyan line keeps him readable [1], [5].</td></tr>
+<tr><td class="nw"><b>Frame rate</b></td><td>About 60 fps while lively. About 8 fps when settled or asleep, to save power [7].</td></tr>
+<tr><td class="nw"><b>Sounds</b></td><td>Argus makes no sprite sound effects [7].</td></tr>
+</table>
+
+<h3>Size</h3>
+<ul class="tight">
+<li>The <b>Size</b> slider in the Character card goes from 120 to 400 px in steps of 10. The default is 400 px [4], [11].</li>
+<li><span class="say">"get bigger"</span> and <span class="say">"get smaller"</span> step through 120, 160, 200, 250, 300, 350 and 400 px [4], [40].</li>
+<li>At either end he says <span class="reply">"That's as big as I get."</span> or <span class="reply">"That's as small as I get."</span> [40].</li>
+<li>His window is 1.3 times the ring, so the glow has room [4].</li>
+</ul>
+
+<h3>The Live Stage preview</h3>
+<p>The Companion page shows a live preview of Argus. It has state chips (Idle, Listening, Thinking, Speaking, Error, Sleep), a tone picker (Calm, Neutral, Excited, Apologetic) and a "Light wallpaper" check [7], [11]. Use it to see every state without talking to him.</p>
+</section>

@@ -1,0 +1,397 @@
+{
+ "generated": "2026-12-28",
+ "note": "Scores: rules only (baseline) vs the model step replaying recorded answers (after) and the last live run. Latency is per model call during the recording run; Ollama may have been shared with other programs then (spec 2026-12-27-understanding.md has the uncontended numbers).",
+ "phrases": 256,
+ "models": {
+  "quick": "qwen3:4b",
+  "hard": "qwen4:35b-a3b"
+ },
+ "baseline": {
+  "overall": 89.5,
+  "right": 229,
+  "n": 256,
+  "areas": {
+   "apps": {
+    "n": 28,
+    "ok": 26,
+    "pct": 92.9
+   },
+   "briefings": {
+    "n": 6,
+    "ok": 6,
+    "pct": 100
+   },
+   "camera": {
+    "n": 15,
+    "ok": 14,
+    "pct": 93.3
+   },
+   "companion": {
+    "n": 16,
+    "ok": 16,
+    "pct": 100
+   },
+   "gestures": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "lights": {
+    "n": 17,
+    "ok": 16,
+    "pct": 94.1
+   },
+   "media": {
+    "n": 18,
+    "ok": 17,
+    "pct": 94.4
+   },
+   "mishear": {
+    "n": 14,
+    "ok": 0,
+    "pct": 0
+   },
+   "monitors": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "noise": {
+    "n": 14,
+    "ok": 11,
+    "pct": 78.6
+   },
+   "notes": {
+    "n": 5,
+    "ok": 5,
+    "pct": 100
+   },
+   "pages": {
+    "n": 9,
+    "ok": 9,
+    "pct": 100
+   },
+   "protocols": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "questions": {
+    "n": 25,
+    "ok": 24,
+    "pct": 96
+   },
+   "smalltalk": {
+    "n": 20,
+    "ok": 18,
+    "pct": 90
+   },
+   "system": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "timers": {
+    "n": 14,
+    "ok": 13,
+    "pct": 92.9
+   },
+   "voice": {
+    "n": 7,
+    "ok": 6,
+    "pct": 85.7
+   },
+   "volume": {
+    "n": 16,
+    "ok": 16,
+    "pct": 100
+   }
+  },
+  "misses": [
+   "i need the calculator → chat",
+   "make chrome smaller → none",
+   "i hate this song → companion {\"op\":\"rate\"} (built-in)",
+   "i can't see anything → chat",
+   "record a video of me → ask “restore a video of me”",
+   "never mind the timer → chat",
+   "tell me something interesting → companion {\"op\":\"fact\"} (synonym)",
+   "i'm bored → companion {\"op\":\"game\"} (built-in)",
+   "i'm so tired → camera {\"op\":\"learn\",\"arg\":\"face:tired:1\"} (built-in)",
+   "hmm → small:ack",
+   "Tai Pillow → chat",
+   "blah blah → chat",
+   "eddie argus open spotify → chat",
+   "hey august turn on the lights → chat",
+   "hey argos what time is it → chat",
+   "argus paws the music → chat",
+   "volum up → chat",
+   "take a screen shoot → ask “take a screenshot”",
+   "open spot a fly → open_app {\"name\":\"spot a fly\"} (built-in)",
+   "turn of the lights → none",
+   "set a time for five minutes → none",
+   "what's the whether → chat",
+   "flip a coins → chat",
+   "show desk top → ask “show desktop”",
+   "next song please august → none",
+   "hey arcus dim the lights → chat",
+   "shush → volume {\"op\":\"mute\"} (synonym)"
+  ]
+ },
+ "after": {
+  "overall": 95.3,
+  "right": 244,
+  "n": 256,
+  "areas": {
+   "apps": {
+    "n": 28,
+    "ok": 28,
+    "pct": 100
+   },
+   "briefings": {
+    "n": 6,
+    "ok": 6,
+    "pct": 100
+   },
+   "camera": {
+    "n": 15,
+    "ok": 15,
+    "pct": 100
+   },
+   "companion": {
+    "n": 16,
+    "ok": 16,
+    "pct": 100
+   },
+   "gestures": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "lights": {
+    "n": 17,
+    "ok": 17,
+    "pct": 100
+   },
+   "media": {
+    "n": 18,
+    "ok": 17,
+    "pct": 94.4
+   },
+   "mishear": {
+    "n": 14,
+    "ok": 10,
+    "pct": 71.4
+   },
+   "monitors": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "noise": {
+    "n": 14,
+    "ok": 11,
+    "pct": 78.6
+   },
+   "notes": {
+    "n": 5,
+    "ok": 5,
+    "pct": 100
+   },
+   "pages": {
+    "n": 9,
+    "ok": 9,
+    "pct": 100
+   },
+   "protocols": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "questions": {
+    "n": 25,
+    "ok": 24,
+    "pct": 96
+   },
+   "smalltalk": {
+    "n": 20,
+    "ok": 18,
+    "pct": 90
+   },
+   "system": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "timers": {
+    "n": 14,
+    "ok": 14,
+    "pct": 100
+   },
+   "voice": {
+    "n": 7,
+    "ok": 6,
+    "pct": 85.7
+   },
+   "volume": {
+    "n": 16,
+    "ok": 16,
+    "pct": 100
+   }
+  },
+  "misses": [
+   "i hate this song → companion {\"op\":\"rate\"} (built-in)",
+   "tell me something interesting → companion {\"op\":\"fact\"} (synonym)",
+   "i'm bored → companion {\"op\":\"game\"} (built-in)",
+   "i'm so tired → camera {\"op\":\"learn\",\"arg\":\"face:tired:1\"} (built-in)",
+   "hmm → small:ack",
+   "Tai Pillow → chat",
+   "blah blah → chat",
+   "hey argos what time is it → chat",
+   "open spot a fly → open_app {\"name\":\"spot a fly\"} (built-in)",
+   "what's the whether → chat",
+   "show desk top → scroll {\"direction\":\"top\"} (understood: rewrite)",
+   "shush → volume {\"op\":\"mute\"} (synonym)"
+  ],
+  "source": "recorded answers",
+  "latencyMs": {
+   "median": 245,
+   "p90": 742,
+   "max": 1117,
+   "calls": 37,
+   "phrases": 256
+  }
+ },
+ "live": {
+  "overall": 94.5,
+  "right": 242,
+  "n": 256,
+  "areas": {
+   "apps": {
+    "n": 28,
+    "ok": 28,
+    "pct": 100
+   },
+   "briefings": {
+    "n": 6,
+    "ok": 6,
+    "pct": 100
+   },
+   "camera": {
+    "n": 15,
+    "ok": 15,
+    "pct": 100
+   },
+   "companion": {
+    "n": 16,
+    "ok": 16,
+    "pct": 100
+   },
+   "gestures": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "lights": {
+    "n": 17,
+    "ok": 17,
+    "pct": 100
+   },
+   "media": {
+    "n": 18,
+    "ok": 17,
+    "pct": 94.4
+   },
+   "mishear": {
+    "n": 14,
+    "ok": 10,
+    "pct": 71.4
+   },
+   "monitors": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "noise": {
+    "n": 14,
+    "ok": 9,
+    "pct": 64.3
+   },
+   "notes": {
+    "n": 5,
+    "ok": 5,
+    "pct": 100
+   },
+   "pages": {
+    "n": 9,
+    "ok": 9,
+    "pct": 100
+   },
+   "protocols": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "questions": {
+    "n": 25,
+    "ok": 24,
+    "pct": 96
+   },
+   "smalltalk": {
+    "n": 20,
+    "ok": 18,
+    "pct": 90
+   },
+   "system": {
+    "n": 8,
+    "ok": 8,
+    "pct": 100
+   },
+   "timers": {
+    "n": 14,
+    "ok": 14,
+    "pct": 100
+   },
+   "voice": {
+    "n": 7,
+    "ok": 6,
+    "pct": 85.7
+   },
+   "volume": {
+    "n": 16,
+    "ok": 16,
+    "pct": 100
+   }
+  },
+  "misses": [
+   "i hate this song → companion {\"op\":\"rate\"} (built-in)",
+   "tell me something interesting → companion {\"op\":\"fact\"} (synonym)",
+   "i'm bored → companion {\"op\":\"game\"} (built-in)",
+   "i'm so tired → camera {\"op\":\"learn\",\"arg\":\"face:tired:1\"} (built-in)",
+   "hmm → small:ack",
+   "OX-O-D-2 → argus_control {\"op\":\"rgb_on\"} (understood: agree)",
+   "[BLANK_AUDIO] → chat",
+   "Tai Pillow → chat",
+   "blah blah → chat",
+   "hey argos what time is it → chat",
+   "open spot a fly → open_app {\"name\":\"spot a fly\"} (built-in)",
+   "what's the whether → chat",
+   "show desk top → scroll {\"direction\":\"top\"} (understood: rewrite)",
+   "shush → volume {\"op\":\"mute\"} (synonym)"
+  ],
+  "source": "live Ollama",
+  "latencyMs": {
+   "median": 240,
+   "p90": 744,
+   "max": 1364,
+   "calls": 34
+  },
+  "modelCalls": 37,
+  "perCall": {
+   "median": 245,
+   "p90": 742,
+   "max": 1117,
+   "calls": 37,
+   "phrases": 256
+  }
+ }
+}

@@ -1,9 +1,106 @@
 //! 5.10: Code sessions — start, steer, review, pull requests, finish, and keep going on another AI.
-use super::{agent, code, emit, git, invalid, new_id, notice, s as field, Pr, Session};
+use super::{acp, agent, code, emit, git, home, invalid, new_id, notice, s as field, Pr, Session};
 use crate::{error::AppResult, storage::{now_ms, Db}};
 use serde_json::{json, Value};
 use std::{path::{Path, PathBuf}, sync::Arc};
 use tauri::{AppHandle, Manager};
+
+/// N182: one running agent: Claude Code / Codex (agent.rs) or an ACP agent (acp.rs). Sessions, Stop,
+/// the Allow / Deny cards (desktop, phone, other PCs) and the proof check use only this.
+pub trait Runner: Send + Sync {
+    fn alive(&self) -> bool;
+    fn send(&self, text: &str) -> AppResult<()>;
+    /// Answers a waiting prompt; `input` replaces the tool input (an edited plan, or answers).
+    fn answer(&self, rid: &str, allow: bool, input: Option<Value>, message: Option<&str>) -> AppResult<()>;
+    fn set_mode(&self, mode: &str);
+    fn interrupt(&self);
+    fn kill(&self);
+    /// The context window when the agent reports it (ACP usage_update); None = Omnex's estimate.
+    fn window(&self) -> Option<u64> {
+        None
+    }
+}
+
+impl Runner for agent::Proc {
+    fn alive(&self) -> bool {
+        agent::Proc::alive(self)
+    }
+    fn send(&self, text: &str) -> AppResult<()> {
+        agent::Proc::send(self, text)
+    }
+    fn answer(&self, rid: &str, allow: bool, input: Option<Value>, message: Option<&str>) -> AppResult<()> {
+        agent::Proc::answer(self, rid, allow, input, message)
+    }
+    fn set_mode(&self, mode: &str) {
+        agent::Proc::set_mode(self, mode)
+    }
+    fn interrupt(&self) {
+        agent::Proc::interrupt(self)
+    }
+    fn kill(&self) {
+        agent::Proc::kill(self)
+    }
+}
+
+impl Runner for acp::AcpProc {
+    fn alive(&self) -> bool {
+        acp::AcpProc::alive(self)
+    }
+    fn send(&self, text: &str) -> AppResult<()> {
+        acp::AcpProc::send(self, text)
+    }
+    fn answer(&self, rid: &str, allow: bool, _input: Option<Value>, message: Option<&str>) -> AppResult<()> {
+        acp::AcpProc::answer(self, rid, allow, message)
+    }
+    fn set_mode(&self, mode: &str) {
+        acp::AcpProc::set_mode(self, mode)
+    }
+    fn interrupt(&self) {
+        acp::AcpProc::interrupt(self)
+    }
+    fn kill(&self) {
+        acp::AcpProc::kill(self)
+    }
+    fn window(&self) -> Option<u64> {
+        acp::AcpProc::window(self)
+    }
+}
+
+/// N182: the agent's name for messages ("Claude Code", "Codex", "Pi").
+pub fn agent_name(agent: &str) -> String {
+    acp::agent_name(agent)
+}
+
+/// N182: is this agent (claude, codex or acp:<id>) installed here?
+fn installed(app: &AppHandle, agent_id: &str) -> AppResult<()> {
+    if acp::is_acp(agent_id) {
+        let p = acp::preset(agent_id).ok_or_else(|| invalid("That agent isn't in the agent list any more (Settings → General → Code sessions shows the list file)."))?;
+        if acp::find_command(&p.command).is_none() {
+            let how = if p.install.is_empty() { String::new() } else { format!(" Install it with: {}", p.install) };
+            return Err(invalid(format!("{} isn't installed on this PC ({} wasn't found).{how}", p.name, p.command)));
+        }
+        return Ok(());
+    }
+    let ag = agent::Agent::parse(agent_id);
+    if binary(app, ag).is_none() {
+        return Err(invalid(format!("{} isn't installed on this PC. Install it from AI & Setup → Connections.", ag.name())));
+    }
+    Ok(())
+}
+
+/// N181 + N182: Home is Claude Code on the home AI's Anthropic-format server. An ACP agent brings its
+/// own model settings, so it runs on the Cloud (like Codex).
+fn acp_not_home(agent_id: &str) -> AppResult<()> {
+    if acp::is_acp(agent_id) {
+        return Err(invalid(format!("{} uses its own model settings, so it runs on the Cloud. Pick Claude Code to run at Home.", agent_name(agent_id))));
+    }
+    Ok(())
+}
+
+/// The id a session stores for an agent the caller named (unknown names mean Claude Code, as before).
+fn agent_id_of(name: &str) -> String {
+    if acp::is_acp(name) { name.to_string() } else { agent::Agent::parse(name).id().to_string() }
+}
 
 /// The CLI for an agent (Connections → path first, then the usual places).
 pub fn binary(app: &AppHandle, a: agent::Agent) -> Option<PathBuf> {
@@ -133,13 +230,20 @@ pub fn start(a: &Value) -> AppResult<Session> {
     if prompt.is_empty() {
         return Err(invalid("Describe the task first."));
     }
-    let ag = agent::Agent::parse(&field(a, "agent"));
-    if binary(app, ag).is_none() {
-        return Err(invalid(format!("{} isn't installed on this PC. Install it from AI & Setup → Connections.", ag.name())));
-    }
+    let agent_id = agent_id_of(&field(a, "agent"));
+    installed(app, &agent_id)?;
+    let is_acp = acp::is_acp(&agent_id);
     let mode = match field(a, "mode").as_str() {
         m @ ("plan" | "ask" | "acceptEdits" | "auto") => m.to_string(),
         _ => "ask".to_string(),
+    };
+    // 5.14 (N181): Home sessions check the home AI server first (before any worktree is made).
+    let place = if home::is_home(&field(a, "place")) { home::HOME.to_string() } else { String::new() };
+    let home_ai = if place.is_empty() {
+        None
+    } else {
+        acp_not_home(&agent_id)?;
+        Some(home_ready(&agent_id, &a["homeAi"], a["force"].as_bool().unwrap_or(false))?)
     };
     let title = a["title"].as_str().filter(|t| !t.trim().is_empty()).map(str::to_string).unwrap_or_else(|| title_from(&prompt));
     let want_tree = a["worktree"].as_bool().unwrap_or(env.worktrees);
@@ -151,16 +255,19 @@ pub fn start(a: &Value) -> AppResult<Session> {
     if mode == "auto" && tree.is_none() {
         return Err(invalid("Auto runs only inside a worktree. Pick Ask or Accept edits, or turn worktrees on for this session (the folder must be a git repository)."));
     }
-    let account = super::opt(a, "account");
+    // N182: ACP agents use their own sign-in and model. N181: so does a Home session.
+    let account = super::opt(a, "account").filter(|_| home_ai.is_none() && !is_acp);
     let now = now_ms();
     let s = Session {
         id: new_id(),
         env_id: env.id.clone(),
         title,
-        agent: ag.id().into(),
+        agent: agent_id.clone(),
         account_label: account_label(app, account.as_deref()),
         account,
-        model: super::opt(a, "model").filter(|m| m != "smart"),
+        model: super::opt(a, "model").filter(|m| m != "smart" && home_ai.is_none() && !is_acp),
+        place,
+        home_ai: home_ai.clone(),
         effort: super::opt(a, "effort").unwrap_or_else(|| "high".into()),
         mode,
         status: "queued".into(),
@@ -186,6 +293,9 @@ pub fn start(a: &Value) -> AppResult<Session> {
     };
     c.save();
     c.push(&s.id, json!({"t": "user", "text": prompt}));
+    if let Some(h) = &home_ai {
+        c.push(&s.id, json!({"t": "note", "text": format!("Runs at Home on {} ({}).", h.model, h.base_url)}));
+    }
     if let Some(t) = &tree {
         c.push(&s.id, json!({"t": "note", "text": format!("Working in its own worktree on branch {} (from {}).", t.branch, t.base_branch.clone().unwrap_or_else(|| t.base.chars().take(8).collect()))}));
     }
@@ -198,48 +308,42 @@ pub fn start(a: &Value) -> AppResult<Session> {
     c.session(&s.id)
 }
 
+/// 5.14 (N181): Claude Code's config folder for Home sessions (`<data>/code/home-ai`), so no cloud
+/// account's sign-in or settings reach the home server.
+fn home_config_dir() -> AppResult<PathBuf> {
+    let d = code()?.dir.join(home::CONFIG_DIR);
+    std::fs::create_dir_all(&d)?;
+    Ok(d)
+}
+
+/// 5.14 (N181): the Home AI settings for a start, after asking the server: the model name comes from
+/// the server's list when none was typed; a missing server stops the start, a loading one warns.
+fn home_ready(agent: &str, v: &Value, force: bool) -> AppResult<home::HomeAi> {
+    let mut h = home::HomeAi::from_value(v);
+    let c = home::check(&h.base_url);
+    if h.model.is_empty() {
+        h.model = c.models.first().cloned().unwrap_or_default();
+    }
+    home::gate(agent, &c, &h.model, force).map_err(invalid)?;
+    Ok(h)
+}
+
 /// Starts (or restarts) the process for a session and optionally sends a first message.
 fn launch(id: &str, first: Option<&str>) -> AppResult<()> {
     let c = code()?;
     let app = super::app().ok_or_else(|| invalid("Not ready."))?;
     let s = c.session(id)?;
     let env = c.env(&s.env_id).ok();
-    let ag = agent::Agent::parse(&s.agent);
-    let bin = binary(app, ag).ok_or_else(|| invalid(format!("{} isn't installed on this PC.", ag.name())))?;
     if !Path::new(&s.cwd).is_dir() {
         return Err(invalid("This session's folder is gone (the worktree was removed)."));
     }
-    let (resume, fork) = match (&s.agent_session, &s.fork_from) {
-        (Some(r), _) => (Some(r.clone()), false),
-        (None, Some(f)) => (Some(f.clone()), true),
-        _ => (None, false),
-    };
-    let home = account_home(app, s.account.as_deref());
-    // Skills and connectors for this environment (5.10.1).
-    let codex_home = home.as_ref().filter(|(k, _)| k == "CODEX_HOME").map(|(_, v)| v.as_str());
-    let extra = env.as_ref().map(|e| super::tools::launch(e, codex_home)).unwrap_or_default();
-    let mut add_dirs: Vec<String> = env.as_ref().map(|e| e.folders.iter().skip(1).cloned().collect()).unwrap_or_default();
-    add_dirs.extend(extra.add_dir.clone());
-    let spec = agent::Spec {
-        agent: ag,
-        bin,
-        cwd: PathBuf::from(&s.cwd),
-        vars: env.as_ref().map(|e| e.vars.iter().map(|v| (v.key.clone(), v.value.clone())).collect()).unwrap_or_default(),
-        home,
-        mode: s.mode.clone(),
-        model: s.model.clone(),
-        effort: Some(s.effort.clone()),
-        resume,
-        fork,
-        add_dirs,
-        deny: extra.deny,
-        codex_config: extra.codex_config,
-        skill_roots: extra.skill_roots,
-        mcp_config: extra.mcp_config,
-    };
     let sid = id.to_string();
     let on: agent::OnOut = Arc::new(move |o| on_out(&sid, o));
-    let p = agent::Proc::spawn(spec, on)?;
+    let p: Arc<dyn Runner> = if acp::is_acp(&s.agent) {
+        launch_acp(&s, env.as_ref(), on)?
+    } else {
+        launch_cli(app, &s, env.as_ref(), on)?
+    };
     c.procs.lock().unwrap_or_else(|e| e.into_inner()).insert(id.to_string(), p.clone());
     c.update(id, |x| {
         x.status = "running".into();
@@ -253,12 +357,86 @@ fn launch(id: &str, first: Option<&str>) -> AppResult<()> {
     Ok(())
 }
 
-fn proc_of(id: &str) -> Option<Arc<agent::Proc>> {
+/// N182: starts an ACP agent from the agent list in the session's folder (with its preset's files,
+/// such as Pi's ask-first.ts). It continues the agent's session when the agent can (`session/load`).
+fn launch_acp(s: &Session, env: Option<&super::Environment>, on: agent::OnOut) -> AppResult<Arc<dyn Runner>> {
+    if home::is_home(&s.place) {
+        acp_not_home(&s.agent)?;
+    }
+    let preset = acp::preset(&s.agent).ok_or_else(|| invalid("That agent isn't in the agent list any more."))?;
+    let bin = acp::find_command(&preset.command).ok_or_else(|| invalid(format!("{} isn't installed on this PC ({} wasn't found).", preset.name, preset.command)))?;
+    let wrote = acp::install_files(&preset, Path::new(&s.cwd));
+    if !wrote.is_empty()
+        && let Ok(c) = code()
+    {
+        c.push(&s.id, json!({"t": "note", "text": format!("Added for {}: {} (kept out of Git).", preset.name, wrote.join(", "))}));
+    }
+    let launch = acp::Launch {
+        preset,
+        bin,
+        cwd: PathBuf::from(&s.cwd),
+        vars: env.map(|e| e.vars.iter().map(|v| (v.key.clone(), v.value.clone())).collect()).unwrap_or_default(),
+        mode: s.mode.clone(),
+        resume: s.agent_session.clone(),
+    };
+    let p: Arc<dyn Runner> = acp::AcpProc::spawn(launch, on)?;
+    Ok(p)
+}
+
+/// Claude Code or Codex.
+fn launch_cli(app: &AppHandle, s: &Session, env: Option<&super::Environment>, on: agent::OnOut) -> AppResult<Arc<dyn Runner>> {
+    let ag = agent::Agent::parse(&s.agent);
+    let bin = binary(app, ag).ok_or_else(|| invalid(format!("{} isn't installed on this PC.", ag.name())))?;
+    let (resume, fork) = match (&s.agent_session, &s.fork_from) {
+        (Some(r), _) => (Some(r.clone()), false),
+        (None, Some(f)) => (Some(f.clone()), true),
+        _ => (None, false),
+    };
+    // 5.14 (N181): Home sessions use Omnex's own Claude config folder and the Home AI preset.
+    let placed = home::placed(&s.place, s.home_ai.as_ref(), account_home(app, s.account.as_deref()), s.model.clone(), Some(s.effort.clone()), &if home::is_home(&s.place) { home_config_dir()? } else { PathBuf::new() });
+    if placed.home_ai.is_some() && ag != agent::Agent::Claude {
+        return Err(invalid("Home AI works with Claude Code."));
+    }
+    let home = placed.home;
+    // Local AI skills reach Home sessions through the Home config folder's skills/ (Claude Code reads it).
+    if placed.home_ai.is_some()
+        && let Ok(d) = home_config_dir()
+    {
+        crate::local_skills::sync_home_if_on(&app.state::<crate::storage::Db>(), &d);
+    }
+    // Skills and connectors for this environment (5.10.1).
+    let codex_home = home.as_ref().filter(|(k, _)| k == "CODEX_HOME").map(|(_, v)| v.as_str());
+    let extra = env.map(|e| super::tools::launch(e, codex_home)).unwrap_or_default();
+    let mut add_dirs: Vec<String> = env.map(|e| e.folders.iter().skip(1).cloned().collect()).unwrap_or_default();
+    add_dirs.extend(extra.add_dir.clone());
+    let spec = agent::Spec {
+        agent: ag,
+        bin,
+        cwd: PathBuf::from(&s.cwd),
+        vars: env.map(|e| e.vars.iter().map(|v| (v.key.clone(), v.value.clone())).collect()).unwrap_or_default(),
+        home,
+        mode: s.mode.clone(),
+        model: placed.model,
+        effort: placed.effort,
+        resume,
+        fork,
+        add_dirs,
+        deny: extra.deny,
+        codex_config: extra.codex_config,
+        skill_roots: extra.skill_roots,
+        mcp_config: extra.mcp_config,
+        home_ai: placed.home_ai,
+    };
+    let p: Arc<dyn Runner> = agent::Proc::spawn(spec, on)?;
+    Ok(p)
+}
+
+fn proc_of(id: &str) -> Option<Arc<dyn Runner>> {
     code().ok()?.procs.lock().unwrap_or_else(|e| e.into_inner()).get(id).cloned().filter(|p| p.alive())
 }
 
 /// Handles everything a session's process reports.
-fn on_out(id: &str, o: agent::Out) {
+pub(super) fn on_out(id: &str, o: agent::Out) {
     let Ok(c) = code() else { return };
     match o {
         agent::Out::Event(ev) => {
@@ -276,8 +454,20 @@ fn on_out(id: &str, o: agent::Out) {
                     x.clone()
                 });
                 if let Some(s) = s {
-                    notice("waiting", &format!("{} needs you", s.title), &format!("{} · {}", agent::Agent::parse(&s.agent).name(), summary));
+                    notice("waiting", &format!("{} needs you", s.title), &format!("{} · {}", agent_name(&s.agent), summary));
                 }
+            } else if t == "answer" && ev["withdrawn"] == true {
+                // N182: the agent's turn ended or was cancelled while a card waited: the card goes away.
+                let rid = ev["rid"].as_str().unwrap_or("").to_string();
+                c.update(id, |x| {
+                    x.pending.retain(|e| e["rid"].as_str() != Some(rid.as_str()));
+                    if x.pending.is_empty() {
+                        x.waiting = None;
+                        if x.status == "waiting" {
+                            x.status = "running".into();
+                        }
+                    }
+                });
             } else if t == "text" {
                 let txt = ev["text"].as_str().unwrap_or("").chars().take(300).collect::<String>();
                 c.update(id, |x| x.last_text = Some(txt));
@@ -289,6 +479,7 @@ fn on_out(id: &str, o: agent::Out) {
             c.push(id, ev);
         }
         agent::Out::Delta(d) => c.delta(id, &d),
+        agent::Out::Thinking(n) => c.think(id, n),
         agent::Out::AgentSession(a) => {
             c.update(id, |x| {
                 x.agent_session = Some(a);
@@ -334,7 +525,10 @@ fn on_out(id: &str, o: agent::Out) {
                         clear_fixing(id);
                     }
                 } else if s.status == "idle" {
-                    notice("done", &format!("{} is done", s.title), &s.last_text.clone().unwrap_or_else(|| "Ready for your review.".into()));
+                    // N183: with a check, "done" waits for it to pass (proof.rs sends that notice).
+                    if !super::proof::after_turn(id) {
+                        notice("done", &format!("{} is done · No check", s.title), &s.last_text.clone().unwrap_or_else(|| "Ready for your review.".into()));
+                    }
                 } else if s.status == "failed" {
                     notice("failed", &format!("{} failed", s.title), "Open it in Code to see what went wrong.");
                 }
@@ -342,8 +536,11 @@ fn on_out(id: &str, o: agent::Out) {
             pump_queue();
         }
         agent::Out::Usage { context, output } => {
+            // N182: an ACP agent reports its own context window.
+            let reported = proc_of(id).and_then(|p| p.window());
             c.update(id, |x| {
-                x.context_pct = Some((context as f64 / window(&x.agent, x.model.as_deref()) * 100.0).min(100.0));
+                let win = reported.map(|w| w as f64).unwrap_or_else(|| window(&x.agent, x.model.as_deref()));
+                x.context_pct = Some((context as f64 / win * 100.0).min(100.0));
                 x.tokens_out = output;
             });
         }
@@ -415,6 +612,12 @@ pub fn pump_queue() {
 
 /// A message from you. Restarts the process (continuing the agent's session) when it isn't running.
 pub fn send(id: &str, text: &str) -> AppResult<()> {
+    send_as(id, text, json!({"t": "user", "text": text.trim()}), true)
+}
+
+/// Sends `text` to the agent and logs `shown` for it. N183: a failed check goes back this way
+/// (`from_you` false); a message from you starts the check's three tries again.
+pub fn send_as(id: &str, text: &str, shown: Value, from_you: bool) -> AppResult<()> {
     let c = code()?;
     let text = text.trim();
     if text.is_empty() {
@@ -424,7 +627,14 @@ pub fn send(id: &str, text: &str) -> AppResult<()> {
     if s.finished.is_some() {
         return Err(invalid("This session is finished. Start a new one, or open a side chat."));
     }
-    c.push(id, json!({"t": "user", "text": text}));
+    c.push(id, shown);
+    if from_you && s.proof.as_ref().is_some_and(|p| p.tries > 0) {
+        c.update(id, |x| {
+            if let Some(p) = x.proof.as_mut() {
+                p.tries = 0;
+            }
+        });
+    }
     stopping_take(id);
     match proc_of(id) {
         Some(p) => {
@@ -482,16 +692,35 @@ pub fn decide(id: &str, rid: &str, allow: bool, input: Option<Value>, message: O
         return Err(invalid("That request already ended."));
     }
     let p = proc_of(id).ok_or_else(|| invalid("The session stopped before you answered. Send a message to continue."))?;
-    p.answer(rid, allow, input, message.as_deref())?;
+    // Mark the card answered BEFORE the agent hears it: a fast agent can finish its turn (status "idle" and
+    // the proof check) before answer() returns, and setting "running" after that left the session stuck
+    // (PR #1 CI, ubuntu: the result landed 1 ms before the answer). On failure the card comes back.
+    let undo = clear_pending(c, id, rid);
+    if let Err(e) = p.answer(rid, allow, input, message.as_deref()) {
+        if let Some((pending, status, waiting)) = undo {
+            c.update(id, |x| {
+                x.pending = pending;
+                x.status = status;
+                x.waiting = waiting;
+            });
+        }
+        return Err(e);
+    }
+    c.push(id, json!({"t": "answer", "rid": rid, "allow": allow}));
+    Ok(())
+}
+
+/// Removes an answered card; with none left the session is running again. Returns what to restore.
+fn clear_pending(c: &super::Code, id: &str, rid: &str) -> Option<(Vec<Value>, String, Option<String>)> {
     c.update(id, |x| {
+        let undo = (x.pending.clone(), x.status.clone(), x.waiting.clone());
         x.pending.retain(|e| e["rid"].as_str() != Some(rid));
         if x.pending.is_empty() {
             x.status = "running".into();
             x.waiting = None;
         }
-    });
-    c.push(id, json!({"t": "answer", "rid": rid, "allow": allow}));
-    Ok(())
+        undo
+    })
 }
 
 /// Approve a plan (edited by you) and continue in the mode you pick (Ask or Accept edits).
@@ -503,18 +732,23 @@ pub fn plan_approve(id: &str, rid: Option<String>, plan: &str, mode: &str) -> Ap
         return Err(invalid("Auto runs only inside a worktree."));
     }
     c.update(id, |x| x.mode = mode.into());
-    match (rid, agent::Agent::parse(&s.agent)) {
-        (Some(rid), agent::Agent::Claude) => {
+    let claude = !acp::is_acp(&s.agent) && agent::Agent::parse(&s.agent) == agent::Agent::Claude;
+    match (rid, claude) {
+        (Some(rid), true) => {
             let p = proc_of(id).ok_or_else(|| invalid("The session stopped. Send a message to continue."))?;
-            p.answer(&rid, true, Some(json!({"plan": plan})), None)?;
-            p.set_mode(mode);
-            c.update(id, |x| {
-                x.pending.retain(|e| e["rid"].as_str() != Some(rid.as_str()));
-                if x.pending.is_empty() {
-                    x.status = "running".into();
-                    x.waiting = None;
+            // Same order as decide(): the card is cleared before the agent can finish its turn.
+            let undo = clear_pending(c, id, &rid);
+            if let Err(e) = p.answer(&rid, true, Some(json!({"plan": plan})), None) {
+                if let Some((pending, status, waiting)) = undo {
+                    c.update(id, |x| {
+                        x.pending = pending;
+                        x.status = status;
+                        x.waiting = waiting;
+                    });
                 }
-            });
+                return Err(e);
+            }
+            p.set_mode(mode);
             c.push(id, json!({"t": "answer", "rid": rid, "allow": true, "plan": plan}));
         }
         _ => {
@@ -606,6 +840,9 @@ pub fn delete_finished(env_id: Option<&str>) -> AppResult<usize> {
 pub fn fork(id: &str) -> AppResult<Session> {
     let c = code()?;
     let s = c.session(id)?;
+    if acp::is_acp(&s.agent) {
+        return Err(invalid(format!("Side chats work for Claude Code and Codex. {} can't copy a session yet.", agent_name(&s.agent))));
+    }
     let from = s.agent_session.clone().ok_or_else(|| invalid("Send the first message before opening a side chat."))?;
     let now = now_ms();
     let n = Session {
@@ -831,7 +1068,7 @@ pub fn pr_draft(id: &str) -> AppResult<Value> {
     let files = git::diff(Path::new(&s.cwd), &base_of(&s)?)?;
     let task = c.log(id).iter().find(|e| e["t"] == "user").and_then(|e| e["text"].as_str().map(str::to_string)).unwrap_or_default();
     let list: Vec<String> = files.iter().take(20).map(|f| format!("- `{}` (+{} −{})", f.path, f.adds, f.dels)).collect();
-    let fallback = json!({"title": s.title, "body": format!("## What\n{}\n\n## Files\n{}\n\nMade with Omnex ({}).", task.chars().take(600).collect::<String>(), list.join("\n"), agent::Agent::parse(&s.agent).name())});
+    let fallback = json!({"title": s.title, "body": format!("## What\n{}\n\n## Files\n{}\n\nMade with Omnex ({}).", task.chars().take(600).collect::<String>(), list.join("\n"), agent_name(&s.agent))});
     let ai = ai_text(
         "Write a GitHub pull request for the change on stdin. First line: the title (at most 70 characters). Then a blank line, then a short Markdown description with sections ## What and ## How to test. Reply with that only.",
         &format!("Task: {task}\n\n{}", diff_text(&files, 14_000)),
@@ -841,7 +1078,7 @@ pub fn pr_draft(id: &str) -> AppResult<Value> {
             let mut lines = t.lines();
             let title = lines.next().unwrap_or(&s.title).trim().trim_start_matches('#').trim().to_string();
             let body = lines.collect::<Vec<_>>().join("\n").trim().to_string();
-            json!({"title": title, "body": format!("{body}\n\nMade with Omnex ({}).", agent::Agent::parse(&s.agent).name())})
+            json!({"title": title, "body": format!("{body}\n\nMade with Omnex ({}).", agent_name(&s.agent))})
         }
         None => fallback,
     })
@@ -918,7 +1155,7 @@ pub fn pr_status(id: &str) -> AppResult<Pr> {
                     tries + 1,
                     log.chars().rev().take(6000).collect::<String>().chars().rev().collect::<String>()
                 );
-                c.push(id, json!({"t": "note", "text": format!("Check \"{}\" failed. Asked {} to fix it (try {} of 3).", fail.name, agent::Agent::parse(&s.agent).name(), tries + 1)}));
+                c.push(id, json!({"t": "note", "text": format!("Check \"{}\" failed. Asked {} to fix it (try {} of 3).", fail.name, agent_name(&s.agent), tries + 1)}));
                 if send(id, &msg).is_err() {
                     clear_fixing(id);
                 }
@@ -1175,7 +1412,7 @@ pub fn summary_text(id: &str) -> AppResult<String> {
     }
     let notes: Vec<String> = log.iter().rev().filter(|e| e["t"] == "text").take(2).filter_map(|e| e["text"].as_str().map(|t| t.chars().take(700).collect())).collect();
     for n in notes.iter().rev() {
-        out.push_str(&format!("Last note from {}: {}\n", agent::Agent::parse(&s.agent).name(), n.trim()));
+        out.push_str(&format!("Last note from {}: {}\n", agent_name(&s.agent), n.trim()));
     }
     if let Some(w) = &s.waiting {
         out.push_str(&format!("It was waiting for: {w}\n"));
@@ -1183,19 +1420,54 @@ pub fn summary_text(id: &str) -> AppResult<String> {
     Ok(out)
 }
 
-/// Keep going: the same task in the other agent or on another account, in the same worktree.
-pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &str, edited: Option<String>) -> AppResult<Session> {
+/// 5.14 (N181): the short written handoff for a move between Cloud and Home (goal, files touched,
+/// current state, next step), built by Omnex from the log and the diff (no AI).
+pub fn handoff_text(id: &str) -> AppResult<String> {
+    let c = code()?;
+    let s = c.session(id)?;
+    let files: Vec<String> = base_of(&s).ok().and_then(|b| git::diff(Path::new(&s.cwd), &b).ok()).unwrap_or_default().iter().map(|f| format!("{} ({})", f.path, f.status)).collect();
+    Ok(home::handoff_from_log(&c.log(id), &files, &s.status, s.waiting.as_deref()))
+}
+
+/// 5.14 (N181): where a kept-going session runs (None = where the old one ran).
+pub struct Carry {
+    pub place: Option<String>,
+    pub home_ai: Option<home::HomeAi>,
+    pub force: bool,
+}
+
+impl Carry {
+    pub fn from_action(a: &Value) -> Carry {
+        Carry {
+            place: a["place"].as_str().map(|p| if home::is_home(p) { home::HOME.to_string() } else { String::new() }),
+            home_ai: a.get("homeAi").filter(|v| v.is_object()).map(home::HomeAi::from_value),
+            force: a["force"].as_bool().unwrap_or(false),
+        }
+    }
+}
+
+/// Keep going: the same task in the other agent or on another account, in the same worktree. 5.14:
+/// or on the other place (Cloud or Home), with a short written handoff.
+pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &str, edited: Option<String>, carry: Carry) -> AppResult<Session> {
     let c = code()?;
     let app = super::app().ok_or_else(|| invalid("Not ready."))?;
     let s = c.session(id)?;
     if s.finished.is_some() {
         return Err(invalid("This session is finished, so there is nothing to keep going on."));
     }
-    let ag = agent::Agent::parse(agent_id);
-    if binary(app, ag).is_none() {
-        return Err(invalid(format!("{} isn't installed on this PC.", ag.name())));
-    }
-    let built = summary_text(id)?;
+    let new_agent = agent_id_of(agent_id);
+    installed(app, &new_agent)?;
+    let place = carry.place.clone().unwrap_or_else(|| s.place.clone());
+    let moved = place != s.place;
+    let home_ai = if home::is_home(&place) {
+        acp_not_home(&new_agent)?;
+        let v = carry.home_ai.clone().or_else(|| s.home_ai.clone()).map(|h| serde_json::to_value(h).unwrap_or_default()).unwrap_or_default();
+        Some(home_ready(&new_agent, &v, carry.force)?)
+    } else {
+        None
+    };
+    let account = account.filter(|_| home_ai.is_none() && !acp::is_acp(&new_agent));
+    let built = if moved { handoff_text(id)? } else { summary_text(id)? };
     let text = match (edited, summary) {
         (Some(t), _) if !t.trim().is_empty() => t,
         (_, "ai") => ai_text("Summarize this coding task's progress for another AI that will continue it: what was asked, what is done, what is left, and anything to watch out for. Use short bullet points.", &built).unwrap_or(built),
@@ -1208,10 +1480,12 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
     let n = Session {
         id: new_id(),
         title: s.title.clone(),
-        agent: ag.id().into(),
+        agent: new_agent.clone(),
         account_label: account_label(app, account.as_deref()),
         account,
         model: None,
+        place: place.clone(),
+        home_ai: home_ai.clone(),
         status: "queued".into(),
         agent_session: None,
         // 5.12: the new session isn't the outside Claude Code / Codex session the old one followed.
@@ -1236,7 +1510,11 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
         queued_prompt: None,
         ..s.clone()
     };
-    let first = format!("You are continuing a coding task another AI started in this folder; it ran out of usage. Here is where it stands:\n\n{}\n\nCheck the current state of the files, then continue the task.", text.trim());
+    let first = if moved {
+        home::carry_prompt(&place, &text)
+    } else {
+        format!("You are continuing a coding task another AI started in this folder; it ran out of usage. Here is where it stands:\n\n{}\n\nCheck the current state of the files, then continue the task.", text.trim())
+    };
     let cap = super::max_parallel();
     let claimed = {
         let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -1255,7 +1533,9 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
         claim(&mut st, &n.id, cap)
     };
     c.save();
-    c.push(&s.id, json!({"t": "note", "text": format!("Continued in {} (new session).", ag.name())}));
+    let name = agent_name(&new_agent);
+    let to = if moved { format!("{name} at {}", if home::is_home(&place) { "Home" } else { "the Cloud" }) } else { name };
+    c.push(&s.id, json!({"t": "note", "text": format!("Continued in {to} (new session).")}));
     c.push(&n.id, json!({"t": "user", "text": first}));
     if claimed {
         launch_or_fail(&n.id, Some(&first))?;
@@ -1269,6 +1549,13 @@ pub fn open_terminal(id: &str) -> AppResult<()> {
     let c = code()?;
     let app = super::app().ok_or_else(|| invalid("Not ready."))?;
     let s = c.session(id)?;
+    if acp::is_acp(&s.agent) {
+        return Err(invalid(format!("Open in terminal works for Claude Code and Codex. Start {} in your own terminal in {} instead.", agent_name(&s.agent), s.cwd)));
+    }
+    if home::is_home(&s.place) {
+        // 5.14 (N181): the terminal uses this PC's cloud sign-in, so a Home session stays in Omnex.
+        return Err(invalid("A Home session runs only inside Omnex. Keep working here, or move it to the Cloud."));
+    }
     let ag = agent::Agent::parse(&s.agent);
     let bin = binary(app, ag).ok_or_else(|| invalid(format!("{} isn't installed.", ag.name())))?;
     let args: Vec<&str> = match (&s.agent_session, ag) {
@@ -1326,6 +1613,14 @@ pub fn watch_prs() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn acp_agents_are_refused_for_home() {
+        let e = acp_not_home("acp:pi").unwrap_err().to_string();
+        assert!(e.contains("Pi") && e.contains("runs on the Cloud") && e.contains("Claude Code"), "{e}");
+        assert!(acp_not_home("claude").is_ok());
+        assert!(acp_not_home("codex").is_ok(), "Codex keeps N181's own Home message");
+    }
 
     #[test]
     fn titles_come_from_the_first_line() {

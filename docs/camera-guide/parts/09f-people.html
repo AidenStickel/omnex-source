@@ -1,0 +1,43 @@
+<section>
+<h2 id="people">14. More than one person in view {NV}</h2>
+<p>When more than one person is in front of the camera, Omnex now picks whose hands count. The setting is Camera &rarr; Settings &rarr; <b>Privacy &amp; cloud</b> &rarr; <b>More than one person</b>. Games still read any hand. The main-user pick was not tested with real people, and the face matcher's real accuracy is unknown (a general picture model, so expect modest results).</p>
+
+<h3>The four choices</h3>
+<table class="sm">
+<thead><tr><th style="width:28%">Choice</th><th>What it does</th></tr></thead>
+<tr><td><b>Only me (main user lock)</b> (the default)</td><td>"Only the person closest to the camera and most centered can use gestures and mouse mode. Others are ignored. No face recognition." The lock follows the same face and switches only when another face scores 1.3&times; higher for 1 s. Hands belong to the face nearest them side to side. Without faces, the biggest centered hand counts. The face detector runs for this even with Sees you off, but then he doesn't greet or look at you.</td></tr>
+<tr><td><b>People I set up (face recognition)</b></td><td>"Gestures, mouse mode and greetings only work for people you set up, and CRT Bot can greet them by name. Face data stays on this PC." Gestures and mouse mode work only while the main face matched in the last 4 s (checked about once a second). You must set up face recognition first.</td></tr>
+<tr><td><b>Guest mode</b></td><td>"When a second person shows up, gestures pause and CRT Bot keeps it down until they leave." Two or more people for 2 s = a guest; under two for 8 s = gone. The status reads "Guest mode is on now: gestures are paused until your guest leaves."</td></tr>
+<tr><td><b>Anyone</b></td><td>"Anyone in view can use gestures, like before."</td></tr>
+</table>
+<p><b>With a guest, CRT Bot is</b> {DEF:Polite}: <b>Polite (short, bubble only)</b> (short lines in his bubble, comments at most rarely, a wave instead of a spoken hello) or <b>Quiet (no lines)</b>.</p>
+
+<h3>Face recognition: off unless you set it up</h3>
+<p>Omnex no longer says "never" to face recognition. It is now an opt-in. It stays off until you set it up, and nothing about your face is kept before that. The face detector's own description now reads "No face recognition unless you set it up."</p>
+<ol class="steps">
+<li>Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person &rarr; <b>Set up face recognition</b>.</li>
+<li>Read the first screen. It takes 15 quick pictures of your face at five angles. Only numbers that describe each picture are kept, never the pictures. They stay on this PC, never synced, never sent. "It's a convenience, not a lock: someone who looks a lot like you may pass." Press <b>Next</b>.</li>
+<li>Type a name ("Who is this?"). Sit where you usually sit, in normal light, alone in view. Press <b>Start</b>.</li>
+<li>Follow the five angles, 3 pictures each: look straight at the camera; turn your head a little to your left; a little to your right; tilt your chin up a little; tilt your chin down a little.</li>
+<li>Read the honest result: the <b>same-person score</b> (how alike your own pictures are; 1.00 = identical), the <b>match bar</b> and how many of your pictures pass it. With two or more people it also shows how often setup pictures pick the right person. With one person it says that can't be measured yet. Press <b>Save</b>, or <b>Retake</b>.</li>
+<li>Pick <b>People I set up (face recognition)</b> in the list above. Picking it before anyone is set up says "Set up face recognition first (below), then pick this."</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:28%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Add a person</b></td><td>The same dialog for the next person.</td></tr>
+<tr><td><b>Test now</b></td><td>Looks for a face and says "That's <i>name</i> (score 0.<i>nn</i>)." or "I don't know this face (closest: &hellip;, below the bar)."</td></tr>
+<tr><td><b>How strict</b></td><td>Easy, Normal {DEF:Normal} or Strict. Strict lets fewer strangers pass but may miss you in poor light.</td></tr>
+<tr><td><b>Greet people by name</b></td><td>On by default. Greetings go only to people it knows.</td></tr>
+<tr><td><b>Remove</b> (per person)</td><td>Asks first; can't be undone. Removing the last person goes back to the main user lock.</td></tr>
+<tr><td><b>Delete all face data</b></td><td>Asks first, then removes every person from this PC.</td></tr>
+</table>
+<div class="how"><b>How it works.</b> It uses MediaPipe's Image Embedder (MobileNet V3 large, 10.9 MB, Apache 2.0), downloaded from the same official place as the other camera models and checked by size and SHA-256. It reads a crop of the face box. It is a general picture model, not a trained face-ID network, so the window says to treat it as a convenience. Only the numbers (embeddings) are stored, in this PC's local storage, never synced or sent.</div>
+
+<h3>By voice</h3>
+<ul class="tight">
+<li><b>"guest mode on"</b>, "we have company", "I have a guest": "Guest mode on. When someone else shows up, I'll pause gestures and keep it down."</li>
+<li><b>"only me"</b>, "guest mode off", "lock gestures to me": "Okay, only you: the person closest to the camera."</li>
+<li><b>"anyone can use gestures"</b>: "Okay, anyone in view can use gestures."</li>
+<li><b>"only people I know"</b>, "use face recognition": people you set up. Before anyone is set up, it says "Face recognition isn't set up yet. It's in Camera, Settings, Privacy and cloud." and opens that tab.</li>
+</ul>
+</section>

@@ -1,0 +1,1184 @@
+From eaac1c1e18b7d34e6549157f6e940a258fab3118 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:46:04 -0800
+Subject: [PATCH 3/4] 5.14 Library: browse and download the Kiwix catalog,
+ public datasets and archive tools
+
+---
+ src-tauri/Cargo.lock       |   7 +
+ src-tauri/Cargo.toml       |   2 +
+ src-tauri/src/lib.rs       |   3 +-
+ src-tauri/src/library.rs   | 796 +++++++++++++++++++++++++++++++++++++
+ src/App.tsx                |   2 +
+ src/components/Sidebar.tsx |   1 +
+ src/lib/hubs.ts            |   1 +
+ src/lib/tour.ts            |   7 +
+ src/pages/LibraryPage.tsx  | 232 +++++++++++
+ 9 files changed, 1050 insertions(+), 1 deletion(-)
+ create mode 100644 src-tauri/src/library.rs
+ create mode 100644 src/pages/LibraryPage.tsx
+
+diff --git a/src-tauri/Cargo.lock b/src-tauri/Cargo.lock
+index b2c6d18..36569ab 100644
+--- a/src-tauri/Cargo.lock
++++ b/src-tauri/Cargo.lock
+@@ -3789,6 +3789,7 @@ dependencies = [
+  "regex",
+  "reqwest 0.12.28",
+  "rfd",
++ "roxmltree",
+  "rusqlite",
+  "rustls",
+  "serde",
+@@ -4706,6 +4707,12 @@ dependencies = [
+  "windows-sys 0.52.0",
+ ]
+ 
++[[package]]
++name = "roxmltree"
++version = "0.20.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "6c20b6793b5c2fa6553b250154b78d6d0db37e72700ae35fad9387a46f487c97"
++
+ [[package]]
+ name = "rusqlite"
+ version = "0.37.0"
+diff --git a/src-tauri/Cargo.toml b/src-tauri/Cargo.toml
+index 0e5c08b..f740403 100644
+--- a/src-tauri/Cargo.toml
++++ b/src-tauri/Cargo.toml
+@@ -37,6 +37,8 @@ futures-util = "0.3"
+ tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
+ base64 = "0.22"
+ regex = "1"
++# 5.14: reads the Kiwix catalog (Atom) and .meta4 files.
++roxmltree = "0.20"
+ chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+ tauri-plugin-dialog = "2"
+ tauri-plugin-notification = "2"
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index d34eeae..7aeb351 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -63,6 +63,7 @@ mod guards;
+ mod resume;
+ mod comfy;
+ mod images;
++mod library;
+ #[allow(dead_code)] // 5.15: rules for the Improve page; the page and loop call these
+ mod improve;
+ mod speech;
+@@ -188,7 +189,7 @@ pub fn run() {
+             Ok(())
+         })
+         .invoke_handler(tauri::generate_handler![
+-            plan_usage::plan_usage, plan_usage::ai_accounts, live_usage::live_usage, metrics::metrics_sources, metrics::metrics_series, metrics::metrics_totals, telemetry::telemetry_status, telemetry::telemetry_connect, telemetry::agents_live, insights::plan_pace, insights::reset_remind, insights::reset_reminders, insights::local_live, insights::voice_credits, insights::plan_value, insights::metrics_export, insights::model_list_price, versions::versions_list, versions::versions_add_folder, versions::version_launch, versions::versions_github, versions::version_download, versions::version_install, versions::version_forget_data, versions::versions_open_folder, versions::version_test_info, elevenlabs::el_status, elevenlabs::el_voices, elevenlabs::el_voice_settings, elevenlabs::el_voice_settings_save, elevenlabs::el_voice_edit, elevenlabs::el_voice_delete, elevenlabs::el_models, elevenlabs::el_tts, elevenlabs::el_design, elevenlabs::el_design_save, elevenlabs::el_pick_audio, elevenlabs::el_save_recording, elevenlabs::el_clone, elevenlabs::el_library, elevenlabs::el_library_add, elevenlabs::el_sts, elevenlabs::el_sfx, elevenlabs::el_isolate, elevenlabs::el_transcribe, elevenlabs::el_history, elevenlabs::el_history_audio, elevenlabs::el_save_as, elevenlabs::el_open_folder, elevenlabs::el_preview, elevenlabs::el_open_site, elevenlabs::el_connect_start, elevenlabs::el_connect_stop, elevenlabs::el_permissions_refresh, github::github_accounts_info, github::github_open_token_page, accounts::connection_account_rename, accounts::cli_sign_out, workbench::workbench_folder_get, workbench::workbench_folder_pick, workbench::workbench_folder_clear, workbench::term_open, workbench::term_write, workbench::term_resize, workbench::term_close, workbench::changes_list, workbench::changes_diff, workbench::changes_revert, workbench::files_for_chat, workbench::file_open, workbench::file_preview, workbench::browser_show, workbench::browser_hide, workbench::browser_nav, studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, hf_hub::hf_browse, hf_hub::hf_model, hf_hub::hf_open_window, skills::skills_search, skills::skills_key_status, skills::skills_key_set, skills::skill_detail, skills::skill_install, skills::skill_remove, skills::skills_installed, skills::skill_open, handoff::handoff_import, handoff::handoff_forget, handoff::handoff_list, handoff::handoff_context, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, channels::update_channel_get, channels::update_channel_set, channels::update_check_channel, channels::update_install_channel, channels::crash_reports, channels::crash_reports_set, channels::crash_report_js, channels::crash_reports_clear, channels::crash_reports_email, channels::perf_ready, channels::perf_status, health::account_health, watchdog::watchdog_check, watchdog::watchdog_fix, resume::session_save, resume::session_resume_info, resume::session_resume_dismiss, resume::since_last_visit, resume::since_last_visit_seen, notes::notes_list, notes::note_save, notes::note_delete, notes::note_attach, notes::note_attach_paths, notes::note_file_remove, notes::note_file_open, notes::note_file_preview, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, comfy::comfy_workflow_set, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
++            plan_usage::plan_usage, plan_usage::ai_accounts, live_usage::live_usage, metrics::metrics_sources, metrics::metrics_series, metrics::metrics_totals, telemetry::telemetry_status, telemetry::telemetry_connect, telemetry::agents_live, insights::plan_pace, insights::reset_remind, insights::reset_reminders, insights::local_live, insights::voice_credits, insights::plan_value, insights::metrics_export, insights::model_list_price, versions::versions_list, versions::versions_add_folder, versions::version_launch, versions::versions_github, versions::version_download, versions::version_install, versions::version_forget_data, versions::versions_open_folder, versions::version_test_info, elevenlabs::el_status, elevenlabs::el_voices, elevenlabs::el_voice_settings, elevenlabs::el_voice_settings_save, elevenlabs::el_voice_edit, elevenlabs::el_voice_delete, elevenlabs::el_models, elevenlabs::el_tts, elevenlabs::el_design, elevenlabs::el_design_save, elevenlabs::el_pick_audio, elevenlabs::el_save_recording, elevenlabs::el_clone, elevenlabs::el_library, elevenlabs::el_library_add, elevenlabs::el_sts, elevenlabs::el_sfx, elevenlabs::el_isolate, elevenlabs::el_transcribe, elevenlabs::el_history, elevenlabs::el_history_audio, elevenlabs::el_save_as, elevenlabs::el_open_folder, elevenlabs::el_preview, elevenlabs::el_open_site, elevenlabs::el_connect_start, elevenlabs::el_connect_stop, elevenlabs::el_permissions_refresh, github::github_accounts_info, github::github_open_token_page, accounts::connection_account_rename, accounts::cli_sign_out, workbench::workbench_folder_get, workbench::workbench_folder_pick, workbench::workbench_folder_clear, workbench::term_open, workbench::term_write, workbench::term_resize, workbench::term_close, workbench::changes_list, workbench::changes_diff, workbench::changes_revert, workbench::files_for_chat, workbench::file_open, workbench::file_preview, workbench::browser_show, workbench::browser_hide, workbench::browser_nav, studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, hf_hub::hf_browse, hf_hub::hf_model, hf_hub::hf_open_window, skills::skills_search, skills::skills_key_status, skills::skills_key_set, skills::skill_detail, skills::skill_install, skills::skill_remove, skills::skills_installed, skills::skill_open, handoff::handoff_import, handoff::handoff_forget, handoff::handoff_list, handoff::handoff_context, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, channels::update_channel_get, channels::update_channel_set, channels::update_check_channel, channels::update_install_channel, channels::crash_reports, channels::crash_reports_set, channels::crash_report_js, channels::crash_reports_clear, channels::crash_reports_email, channels::perf_ready, channels::perf_status, health::account_health, watchdog::watchdog_check, watchdog::watchdog_fix, resume::session_save, resume::session_resume_info, resume::session_resume_dismiss, resume::since_last_visit, resume::since_last_visit_seen, notes::notes_list, notes::note_save, notes::note_delete, notes::note_attach, notes::note_attach_paths, notes::note_file_remove, notes::note_file_open, notes::note_file_preview, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, comfy::comfy_workflow_set, library::library_browse, library::library_filters, library::library_icon, library::library_download, library::library_pause, library::library_shelf, library::library_delete, library::library_folder_pick, library::library_list, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
+             github::github_connect,
+             github::github_disconnect,
+             local_center::local_runtime_token,
+diff --git a/src-tauri/src/library.rs b/src-tauri/src/library.rs
+new file mode 100644
+index 0000000..1e6c7ef
+--- /dev/null
++++ b/src-tauri/src/library.rs
+@@ -0,0 +1,796 @@
++//! 5.14 Library: offline knowledge for people and for the home AI.
++//!
++//! - Offline library: the whole Kiwix catalog (Wikipedia, Stack Exchange, ArchWiki, DevDocs, Gutenberg…),
++//!   through its public OPDS API. Files come from Kiwix's mirrors; the SHA-256 comes from kiwix.org itself, so
++//!   a bad mirror can't slip in another file. Downloads pause, resume after a restart and are checked.
++//! - Datasets and Archive tools: two community lists on GitHub, read live and shown as searchable cards.
++//!   Omnex links to those sites; it doesn't run or install anything from them.
++//!
++//! No AI is used here.
++
++use std::collections::HashMap;
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{Arc, LazyLock, Mutex};
++use std::time::{Duration, Instant};
++
++use base64::Engine;
++use futures_util::StreamExt;
++use serde::{Deserialize, Serialize};
++use sha2::{Digest, Sha256};
++use tauri::{AppHandle, Manager, State};
++
++use crate::error::{AppError, AppResult};
++use crate::storage::Db;
++
++const CATALOG: &str = "https://opds.library.kiwix.org/catalog/v2";
++const FOLDER: &str = "device.libraryFolder";
++const PAGE: u32 = 24;
++const MAX_FEED: usize = 12 * 1024 * 1024;
++const FEED_TTL: Duration = Duration::from_secs(3600);
++/// Space kept free on the drive after a download.
++const KEEP_FREE: u64 = 5 * 1024 * 1024 * 1024;
++const LISTS: &[(&str, &str)] = &[
++    ("datasets", "https://raw.githubusercontent.com/awesomedata/awesome-public-datasets/HEAD/README.rst"),
++    ("tools", "https://raw.githubusercontent.com/simon987/awesome-datahoarding/HEAD/README.md"),
++];
++
++fn err(m: impl Into<String>) -> AppError {
++    AppError::Invalid(m.into())
++}
++
++fn online(db: &Db) -> AppResult<()> {
++    if crate::gateway::offline(db) { Err(err("The library needs internet to browse. Turn off Offline mode first.")) } else { Ok(()) }
++}
++
++// ---------- catalog ----------
++
++#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
++#[serde(rename_all = "camelCase")]
++pub struct Book {
++    pub id: String,
++    pub title: String,
++    pub summary: String,
++    pub languages: Vec<String>,
++    pub name: String,
++    /// "maxi" (with pictures), "nopic" (text), "mini" (introductions) or "".
++    pub flavour: String,
++    pub category: String,
++    pub articles: u64,
++    pub media: u64,
++    pub publisher: String,
++    pub issued: String,
++    pub bytes: u64,
++    /// The .meta4 file on kiwix.org: size, checksum and mirrors.
++    pub meta4: String,
++    pub file: String,
++    pub icon: String,
++    /// The archive has its own full-text index, so programs can search it.
++    pub searchable: bool,
++}
++
++#[derive(Serialize, Clone, Debug, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct Page {
++    pub total: u64,
++    pub start: u64,
++    pub items: Vec<Book>,
++}
++
++#[derive(Serialize, Clone, Debug, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct Choice {
++    pub id: String,
++    pub label: String,
++    pub count: Option<u64>,
++}
++
++/// kiwix.org and its subdomains over https.
++pub fn kiwix_host(url: &reqwest::Url) -> bool {
++    url.scheme() == "https" && url.host_str().is_some_and(|h| h == "kiwix.org" || h.ends_with(".kiwix.org"))
++}
++
++/// A file name that is safe in the library folder.
++pub fn safe_file(name: &str) -> Option<String> {
++    let ok = name.len() <= 200 && name.ends_with(".zim") && !name.starts_with('.') && !name.contains("..") && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c));
++    ok.then(|| name.to_string())
++}
++
++fn text(n: roxmltree::Node, tag: &str) -> String {
++    n.children().find(|c| c.tag_name().name() == tag).and_then(|c| c.text()).unwrap_or_default().trim().to_string()
++}
++
++fn xml(body: &str) -> AppResult<roxmltree::Document<'_>> {
++    roxmltree::Document::parse(body).map_err(|_| err("The library sent a page Omnex couldn't read. Try again later."))
++}
++
++fn book(e: roxmltree::Node, base: &reqwest::Url) -> Option<Book> {
++    let mut b = Book {
++        id: text(e, "id").trim_start_matches("urn:uuid:").to_string(),
++        title: text(e, "title"),
++        summary: text(e, "summary"),
++        languages: text(e, "language").split(',').map(str::trim).filter(|s| !s.is_empty()).map(str::to_string).collect(),
++        name: text(e, "name"),
++        flavour: text(e, "flavour"),
++        category: text(e, "category"),
++        articles: text(e, "articleCount").parse().unwrap_or(0),
++        media: text(e, "mediaCount").parse().unwrap_or(0),
++        issued: text(e, "issued").chars().take(10).collect(),
++        searchable: text(e, "tags").split(';').any(|t| t.trim() == "_ftindex:yes"),
++        publisher: e.children().find(|c| c.tag_name().name() == "publisher").map(|p| text(p, "name")).unwrap_or_default(),
++        ..Default::default()
++    };
++    for l in e.children().filter(|c| c.tag_name().name() == "link") {
++        let (rel, ty) = (l.attribute("rel").unwrap_or(""), l.attribute("type").unwrap_or(""));
++        let Some(u) = l.attribute("href").and_then(|h| base.join(h).ok()) else { continue };
++        if rel == "http://opds-spec.org/image/thumbnail" && kiwix_host(&u) {
++            b.icon = u.to_string();
++        }
++        // The catalog marks some .meta4 links as application/x-zim, so the ending decides.
++        if rel.starts_with("http://opds-spec.org/acquisition") && (ty.contains("zim") || ty.contains("metalink")) && kiwix_host(&u) && u.path().ends_with(".meta4") {
++            b.bytes = l.attribute("length").and_then(|s| s.parse().ok()).unwrap_or(b.bytes);
++            b.file = u.path().rsplit('/').next().and_then(|f| f.strip_suffix(".meta4")).and_then(safe_file)?;
++            b.meta4 = u.to_string();
++        }
++    }
++    (!b.id.is_empty() && !b.title.is_empty() && !b.meta4.is_empty()).then_some(b)
++}
++
++pub fn parse_page(body: &str, base: &reqwest::Url) -> AppResult<Page> {
++    let d = xml(body)?;
++    let root = d.root_element();
++    let items: Vec<Book> = root.children().filter(|c| c.tag_name().name() == "entry").filter_map(|e| book(e, base)).collect();
++    Ok(Page { total: text(root, "totalResults").parse().unwrap_or(items.len() as u64), start: text(root, "startIndex").parse().unwrap_or(0), items })
++}
++
++/// Categories (id = title) or languages (id = three-letter code).
++pub fn parse_choices(body: &str) -> AppResult<Vec<Choice>> {
++    let d = xml(body)?;
++    Ok(d.root_element()
++        .children()
++        .filter(|c| c.tag_name().name() == "entry")
++        .map(|e| {
++            let (label, code) = (text(e, "title"), text(e, "language"));
++            Choice { id: if code.is_empty() { label.clone() } else { code }, label, count: text(e, "count").parse().ok() }
++        })
++        .filter(|c| !c.id.is_empty())
++        .collect())
++}
++
++fn valid_code(s: &str, max: usize) -> bool {
++    s.len() <= max && s.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
++}
++
++/// The catalog address for a search.
++pub fn browse_url(q: &str, lang: &str, category: &str, start: u64) -> AppResult<reqwest::Url> {
++    if !valid_code(lang, 8) || !valid_code(category, 60) || q.chars().count() > 120 {
++        return Err(err("Unknown filter."));
++    }
++    let mut u = reqwest::Url::parse(&format!("{CATALOG}/entries")).expect("catalog address");
++    let mut p = u.query_pairs_mut();
++    p.append_pair("start", &start.to_string()).append_pair("count", &PAGE.to_string());
++    for (k, v) in [("q", q.trim()), ("lang", lang), ("category", category)] {
++        if !v.is_empty() {
++            p.append_pair(k, v);
++        }
++    }
++    drop(p);
++    Ok(u)
++}
++
++/// Pages already read, for an hour, so browsing back costs Kiwix nothing.
++static FEEDS: LazyLock<Mutex<HashMap<String, (Instant, String)>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
++
++async fn limited(r: reqwest::Response, max: usize) -> AppResult<Vec<u8>> {
++    if !r.status().is_success() {
++        return Err(err(format!("The library answered {}. Try again later.", r.status().as_u16())));
++    }
++    let mut out = Vec::new();
++    let mut s = r.bytes_stream();
++    while let Some(c) = s.next().await {
++        out.extend_from_slice(&c.map_err(|_| err("The library connection was interrupted."))?);
++        if out.len() > max {
++            return Err(err("The library's answer was too large."));
++        }
++    }
++    Ok(out)
++}
++
++async fn feed(url: &str, max: usize) -> AppResult<String> {
++    if let Some((_, b)) = FEEDS.lock().ok().and_then(|f| f.get(url).filter(|(t, _)| t.elapsed() < FEED_TTL).cloned()) {
++        return Ok(b);
++    }
++    let r = crate::research::public_get(url, Duration::from_secs(40)).await.map_err(|_| err("Couldn't reach the library. Check your internet connection."))?;
++    let b = String::from_utf8_lossy(&limited(r, max).await?).into_owned();
++    if let Ok(mut f) = FEEDS.lock() {
++        f.retain(|_, (t, _)| t.elapsed() < FEED_TTL);
++        if f.len() < 200 {
++            f.insert(url.to_string(), (Instant::now(), b.clone()));
++        }
++    }
++    Ok(b)
++}
++
++#[tauri::command]
++pub async fn library_browse(db: State<'_, Db>, query: String, lang: String, category: String, start: u64) -> AppResult<Page> {
++    online(&db)?;
++    let u = browse_url(&query, &lang, &category, start)?;
++    parse_page(&feed(u.as_str(), MAX_FEED).await?, &u)
++}
++
++#[derive(Serialize)]
++pub struct Filters {
++    categories: Vec<Choice>,
++    languages: Vec<Choice>,
++}
++
++#[tauri::command]
++pub async fn library_filters(db: State<'_, Db>) -> AppResult<Filters> {
++    online(&db)?;
++    let mut languages = parse_choices(&feed(&format!("{CATALOG}/languages"), MAX_FEED).await?)?;
++    languages.sort_by_key(|l| std::cmp::Reverse(l.count.unwrap_or(0)));
++    Ok(Filters { categories: parse_choices(&feed(&format!("{CATALOG}/categories"), MAX_FEED).await?)?, languages })
++}
++
++/// A cover picture as a data address (the window only shows its own pictures).
++#[tauri::command]
++pub async fn library_icon(db: State<'_, Db>, url: String) -> AppResult<String> {
++    online(&db)?;
++    if !reqwest::Url::parse(&url).is_ok_and(|u| kiwix_host(&u)) {
++        return Err(err("Unknown picture."));
++    }
++    let r = crate::research::public_get(&url, Duration::from_secs(20)).await.map_err(err)?;
++    let b = limited(r, 300 * 1024).await?;
++    let mime = if b.starts_with(b"\x89PNG") { "png" } else if b.starts_with(&[0xFF, 0xD8]) { "jpeg" } else if b.get(8..12) == Some(b"WEBP") { "webp" } else { return Err(err("Unknown picture.")) };
++    Ok(format!("data:image/{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(b)))
++}
++
++// ---------- downloads ----------
++
++#[derive(Clone, Debug, PartialEq)]
++pub struct Meta4 {
++    pub bytes: u64,
++    pub sha256: String,
++    pub urls: Vec<String>,
++}
++
++/// Size, SHA-256 and mirrors (best first) from a .meta4 file.
++pub fn parse_meta4(body: &str) -> AppResult<Meta4> {
++    let d = xml(body)?;
++    let f = d.descendants().find(|n| n.tag_name().name() == "file").ok_or_else(|| err("The library has no download details for this file."))?;
++    let sha256 = f
++        .children()
++        .find(|c| c.tag_name().name() == "hash" && c.attribute("type") == Some("sha-256"))
++        .and_then(|c| c.text())
++        .map(|s| s.trim().to_ascii_lowercase())
++        .filter(|s| s.len() == 64 && s.chars().all(|c| c.is_ascii_hexdigit()))
++        .ok_or_else(|| err("This file has no checksum, so Omnex won't download it."))?;
++    let mut urls: Vec<(u32, String)> = f
++        .children()
++        .filter(|c| c.tag_name().name() == "url")
++        .filter_map(|c| Some((c.attribute("priority").and_then(|p| p.parse().ok()).unwrap_or(999), c.text()?.trim().to_string())))
++        .filter(|(_, u)| u.starts_with("https://"))
++        .collect();
++    urls.sort_by_key(|u| u.0);
++    let bytes = text(f, "size").parse().ok().filter(|b| *b > 0).ok_or_else(|| err("The library didn't say how big this file is."))?;
++    Ok(Meta4 { bytes, sha256, urls: urls.into_iter().map(|u| u.1).collect() })
++}
++
++#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct Job {
++    pub id: String,
++    pub title: String,
++    pub file: String,
++    pub meta4: String,
++    /// downloading | checking | paused | failed | done
++    pub status: String,
++    pub done: u64,
++    pub total: u64,
++    pub detail: String,
++}
++
++struct Live {
++    job: Job,
++    stop: Arc<AtomicBool>,
++}
++
++static JOBS: LazyLock<Mutex<HashMap<String, Live>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
++/// One big file at a time is kind to the mirrors and to your connection.
++static ONE: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
++
++fn note(id: &str, f: impl FnOnce(&mut Job)) {
++    if let Ok(mut j) = JOBS.lock()
++        && let Some(l) = j.get_mut(id)
++    {
++        f(&mut l.job);
++    }
++}
++
++pub fn folder(app: &AppHandle) -> AppResult<PathBuf> {
++    let db = app.state::<Db>();
++    let d = match db.setting_get(FOLDER)?.filter(|s| !s.trim().is_empty()) {
++        Some(p) => PathBuf::from(p),
++        None => crate::versions::data_dir(app.path()).map_err(|e| err(e.to_string()))?.join("library"),
++    };
++    std::fs::create_dir_all(&d)?;
++    Ok(d)
++}
++
++/// Free bytes on the drive that holds `dir` (None = unknown).
++fn free_space(dir: &Path) -> Option<u64> {
++    let dir = std::fs::canonicalize(dir).ok()?;
++    let s = dir.to_string_lossy().trim_start_matches(r"\\?\").to_lowercase();
++    sysinfo::Disks::new_with_refreshed_list()
++        .ok()?
++        .iter()
++        .filter(|d| s.starts_with(&d.mount_point().to_string_lossy().to_lowercase()))
++        .max_by_key(|d| d.mount_point().as_os_str().len())
++        .map(|d| d.available_space())
++}
++
++pub fn enough_space(free: Option<u64>, need: u64) -> AppResult<()> {
++    match free {
++        Some(f) if f < need.saturating_add(KEEP_FREE) => Err(err(format!(
++            "This needs {:.1} GB, and Omnex keeps 5 GB free. The drive has {:.1} GB. Free some space or choose another folder.",
++            need as f64 / 1e9,
++            f as f64 / 1e9
++        ))),
++        _ => Ok(()),
++    }
++}
++
++fn sha_file(p: &Path, stop: &AtomicBool) -> std::io::Result<String> {
++    use std::io::Read;
++    let mut f = std::fs::File::open(p)?;
++    let mut h = Sha256::new();
++    let mut buf = vec![0u8; 4 * 1024 * 1024];
++    loop {
++        if stop.load(Ordering::SeqCst) {
++            return Err(std::io::Error::other("stopped"));
++        }
++        let n = f.read(&mut buf)?;
++        if n == 0 {
++            return Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect());
++        }
++        h.update(&buf[..n]);
++    }
++}
++
++#[derive(Debug, PartialEq)]
++pub enum End {
++    Done,
++    Stopped,
++}
++
++/// Fetches one address with a Range, following redirects (each one checked). `None` = try the next mirror.
++async fn open_range(url: &str, from: u64) -> Option<reqwest::Response> {
++    let mut cur = reqwest::Url::parse(url).ok()?;
++    for _ in 0..5 {
++        #[cfg(not(test))]
++        if cur.scheme() != "https" || !crate::research::fetchable(cur.as_str()) {
++            return None;
++        }
++        let c = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(20)).read_timeout(Duration::from_secs(60)).user_agent(concat!("Omnex/", env!("CARGO_PKG_VERSION"))).build().ok()?;
++        let mut rq = c.get(cur.clone());
++        if from > 0 {
++            rq = rq.header("range", format!("bytes={from}-"));
++        }
++        let r = rq.send().await.ok()?;
++        if r.status().is_redirection() {
++            cur = cur.join(r.headers().get("location")?.to_str().ok()?).ok()?;
++            continue;
++        }
++        return r.status().is_success().then_some(r);
++    }
++    None
++}
++
++/// Downloads into `<file>.part`, continues where it stopped, checks the SHA-256, then renames.
++pub async fn fetch(dir: &Path, file: &str, m: &Meta4, stop: Arc<AtomicBool>, mut progress: impl FnMut(&str, u64)) -> AppResult<End> {
++    use tokio::io::AsyncWriteExt;
++    let part = dir.join(format!("{file}.part"));
++    let mut have = std::fs::metadata(&part).map(|x| x.len()).unwrap_or(0);
++    if have > m.bytes {
++        std::fs::remove_file(&part)?;
++        have = 0;
++    }
++    let (mut misses, mut mirror) = (0, 0usize);
++    while have < m.bytes {
++        let url = m.urls.get(mirror % m.urls.len().max(1)).ok_or_else(|| err("The library has no mirror for this file right now."))?;
++        let before = have;
++        if let Some(r) = open_range(url, have).await {
++            // A mirror that ignores Range starts from the beginning again.
++            let append = have > 0 && r.status().as_u16() == 206;
++            if !append {
++                have = 0;
++            }
++            let mut out = tokio::fs::OpenOptions::new().create(true).write(true).append(append).truncate(!append).open(&part).await?;
++            let mut s = r.bytes_stream();
++            while let Some(Ok(c)) = s.next().await {
++                if stop.load(Ordering::SeqCst) {
++                    out.flush().await?;
++                    return Ok(End::Stopped);
++                }
++                if have + c.len() as u64 > m.bytes {
++                    break; // longer than Kiwix said: not our file
++                }
++                out.write_all(&c).await?;
++                have += c.len() as u64;
++                progress("downloading", have);
++            }
++            out.flush().await?;
++        }
++        if stop.load(Ordering::SeqCst) {
++            return Ok(End::Stopped);
++        }
++        if have < m.bytes {
++            mirror += 1; // the next mirror, so one dead server can't hold it up
++            misses = if have > before { 0 } else { misses + 1 };
++            if misses > 8 {
++                return Err(err("The connection kept dropping. Press Resume to continue where it stopped."));
++            }
++            tokio::time::sleep(Duration::from_millis(if cfg!(test) { 5 } else { 3_000 })).await;
++        }
++    }
++    progress("checking", have);
++    let (p, st) = (part.clone(), stop.clone());
++    let got = tokio::task::spawn_blocking(move || sha_file(&p, &st)).await.map_err(|e| err(e.to_string()))?;
++    if stop.load(Ordering::SeqCst) {
++        return Ok(End::Stopped);
++    }
++    if got? != m.sha256 {
++        std::fs::remove_file(&part)?;
++        return Err(err("The file didn't match Kiwix's checksum, so Omnex deleted it. Try again."));
++    }
++    std::fs::rename(&part, dir.join(file))?;
++    Ok(End::Done)
++}
++
++fn job_file(dir: &Path, file: &str) -> PathBuf {
++    dir.join(format!("{file}.part.json"))
++}
++
++/// Starts a download, or continues a paused one.
++#[tauri::command]
++pub async fn library_download(app: AppHandle, book: Book) -> AppResult<String> {
++    online(&app.state::<Db>())?;
++    let file = safe_file(&book.file).ok_or_else(|| err("Unknown file."))?;
++    let url = reqwest::Url::parse(&book.meta4).ok().filter(|u| kiwix_host(u) && u.path().ends_with(&format!("/{file}.meta4"))).ok_or_else(|| err("Unknown file."))?;
++    let dir = folder(&app)?;
++    if dir.join(&file).exists() {
++        return Err(err("You already have this one."));
++    }
++    let r = crate::research::public_get(url.as_str(), Duration::from_secs(30)).await.map_err(|_| err("Couldn't reach the library. Check your internet connection."))?;
++    let m = parse_meta4(&String::from_utf8_lossy(&limited(r, 2 * 1024 * 1024).await?))?;
++    let have = std::fs::metadata(dir.join(format!("{file}.part"))).map(|x| x.len()).unwrap_or(0);
++    enough_space(free_space(&dir), m.bytes.saturating_sub(have))?;
++    let stop = Arc::new(AtomicBool::new(false));
++    let job = Job { id: file.clone(), title: book.title.chars().take(200).collect(), file: file.clone(), meta4: book.meta4.clone(), status: "downloading".into(), done: have, total: m.bytes, detail: "Waiting for its turn".into() };
++    {
++        let mut j = JOBS.lock().map_err(|_| err("Downloads aren't available right now."))?;
++        if j.get(&file).is_some_and(|l| ["downloading", "checking"].contains(&l.job.status.as_str())) {
++            return Err(err("This is already downloading."));
++        }
++        std::fs::write(job_file(&dir, &file), serde_json::to_vec(&job).map_err(|e| err(e.to_string()))?)?;
++        j.insert(file.clone(), Live { job, stop: stop.clone() });
++    }
++    let id = file.clone();
++    tauri::async_runtime::spawn(async move {
++        let Ok(_turn) = ONE.acquire().await else { return };
++        let out = fetch(&dir, &file, &m, stop, |st, n| note(&file, |j| { j.status = st.into(); j.done = n; j.detail = String::new(); })).await;
++        match out {
++            Ok(End::Done) => {
++                let _ = std::fs::remove_file(job_file(&dir, &file));
++                note(&file, |j| j.status = "done".into());
++                crate::notify::push("files", "Library download finished", &format!("{} is ready to use offline.", book.title), None, None);
++            }
++            Ok(End::Stopped) => note(&file, |j| j.status = "paused".into()),
++            Err(e) => note(&file, |j| { j.status = "failed".into(); j.detail = e.to_string(); }),
++        }
++    });
++    Ok(id)
++}
++
++#[tauri::command]
++pub fn library_pause(id: String) -> AppResult<()> {
++    let j = JOBS.lock().map_err(|_| err("Downloads aren't available right now."))?;
++    j.get(&id).ok_or_else(|| err("Download not found."))?.stop.store(true, Ordering::SeqCst);
++    Ok(())
++}
++
++/// Downloads now, plus ones a restart interrupted.
++pub fn jobs_in(dir: &Path) -> Vec<Job> {
++    let mut out: Vec<Job> = JOBS.lock().map(|j| j.values().map(|l| l.job.clone()).collect()).unwrap_or_default();
++    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
++        let n = e.file_name().to_string_lossy().into_owned();
++        let Some(file) = n.strip_suffix(".part.json").and_then(safe_file) else { continue };
++        if out.iter().any(|j| j.id == file) {
++            continue;
++        }
++        if let Some(mut j) = std::fs::read(e.path()).ok().and_then(|b| serde_json::from_slice::<Job>(&b).ok()).filter(|j| j.file == file) {
++            j.done = std::fs::metadata(dir.join(format!("{file}.part"))).map(|m| m.len()).unwrap_or(0);
++            j.status = "paused".into();
++            j.detail = "Stopped when Omnex closed".into();
++            out.push(j);
++        }
++    }
++    out.sort_by(|a, b| a.title.cmp(&b.title));
++    out
++}
++
++#[derive(Serialize, Debug, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct Owned {
++    pub file: String,
++    pub bytes: u64,
++}
++
++pub fn owned_in(dir: &Path) -> Vec<Owned> {
++    let mut v: Vec<Owned> = std::fs::read_dir(dir)
++        .into_iter()
++        .flatten()
++        .flatten()
++        .filter_map(|e| Some(Owned { file: safe_file(&e.file_name().to_string_lossy())?, bytes: e.metadata().ok().filter(|m| m.is_file())?.len() }))
++        .collect();
++    v.sort_by(|a, b| a.file.cmp(&b.file));
++    v
++}
++
++#[derive(Serialize)]
++#[serde(rename_all = "camelCase")]
++pub struct Shelf {
++    folder: String,
++    free: Option<u64>,
++    owned: Vec<Owned>,
++    jobs: Vec<Job>,
++}
++
++#[tauri::command]
++pub fn library_shelf(app: AppHandle) -> AppResult<Shelf> {
++    let d = folder(&app)?;
++    Ok(Shelf { free: free_space(&d), owned: owned_in(&d), jobs: jobs_in(&d), folder: d.display().to_string() })
++}
++
++/// Deletes a finished archive, or an unfinished download.
++pub fn delete_in(dir: &Path, file: &str) -> AppResult<()> {
++    let f = safe_file(file).ok_or_else(|| err("Unknown file."))?;
++    let mut n = 0;
++    for p in [dir.join(&f), dir.join(format!("{f}.part")), job_file(dir, &f)] {
++        if p.is_file() {
++            std::fs::remove_file(p)?;
++            n += 1;
++        }
++    }
++    if n == 0 { Err(err("That file isn't in your library folder.")) } else { Ok(()) }
++}
++
++#[tauri::command]
++pub fn library_delete(app: AppHandle, file: String) -> AppResult<()> {
++    let mut j = JOBS.lock().map_err(|_| err("Downloads aren't available right now."))?;
++    if j.get(&file).is_some_and(|l| ["downloading", "checking"].contains(&l.job.status.as_str())) {
++        return Err(err("Pause the download first."));
++    }
++    delete_in(&folder(&app)?, &file)?;
++    j.remove(&file);
++    Ok(())
++}
++
++#[tauri::command]
++pub async fn library_folder_pick(app: AppHandle) -> AppResult<Option<String>> {
++    use tauri_plugin_dialog::DialogExt;
++    if JOBS.lock().is_ok_and(|j| j.values().any(|l| ["downloading", "checking"].contains(&l.job.status.as_str()))) {
++        return Err(err("Pause your downloads before you change the folder."));
++    }
++    let a = app.clone();
++    let picked = tauri::async_runtime::spawn_blocking(move || a.dialog().file().set_title("Folder for your offline library").blocking_pick_folder().and_then(|f| f.into_path().ok())).await.map_err(|e| err(e.to_string()))?;
++    let Some(p) = picked else { return Ok(None) };
++    let s = p.display().to_string();
++    app.state::<Db>().setting_set(FOLDER, &s)?;
++    Ok(Some(s))
++}
++
++// ---------- lists ----------
++
++#[derive(Serialize, Clone, Debug, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct Link {
++    pub section: String,
++    pub name: String,
++    pub text: String,
++    pub url: String,
++    /// The list itself says the link needs fixing or is retired.
++    pub stale: bool,
++}
++
++/// Reads the two list formats: Markdown (`* [name](url): text`) and reStructuredText (`* |OK_ICON| `name - text <url>`_`).
++pub fn parse_list(body: &str) -> Vec<Link> {
++    let md = regex::Regex::new(r"^\s*[*-]\s+(~~)?\[([^\]]+)\]\((https?://[^)\s]+)\)[:\s-]*(.*)$").expect("regex");
++    let rst = regex::Regex::new(r"^\s*\*\s+\|(\w+)\|\s+`(.+?)\s*<(https?://[^>\s]+)>`_").expect("regex");
++    let (mut section, mut prev, mut out) = (String::new(), String::new(), Vec::new());
++    for line in body.lines() {
++        let l = line.trim_end();
++        if let Some(h) = l.strip_prefix("##") {
++            section = h.trim_start_matches('#').trim().to_string();
++        } else if l.len() >= 3 && l.chars().all(|c| c == '-') && !prev.trim().is_empty() {
++            section = prev.trim().to_string();
++        } else if let Some(c) = md.captures(l) {
++            let t = c[4].replace("~~", " ");
++            out.push(Link { section: section.clone(), name: c[2].trim().into(), text: t.trim().into(), url: c[3].into(), stale: c.get(1).is_some() });
++        } else if let Some(c) = rst.captures(l) {
++            let (name, t) = c[2].split_once(" - ").unwrap_or((&c[2], ""));
++            out.push(Link { section: section.clone(), name: name.trim().into(), text: t.replace("[...]", "…").trim().into(), url: c[3].into(), stale: &c[1] != "OK_ICON" });
++        }
++        if !l.trim().is_empty() {
++            prev = l.to_string();
++        }
++    }
++    out
++}
++
++#[tauri::command]
++pub async fn library_list(db: State<'_, Db>, list: String) -> AppResult<Vec<Link>> {
++    online(&db)?;
++    let url = LISTS.iter().find(|(id, _)| *id == list).ok_or_else(|| err("Unknown list."))?.1;
++    let v = parse_list(&feed(url, MAX_FEED).await?);
++    if v.is_empty() { Err(err("This list has changed its format, so Omnex can't read it right now.")) } else { Ok(v) }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const FEED: &str = r#"<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/">
++      <title>Filtered Entries</title><totalResults>812</totalResults><startIndex>24</startIndex><itemsPerPage>1</itemsPerPage>
++      <entry><id>urn:uuid:abc-1</id><title>ArchWiki &amp; more</title><summary>Linux help</summary><language>eng,deu</language><name>archlinux_en_all</name>
++        <flavour>nopic</flavour><category>other</category><tags>arch;_ftindex:yes;_videos:no</tags><articleCount>2500</articleCount><mediaCount>9</mediaCount>
++        <link rel="http://opds-spec.org/image/thumbnail" href="/catalog/v2/illustration/abc-1/?size=48" type="image/png"/>
++        <link type="text/html" href="/content/arch"/><publisher><name>openZIM</name></publisher><dc:issued>2026-10-01T00:00:00Z</dc:issued>
++        <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://download.kiwix.org/zim/other/archlinux_en_all_nopic_2026-10.zim.meta4" length="30000000"/></entry>
++      <entry><id>urn:uuid:evil</id><title>Evil</title><link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://kiwix.org.evil.com/x.zim.meta4" length="1"/></entry>
++    </feed>"#;
++
++    #[test]
++    fn reads_the_catalog() {
++        let u = browse_url("arch", "eng", "", 24).unwrap();
++        assert_eq!(u.as_str(), "https://opds.library.kiwix.org/catalog/v2/entries?start=24&count=24&q=arch&lang=eng");
++        let p = parse_page(FEED, &u).unwrap();
++        assert_eq!((p.total, p.start, p.items.len()), (812, 24, 1), "an entry that isn't from kiwix.org is left out");
++        let b = &p.items[0];
++        assert_eq!(b.title, "ArchWiki & more");
++        assert_eq!(b.file, "archlinux_en_all_nopic_2026-10.zim");
++        assert_eq!((b.bytes, b.articles, b.languages.len(), b.searchable), (30_000_000, 2500, 2, true));
++        assert_eq!((b.publisher.as_str(), b.issued.as_str()), ("openZIM", "2026-10-01"));
++        assert_eq!(b.icon, "https://opds.library.kiwix.org/catalog/v2/illustration/abc-1/?size=48");
++        assert!(browse_url("", "eng&x=1", "", 0).is_err());
++        assert!(parse_page("<feed", &u).is_err());
++    }
++
++    #[test]
++    fn reads_filters() {
++        let c = parse_choices(r#"<feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/" xmlns:thr="http://purl.org/syndication/thread/1.0"><entry><title>English</title><dc:language>eng</dc:language><thr:count>900</thr:count></entry><entry><title>wikipedia</title></entry></feed>"#).unwrap();
++        assert_eq!(c[0], Choice { id: "eng".into(), label: "English".into(), count: Some(900) });
++        assert_eq!(c[1].id, "wikipedia");
++    }
++
++    #[test]
++    fn checksums_are_required_and_mirrors_sorted() {
++        let h = "a".repeat(64);
++        let x = format!(r#"<metalink xmlns="urn:ietf:params:xml:ns:metalink"><file name="x.zim"><size>10</size><hash type="md5">1</hash><hash type="sha-256">{h}</hash><url priority="2">https://b/x</url><url priority="1">https://a/x</url><url priority="3">http://c/x</url></file></metalink>"#);
++        let m = parse_meta4(&x).unwrap();
++        assert_eq!((m.bytes, m.urls), (10, vec!["https://a/x".to_string(), "https://b/x".into()]));
++        assert!(parse_meta4(&x.replace("sha-256", "sha-1")).is_err());
++    }
++
++    #[test]
++    fn file_names_and_hosts_are_strict() {
++        for f in ["../a.zim", "a/b.zim", ".x.zim", "a.exe", "a..zim", "C:a.zim"] {
++            assert!(safe_file(f).is_none(), "{f}");
++        }
++        assert!(safe_file("wikipedia_en_all_nopic_2026-09.zim").is_some());
++        let h = |u: &str| kiwix_host(&reqwest::Url::parse(u).unwrap());
++        assert!(h("https://download.kiwix.org/x") && !h("http://download.kiwix.org/x") && !h("https://evilkiwix.org/x"));
++        assert!(enough_space(Some(6_000_000_000), 2_000_000_000).is_err() && enough_space(Some(90_000_000_000), 2_000_000_000).is_ok());
++    }
++
++    #[test]
++    fn reads_both_list_formats() {
++        let md = parse_list("## Download utilities\n### General\n* [aria2](https://aria2.github.io/): A download tool\n* ~~[Old](https://old.example/x): Gone~~ offline\ntext [no](https://x.y)\n");
++        assert_eq!(md.len(), 2);
++        assert_eq!((md[0].section.as_str(), md[0].name.as_str(), md[0].text.as_str(), md[0].stale), ("General", "aria2", "A download tool", false));
++        assert!(md[1].stale);
++        let rst = parse_list("Agriculture\n-----------\n        \n* |OK_ICON| `Open Food Facts - Food database covering [...] <https://world.openfoodfacts.org/>`_ [`Meta <https://github.com/x>`_]\n* |FIXME_ICON| `Broken <https://b.example/>`_\n");
++        assert_eq!((rst[0].section.as_str(), rst[0].name.as_str(), rst[0].url.as_str()), ("Agriculture", "Open Food Facts", "https://world.openfoodfacts.org/"));
++        assert!(rst[1].stale && rst.len() == 2);
++    }
++
++    /// Runs on the real lists when they are saved locally: OMNEX_LISTS=<folder> cargo test real_lists -- --ignored --nocapture
++    #[test]
++    #[ignore]
++    fn real_lists() {
++        let d = std::env::var("OMNEX_LISTS").expect("OMNEX_LISTS");
++        for f in ["README.rst", "README.md"] {
++            let v = parse_list(&std::fs::read_to_string(Path::new(&d).join(f)).unwrap());
++            let s: std::collections::BTreeSet<_> = v.iter().map(|l| &l.section).collect();
++            println!("{f}: {} links, {} topics, {} stale", v.len(), s.len(), v.iter().filter(|l| l.stale).count());
++            assert!(v.len() > 50);
++        }
++    }
++
++    // ----- downloads against a local mirror -----
++
++    use axum::{Router, http::{HeaderMap, StatusCode}, response::IntoResponse, routing::get};
++
++    fn data() -> Vec<u8> {
++        (0..300_000u32).map(|i| (i % 251) as u8).collect()
++    }
++    fn meta(base: &str, paths: &[&str]) -> Meta4 {
++        let h: String = Sha256::digest(data()).iter().map(|b| format!("{b:02x}")).collect();
++        Meta4 { bytes: 300_000, sha256: h, urls: paths.iter().map(|p| format!("{base}{p}")).collect() }
++    }
++    async fn mirror() -> String {
++        fn cut(h: &HeaderMap) -> usize {
++            h.get("range").and_then(|v| v.to_str().ok()).and_then(|v| v.strip_prefix("bytes=")).and_then(|v| v.strip_suffix('-')).and_then(|v| v.parse().ok()).unwrap_or(0)
++        }
++        let app = Router::new()
++            .route("/ok", get(|h: HeaderMap| async move { let n = cut(&h); (if n > 0 { StatusCode::PARTIAL_CONTENT } else { StatusCode::OK }, data()[n..].to_vec()) }))
++            .route("/norange", get(|| async { data() }))
++            .route("/bad", get(|| async { vec![7u8; 300_000] }))
++            .route("/down", get(|| async { StatusCode::SERVICE_UNAVAILABLE }))
++            .route("/moved", get(|| async { (StatusCode::FOUND, [("location", "/ok")]).into_response() }));
++        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++        let b = format!("http://{}", l.local_addr().unwrap());
++        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
++        b
++    }
++    fn tmp() -> PathBuf {
++        let d = std::env::temp_dir().join(format!("omnex-lib-{}", uuid::Uuid::new_v4()));
++        std::fs::create_dir_all(&d).unwrap();
++        d
++    }
++    fn go() -> Arc<AtomicBool> {
++        Arc::new(AtomicBool::new(false))
++    }
++
++    #[tokio::test(flavor = "current_thread")]
++    async fn downloads_through_a_redirect_and_a_dead_mirror() {
++        let (b, d) = (mirror().await, tmp());
++        assert_eq!(fetch(&d, "a.zim", &meta(&b, &["/down", "/moved"]), go(), |_, _| {}).await.unwrap(), End::Done);
++        assert_eq!(std::fs::read(d.join("a.zim")).unwrap(), data());
++        assert!(!d.join("a.zim.part").exists());
++        assert_eq!(owned_in(&d), vec![Owned { file: "a.zim".into(), bytes: 300_000 }]);
++        delete_in(&d, "a.zim").unwrap();
++        assert!(delete_in(&d, "a.zim").is_err() && delete_in(&d, "../a.zim").is_err());
++    }
++
++    #[tokio::test(flavor = "current_thread")]
++    async fn resumes_where_it_stopped() {
++        let (b, d) = (mirror().await, tmp());
++        for path in ["/ok", "/norange"] {
++            std::fs::write(d.join("a.zim.part"), &data()[..100_000]).unwrap();
++            assert_eq!(fetch(&d, "a.zim", &meta(&b, &[path]), go(), |_, _| {}).await.unwrap(), End::Done, "{path}");
++            assert_eq!(std::fs::read(d.join("a.zim")).unwrap(), data());
++            std::fs::remove_file(d.join("a.zim")).unwrap();
++        }
++    }
++
++    #[tokio::test(flavor = "current_thread")]
++    async fn a_wrong_file_is_deleted() {
++        let (b, d) = (mirror().await, tmp());
++        assert!(fetch(&d, "a.zim", &meta(&b, &["/bad"]), go(), |_, _| {}).await.unwrap_err().to_string().contains("checksum"));
++        assert!(!d.join("a.zim").exists() && !d.join("a.zim.part").exists());
++    }
++
++    #[tokio::test(flavor = "current_thread")]
++    async fn pause_keeps_the_part_and_a_restart_lists_it() {
++        let (b, d) = (mirror().await, tmp());
++        let stop = go();
++        let s = stop.clone();
++        let end = fetch(&d, "paused.zim", &meta(&b, &["/ok"]), stop, move |_, n| if n > 0 { s.store(true, Ordering::SeqCst) }).await.unwrap();
++        assert_eq!(end, End::Stopped);
++        let j = Job { id: "paused.zim".into(), title: "P".into(), file: "paused.zim".into(), meta4: String::new(), status: "downloading".into(), done: 0, total: 300_000, detail: String::new() };
++        std::fs::write(job_file(&d, "paused.zim"), serde_json::to_vec(&j).unwrap()).unwrap();
++        let back = jobs_in(&d).into_iter().find(|j| j.id == "paused.zim").unwrap();
++        assert_eq!(back.status, "paused");
++    }
++}
+diff --git a/src/App.tsx b/src/App.tsx
+index c1f1eb4..b1b2546 100644
+--- a/src/App.tsx
++++ b/src/App.tsx
+@@ -30,6 +30,7 @@ import { InstallsPage } from "./pages/InstallsPage";
+ import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
+ import { FeedbackDialog, OPEN_FEEDBACK } from "./components/FeedbackDialog";
+ import { AiModelsPage } from "./pages/AiModelsPage";
++import { LibraryPage } from "./pages/LibraryPage";
+ import { SkillsStore } from "./components/SkillsStore";
+ import { AutomationPage } from "./pages/AutomationPage";
+ import { MultiAIPage } from "./pages/MultiAIPage";
+@@ -524,6 +525,7 @@ export default function App() {
+           {page === "accounts" && <AccountsPage />}
+           {page === "installs" && <InstallsPage />}
+           {page === "aimodels" && <AiModelsPage />}
++          {page === "library" && <LibraryPage />}
+           {page === "skills" && <div className="page installs-page"><SkillsStore /></div>}
+           {page === "connections" && <ConnectionsPage />}
+           {page === "analytics" && <AnalyticsPage />}
+diff --git a/src/components/Sidebar.tsx b/src/components/Sidebar.tsx
+index 017e8ed..7edf5cf 100644
+--- a/src/components/Sidebar.tsx
++++ b/src/components/Sidebar.tsx
+@@ -23,6 +23,7 @@ export type Page =
+   | "studio"
+   | "installs"
+   | "aimodels"
++  | "library"
+   | "skills"
+   | "github"
+   | "accounts"
+diff --git a/src/lib/hubs.ts b/src/lib/hubs.ts
+index 8bb7042..120adec 100644
+--- a/src/lib/hubs.ts
++++ b/src/lib/hubs.ts
+@@ -94,6 +94,7 @@ export const HUBS: Hub[] = [
+       { id: "installs", label: "Apps", icon: "⤓" },
+       { id: "aimodels", label: "AI models", icon: "⬢" },
+       { id: "skills", label: "AI skills", icon: "✦" },
++      { id: "library", label: "Library", icon: "📚" },
+     ],
+   },
+   // 5.6.10: GitHub & skills left Developer (skills live in Installs → AI skills; GitHub sign-in in Accounts).
+diff --git a/src/lib/tour.ts b/src/lib/tour.ts
+index 686883e..e4fd6c0 100644
+--- a/src/lib/tour.ts
++++ b/src/lib/tour.ts
+@@ -271,6 +271,13 @@ export const TOUR: TourStep[] = [
+     page: "skills",
+     target: '[role="tab"][aria-selected="true"]',
+   },
++  {
++    id: "library",
++    title: "Installs: Library",
++    body: "Offline knowledge for you and your home AI. Browse and download the whole Kiwix catalog (Wikipedia, Stack Exchange, code docs, repair guides, books), and search public datasets and archive tools.",
++    page: "library",
++    target: '[role="tab"][aria-selected="true"]',
++  },
+   {
+     id: "server",
+     title: "Server",
+diff --git a/src/pages/LibraryPage.tsx b/src/pages/LibraryPage.tsx
+new file mode 100644
+index 0000000..763926f
+--- /dev/null
++++ b/src/pages/LibraryPage.tsx
+@@ -0,0 +1,232 @@
++// 5.14: Installs → Library. Browse and download the whole Kiwix catalog (offline Wikipedia, Stack Exchange, ArchWiki,
++// DevDocs, Gutenberg…), and search two community lists: public datasets and archive tools. Rust does the network work,
++// the checksums and the file names (library.rs).
++import { useCallback, useEffect, useMemo, useRef, useState } from "react";
++import { invoke } from "@tauri-apps/api/core";
++import { openUrl } from "@tauri-apps/plugin-opener";
++import { PageHero, StoreCard, StoreTile } from "../components/Store";
++import { errorText } from "../lib/api";
++
++type Book = { id: string; title: string; summary: string; languages: string[]; name: string; flavour: string; category: string; articles: number; media: number; publisher: string; issued: string; bytes: number; meta4: string; file: string; icon: string; searchable: boolean };
++type Catalog = { total: number; start: number; items: Book[] };
++type Choice = { id: string; label: string; count: number | null };
++type Job = { id: string; title: string; file: string; meta4: string; status: string; done: number; total: number; detail: string };
++type Shelf = { folder: string; free: number | null; owned: { file: string; bytes: number }[]; jobs: Job[] };
++type Link = { section: string; name: string; text: string; url: string; stale: boolean };
++type Tab = "kiwix" | "datasets" | "tools" | "mine";
++
++const TABS: { id: Tab; label: string }[] = [
++  { id: "kiwix", label: "Offline library" },
++  { id: "datasets", label: "Datasets" },
++  { id: "tools", label: "Archive tools" },
++  { id: "mine", label: "On this PC" },
++];
++const FLAVOURS: Record<string, string> = { maxi: "With pictures", nopic: "Text only", mini: "Introductions only" };
++const PICKS = [
++  { label: "Wikipedia", q: "wikipedia", category: "wikipedia" },
++  { label: "Coding help", q: "stack overflow", category: "" },
++  { label: "Code docs", q: "", category: "devdocs" },
++  { label: "Linux", q: "archlinux", category: "" },
++  { label: "Electronics", q: "electrical engineering", category: "" },
++  { label: "Raspberry Pi", q: "raspberry pi", category: "" },
++  { label: "Repairs", q: "ifixit", category: "" },
++  { label: "Books", q: "", category: "gutenberg" },
++];
++export const size = (n: number) => (n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${Math.round(n / 1e6)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
++const busyJob = (j: Job) => j.status === "downloading" || j.status === "checking";
++
++const icons = new Map<string, Promise<string>>();
++function Cover(props: { book: Book }) {
++  const [src, setSrc] = useState("");
++  useEffect(() => {
++    let live = true;
++    if (props.book.icon) {
++      if (!icons.has(props.book.icon)) icons.set(props.book.icon, invoke<string>("library_icon", { url: props.book.icon }).catch(() => ""));
++      void icons.get(props.book.icon)!.then((s) => live && setSrc(s));
++    }
++    return () => {
++      live = false;
++    };
++  }, [props.book.icon]);
++  return src ? <img src={src} alt="" width={34} height={34} style={{ borderRadius: 8 }} /> : <StoreTile label={props.book.title[0] ?? "?"} />;
++}
++
++export function LibraryPage() {
++  const [tab, setTab] = useState<Tab>("kiwix");
++  const [query, setQuery] = useState("");
++  const [lang, setLang] = useState("eng");
++  const [category, setCategory] = useState("");
++  const [filters, setFilters] = useState<{ categories: Choice[]; languages: Choice[] }>({ categories: [], languages: [] });
++  const [page, setPage] = useState<Catalog | null>(null);
++  const [loading, setLoading] = useState(false);
++  const [error, setError] = useState("");
++  const [shelf, setShelf] = useState<Shelf | null>(null);
++  const [lists, setLists] = useState<Record<string, Link[]>>({});
++  const [section, setSection] = useState("");
++  const asked = useRef(0);
++
++  const refresh = useCallback(() => invoke<Shelf>("library_shelf").then(setShelf).catch((e) => setError(errorText(e))), []);
++  useEffect(() => {
++    void refresh();
++    invoke<{ categories: Choice[]; languages: Choice[] }>("library_filters").then(setFilters).catch(() => {});
++  }, [refresh]);
++
++  const active = shelf?.jobs.some(busyJob) ?? false;
++  useEffect(() => {
++    if (!active) return;
++    const t = setInterval(() => void refresh(), 1000);
++    return () => clearInterval(t);
++  }, [active, refresh]);
++
++  const browse = useCallback(async (start: number) => {
++    const me = ++asked.current;
++    setLoading(true);
++    setError("");
++    try {
++      const p = await invoke<Catalog>("library_browse", { query, lang, category, start });
++      if (me === asked.current) setPage((old) => (start && old ? { ...p, items: [...old.items, ...p.items] } : p));
++    } catch (e) {
++      if (me === asked.current) setError(errorText(e));
++    }
++    if (me === asked.current) setLoading(false);
++  }, [query, lang, category]);
++  useEffect(() => {
++    if (tab !== "kiwix") return;
++    const t = setTimeout(() => void browse(0), 350);
++    return () => clearTimeout(t);
++  }, [tab, browse]);
++
++  useEffect(() => {
++    if ((tab !== "datasets" && tab !== "tools") || lists[tab]) return;
++    setError("");
++    invoke<Link[]>("library_list", { list: tab }).then((l) => setLists((x) => ({ ...x, [tab]: l }))).catch((e) => setError(errorText(e)));
++  }, [tab, lists]);
++
++  const run = async (f: () => Promise<unknown>) => {
++    setError("");
++    try {
++      await f();
++    } catch (e) {
++      setError(errorText(e));
++    }
++    await refresh();
++  };
++  const download = (b: Pick<Book, "title" | "file" | "meta4">) =>
++    run(() => invoke("library_download", { book: { id: "", summary: "", languages: [], name: "", flavour: "", category: "", articles: 0, media: 0, publisher: "", issued: "", bytes: 0, icon: "", searchable: false, ...b } }));
++  const remove = (file: string, title: string) => window.confirm(`Delete ${title} from this PC? You can download it again later.`) && void run(() => invoke("library_delete", { file }));
++
++  const jobOf = (file: string) => shelf?.jobs.find((j) => j.file === file && j.status !== "done");
++  const has = (file: string) => shelf?.owned.some((o) => o.file === file) ?? false;
++  const action = (b: Pick<Book, "title" | "file" | "meta4">) => {
++    const j = jobOf(b.file);
++    if (has(b.file)) return <span className="muted small">✓ On this PC</span>;
++    if (j && busyJob(j)) return <button className="btn btn-sm" onClick={() => void run(() => invoke("library_pause", { id: j.id }))}>Pause</button>;
++    return <button className="btn btn-sm btn-primary" onClick={() => void download(b)}>{j ? "Resume" : "Download"}</button>;
++  };
++  const progress = (j?: Job) => (j ? { meter: j.total ? (j.done / j.total) * 100 : 0, status: j.status === "checking" ? "Checking the file…" : j.detail || `${size(j.done)} of ${size(j.total)}` } : {});
++
++  const links = lists[tab] ?? [];
++  const sections = useMemo(() => [...new Set(links.map((l) => l.section))], [links]);
++  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
++  const found = links.filter((l) => (!section || l.section === section) && words.every((w) => `${l.name} ${l.text} ${l.section}`.toLowerCase().includes(w)));
++
++  return (
++    <div className="page library-page">
++      <PageHero
++        icon={<StoreTile label="📚" size={44} />}
++        title="Library"
++        sub="Offline knowledge for you and your home AI"
++        text="Download encyclopedias, code docs, repair guides and books once, then use them with no internet."
++        stats={[[shelf?.owned.length ?? 0, "on this PC"], [size(shelf?.owned.reduce((s, o) => s + o.bytes, 0) ?? 0), "used"], [shelf?.free != null ? size(shelf.free) : "–", "free on the drive"]]}
++      />
++      <div className="seg" role="tablist" aria-label="Library sections">
++        {TABS.map((t) => (
++          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => { setTab(t.id); setQuery(""); setSection(""); setError(""); }}>{t.label}</button>
++        ))}
++      </div>
++      {error && <p className="error small" role="alert">{error}</p>}
++
++      {tab !== "mine" && (
++        <div className="row" style={{ flexWrap: "wrap", gap: 8, margin: "12px 0" }}>
++          <input className="input grow" type="search" placeholder={tab === "kiwix" ? "Search Wikipedia, Stack Overflow, Arduino, first aid…" : "Search this list"} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search the library" />
++          {tab === "kiwix" ? (
++            <>
++              <select className="select" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
++                <option value="">All categories</option>
++                {filters.categories.map((c) => <option key={c.id} value={c.id}>{c.label.replace(/_/g, " ")}</option>)}
++              </select>
++              <select className="select" value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Language">
++                <option value="">All languages</option>
++                {!filters.languages.some((l) => l.id === "eng") && <option value="eng">English</option>}
++                {filters.languages.map((l) => <option key={l.id} value={l.id}>{l.label}{l.count ? ` (${l.count})` : ""}</option>)}
++              </select>
++            </>
++          ) : (
++            <select className="select" value={section} onChange={(e) => setSection(e.target.value)} aria-label="Topic">
++              <option value="">All topics</option>
++              {sections.map((s) => <option key={s} value={s}>{s}</option>)}
++            </select>
++          )}
++        </div>
++      )}
++
++      {tab === "kiwix" && (
++        <>
++          <div className="row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
++            {PICKS.map((p) => <button key={p.label} className="chip" onClick={() => { setQuery(p.q); setCategory(p.category); }}>{p.label}</button>)}
++          </div>
++          {page && <p className="muted small" aria-live="polite">{page.total.toLocaleString()} found</p>}
++          <div className="st-grid">
++            {page?.items.map((b) => {
++              const p = progress(jobOf(b.file));
++              return (
++                <StoreCard key={b.id} icon={<Cover book={b} />} title={b.title} sub={`${size(b.bytes)} · ${FLAVOURS[b.flavour] ?? "Full copy"} · ${b.issued.slice(0, 7)}`} meter={p.meter} status={p.status ?? `${b.articles.toLocaleString()} pages`} action={action(b)}>
++                  <p className="muted small">{b.summary}</p>
++                </StoreCard>
++              );
++            })}
++          </div>
++          {page && page.items.length === 0 && !loading && <p className="muted">Nothing matches. Try fewer words or another language.</p>}
++          {loading && <p className="muted">Loading…</p>}
++          {page && !loading && page.start + 24 < page.total && <button className="btn" onClick={() => void browse(page.start + 24)}>Show more</button>}
++          <p className="muted small">From the <button className="link-btn small" onClick={() => void openUrl("https://library.kiwix.org")}>Kiwix library</button>, a non-profit. Every file is checked before you can use it.</p>
++        </>
++      )}
++
++      {(tab === "datasets" || tab === "tools") && (
++        <>
++          <p className="muted small">
++            {tab === "datasets" ? "Public data for research, charts and AI projects. Each one has its own license, so read it before you use the data." : "Programs for saving websites, files and backups. Check that you may copy a site before you save it."} Links open in your browser.
++          </p>
++          {links.length > 0 && <p className="muted small" aria-live="polite">{found.length.toLocaleString()} found</p>}
++          <div className="st-grid">
++            {found.slice(0, 120).map((l) => (
++              <StoreCard key={l.url + l.name} icon={<StoreTile label={l.name[0] ?? "?"} />} title={l.name} sub={l.section} status={l.stale ? "The link may be broken" : undefined} tone={l.stale ? "warn" : undefined} action={<button className="btn btn-sm" onClick={() => void openUrl(l.url)}>Open</button>}>
++                <p className="muted small">{l.text}</p>
++              </StoreCard>
++            ))}
++          </div>
++          {found.length > 120 && <p className="muted small">Showing the first 120. Search or pick a topic to see the rest.</p>}
++          {!links.length && !error && <p className="muted">Loading…</p>}
++        </>
++      )}
++
++      {tab === "mine" && shelf && (
++        <>
++          <div className="row" style={{ margin: "12px 0", gap: 8 }}>
++            <span className="muted small grow mono">{shelf.folder}</span>
++            <button className="btn btn-sm" onClick={() => void run(() => invoke("library_folder_pick"))}>Change folder</button>
++          </div>
++          <div className="st-grid">
++            {shelf.jobs.filter((j) => j.status !== "done").map((j) => {
++              const p = progress(j);
++              return <StoreCard key={j.id} icon={<StoreTile label="↓" />} title={j.title} meter={p.meter} status={p.status} tone={j.status === "failed" ? "bad" : undefined} action={<span className="row" style={{ gap: 6 }}>{action(j)}{!busyJob(j) && <button className="btn btn-sm btn-ghost" onClick={() => remove(j.file, j.title)}>Delete</button>}</span>} />;
++            })}
++            {shelf.owned.map((o) => <StoreCard key={o.file} icon={<StoreTile label="📖" />} title={o.file.replace(/\.zim$/, "").replace(/_/g, " ")} sub={size(o.bytes)} action={<button className="btn btn-sm btn-ghost" onClick={() => remove(o.file, o.file)}>Delete</button>} />)}
++          </div>
++          {!shelf.owned.length && !shelf.jobs.length && <p className="muted">Nothing here yet. Start with ArchWiki or Simple English Wikipedia. They are small and useful.</p>}
++        </>
++      )}
++    </div>
++  );
++}
+-- 
+2.43.0
+

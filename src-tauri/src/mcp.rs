@@ -161,6 +161,11 @@ pub async fn mcp_list(db: State<'_, Db>) -> AppResult<Vec<ConnectorStatus>> {
 /// Adds (or replaces) a connector in Claude Code and Codex for every account. Returns notes about anything that failed.
 #[tauri::command]
 pub async fn mcp_add(db: State<'_, Db>, connector: Connector, env: Vec<(String, String)>) -> AppResult<Vec<String>> {
+    add(&db, connector, env).await
+}
+
+/// `mcp_add` for Omnex's own callers (5.14 N187: the Library's reader).
+pub(crate) async fn add(db: &Db, connector: Connector, env: Vec<(String, String)>) -> AppResult<Vec<String>> {
     let mut c = connector;
     c.name = c.name.trim().to_lowercase().replace(' ', "-");
     if !valid_name(&c.name) {
@@ -177,12 +182,12 @@ pub async fn mcp_add(db: State<'_, Db>, connector: Connector, env: Vec<(String, 
     if !env.is_empty() {
         vault(&c.name)?.set_password(&serde_json::to_string(&env).unwrap_or_default()).map_err(|e| AppError::Vault(e.to_string()))?;
     }
-    let (claude, codex) = homes(&db);
+    let (claude, codex) = homes(db);
     // 5.12 (CORE-21): every account at once instead of one after another.
     let (claude_add, codex_add) = (claude_add_args(&c, &env), codex_add_args(&c, &env));
     let claude_remove: Vec<String> = vec!["mcp".into(), "remove".into(), "--scope".into(), "user".into(), c.name.clone()];
     let codex_remove: Vec<String> = vec!["mcp".into(), "remove".into(), c.name.clone()];
-    let db_ref: &Db = &db;
+    let db_ref: &Db = db;
     let one = |tool: Tool, h: &'static str, home: Option<PathBuf>, remove: &[String], add: &[String]| {
         let (remove, add) = (remove.to_vec(), add.to_vec());
         async move {
@@ -192,7 +197,7 @@ pub async fn mcp_add(db: State<'_, Db>, connector: Connector, env: Vec<(String, 
     };
     let jobs = claude.into_iter().map(|h| one(Tool::Claude, "Claude Code", h, &claude_remove, &claude_add)).chain(codex.into_iter().map(|h| one(Tool::Codex, "Codex", h, &codex_remove, &codex_add)));
     let notes: Vec<String> = futures_util::future::join_all(jobs).await.into_iter().flatten().collect();
-    let mut list: Vec<Connector> = saved(&db).into_iter().filter(|x| x.name != c.name).collect();
+    let mut list: Vec<Connector> = saved(db).into_iter().filter(|x| x.name != c.name).collect();
     list.push(c);
     db.setting_set(SETTING, &serde_json::to_string(&list).unwrap_or_default())?;
     Ok(notes)

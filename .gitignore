@@ -58,3 +58,8 @@ docs/github-makeover/site/assets/
 
 # 5.9: built by scripts/build-runner.mjs
 public/runner.js
+
+# Private: test APKs, PC screenshots and voice samples never go in this public repo
+docs/apk/
+docs/screenshots/
+docs/voice-samples/

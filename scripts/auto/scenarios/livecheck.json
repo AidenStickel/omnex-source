@@ -1,0 +1,21 @@
+{
+ "name": "livecheck",
+ "about": "Install bar for the main Omnex (owner answer 16): the built app opens in a separate test copy, the main page loads, the voice controller is listening, settings_get_all works and there are no console errors. Run by update-pipeline.ps1 on CDP port 9345.",
+ "ignoreConsole": [
+  "net::ERR_CONNECTION_REFUSED",
+  "Failed to load resource",
+  "127\\.0\\.0\\.1:(11434|1234|8080|8091|8095|47318)",
+  "ERR_INTERNET_DISCONNECTED"
+ ],
+ "steps": [
+  { "type": "waitPage", "name": "app opens", "match": "tauri.localhost", "timeoutSec": 120 },
+  { "type": "settings", "name": "skip intro, tour and sign-in", "values": { "intro.enabled": "0", "device.tutorialDone": "1", "auth.offline": "1" } },
+  { "type": "reload", "name": "reload with those settings", "waitSec": 60 },
+  { "type": "eval", "name": "main page loads", "expr": "!!document.querySelector('.app') && !document.querySelector('.app.app-hidden') && document.querySelector('#root').innerText.trim().length > 20", "timeoutSec": 30 },
+  { "type": "listeners", "name": "voice controller exists", "event": "omnex:voice-run", "min": 1 },
+  { "type": "invoke", "name": "settings_get_all works", "cmd": "settings_get_all", "expect": "object" },
+  { "type": "eval", "name": "settings were saved", "expr": "window.__TAURI_INTERNALS__.invoke('settings_get_all').then((s) => s['auth.offline'] === '1')", "timeoutSec": 10 },
+  { "type": "navigate", "name": "Today page", "page": "overview" },
+  { "type": "noConsoleErrors", "name": "no console errors" }
+ ]
+}

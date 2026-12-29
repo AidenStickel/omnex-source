@@ -1,0 +1,10 @@
+{
+ "name": "fake-fail",
+ "steps": [
+  { "type": "waitPage", "match": "fake-omnex.html", "timeoutSec": 30 },
+  { "type": "navigate", "name": "a page that logs an error", "page": "broken", "waitSec": 1 },
+  { "type": "voice", "name": "not understood", "text": "gibberish words", "timeoutSec": 3 },
+  { "type": "listeners", "name": "missing listener", "event": "omnex:nothing", "min": 1 },
+  { "type": "eval", "name": "soft miss", "expr": "false", "timeoutSec": 1, "soft": true }
+ ]
+}

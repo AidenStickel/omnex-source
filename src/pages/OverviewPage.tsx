@@ -9,7 +9,7 @@ import { api, automation, center, formatUsd, requestOpenConversation, type AppIn
 import { useProviders } from "../lib/providers";
 import type { Page } from "../components/Sidebar";
 import { useSettings } from "../lib/settings";
-import { CHANGELOG } from "../lib/changelog";
+import { useChangelog } from "../lib/useChangelog";
 import { briefingText, buildBriefing, digestPrompt, PREFILL_COMPOSER } from "../components/MissionControl";
 import { MiniBars, StatStrip, StoreTile, Widget, WidgetLine } from "../components/Store";
 import { useGreeting } from "../lib/greeting";
@@ -38,6 +38,7 @@ const STATE_LABEL: Record<string, [string, "ok" | "warn" | "bad" | "muted" | "ac
 };
 
 export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) {
+  const CHANGELOG = useChangelog();
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [tasks, setTasks] = useState<Task[]>([]);

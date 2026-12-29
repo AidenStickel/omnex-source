@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Downloads concept</title>
+<link rel="stylesheet" href="../code-page-looks/base.css">
+<link rel="stylesheet" href="../page-layouts/gen-c/kit.css">
+<link rel="stylesheet" href="../installs-concepts/ic.css">
+<link rel="stylesheet" href="dl.css">
+</head>
+<body class="look7">
+<div id="app"></div>
+<script src="../page-layouts/gen-c/kit.js"></script>
+<script src="../installs-concepts/ic.js"></script>
+<script src="../installs-concepts/concepts.js"></script>
+<script>window.INSTALLS_C2A = window.SCREENS.c2a;</script>
+<script src="dl.js"></script>
+<script src="concepts.js"></script>
+<script>
+  // screen.html?s=d1a ... d5b renders one Downloads concept screen: the Omnex shell plus the bottom bar (1440 x 900).
+  const s = new URLSearchParams(location.search).get("s") || "d1a";
+  const f = window.SCREENS[s];
+  const r = f ? f() : { main: `<p class="pad">Unknown screen ${s}</p>` };
+  document.getElementById("app").innerHTML = `<div class="dl-win">${window.K.shell(r.main)}${r.bar ?? ""}${r.pill ?? ""}${r.over ?? ""}</div>`;
+</script>
+</body>
+</html>

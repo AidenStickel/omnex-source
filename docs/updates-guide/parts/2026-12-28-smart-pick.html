@@ -1,0 +1,109 @@
+<!-- title: src/lib/smartPick.ts | Smart pick rule (quick or hard, model choice) -->
+<!-- title: src/lib/smartPickRt.ts | Smart pick at run time (installed local models) -->
+<!-- title: src/lib/smartPickKey.ts | Smart pick key, chip label and removed-provider fallback -->
+<!-- title: src/components/homechat/HomeAsk.tsx | Home ask box with the model chip -->
+<!-- title: src/components/homechat/HomeAnswer.tsx | Home answer card and model menu -->
+<!-- title: src/components/homechat/homeAskRun.ts | Home ask send (makes a chat, streams the answer) -->
+<!-- title: src/lib/smartTool.ts | Text tools resolve Smart pick to a real model -->
+<!-- title: src-tauri/src/providers/mod.rs | Providers: resolve_smart and the removed Mock AI message -->
+<!-- title: src/lib/argus/mind/settings.ts | Argus mind settings (local and quick models) -->
+<!-- title: src/components/ModelPicker.tsx | Model picker (Smart pick option) -->
+<!-- title: tests/ui/smartPick.test.mjs | Smart pick tests -->
+<!-- title: tests/ui/smartTool.test.mjs | Smart pick text-tool tests -->
+<h3>What it is and why</h3>
+<p>You can now ask a question right on Home and read the answer there. A model chip picks the AI. Its default, <b>Smart pick</b>, sends each message to one of your two local models {R:git:fa22d4a}.</p>
+<p>The Mock AI is gone from the app. It was a fake test AI that answered with canned text. You asked on December 28 for it to leave the app and stay only in test code {R:git:f8dbc75}. Smart pick replaced it as the default everywhere.</p>
+<p>The Roadmap page is also gone. The release plan file and its PDF builder stay {R:docs/superpowers/specs/2026-12-26-camera-companion-next.md}.</p>
+<p>Smart pick is a fixed rule in plain code. No AI call decides where a message goes {R:src/lib/smartPick.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Type a question on Home and read the streamed answer under the box.</li>
+<li>Move that answer into a full chat with <b>Continue in Chat →</b>.</li>
+<li>Let quick questions go to the fast model and hard ones to the smart model, with no thought from you.</li>
+<li>See which model answered and why, under each Home answer.</li>
+<li>Pick one local model for a single message from the chip.</li>
+<li>Open old chats and tasks that named the Mock AI. They now open on Smart pick.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Ask on Home</h4>
+<ol class="steps">
+<li>Click the <b>Home</b> hub pill (or press Ctrl+1).</li>
+<li>Type in the box that says <b>Ask anything, or say "Hey Argus"</b>. Press Enter to send. Shift+Enter adds a new line {R:src/components/homechat/HomeAsk.tsx}.</li>
+<li>The answer streams in a card under the box. Its footer shows the model, "this PC" and the reason, for example "it needs reasoning".</li>
+<li>Click <b>Continue in Chat →</b> to open the same conversation in the <b>Chat</b> hub. Click <b>✕</b> to close the card.</li>
+<li>The paper-clip button opens Chat to attach files. The mic button starts voice control instead.</li>
+</ol>
+<h4>Choose the model</h4>
+<ol class="steps">
+<li>Click the chip beside the send button. It says <b>Smart pick</b> by default.</li>
+<li>Pick <b>Smart pick</b> or one of this PC's local models from the list {R:src/components/homechat/HomeAnswer.tsx}.</li>
+<li>The choice holds for the next message only. After a send the chip goes back to Smart pick.</li>
+<li>In Chat and in <b>Code</b> hub, <b>Queue &amp; autopilot</b>, the model list has <b>★ Smart pick (local)</b> at the top {R:src/components/ModelPicker.tsx}.</li>
+</ol>
+<h4>Change the two Smart pick models</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub, <b>Stage</b> tab. Find the <b>Argus mind</b> card under <b>More settings</b>.</li>
+<li>Set <b>Local model</b> (hard questions) and <b>Quick model</b> (simple questions) {R:src/lib/argus/mind/settings.ts}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Home ask box</b></td><td>Makes a normal chat, sends your message and streams the reply on Home {R:src/components/homechat/homeAskRun.ts}.</td><td><b>Home</b> hub, type and press Enter.</td></tr>
+<tr><td><b>Answer card</b></td><td>Shows your question, the answer, the model and the reason. Offers <b>Continue in Chat →</b> and <b>✕</b>.</td><td>Appears after a send.</td></tr>
+<tr><td><b>Model chip</b></td><td>Shows "Smart pick" or a local model's name. Its list holds Smart pick plus every local chat model this PC runs. With none it shows <b>No local models found</b>, which opens <b>AI</b> hub, <b>Models</b>.</td><td>Click the chip.</td></tr>
+<tr><td><b>Smart pick rule</b></td><td>A message is <b>hard</b> when it has files, code or math, is over 30 words or 280 characters, has more than one question mark, or uses a reasoning word (explain, why, compare, plan, analyze, summarize, debug, review, design, essay, translate and more). Everything else is <b>quick</b> {R:src/lib/smartPick.ts}.</td><td>Automatic on Smart pick.</td></tr>
+<tr><td><b>Model choice</b></td><td>Hard goes to the Argus mind local model (default qwen4:35b-a3b). Quick goes to the quick model (default qwen3:4b). A missing pick falls back to the other pick, then the biggest (hard) or smallest (quick) local model by name {R:src/lib/smartPickRt.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>No-local fallback</b></td><td>With no local model, the first model of any set-up AI answers. The card then shows <b>No local model yet: Best models for this PC</b>.</td><td>Automatic.</td></tr>
+<tr><td><b>Smart pick default</b></td><td>New chats, the Home box, new queue tasks and project defaults start on Smart pick. Multi-AI defaults are local models {R:git:f8dbc75}.</td><td>Automatic.</td></tr>
+<tr><td><b>Smart pick on the app side</b></td><td>The quick model answers one-shot calls. The smart model answers chats, tasks and phone requests. A task on Smart pick is fixed to the smart model when it is made {R:src-tauri/src/providers/mod.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Text-tool fix</b></td><td>Translate, rewrite and summary tools in an unsent Smart pick chat now resolve to a real local model first {R:src/lib/smartTool.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Mock AI removed</b></td><td>Release builds list, route and pick no Mock AI. Its error trick and the <code>dev.mockError</code> switch are deleted. A request that names it gets <span class="reply">"The Mock AI was removed. Pick a local model (Smart pick chooses one for you)."</span></td><td>Nothing to do.</td></tr>
+<tr><td><b>Old Mock AI keys</b></td><td>A saved chat or picker on the Mock AI opens on Smart pick. Phone and project defaults that named it use the local smart model {R:src/lib/smartPickKey.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Roadmap page removed</b></td><td>The page, its menu entries, banner, tour step and voice phrases are gone. An old link lands on Home. <code>docs/roadmap.json</code> and the roadmap PDF builder stay.</td><td>Nothing to do.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Local model<br><code>argus.mind.localModel</code></td><td><b>Argus</b> hub, <b>Stage</b>, <b>Argus mind</b> card</td><td><code>ollama::qwen4:35b-a3b</code></td><td>Answers hard messages on Smart pick {R:src/lib/argus/mind/settings.ts}.</td></tr>
+<tr><td>Quick model<br><code>argus.mind.quickModel</code></td><td>Same card</td><td><code>ollama::qwen3:4b</code></td><td>Answers quick messages on Smart pick.</td></tr>
+<tr><td>Smart pick key<br><code>smart::local</code></td><td>Any model list</td><td>Default model of new chats</td><td>The model value that means "Smart pick".</td></tr>
+<tr><td>Mock error switch<br><code>dev.mockError</code></td><td>Removed</td><td>None</td><td>Deleted with the Mock AI.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>On Home, ask "hi there". The footer should name the quick model and say "it is short and simple".</li>
+<li>Ask "Explain how a heat pump works". The footer should name the smart model and say "it needs reasoning".</li>
+<li>Click <b>Continue in Chat →</b>. The same conversation should open in Chat.</li>
+<li>Open the chip, pick a local model, and send. Check that the chip returns to <b>Smart pick</b>.</li>
+<li>Start a new chat. Its model list should show <b>★ Smart pick (local)</b> selected.</li>
+<li>Check that the AI hub's <b>Connections</b> page lists no Mock AI or test provider.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/smartPick.test.mjs</code> covers the quick/hard rule and the model fallbacks {R:tests/ui/smartPick.test.mjs}. <code>tests/ui/smartTool.test.mjs</code> covers the text-tool fix {R:tests/ui/smartTool.test.mjs}. <code>tests/ui/pillShell.test.mjs</code> covers the Home screen. Rust tests in <code>providers/mod.rs</code> cover <code>resolve_smart</code> and the Mock AI message.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The Home ask box has not been tried with the real models on this PC yet.</li>
+<li>Smart pick reads words only. A short but hard question with no reasoning word goes to the quick model {INF}.</li>
+<li>The Home box sends no files. The paper-clip opens Chat for that.</li>
+<li>A message that needs your OK (privacy firewall) stops on Home with a note to continue in Chat {R:src/components/homechat/homeAskRun.ts}.</li>
+<li>With no local model, a cloud AI may answer {NET}.</li>
+<li>The voice phrases <span class="say">"show [me] the roadmap"</span> and <span class="say">"what's coming next"</span> no longer work.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Home ask box", "<b>Home</b> hub: type in <b>Ask anything</b> and press Enter"],
+["Continue in Chat", "Click <b>Continue in Chat →</b> under a Home answer"],
+["Smart pick", "Default model chip on Home and in new chats; <b>★ Smart pick (local)</b> in model lists"],
+["Smart pick models", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus mind</b> card: Local model and Quick model"],
+["Mock AI removed", "Nothing to do: old Mock AI chats open on Smart pick"],
+["Roadmap page removed", "Nothing to do: old links open Home"]
+]</script>

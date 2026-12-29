@@ -1,0 +1,89 @@
+/* Redesign 2026-12: shared page parts for Linear Pro and Notion Workspace, on top of the professional layer in
+   carbon.css (which both looks share with Carbon Pro). One page header, one card, one button, one input, one tab
+   strip and one table for all ~42 pages; Notion's rules at the end make them softer and more document-like.
+   Values come from docs/redesign-concepts/c2.css, c4.css and base.css. */
+
+/* ---------- page frame and header ---------- */
+html:root[data-look] .page { padding: 24px 32px 48px; max-width: 1180px; }
+html:root[data-look] .page h1 { font-size: 20px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+html:root[data-look] :is(.page > h1 + p, .page .lead) { color: var(--rd-muted); font-size: 13px; }
+html:root[data-look] :is(h2, h3) { letter-spacing: -.005em; }
+html:root[data-look] .muted { color: var(--rd-muted); }
+html:root[data-look] .small { font-size: 12px; }
+/* The page hero (PageBanner) becomes a calm header: icon, title, one line, stats as a quiet strip. */
+html:root[data-look] :is(.st-hero, .hf-hero) { background: transparent !important; border: 0 !important; border-bottom: 1px solid var(--rd-line) !important; border-radius: 0 !important; padding: 6px 0 16px !important; gap: 18px; }
+html:root[data-look] .st-hero-title { font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+html:root[data-look] .st-hero-text { color: var(--rd-muted); font-size: 13px; }
+html:root[data-look] .st-hero-chip { background: var(--rd-accbg) !important; color: var(--rd-acc2); border: 0 !important; }
+html:root[data-look] :is(.st-tile, .st-hero .st-icon) { background: var(--rd-surface2) !important; color: var(--rd-muted) !important; filter: none !important; border: 1px solid var(--rd-line); text-shadow: none; }
+html:root[data-look] .st-stats { width: auto; grid-template-columns: repeat(2, minmax(96px, auto)); }
+html:root[data-look] .st-stat { background: var(--rd-surface) !important; border: 1px solid var(--rd-line) !important; border-radius: var(--rd-r-sm) !important; padding: 8px 10px; }
+html:root[data-look] .st-stat strong { font-size: 15px; font-weight: 600; }
+html:root[data-look] .page-banner { padding: 0 32px; margin: 18px 0 2px; }
+
+/* ---------- cards and lists ---------- */
+html:root[data-look] .card { padding: 14px 16px; }
+html:root[data-look] :is(.card > h3, .card > .row > h3, .dw-head) { font-size: 13px; font-weight: 600; color: var(--rd-text); }
+html:root[data-look] :is(.st-strip-item, .st-card) { border-radius: var(--rd-r) !important; }
+html:root[data-look] .st-strip-item strong { font-size: 18px; font-weight: 600; }
+html:root[data-look] hr { border: 0; border-top: 1px solid var(--rd-line); }
+html:root[data-look] table th { font-size: 12px; font-weight: 600; color: var(--rd-muted); text-align: left; }
+html:root[data-look] :is(table th, table td) { border-color: var(--rd-line); }
+html:root[data-look] :is(.empty, .empty-state, .st-empty) { color: var(--rd-muted); }
+
+/* ---------- buttons ---------- */
+html:root[data-look] .btn { border-radius: var(--rd-r-sm) !important; padding: 5px 12px; font-size: 13px; font-weight: 500; line-height: 1.35; }
+html:root[data-look] .btn-sm { padding: 3px 9px; font-size: 12.5px; }
+html:root[data-look] .btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger) { background: var(--rd-surface) !important; border-color: var(--rd-line2) !important; color: var(--rd-text); }
+html:root[data-look] .btn:not(.btn-primary):not(.btn-danger):hover:not(:disabled) { background: var(--rd-hover) !important; border-color: var(--rd-line2) !important; }
+html:root[data-look] .btn-primary { background: var(--rd-acc) !important; border-color: var(--rd-acc) !important; }
+html:root[data-look] .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+html:root[data-look] .btn-ghost { color: var(--rd-muted); }
+html:root[data-look] .btn-ghost:hover:not(:disabled) { color: var(--rd-text); }
+html:root[data-look] .link-btn { color: var(--rd-acc2); }
+
+/* ---------- inputs ---------- */
+html:root[data-look] :is(.input, .select, select, textarea, input[type=text], input[type=search], input[type=number], input[type=password], input[type=url], input[type=email]) { border-color: var(--rd-line2) !important; border-radius: var(--rd-r-sm) !important; background-color: var(--rd-surface) !important; color: var(--rd-text); }
+html:root[data-look] :is(.input, .select, select, textarea, input):focus-visible { outline: none; border-color: var(--rd-acc) !important; box-shadow: 0 0 0 3px var(--rd-accbg) !important; }
+html:root[data-look] ::placeholder { color: var(--rd-dim); }
+html:root[data-look] :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--rd-acc); }
+
+/* ---------- tabs, chips, badges, alerts ---------- */
+html:root[data-look] :is(.seg, .acc-tabs, .inbox-filter) { background: var(--rd-surface2) !important; border: 1px solid var(--rd-line) !important; border-radius: var(--rd-r-sm) !important; padding: 2px; gap: 2px; }
+html:root[data-look] :is(.seg, .acc-tabs) > button { border-radius: calc(var(--rd-r-sm) - 2px); color: var(--rd-muted); border: 0; }
+html:root[data-look] :is(.seg button.on, .acc-tabs button.on, .seg button[aria-selected="true"], .conn-tab.active) { background: var(--rd-surface) !important; color: var(--rd-text) !important; box-shadow: 0 1px 2px rgba(0, 0, 0, .2) !important; font-weight: 600; }
+html:root[data-look] :is(.chip, .pill) { border-radius: var(--rd-r-sm) !important; }
+html:root[data-look] .chip.on { background: var(--rd-accbg) !important; border-color: color-mix(in srgb, var(--rd-acc) 45%, transparent) !important; color: var(--rd-acc2) !important; }
+html:root[data-look] .badge { text-transform: none; letter-spacing: 0; font-size: 11px; font-weight: 600; border-radius: 5px !important; border: 0; padding: 1px 7px; }
+html:root[data-look] .alert { border-radius: var(--rd-r) !important; border: 1px solid var(--rd-line) !important; background: var(--rd-surface2) !important; }
+html:root[data-look] .alert-error { border-color: color-mix(in srgb, var(--rd-bad) 45%, var(--rd-line)) !important; }
+html:root[data-look] .alert-warn { border-color: color-mix(in srgb, var(--rd-warn) 45%, var(--rd-line)) !important; }
+
+/* ---------- popups ---------- */
+html:root[data-look] :is(.modal, .ho-dialog, .fb-dialog, .update-modal, .tour-card, .notif-panel, .popover) { border-radius: 12px !important; border-color: var(--rd-line2) !important; }
+html:root[data-look][data-theme="light"] :is(.modal, .ho-dialog, .fb-dialog, .update-modal, .tour-card, .notif-panel, .toast, .popover) { box-shadow: 0 16px 48px rgba(20, 20, 40, .16) !important; }
+html:root[data-look][data-theme="light"] :is(.modal-backdrop, .ho-backdrop) { background: rgba(20, 20, 30, .35); }
+
+/* ---------- details the professional layer drew for Carbon only ---------- */
+html:root[data-look] :is(.glass-ring, .glass-ring.glow, .brand-logo, .rail-mark, .chat-start-logo, .msg-avatar svg) { filter: none !important; }
+html:root[data-look] :is(pre, .md-code) { background: var(--rd-side); border: 1px solid var(--rd-line); }
+html:root[data-look] ::selection { background: color-mix(in srgb, var(--rd-acc) 32%, transparent); }
+html:root[data-look] :is(code, kbd, .mono) { font-family: var(--rd-mono); }
+html:root[data-look] .avatar-btn { border-color: var(--rd-line2) !important; }
+html:root[data-look] .sidebar.rail, html:root[data-look] .sidebar:not(.rail) { border-radius: 0 !important; }
+
+/* ---------- Notion Workspace: document-like pages, softer parts ---------- */
+html:root[data-look="notion"] .page { padding: 30px 56px 56px; max-width: 1120px; }
+html:root[data-look="notion"] .page h1 { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+html:root[data-look="notion"] :is(.st-hero, .hf-hero) { border-bottom: 0 !important; padding: 0 0 10px !important; position: relative; }
+html:root[data-look="notion"] .page-banner { padding: 0 56px; margin-top: 0; }
+html:root[data-look="notion"] .page-banner::before { content: ""; display: block; height: 72px; margin: 0 -56px 14px; background: var(--rd-cover); }
+html:root[data-look="notion"] .st-hero-title { font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+html:root[data-look="notion"] :is(.st-tile, .st-hero .st-icon) { border: 0; background: var(--rd-surface) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, .18); }
+html:root[data-look="notion"] :is(.card > h3, .card > .row > h3, .dw-head) { border-bottom: 0 !important; padding-bottom: 0 !important; font-size: 15px; font-weight: 650; }
+html:root[data-look="notion"] .card { border-color: var(--rd-line) !important; }
+html:root[data-look="notion"] .btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger) { border-color: var(--rd-line) !important; }
+html:root[data-look="notion"] :is(.input, .select, select, textarea, input[type=text], input[type=search], input[type=number], input[type=password]) { background-color: var(--rd-surface2) !important; border-color: transparent !important; }
+html:root[data-look="notion"] :is(.seg, .acc-tabs) { background: transparent !important; border: 0 !important; padding: 0; gap: 4px; }
+html:root[data-look="notion"] :is(.seg button.on, .acc-tabs button.on, .seg button[aria-selected="true"]) { background: var(--rd-hover) !important; box-shadow: none !important; }
+html:root[data-look="notion"] .badge { background: var(--rd-hover) !important; }

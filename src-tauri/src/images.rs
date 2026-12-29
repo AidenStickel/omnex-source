@@ -55,6 +55,9 @@ pub struct Engines {
     pub local_url: String,
     /// 5.9: the free online engine (no key, no install); off in offline mode or when turned off.
     pub free_ready: bool,
+    /// 5.13: ComfyUI answers on this computer, and whether a workflow is saved.
+    pub comfy_ready: bool,
+    pub comfy_workflow: bool,
 }
 
 /// 5.9: the free online engine (Pollinations): no key, no install. The prompt goes to that service.
@@ -73,7 +76,16 @@ pub async fn image_engines(app: AppHandle) -> AppResult<Engines> {
     let url = local_url(&db).unwrap_or_else(|_| DEFAULT_LOCAL.into());
     let port = reqwest::Url::parse(&url).ok().and_then(|u| u.port_or_known_default()).unwrap_or(7860);
     let free = !crate::gateway::offline(&db) && db.setting_get("images.freeEngine").ok().flatten().as_deref() != Some("0");
-    Ok(Engines { cloud_ready: cloud, local_ready: crate::installs::port_open(port).await, local_url: url, free_ready: free })
+    let comfy_port = crate::comfy::url(&db).ok().and_then(|u| reqwest::Url::parse(&u).ok()).and_then(|u| u.port_or_known_default()).unwrap_or(8188);
+    let comfy_workflow = db.setting_get(crate::comfy::WORKFLOW_SETTING).ok().flatten().is_some_and(|s| !s.trim().is_empty());
+    Ok(Engines {
+        cloud_ready: cloud,
+        local_ready: crate::installs::port_open(port).await,
+        local_url: url,
+        free_ready: free,
+        comfy_ready: crate::installs::port_open(comfy_port).await,
+        comfy_workflow,
+    })
 }
 
 /// Generates one image. `engine` is "local" or "cloud"; `size` like "1024x1024".
@@ -87,6 +99,8 @@ pub async fn image_generate(app: AppHandle, engine: String, prompt: String, size
     let (w, h) = size.split_once('x').map(|(a, b)| (a.parse::<u32>().unwrap_or(1024), b.parse::<u32>().unwrap_or(1024))).unwrap_or((1024, 1024));
     let db = app.state::<Db>();
     let b64 = match engine.as_str() {
+        // 5.13: ComfyUI on this computer, with your own workflow.
+        "comfy" => crate::comfy::picture(&db, &prompt, w, h).await?,
         "local" => {
             let url = local_url(&db)?;
             let r = crate::providers::http()
@@ -146,7 +160,7 @@ pub async fn image_generate(app: AppHandle, engine: String, prompt: String, size
             let bytes = r.bytes().await.map_err(|e| AppError::Invalid(e.to_string()))?;
             base64::engine::general_purpose::STANDARD.encode(&bytes)
         }
-        _ => return Err(AppError::Invalid("Choose Local, Cloud or Free.".into())),
+        _ => return Err(AppError::Invalid("Choose ComfyUI, Local, Cloud or Free.".into())),
     };
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|_| AppError::Invalid("The image data was damaged.".into()))?;
     let jpeg = bytes.starts_with(&[0xFF, 0xD8]);
@@ -159,7 +173,7 @@ pub async fn image_generate(app: AppHandle, engine: String, prompt: String, size
 /// The newest generated images (as data URLs for display).
 #[tauri::command]
 pub fn image_recent(app: AppHandle, limit: Option<usize>) -> AppResult<Vec<Generated>> {
-    let mut files: Vec<_> = std::fs::read_dir(dir(&app)?)?.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png")).collect();
+    let mut files: Vec<_> = std::fs::read_dir(dir(&app)?)?.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png" || x == "jpg")).collect();
     files.sort();
     files.reverse();
     Ok(files
@@ -167,7 +181,9 @@ pub fn image_recent(app: AppHandle, limit: Option<usize>) -> AppResult<Vec<Gener
         .take(limit.unwrap_or(12).min(24))
         .filter_map(|p| {
             let b = std::fs::read(&p).ok()?;
-            Some(Generated { path: p.display().to_string(), data_url: format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(b)), engine: String::new() })
+            // 5.13: the free engine saves JPEGs, which were missing from this list.
+            let mime = if b.starts_with(&[0xFF, 0xD8]) { "jpeg" } else { "png" };
+            Some(Generated { path: p.display().to_string(), data_url: format!("data:image/{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(b)), engine: String::new() })
         })
         .collect())
 }

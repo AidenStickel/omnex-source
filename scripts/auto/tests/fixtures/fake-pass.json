@@ -1,0 +1,19 @@
+{
+ "name": "fake-pass",
+ "ignoreConsole": ["favicon"],
+ "steps": [
+  { "type": "waitPage", "match": "fake-omnex.html", "timeoutSec": 30 },
+  { "type": "settings", "values": { "intro.enabled": "0" } },
+  { "type": "reload", "waitSec": 20 },
+  { "type": "eval", "name": "main page", "expr": "!!document.querySelector('.app')", "timeoutSec": 5 },
+  { "type": "listeners", "event": "omnex:voice-run", "min": 1 },
+  { "type": "invoke", "cmd": "settings_get_all", "expect": "object" },
+  { "type": "eval", "name": "seed and values saved", "expr": "window.__TAURI_INTERNALS__.invoke('settings_get_all').then((s) => s['intro.enabled'] === '0' && s['theme'] === 'slate')", "timeoutSec": 5 },
+  { "type": "navigate", "page": "overview", "waitSec": 1 },
+  { "type": "voice", "text": "what time is it", "timeoutSec": 5 },
+  { "type": "voice", "text": "open the notes page", "expectNav": "notes", "timeoutSec": 5 },
+  { "type": "speakToFile", "text": "test", "out": "line.wav" },
+  { "type": "screenshot", "name": "fake" },
+  { "type": "noConsoleErrors" }
+ ]
+}

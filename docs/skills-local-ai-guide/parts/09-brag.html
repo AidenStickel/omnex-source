@@ -1,0 +1,36 @@
+<section class="flow">
+<h2 id="brag">9. Running brag on a local model</h2>
+<p>brag turns a project into a short launch video. The skill writes the story, the tone and a brief; the Hyperframes tool builds, times and renders the video. Output goes to <code>brag-output/</code>: the plan, the brief, share copy and <code>brag.mp4</code> [@brag]. It needs an agent with skills support (it names Claude Code, opencode and Codex CLI), Node.js 22 or later, FFmpeg on the PATH and the Hyperframes CLI [@brag].</p>
+
+<h3>Which brag for a local model</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Variant</th><th>How it works [@brag]</th><th style="width:30%">For a local model</th></tr></thead>
+<tr><td><b>/brag</b> (full)</td><td>Hyperframes workflow with bundled music and sound effects. <code>--voice</code> adds Kokoro narration.</td><td>Better choice: the renderer does the heavy, deterministic part {I}</td></tr>
+<tr><td><b>/brag-slim</b></td><td>One file, no Hyperframes, no bundled assets; the model designs the visuals, composes the soundtrack and edits. <code>/brag</code> switches to it by itself on top cloud models.</td><td>Poor choice: it asks the most of the model {I}</td></tr>
+</table>
+<p>Use <code>--full</code> to keep the Hyperframes workflow [@brag]. A local model will not name itself as one of the cloud models that trigger the switch, so <code>/brag</code> should stay on the full workflow anyway {I}.</p>
+
+<h3>Chances by model</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Model</th><th>Likely result {E}</th></tr></thead>
+<tr><td><code>qwen3.5-4b</code> (today)</td><td>Reads the skill, then loses track or sends broken tool calls partway. Not worth the wait.</td></tr>
+<tr><td>8B class, 32k context</td><td>May write a plan and brief. Unlikely to drive Hyperframes to a finished video alone.</td></tr>
+<tr><td>27&ndash;35B coder, 64k context</td><td>A real chance to finish. Qwen4-35B-A3B after the RAM upgrade, or a dense 27B on a 24 GB card [@omx-lag].</td></tr>
+</table>
+
+<h3>Steps</h3>
+<ol class="steps">
+<li>Check the tools, which spend no AI tokens: <code>node --version</code> (22 or later), <code>ffmpeg -version</code>, then <code>npx hyperframes doctor</code> [@brag].</li>
+<li>Load the biggest tool-capable coder you can run, with a 64k context (LM Studio: <code>lms load &lt;model&gt; --context-length=65536</code> [@lms-cli]; Ollama: <code>OLLAMA_CONTEXT_LENGTH=64000</code> [@ol-ctx]).</li>
+<li>Install the skill. Three ways:
+<ul class="tight">
+<li><b>Omnex store</b> (recommended): search "brag", open it, read every file, then install it where your agent looks (Guide B) [@omx-store]. brag bundles music and sound effects [@brag]; if the store refuses it for its size limits (2 MB a file, 6 MB in all [@omx-store]), use the next way {U}.</li>
+<li><b>The skills CLI:</b> <code>npx skills add https://github.com/latent-spaces/brag --skill brag</code>, with <code>-g</code> for every project [@brag]. This runs an npm package and skips Omnex's review.</li>
+<li><b>By hand:</b> copy the repository's <code>skills/brag/</code> folder into your agent's skills folder. On Windows, copy rather than symlink unless symlinks are enabled [@brag].</li>
+</ul></li>
+<li>Work on a copy. On the Code page, tick <b>Own worktree</b> so brag's files land in a separate worktree [@omx-home].</li>
+<li>Start it in <b>Ask</b> mode and approve each command: <code>/brag --full</code> in Claude Code (B1), <code>/skill:brag --full</code> in Pi (B2) [@pi-skills], or <i>"Use the brag skill with --full"</i> in OpenCode (A, B3) {U}.</li>
+<li>When it stalls, look in <code>brag-output/</code>. If the plan and brief exist, you can finish with Hyperframes yourself and spend no more model tokens {I}.</li>
+</ol>
+<div class="how"><b>Zero-token idea.</b> Only the story and the brief need a model. Rendering is deterministic [@brag]. A small script that runs the render step after the model writes the brief would let even an 8B model produce videos {I}. This is a candidate for Section 10.</div>
+</section>

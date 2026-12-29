@@ -1,0 +1,477 @@
+{
+ "gestures": [
+  {
+   "id": "gesture:pose:armsUp",
+   "gesture": "pose:armsUp",
+   "label": "Arms up",
+   "kind": "body",
+   "kindLabel": "Body",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:pose:clap",
+   "gesture": "pose:clap",
+   "label": "Clap",
+   "kind": "body",
+   "kindLabel": "Body",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:pose:leanBack",
+   "gesture": "pose:leanBack",
+   "label": "Lean back",
+   "kind": "body",
+   "kindLabel": "Body",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:pose:leanIn",
+   "gesture": "pose:leanIn",
+   "label": "Lean in",
+   "kind": "body",
+   "kindLabel": "Body",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:pose:standUp",
+   "gesture": "pose:standUp",
+   "label": "Stand up",
+   "kind": "body",
+   "kindLabel": "Body",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:count:1",
+   "gesture": "count:1",
+   "label": "1 finger",
+   "kind": "count",
+   "kindLabel": "Fingers",
+   "does": "picks option 1 when Omnex asks; with Argus out, moves Argus to monitor 1",
+   "sensable": true
+  },
+  {
+   "id": "gesture:count:2",
+   "gesture": "count:2",
+   "label": "2 fingers",
+   "kind": "count",
+   "kindLabel": "Fingers",
+   "does": "picks option 2 when Omnex asks; with Argus out, moves Argus to monitor 2",
+   "sensable": true
+  },
+  {
+   "id": "gesture:count:3",
+   "gesture": "count:3",
+   "label": "3 fingers",
+   "kind": "count",
+   "kindLabel": "Fingers",
+   "does": "picks option 3 when Omnex asks; with Argus out, moves Argus to monitor 3",
+   "sensable": true
+  },
+  {
+   "id": "gesture:count:4",
+   "gesture": "count:4",
+   "label": "4 fingers",
+   "kind": "count",
+   "kindLabel": "Fingers",
+   "does": "picks option 4 when Omnex asks; with Argus out, moves Argus to monitor 4",
+   "sensable": true
+  },
+  {
+   "id": "gesture:count:5",
+   "gesture": "count:5",
+   "label": "5 fingers",
+   "kind": "count",
+   "kindLabel": "Fingers",
+   "does": "picks option 5 when Omnex asks",
+   "sensable": true
+  },
+  {
+   "id": "gesture:draw:arrow",
+   "gesture": "draw:arrow",
+   "label": "Air-drawn arrow",
+   "kind": "draw",
+   "kindLabel": "Air drawing",
+   "does": "next (next step in a tour)",
+   "sensable": true
+  },
+  {
+   "id": "gesture:draw:check",
+   "gesture": "draw:check",
+   "label": "Air-drawn check",
+   "kind": "draw",
+   "kindLabel": "Air drawing",
+   "does": "yes when Omnex asks",
+   "sensable": true
+  },
+  {
+   "id": "gesture:draw:circle",
+   "gesture": "draw:circle",
+   "label": "Air-drawn circle",
+   "kind": "draw",
+   "kindLabel": "Air drawing",
+   "does": "say that again",
+   "sensable": true
+  },
+  {
+   "id": "gesture:draw:x",
+   "gesture": "draw:x",
+   "label": "Air-drawn X",
+   "kind": "draw",
+   "kindLabel": "Air drawing",
+   "does": "no when Omnex asks; otherwise cancel",
+   "sensable": true
+  },
+  {
+   "id": "gesture:pointLeft",
+   "gesture": "pointLeft",
+   "label": "Point left",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "previous song (back in a tour); with Argus out and no music, moves Argus one monitor left",
+   "sensable": true
+  },
+  {
+   "id": "gesture:pointRight",
+   "gesture": "pointRight",
+   "label": "Point right",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "next song (next step in a tour); with Argus out and no music, moves Argus one monitor right",
+   "sensable": true
+  },
+  {
+   "id": "gesture:stop",
+   "gesture": "stop",
+   "label": "Open palm",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "pause or play music; stops Omnex talking",
+   "sensable": true
+  },
+  {
+   "id": "gesture:swipeLeft",
+   "gesture": "swipeLeft",
+   "label": "Swipe left",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "previous song (back in a tour)",
+   "sensable": true
+  },
+  {
+   "id": "gesture:swipeRight",
+   "gesture": "swipeRight",
+   "label": "Swipe right",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "next song (next step in a tour)",
+   "sensable": true
+  },
+  {
+   "id": "gesture:thumbsDown",
+   "gesture": "thumbsDown",
+   "label": "Thumbs down",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "no when Omnex asks; otherwise dislike",
+   "sensable": true
+  },
+  {
+   "id": "gesture:thumbsUp",
+   "gesture": "thumbsUp",
+   "label": "Thumbs up",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "yes when Omnex asks; otherwise like (the answer or the song)",
+   "sensable": true
+  },
+  {
+   "id": "gesture:wave",
+   "gesture": "wave",
+   "label": "Wave",
+   "kind": "hand",
+   "kindLabel": "Hand gesture",
+   "does": "wake Omnex so it listens",
+   "sensable": true
+  },
+  {
+   "id": "gesture:head:lookLeft",
+   "gesture": "head:lookLeft",
+   "label": "Look left",
+   "kind": "head",
+   "kindLabel": "Head",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:head:lookRight",
+   "gesture": "head:lookRight",
+   "label": "Look right",
+   "kind": "head",
+   "kindLabel": "Head",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:head:lookUp",
+   "gesture": "head:lookUp",
+   "label": "Look up",
+   "kind": "head",
+   "kindLabel": "Head",
+   "does": "",
+   "sensable": false
+  },
+  {
+   "id": "gesture:sign:heart",
+   "gesture": "sign:heart",
+   "label": "Heart hands",
+   "kind": "sign",
+   "kindLabel": "Hand sign",
+   "does": "",
+   "sensable": true
+  },
+  {
+   "id": "gesture:sign:ok",
+   "gesture": "sign:ok",
+   "label": "OK sign",
+   "kind": "sign",
+   "kindLabel": "Hand sign",
+   "does": "yes when Omnex asks",
+   "sensable": true
+  },
+  {
+   "id": "gesture:sign:peace",
+   "gesture": "sign:peace",
+   "label": "Peace / V",
+   "kind": "sign",
+   "kindLabel": "Hand sign",
+   "does": "",
+   "sensable": true
+  },
+  {
+   "id": "gesture:sign:pinch",
+   "gesture": "sign:pinch",
+   "label": "Pinch",
+   "kind": "sign",
+   "kindLabel": "Hand sign",
+   "does": "with Argus out, moves Argus to the monitor you look at",
+   "sensable": true
+  },
+  {
+   "id": "gesture:sign:rockOn",
+   "gesture": "sign:rockOn",
+   "label": "Rock on",
+   "kind": "sign",
+   "kindLabel": "Hand sign",
+   "does": "",
+   "sensable": true
+  },
+  {
+   "id": "gesture:sign:three",
+   "gesture": "sign:three",
+   "label": "Three fingers",
+   "kind": "sign",
+   "kindLabel": "Hand sign",
+   "does": "",
+   "sensable": true
+  }
+ ],
+ "actions": [
+  {
+   "id": "gesture-action:argusLeft",
+   "action": "argusLeft",
+   "label": "Move Argus one monitor left"
+  },
+  {
+   "id": "gesture-action:argusLook",
+   "action": "argusLook",
+   "label": "Move Argus to the monitor I look at"
+  },
+  {
+   "id": "gesture-action:argusMon1",
+   "action": "argusMon1",
+   "label": "Move Argus to monitor 1"
+  },
+  {
+   "id": "gesture-action:argusMon2",
+   "action": "argusMon2",
+   "label": "Move Argus to monitor 2"
+  },
+  {
+   "id": "gesture-action:argusMon3",
+   "action": "argusMon3",
+   "label": "Move Argus to monitor 3"
+  },
+  {
+   "id": "gesture-action:argusMon4",
+   "action": "argusMon4",
+   "label": "Move Argus to monitor 4"
+  },
+  {
+   "id": "gesture-action:argusRight",
+   "action": "argusRight",
+   "label": "Move Argus one monitor right"
+  },
+  {
+   "id": "gesture-action:dislike",
+   "action": "dislike",
+   "label": "Dislike"
+  },
+  {
+   "id": "gesture-action:lessonBack",
+   "action": "lessonBack",
+   "label": "Previous lesson step"
+  },
+  {
+   "id": "gesture-action:lessonNext",
+   "action": "lessonNext",
+   "label": "Next lesson step"
+  },
+  {
+   "id": "gesture-action:like",
+   "action": "like",
+   "label": "Like"
+  },
+  {
+   "id": "gesture-action:maximize",
+   "action": "maximize",
+   "label": "Maximize the window"
+  },
+  {
+   "id": "gesture-action:minimize",
+   "action": "minimize",
+   "label": "Minimize the window"
+  },
+  {
+   "id": "gesture-action:mouseMode",
+   "action": "mouseMode",
+   "label": "Mouse mode on / off"
+  },
+  {
+   "id": "gesture-action:mute",
+   "action": "mute",
+   "label": "Mute or unmute"
+  },
+  {
+   "id": "gesture-action:nextSong",
+   "action": "nextSong",
+   "label": "Next song"
+  },
+  {
+   "id": "gesture-action:nextWindow",
+   "action": "nextWindow",
+   "label": "Switch window"
+  },
+  {
+   "id": "gesture-action:no",
+   "action": "no",
+   "label": "No"
+  },
+  {
+   "id": "gesture-action:none",
+   "action": "none",
+   "label": "Nothing"
+  },
+  {
+   "id": "gesture-action:pauseMedia",
+   "action": "pauseMedia",
+   "label": "Pause or play music"
+  },
+  {
+   "id": "gesture-action:previousSong",
+   "action": "previousSong",
+   "label": "Previous song"
+  },
+  {
+   "id": "gesture-action:showDesktop",
+   "action": "showDesktop",
+   "label": "Show the desktop"
+  },
+  {
+   "id": "gesture-action:slideNext",
+   "action": "slideNext",
+   "label": "Next slide"
+  },
+  {
+   "id": "gesture-action:slidePrev",
+   "action": "slidePrev",
+   "label": "Previous slide"
+  },
+  {
+   "id": "gesture-action:spotifyLike",
+   "action": "spotifyLike",
+   "label": "Spotify: like this song"
+  },
+  {
+   "id": "gesture-action:spotifyNext",
+   "action": "spotifyNext",
+   "label": "Spotify: next song"
+  },
+  {
+   "id": "gesture-action:spotifyPause",
+   "action": "spotifyPause",
+   "label": "Spotify: pause or play"
+  },
+  {
+   "id": "gesture-action:spotifyPrev",
+   "action": "spotifyPrev",
+   "label": "Spotify: previous song"
+  },
+  {
+   "id": "gesture-action:stopTalking",
+   "action": "stopTalking",
+   "label": "Stop Omnex talking"
+  },
+  {
+   "id": "gesture-action:volumeDown",
+   "action": "volumeDown",
+   "label": "Volume down"
+  },
+  {
+   "id": "gesture-action:volumeUp",
+   "action": "volumeUp",
+   "label": "Volume up"
+  },
+  {
+   "id": "gesture-action:wake",
+   "action": "wake",
+   "label": "Wake Omnex (listen)"
+  },
+  {
+   "id": "gesture-action:yes",
+   "action": "yes",
+   "label": "Yes"
+  }
+ ],
+ "contexts": [
+  {
+   "id": "gesture-context:desktop",
+   "context": "desktop",
+   "words": "on the desktop"
+  },
+  {
+   "id": "gesture-context:game",
+   "context": "game",
+   "words": "in games"
+  },
+  {
+   "id": "gesture-context:lesson",
+   "context": "lesson",
+   "words": "in lessons"
+  },
+  {
+   "id": "gesture-context:music",
+   "context": "music",
+   "words": "while music plays"
+  },
+  {
+   "id": "gesture-context:present",
+   "context": "present",
+   "words": "while presenting"
+  }
+ ]
+}

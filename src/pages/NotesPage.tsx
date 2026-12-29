@@ -9,6 +9,9 @@ import { NAVIGATE, requestOpenConversation } from "../lib/api";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { NoteEditor } from "../components/NoteEditor";
 import { REFRESH_DONE } from "../components/RefreshButton";
+import { askYes } from "../lib/ask";
+import { HubActions } from "../components/pills/PillShell";
+import "../pills-libai.css";
 
 export interface CheckItem { id: string; text: string; done: boolean }
 export interface NoteFile { id: string; noteId: string; name: string; mime: string; size: number; present: boolean; createdAt: number }
@@ -72,6 +75,14 @@ export function NotesPage() {
     try {
       const list = await invoke<Note[]>("notes_list");
       setNotes(list);
+      // N205: a note link from another AI asked for this note.
+      const want = sessionStorage.getItem("omnex.openNote");
+      if (want) {
+        sessionStorage.removeItem("omnex.openNote");
+        const n = list.find((x) => x.id === want);
+        if (n && !dirtyRef.current) setOpen(n);
+        if (n) return;
+      }
       // Another device changed the open note and we have no unsaved edits: show theirs.
       const cur = openRef.current;
       if (cur && !dirtyRef.current) {
@@ -90,9 +101,11 @@ export function NotesPage() {
     // 5.12: Refresh no longer remounts this page (unsaved edits survive), so reload here.
     const refreshed = () => void load();
     window.addEventListener(REFRESH_DONE, refreshed);
+    window.addEventListener("omnex:open-note", refreshed);
     return () => {
       void un.then((f) => f());
       window.removeEventListener(REFRESH_DONE, refreshed);
+      window.removeEventListener("omnex:open-note", refreshed);
     };
   }, [load]);
 
@@ -126,6 +139,15 @@ export function NotesPage() {
     }
   };
 
+  // Pill Tabs (P2-D): the Library hub's "New note" button opens this page with a fresh note.
+  const created = useRef(false);
+  useEffect(() => {
+    if (created.current || !sessionStorage.getItem("omnex.newNote")) return;
+    created.current = true;
+    sessionStorage.removeItem("omnex.newNote");
+    void create();
+  });
+
   // 5.12 (UI-07): read the latest note and dirty flag; the drop listener keeps an older closure.
   const flush = async () => {
     window.clearTimeout(timer.current);
@@ -134,7 +156,7 @@ export function NotesPage() {
   };
 
   const remove = async (n: Note) => {
-    if (!window.confirm(`Delete "${n.title || "this note"}" on every device?`)) return;
+    if (!(await askYes(`Delete "${n.title || "this note"}" on every device?`))) return;
     try {
       await invoke("note_delete", { id: n.id });
       setOpen(null);
@@ -195,8 +217,10 @@ export function NotesPage() {
       <div className="row notes-head">
         <h1 className="grow">Notes</h1>
         <input className="input notes-search" placeholder="Search notes" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search notes" />
-        <button className="btn btn-sm" onClick={() => void create(true)} title="A new checklist">＋ Checklist</button>
-        <button className="btn btn-sm btn-primary" onClick={() => void create()} title="A new note (syncs to every device)">＋ Note</button>
+        <HubActions>
+          <button className="btn btn-sm" onClick={() => void create(true)} title="A new checklist">＋ Checklist</button>
+          <button className="btn btn-sm btn-primary" onClick={() => void create()} title="A new note (syncs to every device)">＋ Note</button>
+        </HubActions>
       </div>
       <p className="muted small">Notes sync to every device you're signed in on, including the phone. Drop files on an open note to attach them.</p>
       {msg && <p className="notice" role="alert" onClick={() => setMsg(null)}>{msg}</p>}

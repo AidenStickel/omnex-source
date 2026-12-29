@@ -70,7 +70,7 @@ export function useProviders() {
   return { statuses: statusCache ?? [], models: modelCache, errors, refresh };
 }
 
-export const KIND_LABEL: Record<string, string> = { mock: "Test", local: "Local", cloud: "Cloud" };
+export const KIND_LABEL: Record<string, string> = { local: "Local", cloud: "Cloud" };
 
 /** 5.12 (CHAT-32): embedding and reranker models can't chat (pure). */
 export function isEmbeddingModel(id: string): boolean {

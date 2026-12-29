@@ -1,0 +1,35 @@
+<section>
+<h2 id="next">Coming next and waiting on you</h2>
+<p>This chapter lists work in progress and the decisions only you can make. It changes with every update.</p>
+
+<h3>Being built now</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Work</th><th>What it is</th><th>Where it stands</th></tr></thead>
+<tbody>
+<tr><td><b>24/7 autonomy</b></td><td>A worker that builds, tests and installs Omnex and Argus updates on its own, with backups on G: for rollback and a big Stop button. Your 20 answers set its guardrails: Claude Code only, local commits only, this PC updates by itself and other devices wait for your OK {INF}.</td><td>Merged and running since December 28 {R:docs/superpowers/specs/2026-12-28-autonomy.md}. A full chapter is still to be written.</td></tr>
+<tr><td><b>Automated test copy of Omnex</b></td><td>A separate Omnex that builds on the latest version nonstop. It runs only when you start it {INF}.</td><td>The start and stop scripts are merged {R:scripts/auto/lab-start.ps1}.</td></tr>
+<tr><td><b>This guide</b></td><td>Every future update adds a chapter, including each change the autonomous worker makes {R:docs/updates-guide/HOW_TO_ADD.md}.</td><td>Live now.</td></tr>
+</tbody></table>
+<p class="small">{INF} The autonomy rows summarize the owner's answers recorded in the session that started this guide.</p>
+
+<h3>Waiting on you</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Decision or step</th><th>Why it waits</th><th>Where to read more</th></tr></thead>
+<tbody>
+<tr><td><b>Merge overhaul into main and publish a release</b></td><td>Every update in this guide lives only on branch <i>overhaul</i>. The work rules forbid a builder to merge into main or publish {R:docs/blueprint/AUTO.md}.</td><td>{R:docs/blueprint/QUESTIONS.md}</td></tr>
+<tr><td><b>Test on the real PC</b></td><td>Most features carry {NT}. Each chapter's "How to test it" is a short session. Mic, camera, monitors, lights, Spotify and Hands on real apps all need you there.</td><td>Each chapter; the Argus Guide's "How to test everything" {R:docs/Omnex_Argus_Guide.pdf}.</td></tr>
+<tr><td><b>Spotify developer app</b></td><td>Spotify needs your own free developer app and Client ID before Argus can sign in. Playback control needs Premium.</td><td>The Spotify chapter {R:docs/superpowers/specs/2026-12-27-spotify.md}.</td></tr>
+<tr><td><b>Smart glove parts</b></td><td>The simulator works today. A real glove needs parts and a build.</td><td>{R:docs/Omnex_Smart_Glove_Guide.pdf}, {R:docs/Omnex_Flex_Glove_Build_Sheet.pdf}</td></tr>
+<tr><td><b>Voice autopilot downloads</b></td><td>The voice Self-improve autopilot (off by default) may download one better model, up to 10 GB, without asking. Your December 27 rule says to ask before any download. Decide whether the autopilot should ask first.</td><td>The voice extras chapter {R:src/lib/voice/v3/autopilot.ts}.</td></tr>
+<tr><td><b>A real home model for the Chapter 14 checks</b></td><td>Several December 24 items were checked with stand-in servers. A real multi-GB model download is your pick.</td><td>{R:docs/blueprint/QUESTIONS.md}</td></tr>
+<tr><td><b>Focus and wellbeing</b></td><td>You skipped this question on December 26. Omnex asks again before building it.</td><td>{R:docs/superpowers/specs/2026-12-26-camera-companion-next.md}</td></tr>
+<tr><td><b>Graphics card upgrade</b></td><td>A 16&ndash;24 GB card is the biggest jump toward a local AI as smart as Claude {R:docs/superpowers/specs/2026-12-27-end-goal.md}.</td><td>{R:docs/Omnex_Hardware_Upgrade_Report.pdf}</td></tr>
+</tbody></table>
+
+<h3>Later, by your choice</h3>
+<ul class="tight">
+<li>The Echo device: a portable speaker with a small screen that talks to Argus {R:docs/superpowers/specs/2026-12-27-echo-device-and-index.md}.</li>
+<li>Reaching Argus away from the PC waits for the Echo device. Gaming help is for later {R:docs/superpowers/specs/2026-12-27-argus-next.md}.</li>
+<li>The phone app, distribution and setup for other people are decided later {R:docs/superpowers/specs/2026-12-27-end-goal.md}.</li>
+</ul>
+</section>

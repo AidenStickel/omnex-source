@@ -1,0 +1,47 @@
+<section class="flow">
+<h2 id="needs">4. What a local model needs to use skills well</h2>
+
+<h3>4.1 Four requirements</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Need</th><th>Why it matters</th><th style="width:33%">How to check or set it</th></tr></thead>
+<tr><td><b>Context length</b></td><td>The skill list, the active SKILL.md, file contents and tool results all share one window. Agents fill it fast. Ollama says agents and coding tools need at least 64,000 tokens [@ol-ctx].</td><td>Ollama: <code>OLLAMA_CONTEXT_LENGTH=64000 ollama serve</code> or the app's slider; check with <code>ollama ps</code> [@ol-ctx]. LM Studio: <code>lms load &lt;model&gt; --context-length=N</code> [@lms-cli].</td></tr>
+<tr><td><b>Tool calling</b></td><td>Loading a skill, reading its files and running its scripts are tool calls (Section 2).</td><td>LM Studio marks models with native tool support with a hammer badge; others get a weaker default mode [@lms-tools]. Ollama takes a <code>tools</code> list on <code>/api/chat</code> [@ol-tools].</td></tr>
+<tr><td><b>An OpenAI-compatible server</b></td><td>OpenCode, Pi and most agents talk to models through the OpenAI chat format.</td><td>LM Studio: <code>http://localhost:1234/v1</code> [@lms-compat]. Ollama: <code>http://localhost:11434/v1</code> [@ol-pi].</td></tr>
+<tr><td><b>Enough model</b></td><td>Long, multi-step skills need a model that keeps the goal in mind across many tool calls (table below).</td><td>Omnex's graded benchmark has a <b>Tool use</b> group, and <b>Test this skill</b> compares with and without a skill [@omx-store, omx-improve].</td></tr>
+</table>
+
+<div class="card warn"><h4>A trap on the owner's PC</h4>
+<p>Ollama picks its default context from the graphics card's memory: under 24 GB of VRAM it uses only <b>4k</b> tokens [@ol-ctx]. The RX 6600 has 8 GB [@omx-wmi], so Ollama starts at 4k. That is too small for any agent. Set <code>OLLAMA_CONTEXT_LENGTH</code> before you try a skill through Ollama {I}.</p></div>
+
+<h3>4.2 Function-calling formats in LM Studio and Ollama</h3>
+<p>Both servers accept the OpenAI <code>tools</code> parameter. The request lists functions with a JSON schema. The reply carries <code>tool_calls</code>, and the result goes back as a <code>tool</code> message [@lms-tools, ol-tools].</p>
+<pre>POST http://localhost:1234/v1/chat/completions
+{ "model": "qwen3.5-4b",
+  "messages": [{"role": "user", "content": "Write a commit message for the staged changes."}],
+  "tools": [{ "type": "function", "function": {
+      "name": "skill", "description": "Load a skill by id",
+      "parameters": {"type": "object", "properties": {"id": {"type": "string"}}, "required": ["id"]}}}] }</pre>
+<ul class="tight">
+<li><b>LM Studio:</b> when it cannot parse a tool call from the model's text, it returns the text as a normal answer [@lms-tools]. The agent then sees "no tool call", which looks like the model ignoring the skill {I}.</li>
+<li><b>Streaming:</b> both servers send tool calls in pieces that the client must join [@lms-tools, ol-tools]. OpenCode and Pi handle that for you {I}.</li>
+<li><b>Thinking models:</b> Ollama streams <code>thinking</code>, <code>content</code> and <code>tool_calls</code> as separate fields [@ol-tools].</li>
+</ul>
+
+<h3>4.3 Skill type and model size</h3>
+<p>This table is a rule of thumb built from the sources above and the owner's hardware guide. It was not measured {E}.</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Skill type</th><th style="width:20%">Needs</th><th style="width:24%">Minimum model class</th><th>Example</th></tr></thead>
+<tr><td><b>Style or checklist</b> (no tools)</td><td>Short SKILL.md; 8k context</td><td>3&ndash;4B instruct</td><td>A commit-message style or a writing voice on <code>qwen3.5-4b</code> (today's home model) [@omx-meas]</td></tr>
+<tr><td><b>Playbook with references</b></td><td>Reads 1&ndash;3 files; 16&ndash;32k context; simple tool calls</td><td>7&ndash;9B with native tools</td><td>A code-review playbook that reads <code>references/checklist.md</code>; Qwen3-8B class [@omx-lag]</td></tr>
+<tr><td><b>One script</b></td><td>Runs a script and reads its output; 32k context</td><td>8&ndash;14B, reliable tool calls</td><td>A PDF skill that runs <code>scripts/extract.py</code> [@anth-eng]</td></tr>
+<tr><td><b>Multi-step agent work</b></td><td>Writes code, runs tools many times; 64k+ context</td><td>27&ndash;35B coder</td><td>brag; Qwen4-35B-A3B or Qwen3.6-27B after the upgrades [@omx-lag, brag]</td></tr>
+</table>
+
+<h3>4.4 The owner's hardware</h3>
+<p>Today: AMD Radeon RX 6600 with 8 GB VRAM and 32 GB of RAM [@omx-wmi]; <code>qwen3.5-4b</code> runs in LM Studio at about 54 tokens a second on the GPU [@omx-meas]. A second 32 GB RAM kit is on order, and the hardware guide recommends a 24 GB NVIDIA card next [@omx-lag].</p>
+<ul class="tight">
+<li><b>Now:</b> light skills on the 4B model. Agent skills on a 4B model will often stall {I}.</li>
+<li><b>After 64 GB RAM:</b> Qwen4-35B-A3B is a mixture-of-experts model with 3B active parameters, so it can run partly from RAM [@omx-lag]. Its speed on this PC has not been measured; benchmark it before relying on it {I}.</li>
+<li><b>After a 24 GB card:</b> a 27&ndash;35B coder fits on the card with a long context, the best case for brag [@omx-lag] {I}.</li>
+</ul>
+</section>

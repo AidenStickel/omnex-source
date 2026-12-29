@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Companion on the desktop</title>
+<link rel="stylesheet" href="../code-page-looks/base.css">
+<link rel="stylesheet" href="../page-layouts/gen-c/kit.css">
+<link rel="stylesheet" href="../voice-page-concepts/vc.css">
+<link rel="stylesheet" href="cc.css">
+<style>
+  html, body { margin: 0; width: 1440px; height: 900px; overflow: hidden; }
+  .dk { position: relative; width: 1440px; height: 900px; overflow: hidden; font-family: "PJS", "Segoe UI", sans-serif; color: var(--text);
+    background: radial-gradient(ellipse at 20% 10%, #2b3a5c 0%, transparent 55%), radial-gradient(ellipse at 85% 80%, #3a2a5c 0%, transparent 50%), linear-gradient(160deg, #18213a, #0c0f1a); }
+  .dk .tbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: rgba(16, 18, 26, .92); border-top: 1px solid rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .dk .tbar i { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.08); display: block; }
+  .dk .tbar i.o { background: linear-gradient(135deg, #a78bfa, #6d4ad8); box-shadow: 0 0 0 2px rgba(167,139,250,.35); }
+  .dk .tray { position: absolute; right: 16px; bottom: 0; height: 48px; display: flex; align-items: center; gap: 12px; font-size: 12px; color: #cfd3dc; }
+  .dk .win { position: absolute; background: #f7f7f9; color: #1d1f24; border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+  .dk .win .tb { height: 36px; background: #e9e9ee; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 12px; color: #444; }
+  .dk .win .tb .url { flex: 1; height: 24px; border-radius: 6px; background: #fff; display: flex; align-items: center; padding: 0 10px; color: #666; font-size: 11.5px; }
+  .dk .win .body { box-sizing: border-box; width: 100%; padding: 22px 28px; display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 20px; }
+  .dk .win h1 { font-family: Georgia, serif; font-weight: 400; font-size: 30px; margin: 0 0 4px; border-bottom: 1px solid #ccc; padding-bottom: 6px; }
+  .dk .win p { font-size: 13px; line-height: 1.6; margin: 10px 0 0; color: #333; }
+  .dk .win .side { border: 1px solid #ddd; background: #f2f2f5; border-radius: 6px; padding: 10px; font-size: 11px; color: #555; }
+  .dk .call { position: absolute; display: flex; align-items: flex-start; gap: 8px; max-width: 250px; font-size: 12.5px; line-height: 1.4; color: #e9e4ff; background: rgba(20,16,34,.88); border: 1px solid #4b3c78; border-radius: 10px; padding: 8px 10px; }
+  .dk .call b { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="../page-layouts/gen-c/kit.js"></script>
+<script src="../installs-concepts/ic.js"></script>
+<script src="../voice-page-concepts/vc.js"></script>
+<script src="chars.js"></script>
+<script src="cc.js"></script>
+<script>
+  // The companion on the desktop: it follows the mouse, answers in a bubble and opens a floating lesson window.
+  const C = window.CC;
+  document.getElementById("app").innerHTML = `<div class="dk">
+    <div class="win ok-out" style="left:40px;top:36px;width:700px;height:520px">
+      <div class="tb"><span>Omnex Wiki</span><span class="url">wiki://wikipedia_en/Heart · offline (Kiwix)</span></div>
+      <div class="body"><div><h1>Heart</h1><span style="font-size:11px;color:#777">From Wikipedia, the free encyclopedia (offline copy)</span>
+        <p>The heart is a muscular organ that pumps blood through the blood vessels. It has four chambers: two upper atria and two lower ventricles.</p>
+        <p>The right side takes blood that is low in oxygen and pumps it to the lungs. The left side takes blood rich in oxygen from the lungs and pumps it to the rest of the body.</p>
+        <p>Valves keep the blood moving one way. The beat is set by a natural pacemaker called the sinoatrial node.</p></div>
+        <div class="side"><svg width="178" height="120" viewBox="0 0 160 100" style="border-radius:4px;display:block;background:#2a1418">${C.ARTS ? "" : ""}</svg><div style="margin-top:6px">Human heart, front view</div></div></div>
+    </div>
+    ${C.lessonWin({ char: "nova", style: "position:absolute;left:700px;top:118px;width:640px;height:520px", vw: 420, vh: 270, tip: "right:14px;bottom:14px", hi: true, say: false })}
+    <div class="cc-ch" style="position:absolute;left:360px;top:596px;line-height:0">${C.art("nova", "talking", 150)}</div>
+    <span style="position:absolute;left:494px;top:712px;color:#fff;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6));line-height:0">${C.J("cursor", 22)}</span>
+    ${C.bubble({ tail: "tr", style: "left:84px;top:624px;width:270px" })}
+    <div class="call" style="left:530px;top:720px"><b>1</b><span>The companion follows your mouse. Say “Hey Omnex” or its name, “Hey Vio”.</span></div>
+    <div class="call" style="left:40px;top:768px;max-width:300px"><b>2</b><span>The bubble shows what you said and the answer. The voice reads it as it writes.</span></div>
+    <div class="call" style="left:960px;top:654px;max-width:380px"><b>3</b><span>Lessons open in a floating window you can pop into Omnex. Facts come from your offline wiki, with a source line.</span></div>
+    <div class="call" style="left:820px;top:40px;max-width:420px"><b>4</b><span>The voice pill stays hidden while the companion is on screen.</span></div>
+    <div class="tbar"><i class="o"></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="tray">${window.K.I("voice", 14)}<span>10:42 PM</span></div>
+  </div>`;
+  // the wiki thumbnail uses the same heart art as the lesson library
+  document.querySelector(".side svg").outerHTML = C.lt("heart", 168, 112, "border-radius:4px");
+</script>
+</body>
+</html>

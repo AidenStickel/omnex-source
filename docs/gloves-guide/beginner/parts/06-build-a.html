@@ -1,0 +1,211 @@
+<section>
+<h2 id="build">6. Step-by-step build (12 steps)</h2>
+<p>The build has three stages. Stage 1 makes five finger modules on the table. Stage 2 puts them on the glove. Stage 3 wires them to the board. Do one step at a time. Read the whole step before you start it.</p>
+
+<table class="sm"><thead><tr><th>Step</th><th>What you do</th><th class="num">Time {ASSUME}</th><th>Tools</th></tr></thead><tbody>
+<tr class="grp"><td colspan="4">Stage 1: the five finger modules</td></tr>
+<tr><td>1</td><td>Test a dial</td><td class="num">10 min</td><td>Hands (multimeter optional)</td></tr>
+<tr><td>2</td><td>Open a reel and keep the spring</td><td class="num">10 min</td><td>Pliers, marker</td></tr>
+<tr><td>3</td><td>Widen the center hole to 6 mm</td><td class="num">15 min</td><td>Nail + lighter + pliers, or pin vise</td></tr>
+<tr><td>4</td><td>Mount the dial on the reel</td><td class="num">10 min</td><td>Glue gun</td></tr>
+<tr><td>5</td><td>The range fix: bottle cap and string</td><td class="num">20 min</td><td>Glue gun, nail, ruler, tape</td></tr>
+<tr><td>6</td><td>Repeat for all five fingers</td><td class="num">1&ndash;1.5 h</td><td>All of the above</td></tr>
+<tr class="grp"><td colspan="4">Stage 2: the glove</td></tr>
+<tr><td>7</td><td>Foam base and fan layout</td><td class="num">30 min</td><td>Scissors, glue gun, velcro</td></tr>
+<tr><td>8</td><td>Fingertip loops and knuckle guides</td><td class="num">40 min</td><td>Needle and thread (or straws + glue)</td></tr>
+<tr><td>9</td><td>Strings and the start point</td><td class="num">30 min</td><td>Scissors, marker</td></tr>
+<tr class="grp"><td colspan="4">Stage 3: wiring and power</td></tr>
+<tr><td>10</td><td>Wiring with jumpers and the breadboard</td><td class="num">40 min</td><td>Hands (multimeter optional)</td></tr>
+<tr><td>11</td><td>Tidy and secure the wires</td><td class="num">20 min</td><td>Tape, glue gun</td></tr>
+<tr><td>12</td><td>Pouch and power</td><td class="num">10 min</td><td>None</td></tr>
+</tbody></table>
+
+<div class="tip"><b>Want to know the board works first?</b> You can do Chapter 7 (flashing) right now, before Step 1. The board only needs the USB cable. Chapter 7, Part D also shows a five-minute "dial test" that reads your dials live on the PC. Many first-timers like that order. It is fine either way.</div>
+
+<h3>Three habits that prevent most mistakes</h3>
+<div class="three">
+<div class="card"><h4>1. Practice reel</h4><p>Do Steps 2&ndash;5 on one reel first. Expect to ruin it. You have five spares. The second one goes much faster.</p></div>
+<div class="card"><h4>2. Dry fit, then glue</h4><p>Put parts together without glue first. Check that everything turns. Only then add glue. Hot glue is hard to undo.</p></div>
+<div class="card"><h4>3. Photo every step</h4><p>Take a photo when a step is done. If something breaks later, the photo shows how it looked when it worked.</p></div>
+</div>
+
+<h3>The golden rule of glue</h3>
+<p>Each finger module has parts that <b>turn</b> (the spool, the cap and the dial shaft) and parts that <b>stay still</b> (the reel case, the dial body and the foam). Glue may join turning to turning, or still to still. Glue must never touch a turning part and a still part at the same time. That locks the reel (Figure 2.4).</p>
+</section>
+
+<section>
+<div class="stephead"><div class="n">1</div><h3 id="s1">Test a dial</h3></div>
+<div class="meta2"><span>10 minutes</span><span>Parts: 5 dials</span><span>Tools: none (multimeter optional)</span></div>
+<p>A bad dial is rare but possible with very cheap parts {ASSUME}. Testing now saves you from taking a finished module apart later.</p>
+
+<div class="side">
+<div>
+<h4>A. The feel test (no tools)</h4>
+<ol class="big">
+<li>Hold a dial by its body. Turn the shaft slowly all the way one way, until it stops.</li>
+<li>Turn it all the way the other way. It should turn about three quarters of a circle (270&deg;) [18] {ASSUME}.</li>
+<li>It should feel smooth and even. It should stop firmly at both ends.</li>
+<li>Look at the 5 legs. The 3 in a row should be straight and not touching each other.</li>
+<li>Repeat for all five dials.</li>
+</ol>
+<h4>B. The meter test (optional)</h4>
+<ol class="big">
+<li>Set the multimeter to resistance (&Omega;), range 20 k.</li>
+<li>Touch the probes to the two <b>outer</b> pins (1 and 3). It should read about 10 k&Omega;. Anything from about 8 to 12 k&Omega; is fine {ASSUME}.</li>
+<li>Move one probe to the <b>middle</b> pin (2). Turn the shaft slowly. The number should glide smoothly from near 0 to near 10 k, with no jumps.</li>
+</ol>
+</div>
+<div class="wd"><svg viewBox="0 0 300 300" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<rect x="30" y="20" width="120" height="150" rx="10" fill="#f5c542" stroke="#8a6a10" stroke-width="2"/>
+<rect x="45" y="35" width="90" height="40" rx="3" fill="#2f3b2a"/><text x="90" y="62" text-anchor="middle" fill="#a8ff9a" font-family="Consolas, monospace" font-size="18">9.87k</text>
+<circle cx="90" cy="120" r="26" fill="#2a2e37"/><line x1="90" y1="120" x2="104" y2="100" stroke="#fff" stroke-width="3"/><text x="90" y="160" text-anchor="middle" font-size="9.5">&Omega; 20k</text>
+<path d="M60 170 C 60 220 150 230 175 250" stroke="#d64545" stroke-width="2.5" fill="none"/><path d="M120 170 C 120 200 230 215 239 250" stroke="#2a2e37" stroke-width="2.5" fill="none"/>
+<rect x="180" y="190" width="70" height="56" rx="3" fill="#c9cdd6" stroke="#5a6170" stroke-width="1.5"/><circle cx="215" cy="214" r="14" fill="#e9ecf1" stroke="#5a6170"/>
+<g fill="#e0b84a" stroke="#8a6a10"><rect x="194" y="246" width="4" height="26"/><rect x="213" y="246" width="4" height="26"/><rect x="232" y="246" width="4" height="26"/></g>
+<circle cx="196" cy="272" r="4" fill="#d64545"/><circle cx="234" cy="272" r="4" fill="#2a2e37"/>
+<g text-anchor="middle" font-size="9.5" font-weight="700"><text x="196" y="292">1</text><text x="215" y="292">2</text><text x="234" y="292">3</text></g>
+<text x="20" y="215" font-size="9.5" fill="#5a6170">probes on</text><text x="20" y="228" font-size="9.5" fill="#5a6170">the outer pins</text>
+</svg><div class="cap">Figure 6.1. Outer pins: about 10 k&Omega;. This drawing is not a real reading.</div></div>
+</div>
+
+<div class="looks"><b>What it should look like.</b> Every dial turns about 270&deg; with a firm stop at each end. With a meter: about 10 k&Omega; across the outer pins, and a smooth change on the middle pin.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The shaft spins all the way around with no stops:</b> it is a different part (an encoder). Do not use it.</li>
+<li><b>Scratchy feel, or the meter number jumps:</b> set that dial aside. You have 5 and need 5, so order a spare pack if one fails.</li>
+<li><b>Reads 0 or "OL" on the outer pins:</b> the dial is broken, or the probes are on a side leg. Side legs are not connected.</li>
+<li><b>No meter:</b> skip Part B. Chapter 7, Part D tests each dial live once the board is flashed.</li>
+</ul></div>
+<p>When a dial passes, put a small marker dot on its body. Keep the five good dials together in a bowl.</p>
+</section>
+
+<section>
+<div class="stephead"><div class="n">2</div><h3 id="s2">Open a reel and keep the spring</h3></div>
+<div class="meta2"><span>10 minutes</span><span>Parts: 1 badge reel (your practice reel)</span><span>Tools: pliers, fine marker</span></div>
+<p>You open the reel to reach its spool. The spring inside is the part you need. It pulls the string back when you open your hand. Treat it gently.</p>
+
+<ol class="big">
+<li><b>Take off the clip.</b> Most clips slide or pry off the back with pliers. Some sit on a rivet in the middle of the back. Pull that rivet out with pliers. The hole it leaves is the start of your hole in Step 3 {ASSUME}.</li>
+<li><b>Leave the cord pulled all the way in.</b> Do not pull on it while the reel is open. The cord's end stop is what holds the spring wound right now.</li>
+<li><b>Open the front.</b> Peel off the front sticker if there is one. Find the seam around the edge. Push a fingernail, or a flat screwdriver, into the seam and work around the edge. The front cover pops off. Some covers twist off instead {ASSUME}.</li>
+<li><b>Look inside.</b> You see the spool, with the cord wound around its edge. The spring is a flat coil of metal inside the spool. On some reels you can see it. On others it hides behind the spool. Leave it where it is.</li>
+<li><b>Find the pull direction.</b> Hold the spool lightly in place with one fingertip. Pull the cord out about 3 cm with the other hand. Watch which way the spool turns. Let the cord go back in slowly.</li>
+<li><b>Draw the pull arrow.</b> On the rim of the case, draw a curved arrow in the direction the spool turned. This "pull arrow" is used in Steps 4, 5 and 9.</li>
+</ol>
+
+<div class="side">
+<div class="wd"><svg viewBox="0 -10 300 230" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<defs><marker id="pa" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="9" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#d64545"/></marker></defs>
+<circle cx="130" cy="110" r="80" fill="#dfe7f3" stroke="#5b8def" stroke-width="2"/>
+<circle cx="130" cy="110" r="64" fill="#ffe3b8" stroke="#d08a1c" stroke-width="2"/>
+<circle cx="130" cy="110" r="58" fill="none" stroke="#2a2e37" stroke-width="5" stroke-dasharray="1 2"/>
+<path d="M130 110 m-6 0 a6 6 0 1 1 12 0 a12 12 0 1 1 -24 0 a18 18 0 1 1 36 0 a24 24 0 1 1 -48 0 a30 30 0 1 1 60 0" fill="none" stroke="#8a4b00" stroke-width="1.2"/>
+<circle cx="130" cy="110" r="6" fill="#c4d2e8" stroke="#5b8def"/>
+<path d="M188 110 L 245 110" stroke="#2a2e37" stroke-width="2.5"/><circle cx="252" cy="110" r="6" fill="none" stroke="#2a2e37" stroke-width="2"/>
+<path d="M 85 40 A 84 84 0 0 1 175 40" fill="none" stroke="#d64545" stroke-width="3.5" marker-end="url(#pa)"/>
+<text x="130" y="4" text-anchor="middle" fill="#a02020" font-weight="700">pull arrow (draw it on the rim)</text>
+<text x="252" y="135" text-anchor="middle" font-size="9.5">cord, fully in</text>
+<text x="130" y="210" text-anchor="middle" font-size="9.5">front cover removed; the spring sits inside the spool</text>
+</svg><div class="cap">Figure 6.2. An opened reel. Your arrow may point the other way. That is fine: it only has to show <i>your</i> reel's pull direction.</div></div>
+<div>
+<div class="looks"><b>What it should look like.</b> The front cover and clip are off. The cord is fully in. The spool sits in the case and still pulls the cord back when you test it. A red arrow on the rim shows the pull direction.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The spool jumped out and the spring uncoiled:</b> that reel is done. Bin it, take the next one and hold the spool down while you open the cover.</li>
+<li><b>The cover will not open:</b> some are glued. Squeeze the edge with pliers all the way around, or try another reel from the pack.</li>
+<li><b>The cord shot back in after you let go:</b> no harm. Next time let it in slowly.</li>
+</ul></div>
+</div>
+</div>
+<div class="tip"><b>Keep, do not cut.</b> Do not cut the cord yet. In Step 5 the dial takes over the job of the cord's end stop. Cutting it now lets the spring unwind.</div>
+</section>
+
+<section>
+<div class="stephead"><div class="n">3</div><h3 id="s3">Widen the center hole to 6 mm</h3></div>
+<div class="meta2"><span>15 minutes</span><span>Parts: the opened reel</span><span>Tools: pin vise and bits, or a 6 mm nail or bolt + lighter + pliers; nail file</span></div>
+<p>The dial's shaft is about 6 mm thick. It must slide in from the <b>back</b> of the reel, through the center, and poke out of the front of the spool by 3&ndash;5 mm.</p>
+
+<div class="side">
+<div>
+<h4>Method A: pin vise (no heat, safest)</h4>
+<ol class="big">
+<li>Put the reel face down on the table, back up. Find the exact center.</li>
+<li>Drill slowly with the smallest bit. Then step up: 2, 3, 4, 5, then 6 mm. Let the bit do the work. Do not push hard.</li>
+<li>Stop drilling as soon as the bit goes through the center post.</li>
+</ol>
+<h4>Method B: heated nail</h4>
+<ol class="big">
+<li>Grip a thin nail with pliers. Heat its tip in a lighter flame for 5&ndash;10 seconds.</li>
+<li>Press the tip gently into the center of the back. The plastic melts. Pull out, reheat, press again.</li>
+<li>Move up to the 6 mm (&frac14;") nail or bolt the same way. Stop when it goes through the center post.</li>
+<li>Let it cool. Scrape off melted ridges with the nail file so the back is flat.</li>
+</ol>
+<div class="warnbox"><b>Hot nail:</b> always pliers, short heats, open window. Put it down on a plate. Never push in deeper than the center post: hot metal touching the spool or the spring can ruin them.</div>
+</div>
+<div class="wd"><svg viewBox="0 0 300 330" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<text x="150" y="16" text-anchor="middle" font-weight="700">Side cut, reel face down</text>
+<rect x="40" y="150" width="220" height="16" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="55" y="166" width="190" height="40" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/>
+<rect x="138" y="150" width="24" height="56" fill="#c4d2e8" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="145" y="150" width="10" height="56" fill="#fff" stroke="#9aa1ae" stroke-dasharray="3 2"/>
+<text x="268" y="162" font-size="9.5">back</text><text x="250" y="190" font-size="9.5" fill="#8a4b00">spool</text>
+<rect x="140" y="40" width="20" height="100" fill="#b8bfca" stroke="#5a6170"/><path d="M140 140 L150 150 L160 140" fill="#b8bfca" stroke="#5a6170"/>
+<rect x="132" y="22" width="36" height="22" rx="3" fill="#2a2e37"/><text x="185" y="38" font-size="9.5">pliers or pin vise</text>
+<path d="M150 150 L 150 206" stroke="#d64545" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="60" y="235" font-size="9.5">Hole goes through the back wall and</text><text x="60" y="249" font-size="9.5">the center post only. Spool stays in.</text>
+<text x="150" y="280" text-anchor="middle" font-weight="700">Finished hole</text>
+<circle cx="150" cy="306" r="18" fill="#c4d2e8" stroke="#5b8def" stroke-width="1.5"/><circle cx="150" cy="306" r="11" fill="#fff" stroke="#2a2e37"/><text x="185" y="310" font-size="9.5">6 mm</text>
+<text x="100" y="310" text-anchor="end" font-size="9.5">post wall left</text>
+</svg><div class="cap">Figure 6.3. Make the hole from the back, through the center post. Keep the spool in place.</div></div>
+</div>
+
+<h4>Check before you go on</h4>
+<ol class="big">
+<li>Push the dial's shaft into the hole from the back. It should slide in without forcing.</li>
+<li>Look at the front. The shaft tip should poke out past the spool face by about 3&ndash;5 mm.</li>
+<li><b>Pull the cord out 3 cm and let it go.</b> The spool must still pull it back. This proves the spring survived.</li>
+</ol>
+</section>
+
+<section class="flow">
+<div class="looks"><b>What it should look like.</b> A clean, round 6 mm hole in the middle of the back. The shaft slides in and pokes out of the front. The cord still snaps back. If the center post sticks up above the spool face, it has been filed flush with the nail file.</div>
+<div class="wrong"><b>If this goes wrong.</b>
+<ul>
+<li><b>The cord no longer pulls back:</b> on your reel the spring's inner end hooks onto a center post that is thinner than 6 mm, and the hole took the hook away {INF}. Use the next reel and try Plan B below.</li>
+<li><b>The shaft does not reach the front:</b> file the back of the case thinner around the hole, or use Plan B.</li>
+<li><b>The hole is off center:</b> it still works if the shaft turns freely. A badly off-center hole makes the spool rub. Start again on a new reel.</li>
+<li><b>The spool feels rough now:</b> melted plastic may be touching it. Scrape the ridge off and blow out the crumbs.</li>
+</ul></div>
+
+<h3>Know your reel</h3>
+<div class="two">
+<div class="card best"><h4>Type 1: thick center post (most common) {ASSUME}</h4><p>The post is wider than 6 mm. After drilling, a ring of post wall remains, and the spring's hook stays on it. The cord still pulls back. Go on to Step 4.</p></div>
+<div class="card warn"><h4>Type 2: thin center post or a rivet</h4><p>The post is thinner than the shaft. Drilling removes it, and the spring stops working. Use Plan B on a fresh reel: it needs no hole at all.</p></div>
+</div>
+
+<h3>Plan B: the front bridge (only if Type 2) {INF}</h3>
+<div class="side">
+<div>
+<ol class="big">
+<li>Do not make a hole in the back. Open a fresh reel as in Step 2.</li>
+<li>Make the 6 mm hole in the cap (Step 5, part B). Glue the cap's flat top straight onto the spool face, cup facing <b>out</b>, centered. Do Step 4's shaft setting (against the arrow) first.</li>
+<li>Cut a strip of craft foam, 1 cm wide and long enough to span the reel. Make a 6 mm hole in its middle.</li>
+<li>Push the dial's shaft through the strip and into the cap's cup. Glue the dial body to the strip.</li>
+<li>Glue the strip's two ends onto the case rim, each on a small stack of foam, so the strip clears the cap. Fill the cup with glue around the shaft tip.</li>
+<li>Finish with Step 5 (cut the old cord, wind the new string). The string winds on the cap, under the strip.</li>
+</ol>
+</div>
+<div class="wd"><svg viewBox="0 0 300 190" width="290" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10">
+<rect x="40" y="130" width="220" height="14" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="40" y="94" width="12" height="36" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/><rect x="248" y="94" width="12" height="36" fill="#dfe7f3" stroke="#5b8def" stroke-width="1.5"/>
+<rect x="60" y="104" width="180" height="26" fill="#ffe3b8" stroke="#d08a1c" stroke-width="1.5"/>
+<path d="M95 104 L95 64 L205 64 L205 104" fill="#fffaf0" stroke="#d08a1c" stroke-width="3" transform="translate(0,0)"/>
+<rect x="28" y="50" width="244" height="10" fill="#cfd5de" stroke="#9aa1ae"/><rect x="34" y="60" width="22" height="34" fill="#cfd5de" stroke="#9aa1ae"/><rect x="244" y="60" width="22" height="34" fill="#cfd5de" stroke="#9aa1ae"/>
+<rect x="125" y="20" width="50" height="30" rx="2" fill="#b8bfca" stroke="#5a6170" stroke-width="1.5"/>
+<rect x="144" y="50" width="12" height="40" fill="#9aa1ae" stroke="#5a6170"/><ellipse cx="150" cy="88" rx="18" ry="7" fill="#ffe27a" stroke="#c9a000"/>
+<text x="185" y="36" font-size="9.5">dial body (still)</text><text x="6" y="44" font-size="9.5">foam bridge (still)</text>
+<text x="122" y="78" font-size="9.5" fill="#8a4b00" text-anchor="end">cap (turns)</text><text x="150" y="122" text-anchor="middle" font-size="9.5" fill="#8a4b00">spool (turns)</text>
+<text x="150" y="166" text-anchor="middle" font-size="9.5">case (still)</text>
+</svg><div class="cap">Figure 6.4. Plan B. The cap sits on the spool; the dial hangs above it from a foam bridge.</div></div>
+</div>
+</section>

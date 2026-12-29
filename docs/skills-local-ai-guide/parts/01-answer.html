@@ -1,0 +1,43 @@
+<section class="flow">
+<h2 id="answer">1. The answer, expanded</h2>
+
+<h3>What a skill is</h3>
+<p>A skill is a folder. Its one required file is <code>SKILL.md</code>: YAML front matter with a <code>name</code> and a <code>description</code>, then plain Markdown instructions [@as-spec]. The folder may also hold <code>scripts/</code> (code the agent can run), <code>references/</code> (extra documents) and <code>assets/</code> (templates and data) [@as-spec]. Nothing in the format is tied to Claude. It is text and files, so any model that can read text can follow a skill {I}.</p>
+<pre>brag/
+├── SKILL.md          required: front matter + instructions
+├── scripts/          optional: code the agent may run
+├── references/       optional: documents read on demand
+└── assets/           optional: templates, music, data</pre>
+
+<h3>An open standard, not a Claude feature</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Date</th><th>Event</th></tr></thead>
+<tr><td>Oct. 16, 2025</td><td>Anthropic describes Agent Skills and progressive disclosure for Claude [@anth-eng].</td></tr>
+<tr><td>Dec. 2025</td><td>Anthropic publishes the format as an open standard at agentskills.io. The site then listed OpenCode, Cursor, Amp, Letta, goose, GitHub and VS Code as adopters; OpenAI added skills to the Codex docs a day later [@sw-dec25].</td></tr>
+<tr><td>Oct. 22, 2026</td><td>Anthropic donates the standard, its name, GitHub organization and domain to the Agentic AI Foundation. More than 70 agent platforms have adopted it, including ChatGPT, Cursor, GitHub Copilot and VS Code [@anth-aaif].</td></tr>
+</table>
+
+<h3>Where local models stand</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Program</th><th style="width:18%">Loads skills?</th><th>Notes</th></tr></thead>
+<tr><td><b>Ollama</b></td><td>No (native) {I}</td><td>It serves models with tool calling [@ol-tools]. Skills come from an agent on top, such as OpenCode or Pi; Ollama documents both, including one-command setup (<code>ollama launch opencode</code>, <code>ollama launch pi</code>) [@ol-oc, ol-pi]. Its latest release notes were not checked for a skills feature.</td></tr>
+<tr><td><b>LM Studio</b></td><td>Through a plugin</td><td>No built-in skills feature was found {I}. Community plugins add one; the <code>wclin/skills</code> plugin reads <code>SKILL.md</code> folders from <code>~/.lmstudio/skills</code> [@lms-plugin].</td></tr>
+<tr><td><b>llama.cpp</b></td><td>Through an SDK</td><td>The Rust crate <code>llama-cpp-v3-agent-sdk</code> scans project and user folders for <code>SKILL.md</code> skills [@lcpp-sdk]. That suits programmers, not everyday use {I}.</td></tr>
+<tr><td><b>OpenCode</b></td><td>Yes</td><td>Reads <code>~/.config/opencode/skills</code>, <code>~/.claude/skills</code>, <code>~/.agents/skills</code> and project folders, and loads a skill with its <code>skill</code> tool [@oc-skills]. Finds LM Studio and Ollama by itself [@oc-providers].</td></tr>
+<tr><td><b>Pi</b></td><td>Yes</td><td>Lists each skill's name, description and path in the system prompt; the model reads <code>SKILL.md</code> when a task matches; <code>/skill:name</code> forces one [@pi-skills]. Takes Ollama or LM Studio through <code>~/.pi/agent/models.json</code> [@ol-pi].</td></tr>
+<tr><td><b>Claude Code on a local model</b></td><td>Yes</td><td>LM Studio (since 0.4.1) and Ollama answer in Anthropic's format, so Claude Code itself can run on a local model and keep its own skills support [@lms-0441, lms-cc, ol-cc]. The Omnex Code page does this as a <b>Home</b> session [@omx-home].</td></tr>
+<tr><td><b>Omnex</b></td><td>Partly</td><td>Installs skills for Claude Code, Codex and Pi, runs Pi and OpenCode on the Code page, and lets Improve add up to 3 proven skills to home-AI chats (Section 3) [@omx-store, omx-code, omx-improve].</td></tr>
+</table>
+
+<h3>The options at a glance</h3>
+<table class="sm">
+<thead><tr><th style="width:4%">#</th><th style="width:24%">Option</th><th style="width:13%">Status</th><th>Best for</th><th style="width:9%">Guide</th></tr></thead>
+<tr class="pick"><td>1</td><td><b>Skills for home models built into Omnex</b></td><td>{P}</td><td>One skill library for AI Chat, the companion and the Code page, with Omnex's safety checks. Recommended.</td><td>D, &sect;10</td></tr>
+<tr><td>2</td><td><b>A skills-aware coding agent</b> (OpenCode or Pi) using LM Studio or Ollama</td><td>Works today</td><td>Coding skills and heavy skills such as brag. Both agents already run on the Omnex Code page.</td><td>A, B</td></tr>
+<tr><td>2b</td><td><b>Claude Code at Home</b> (Omnex Code page, local server)</td><td>Works today {U}</td><td>The same skills you use with Claude, run on a local model. Found in the code while writing this guide; not in the original answer.</td><td>B</td></tr>
+<tr><td>3</td><td><b>The LM Studio skills plugin</b></td><td>Works today</td><td>Light skills inside LM Studio's own chat.</td><td>C</td></tr>
+</table>
+
+<div class="card warn"><h4>Reality check</h4>
+<p>A skill tells a model <i>what</i> to do. It does not make the model smarter. brag writes a story and a brief, drives the Hyperframes renderer and needs Node.js 22+ and FFmpeg [@brag]. That is many tool calls in a row. The 4B model the owner runs today (<code>qwen3.5-4b</code> in LM Studio [@omx-meas]) will likely lose track partway {I}. A 30B-class coder such as Qwen4-35B-A3B, run with the 64 GB RAM upgrade [@omx-lag], is far more likely to finish {I}. Checklists, writing styles and playbooks are short and need no tools, so they work on small models {I}.</p></div>
+</section>

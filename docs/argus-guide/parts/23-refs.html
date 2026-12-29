@@ -1,0 +1,98 @@
+<section>
+<h2 id="refs">References</h2>
+<p class="small">All source files are in the Omnex repository, branch overhaul, commit b32c625, read on December 27, 2026 (night update). Line numbers change as the code changes.</p>
+<div class="refs">
+<p>[1] Omnex project, "Hologram companion: owner decisions and as built," docs/superpowers/specs/2026-12-27-hologram-companion.md, Dec. 2026.</p>
+<p>[2] Omnex project, "Argus: a full JARVIS-like system (owner's 20 answers)," with the Control, Guardian, Hands, Talk and Mind "as built" sections, docs/superpowers/specs/2026-12-27-argus-jarvis.md, Dec. 2026.</p>
+<p>[3] Omnex project, "Gestures hub: owner decisions and as built," docs/superpowers/specs/2026-12-27-gestures-hub.md, Dec. 2026.</p>
+<p>[4] Omnex project, src/lib/companion/holo/id.ts (name, wake word, voice, size, HOLO_SKIP_OPS), Dec. 2026.</p>
+<p>[5] Omnex project, src/lib/companion/holo/model.ts and draw.ts (states, colors, layers, emphasis, boot and sleep), Dec. 2026.</p>
+<p>[6] Omnex project, src/lib/companion/holo/voiceSwap.ts and src/lib/companion/mainBridge.ts (voice swap), Dec. 2026.</p>
+<p>[7] Omnex project, src/companion/holoDrive.ts, holoRt.ts, runtime.ts, CompanionWindow.tsx and src/components/companion/HoloCanvas.tsx, Dec. 2026.</p>
+<p>[8] Omnex project, src/lib/voice/v3/bands.ts and speechBands.ts (voice frequency bands), Dec. 2026.</p>
+<p>[9] Omnex project, src/lib/companion/interact.ts (HOLO_RADIAL right-click menu, file drop), Dec. 2026.</p>
+<p>[10] Omnex project, src/lib/companion/settings.ts (companion settings and defaults), Dec. 2026.</p>
+<p>[11] Omnex project, src/components/companion/p2/HomeP2.tsx (Companion page cards), Dec. 2026.</p>
+<p>[12] Omnex project, src/lib/argus/talk/talkCommands.ts and talkOps.ts (Talk phrases and actions), Dec. 2026.</p>
+<p>[13] Omnex project, src/lib/argus/talk/settings.ts (TalkSettings and defaults), Dec. 2026.</p>
+<p>[14] Omnex project, src/lib/argus/talk/route.ts, talkAnswer.ts and talkRt.ts (fast answers, routing, streaming), Dec. 2026.</p>
+<p>[15] Omnex project, src/lib/argus/talk/gate.ts and say.ts (proactivity gate), Dec. 2026.</p>
+<p>[16] Omnex project, src/lib/argus/talk/personality.ts (styles, prompts, fixed lines), Dec. 2026.</p>
+<p>[17] Omnex project, src/lib/argus/talk/briefing.ts, briefRun.ts, sources.ts and weather.ts (briefings), Dec. 2026.</p>
+<p>[18] Omnex project, src/lib/argus/talk/monitors.ts (follow, stay, home), Dec. 2026.</p>
+<p>[19] Omnex project, src/lib/argus/talk/voiceprint.ts, convo.ts, barge.ts and src-tauri/src/argus_talk/voiceprint.rs (voice lock, whisper, barge-in, end phrases), Dec. 2026.</p>
+<p>[20] Omnex project, src/lib/argus/talk/hud.ts and panels.ts (HUD panels), Dec. 2026.</p>
+<p>[21] Omnex project, src-tauri/src/argus_talk/mod.rs (model calls, weather and geocoding, audit), Dec. 2026.</p>
+<p>[22] Omnex project, src/lib/voice/argusControlCommands.ts (Control phrases), Dec. 2026.</p>
+<p>[23] Omnex project, src/lib/argus/control/ops.ts, protocols.ts, protocolRun.ts and protocolParse.ts (protocols), Dec. 2026.</p>
+<p>[24] Omnex project, src/lib/argus/control/signalrgb.ts, colors.ts, rgbPulse.ts and src-tauri/src/argus_control.rs (SignalRGB, game folders), Dec. 2026.</p>
+<p>[25] Omnex project, src/lib/argus/control/homeAssistant.ts and src-tauri/src/argus_control_ha.rs (Home Assistant), Dec. 2026.</p>
+<p>[26] Omnex project, src/lib/argus/control/perfMode.ts, settings.ts and boot.ts (performance modes, Control settings), Dec. 2026.</p>
+<p>[27] Omnex project, src/lib/argus/guardian/voiceActions.ts, voiceRun.ts and summary.ts (Guardian phrases), Dec. 2026.</p>
+<p>[28] Omnex project, src/lib/argus/guardian/rules.ts, gaming.ts, away.ts, watch.ts and settings.ts (Guardian behavior and settings), Dec. 2026.</p>
+<p>[29] Omnex project, src-tauri/src/argus/guardian.rs, guardian_sense.rs and guardian_sec.rs (readings, security, safe close, log), Dec. 2026.</p>
+<p>[30] Omnex project, src/lib/voice/argusHandsCommands.ts and src/lib/argus/hands/voiceOps.ts (Hands phrases and replies), Dec. 2026.</p>
+<p>[31] Omnex project, src/lib/argus/hands/plan.ts, loop.ts, safety.ts and settings.ts, and src/components/argus/HandsCard.tsx (planning, limits, settings), Dec. 2026.</p>
+<p>[32] Omnex project, src-tauri/src/argus/hands.rs, hands_uia.rs and hands_input.rs (UI Automation, input, stops, banner), Dec. 2026.</p>
+<p>[33] Omnex project, src/lib/argus/hands/games.ts and src-tauri/src/argus/hands_games.rs, hands_play.rs (game library, launch, FPS), Dec. 2026.</p>
+<p>[34] Omnex project, src/lib/voice/argusMindCommands.ts and src/lib/argus/mind/voiceOps.ts, ops.ts (Mind phrases and replies), Dec. 2026.</p>
+<p>[35] Omnex project, src/lib/argus/mind/recall.ts, boot.ts and src-tauri/src/argus/mind_mem.rs (conversation memory), Dec. 2026.</p>
+<p>[36] Omnex project, src/lib/argus/mind/route.ts, live.ts, research.ts and src-tauri/src/argus/mind.rs, src-tauri/src/research.rs (cloud routing, live feeds, research, fix steps), Dec. 2026.</p>
+<p>[37] Omnex project, src/lib/argus/mind/mail.ts, inboxOps.ts, toasts.ts, calendar.ts and src-tauri/src/argus/mind_mail.rs, mind_notes.rs (mail, messages, calendar), Dec. 2026.</p>
+<p>[38] Omnex project, src/lib/argus/mind/builder.ts, buildOps.ts, improve.ts and settings.ts, and src/components/argus/mind/MindCard.tsx (builder, skills, Mind settings), Dec. 2026.</p>
+<p>[39] Omnex project, src/lib/voice/companionCommands.ts, companionCommands1b.ts, companionCommands1c.ts and companionCommands1d.ts (shared companion phrases), Dec. 2026.</p>
+<p>[40] Omnex project, src/lib/companion/ops1b.ts, ops1bMore.ts, voicePlan.ts, plan1b.ts and plan1d.ts (companion replies, quiet mode, routines), Dec. 2026.</p>
+<p>[41] Omnex project, src/lib/voice/catalog.ts (line 173, the "Hello" entry), registry.ts and controller.ts (greeting, not-found handling), Dec. 2026.</p>
+<p>[42] Omnex project, src/lib/voice/commands.ts, v3/resolve.ts and v3/think.ts (send_message rules, chatWithoutAsking, the home-AI fallback), Dec. 2026.</p>
+<p>[43] Omnex project, src/lib/voice/gestureCommands.ts and src/lib/camera/hub/* (Gestures hub voice, quick menu, Ctrl+Alt+G), Dec. 2026.</p>
+<p>[44] Omnex project, src/lib/voice/companionCommandsMem.ts, src/lib/voice/cameraCommands.ts and src/lib/companion/lessons/* (lessons, quizzes, routine memory), Dec. 2026.</p>
+<p>[45] Omnex project, "Local AI bench, 64 GB," measured on the owner's PC (Ryzen 7 5800X, Radeon RX 6600 8 GB, 64 GB DDR4-3200) with the scratch harness aitest.py, Dec. 27, 2026.</p>
+<p>[46] Omnex project, owner's answers on moving Argus between monitors with the camera (all methods as settings; camera on monitor 2), coordinator session, Dec. 27, 2026.</p>
+<p>[47] Omnex project, src/lib/voice/companionCommandsScreen.ts, companionCommandsPhone.ts and companionCommandsMood.ts (screen help, phone, moods), Dec. 2026.</p>
+<p>[49] Omnex project, src/lib/argus/talk/camMove.ts and monitors.ts (camera monitor moves, look gestures, monitor order, spoken move replies), Dec. 2026.</p>
+<p>[50] Omnex project, src/components/argus/TalkCard.tsx ("Move with the camera" group), Dec. 2026.</p>
+<p>[51] Omnex project, src/lib/camera/gestureRun.ts (gesture defaults with Argus out: point, fingers, look gesture), Dec. 2026.</p>
+<p>[52] Omnex project, "Smarter conversation for Argus, CRT Bot and Omnex voice (owner's 20 answers)," with its "As built" section, docs/superpowers/specs/2026-12-27-argus-conversation.md, Dec. 2026.</p>
+<p>[53] Omnex project, src/lib/convo/smalltalk.ts and classify.ts (24 small-talk kinds, sentence routing, "call me", ratings, self-help), Dec. 2026.</p>
+<p>[54] Omnex project, src/lib/convo/replies.ts (replies per personality, "One moment"), Dec. 2026.</p>
+<p>[55] Omnex project, src/lib/convo/signature.ts and greet.ts (greetings, status quips, styled acknowledgements, mood offers), Dec. 2026.</p>
+<p>[56] Omnex project, src/lib/convo/chatRun.ts, chatBrain.ts and context.ts (model per sentence, knowledge lookups, "look it up online", 5-minute context), Dec. 2026.</p>
+<p>[57] Omnex project, "Omnex + Argus end goal (owner's 20 answers)," docs/superpowers/specs/2026-12-27-end-goal.md, Dec. 2026.</p>
+<p>[58] Omnex project, src/lib/convo/runtime.ts and learn.ts (camera thumbs ratings, nightly tune, weekly report), Dec. 2026.</p>
+<p>[59] Omnex project, src/lib/convo/selfhelp.ts (what can you do, how do I, settings FAQ), Dec. 2026.</p>
+<p>[60] Omnex project, src/components/argus/ConvoCard.tsx (Conversation settings and labels), Dec. 2026.</p>
+<p>[61] Omnex project, src/lib/voice/v3/clapWake.ts and src/components/VoiceControl.tsx (clap twice to wake, ClapDetector, clapWakeOn), Dec. 2026.</p>
+<p>[62] Omnex project, src/lib/argus/talk/welcome.ts, welcomePlan.ts, welcomeRun.ts, song.ts, src/components/argus/WelcomeSong.tsx and src-tauri/src/argus_talk/song.rs (welcome line, routine, song, ducking, song card), Dec. 2026.</p>
+<p>[63] Omnex project, src/lib/argus/control/welcomeSweep.ts and src/lib/companion/holo/celebrate.ts (cyan light sweep, ring celebration), Dec. 2026.</p>
+<p>[64] Omnex project, "Argus popup cards," with its "As built" section, docs/superpowers/specs/2026-12-27-argus-popups.md, Dec. 2026.</p>
+<p>[65] Omnex project, src/lib/argus/talk/cardModel.ts, cards.ts, cardsRt.ts, hud.ts and src/companion/HudPanels.tsx, HudCards.tsx (popup cards), Dec. 2026.</p>
+<p>[66] Omnex project, "Understand any wording, and the understanding test set," docs/superpowers/specs/2026-12-27-understanding.md, with docs/understanding-score.json and scripts/understanding-score.mjs, Dec. 2026.</p>
+<p>[67] Omnex project, src/lib/convo/intentHook.ts, src/lib/voice/intent/tools.ts, layer.ts, check.ts and src-tauri/src/argus_talk/intent.rs (the model step), Dec. 2026.</p>
+<p>[68] Omnex project, "Better hearing and a smarter quick brain," docs/superpowers/specs/2026-12-27-hearing-and-quick-brain.md, measured on the owner's PC, Dec. 27, 2026.</p>
+<p>[69] Omnex project, src/lib/voice/v3/hearGuard.ts, wake.ts, mic.ts and src/lib/voice/controller.ts (hearing guards, wake hints, soft limiter), commit 00bb102, Dec. 2026.</p>
+<p>[70] Omnex project, Ollama fast launcher start-ollama-fast.cmd beside ollama.exe on the owner's PC, with its measurement note (qwen3:4b at 12.6 tokens/s through the tray app, 70.9 with ollama serve), Dec. 27, 2026.</p>
+<p>[71] Omnex project, src/lib/argus/mind/factSource.ts, ops.ts and src/lib/convo/offlineWiki.ts (quick facts follow the knowledge setting), commit 8a5cd15, Dec. 2026.</p>
+<p>[72] Omnex project, src/lib/camera/powerPlan.ts, voiceOps.ts, src/lib/voice/cameraCommands.ts and src/lib/voice/smart.ts (camera on and off by voice, one-command sentences), commit 5b574e1, Dec. 2026.</p>
+<p>[73] Omnex project, "Argus JARVIS functionality: owner's 15 answers + hands-on-screen answers," with the "As built" sections for hands on screen, awareness, full HUD, protocols and wit, docs/superpowers/specs/2026-12-27-jarvis-next.md, Dec. 2026.</p>
+<p>[74] Omnex project, src/lib/camera/handscreen/*, src/components/camera/HandScreenPanel.tsx, src-tauri/src/camera/handscreen.rs and public/hand-screen-overlay.html, .js (hands on screen), Dec. 2026.</p>
+<p>[75] Omnex project, src/lib/voice/argusHudCommands.ts, src/lib/argus/hud/model.ts, hudRt.ts, src/components/argus/hud/HudWindow.tsx and src-tauri/src/argus_talk/hud.rs (full HUD), Dec. 2026.</p>
+<p>[76] Omnex project, src/lib/argus/control/protoOps.ts, protocolParse.ts, protocolShow.ts and src/components/argus/ControlCard.tsx (voice-built, dramatic protocols), Dec. 2026.</p>
+<p>[77] Omnex project, src/lib/convo/wit.ts, signature.ts, replies.ts and src/lib/argus/talk/personality.ts (JARVIS wit), Dec. 2026.</p>
+<p>[78] Omnex project, src/lib/argus/aware/*, src/lib/voice/argusAwareCommands.ts and src-tauri/src/argus/aware.rs, aware_sense.rs (awareness, screen watching, show and act), Dec. 2026.</p>
+<p>[79] Omnex project, src-tauri/src/argus/daylog.rs and src/lib/argus/aware/dayLog.ts (the private day log), Dec. 2026.</p>
+<p>[80] Omnex project, "Ready on open and Close," with its "As built" section, docs/superpowers/specs/2026-12-27-ready-on-open.md, Dec. 2026.</p>
+<p>[81] Omnex project, src-tauri/src/ready/plan.rs, run.rs, mod.rs, close.rs, src/lib/startup/plan.ts, ready.ts and src/components/startup/StartupCard.tsx (start and stop rules, defaults), Dec. 2026.</p>
+<p>[82] Omnex project, "One-press local AI setup," with its "As built" section, docs/superpowers/specs/2026-12-27-one-press-local-ai.md, and src-tauri/src/onepress/*, src/lib/voice/v3/onePressActions.ts, Dec. 2026.</p>
+<p>[83] Omnex project, "Gesture doctor: learn from misses," docs/superpowers/specs/2026-12-27-gesture-doctor.md, src/lib/camera/doctor/* and src/lib/voice/gestureCommands.ts, Dec. 2026.</p>
+<p>[84] Omnex project, tests/ui/*.test.mjs for each feature (clapWake, welcomeHome, welcomeSongScreen, argusPopups, argusPopupsScreen, understandingScore, hearGuard, argusTalk, mindFactOffline, cameraPower, handScreen, gestureDoctor*, jarvisHud*, jarvisProtocol*, jarvisWit, argusAware*, startupReady, startupCardScreen, onePress*, gloves, glovesScreen), and the Rust unit tests in src-tauri, Dec. 2026.</p>
+<p>[85] Omnex project, the Library's English Wikipedia "mini" (article introductions) edition, downloaded on the owner's PC with the Library's own download, Dec. 27, 2026.</p>
+<p>[86] Omnex project, PROJECT_CONTEXT.md (the test copy on port 1440 in G:\OmnexWork\testcopies\voice; the installed 5.12.0), Dec. 2026.</p>
+<p>[87] Omnex project, "Smart gloves," with its "As built" section, docs/superpowers/specs/2026-12-27-gloves.md, Dec. 2026.</p>
+<p>[88] Omnex project, src/lib/gloves/protocol.ts, calib.ts, fusion.ts, runtime.ts, hands.ts, voice.ts, docs/gloves/PROTOCOL.md and src-tauri/src/gloves/* (glove protocol, calibration, fusion, buzz, listener), Dec. 2026.</p>
+<p>[89] Omnex project, <i>Omnex Smart Glove Guide</i>, docs/Omnex_Smart_Glove_Guide.pdf, with docs/gloves/BUILD.md and docs/gloves/firmware/, Dec. 2026.</p>
+<p>[90] Omnex project, src/components/gloves/GlovesCard.tsx and GloveCalibrate.tsx (Settings &rarr; Gloves), Dec. 2026.</p>
+<p>[91] Omnex project, scripts/glove-sim.mjs (the glove simulator), Dec. 2026.</p>
+<p>[92] Omnex project, src/components/argus/WelcomeSong.tsx ("Clap twice to wake" checkbox), src-tauri/src/ready/plan.rs (QUICK_DEFAULT = qwen3:4b) and tests/ui/welcomeSongScreen.test.mjs, commit aeb2c2d, Dec. 2026.</p>
+<p>[48] IEEE Standards Association, <i>IEEE Editorial Style Manual for Authors</i>. Piscataway, NJ, USA: IEEE, 2021.</p>
+</div>
+</section>

@@ -1,4 +1,5 @@
 import { CHANGELOG } from "../lib/changelog";
+import { HubActions } from "../components/pills/PillShell";
 import { OPEN_WHATS_NEW_TOUR } from "../components/Tour";
 import { cmpVersion, isBuilt, RELEASES } from "../lib/roadmap";
 
@@ -10,10 +11,12 @@ export function WhatsNewPage({ version }: { version: string }) {
   return (
     <div className="page">
       <div className="row whatsnew-head">
-        <h1 className="grow">What's New</h1>
+        <h1 className="grow pg-dup">What's New</h1>
+        <HubActions>
         <button className="btn btn-primary" onClick={() => window.dispatchEvent(new Event(OPEN_WHATS_NEW_TOUR))} title="A guided tour of the new features on the real screens">
           ▶ Show me what's new
         </button>
+        </HubActions>
       </div>
       {CHANGELOG.map((r) => (
         <article key={r.version} className="card release">

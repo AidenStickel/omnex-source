@@ -1,0 +1,130 @@
+<section class="flow">
+<h2 id="voice3">2. Voice control 3 and the Voice page {D25}</h2>
+<p>December 25 rebuilt voice control. It hears faster and more accurately, it never gets stuck, and it asks again when it is unsure. Everything voice now lives on one page.</p>
+
+<h3>The Voice page ("Launcher" look) {LIVE}</h3>
+<p>Open it from the menu: Chat place &rarr; Voice. It opens on a search-first home: the mic, a command box, live chips for the speech services, the last command with its timings, and a "Waiting for your OK" list. Twelve tiles open sheets: <b>Commands</b>, <b>Create</b>, <b>Listening</b>, <b>Voices</b>, <b>Mic &amp; switches</b>, <b>Models</b>, <b>Memory</b>, <b>Activity</b>, <b>Analytics</b>, <b>Health</b>, <b>Test my voice</b> (the 2-minute test) and <b>Settings</b>. The voice settings moved here from the Settings page. Model pickers for Thinking, Hearing and Speaking sit on the home.</p>
+<figure><img class="shotimg" src="../voice-page-concepts/v3a.png" alt="Voice page concept 3"><figcaption>The Launcher concept the owner picked (docs/Omnex_Voice_Page_5_Concepts.pdf). This is a design mockup with sample data. The built page follows it and adds four tiles (Mic &amp; switches, Models, Analytics, Health).</figcaption></figure>
+
+<h3>What Voice control 3 changed {LIVE}</h3>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<thead><tr><th>Area</th><th>What it does now</th></tr></thead>
+<tbody>
+<tr><td>Hearing</td><td>Parakeet TDT 0.6B (int8, in sherpa-onnx) and whisper.cpp listen at the same time. The window keeps the transcript that is a command. On the 64-clip test set: Parakeet alone 87.5% right, either of the two 93.8%, 210 ms median <span class="meas">measured</span>. Your own words are fed in as hotwords. Live words come from Nemotron streaming.</td></tr>
+<tr><td>Never stuck</td><td>The mic keeps listening while Omnex works. Newer speech wins, and "stop" works while busy. The home AI gets 1 s before "Still thinking...", and a watchdog frees any stuck busy state.</td></tr>
+<tr><td>Asks again</td><td>Near misses ask "Did you mean ...?". Nothing close gives "I don't have that command." The AI sees your last command only when you point back at it.</td></tr>
+<tr><td>Closing apps</td><td>A saved window closes with no "confirm". Several windows ask: all, the front one, or a list. Unsaved work asks: save, don't save or cancel. Apps are asked to close, never killed. Natural yes and no work everywhere.</td></tr>
+<tr><td>Learns by itself</td><td>Corrections, phrasings, a mistake log with one-click fixes, facts (also in Omnex Memory), favorites, morning routines, and timers that survive a restart. Kept per device.</td></tr>
+<tr><td>Wake phrase</td><td>Stricter and tunable. It ignores Omnex's own voice. "Hey Omnex" also matches Parakeet's "Hey I'm next."</td></tr>
+<tr><td>New built-ins</td><td><span class="say">what's open</span>, PC and Omnex status, <span class="say">what's playing</span>, latest download, <span class="say">find a file</span>, snap a window, <span class="say">close everything but Omnex</span>, volume by a percent, <span class="say">play music</span>, <span class="say">remember</span> / <span class="say">forget</span> a fact, <span class="say">think harder</span> (sends one request to the cloud).</td></tr>
+<tr><td>Proof</td><td>A speed and accuracy readout, a scorecard, "Test with my voice" and "Record my voice".</td></tr>
+</tbody></table>
+
+<h3>Mic &amp; switches sheet {LIVE}</h3>
+<ul class="tight">
+<li><b>Microphone and speaker pickers.</b> Open mics switch over at once. An unplugged device falls back to the default. Replies, Kokoro, server voices and beeps play on the chosen speaker. <b>Test speaker</b> plays a sample.</li>
+<li><b>Mic boost</b> 1&ndash;4&times; with a live level bar.</li>
+<li><b>Everything on/off.</b> One switch per voice setting: voice control, wake phrase, hotkey, mic button, follow-up, live words, ask again, AI understanding, speak replies, short replies, fast voice, sounds, talk over replies, say when downloads finish, learn corrections, memory, self-made commands and recordings. A choice turns back on to what it was before.</li>
+<li><b>When I'm not sure</b> and the <b>sureness slider</b> (Section 3).</li>
+</ul>
+
+<h3>Pronunciation list and voice lab quality {LIVE}</h3>
+<p>The Voice page's <b>Settings</b> sheet (Local speech server) has a <b>Pronunciation list</b>: a word and how to say it. Each row can be heard before saving. The voice lab server (port 8095) re-reads the list before every reply. The same server now catches wrong-voice openings, babble and odd pauses, re-streams bad openings, keeps a reply cache and sets a tone. Delivered glitches fell from 26% to 12% for whole-file replies <span class="meas">measured</span>. Cached sentences such as "Sorry, say that again?", "Still thinking." and "One moment." play at once. Wording was changed to what the voice says well ("Notepad is open.").</p>
+</section>
+
+<section class="flow">
+<h2 id="ladder">3. The meaning ladder and self-teaching {D25} {LIVE}</h2>
+<p>The owner said "unpause" and Omnex answered "I don't have that command." The meaning ladder fixes that kind of miss. Each phrase climbs rungs until one is sure. Built-in commands stay under 0.5 s.</p>
+<table class="sm">
+<colgroup><col style="width:4%"><col style="width:20%"><col style="width:76%"></colgroup>
+<thead><tr><th>#</th><th>Rung</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Built-in rules</td><td>The 200+ built-in commands, your corrections, phrasings and facts. Built-ins always win.</td></tr>
+<tr><td>2</td><td>Synonym list</td><td>Rewrites everyday wordings to a built-in: <span class="say">unpause</span>, <span class="say">keep playing</span>, <span class="say">kill notepad</span>, <span class="say">crank it up</span>. Also inside chains. Works offline.</td></tr>
+<tr><td>3</td><td>Learned meanings</td><td>Rules Omnex made itself (below).</td></tr>
+<tr><td>4</td><td>PC context</td><td>Reads the Windows media session and open windows. "Stop" with music playing pauses it. "Stop" after a timer rang stops the timer. "Close it" means the front window. It says what it picked.</td></tr>
+<tr><td>5</td><td>Meaning-match</td><td>Compares the phrase with every command example using LM Studio's nomic embedding model. Uses your own small model when it scores better.</td></tr>
+<tr><td>6</td><td>Home AI</td><td>Up to 5 s, with "Still thinking..." at 1 s.</td></tr>
+<tr><td>7</td><td>Ask</td><td>"Did you mean ...?" with the closest commands.</td></tr>
+</tbody></table>
+<div class="how"><b>Settings (Mic &amp; switches):</b> <b>When I'm not sure</b> {DEF:do the closest safe guess and say what I did} or "Always ask". The <b>sureness slider</b> {DEF:fairly sure}. Risky steps (send, delete, close unsaved, shut down, spend) always ask.</div>
+<h4>How it teaches itself</h4>
+<ul class="tight">
+<li><b>AI answers become rules</b> after the same answer twice with no correction.</li>
+<li><b>Corrections:</b> say <span class="say">wrong</span> or <span class="say">undo</span> right after a command. It undoes and asks what you meant. The <b>&#10007;</b> next to the last action in the panel does the same.</li>
+<li><b>Watching for 15 s</b> after a failure: media, open apps, the page and a typed command. The same link seen twice becomes a rule.</li>
+<li><b>Your own small model:</b> trained on this PC in under a second (2,000 &times; 768 examples). Used only when it beats plain nearest-neighbor.</li>
+<li><span class="say">train yourself</span> (only when you say it): a quiz brain writes wordings for every command, app and project. A batch is kept only if your past commands still score as well. <b>Pause</b>, <b>Resume</b> and <b>Stop</b> buttons. Quiz brain {DEF:home AI}, or a bigger local model, or the cloud. <span class="say">retrain your brain</span> retrains the small model.</li>
+<li><b>Self-tuning:</b> sureness is tuned on the test set. Wake sensitivity, end-of-speech pause and mic boost get a live 20-command trial that rolls back by itself.</li>
+<li><b>Proof and undo:</b> the Memory sheet shows the smartness trend week by week, the last practice's before and after, and every learned meaning with its source (edit or delete). <span class="say">forget that</span> removes the last thing it learned by itself.</li>
+<li><b>New abilities:</b> the third time the same request fails, it drafts a custom command or a Build-itself idea. The draft waits on the Improve page for Approve or Dismiss.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="extras">4. Voice extras and the Self-improve autopilot {D25} {LIVE}</h2>
+<p>The owner asked for every useful button and number. Twelve goals plus the autopilot were built at once.</p>
+<div class="two">
+<div>
+<ul class="tight">
+<li><b>Analytics tile:</b> today, 7 days, 30 days or all time. Understood-first-try chart, speed per step (hearing, understanding, acting, speaking), top and most-failed commands, and where answers came from. Editable goals with progress bars {DEF:95% first try; built-ins under 0.4 s; home AI under 2 s}.</li>
+<li><b>History:</b> search by words, date, worked or failed, and ladder step. <b>Replay</b> (with Keep recordings on) and <b>Fix it</b> on any past command.</li>
+<li><b>Practice controls:</b> Quick practice (about 10 commands) or Full. <b>Review before keeping</b> {DEF:on for Full}. <b>Schedule a practice</b> {DEF:Off}.</li>
+<li><b>Voice panel:</b> a live view (mic level, live words, the rung that answered, sureness %), <b>Repeat</b>, <b>Teach this</b>, <b>Mute replies 1 h</b>, and <b>push-to-talk</b> (hold the mic button). Tips: "You could also say ..." at most once per command per day.</li>
+</ul>
+</div>
+<div>
+<ul class="tight">
+<li><b>Brain view</b> (Memory sheet): meanings, the small model's held-out score, the 5 closest meanings for a phrase, and a mix-up list.</li>
+<li><b>Health tile:</b> service lights with Start buttons, one <b>Fix it</b>, a start-up self-check (mic, hearing, speaking), brain export and import, and storage use.</li>
+<li><b>Quiet hours</b> in Settings: text replies only.</li>
+<li><b>Weekly recap</b> goes to the Inbox.</li>
+<li><b>Benchmarks:</b> hearing, thinking and voice. A clear winner gets an Inbox note and a "Switch (tested first)" button.</li>
+</ul>
+</div>
+</div>
+<div class="card best"><h4>Self-improve autopilot {DEF:Off}</h4>One switch on the Memory sheet. It works only while the PC is idle for 10 minutes and Game mode is off. It pauses when you come back. Nightly: quick practice and a retrain. Weekly: full practice and self-made commands. Monthly: benchmarks, a model switch only through the slot test (with a note), and at most one better model download up to the size limit {DEF:10 GB}. The weekly recap lists what it did.</div>
+</section>
+
+<section class="flow">
+<h2 id="brain">5. Model slots and the portable brain {D25} {LIVE}</h2>
+<h3>Model slots: a model per voice task</h3>
+<p>Seven slots: <b>Thinking</b>, <b>Hearing</b>, <b>Speaking</b>, <b>Wake word</b>, <b>Live words</b>, <b>Fast voice</b> and <b>Eyes</b>. Each has a main model and an automatic backup used only when the main fails.</p>
+<ul class="tight">
+<li>Curated recommendations with 1&ndash;10 ratings per task, expected speed, size and license. LM Studio and Ollama models on this PC join as candidates.</li>
+<li>It detects this PC: graphics card, memory, processor, free disk, CUDA / Vulkan / ROCm / Metal, and what already holds card memory. Fit colors: green fits on the card, yellow is tight or uses the processor, red is too big.</li>
+<li>Every switch runs a quick task test and shows before and after. It asks when the new one is worse and never switches to a failing model. The old one is one click back.</li>
+<li>Missing models: it asks (size and destination), downloads with a checksum, tests and switches, with progress and time left.</li>
+<li>Presets: <b>Fastest</b>, <b>Best quality</b>, <b>Balanced</b>, <b>Gaming</b> and your own. A weekly quiet note about better models (never a download).</li>
+<li>Say <span class="say">switch thinking to qwen 30b</span>, <span class="say">use the faster hearing model</span>, <span class="say">use the fast preset</span> or <span class="say">show my voice models</span>.</li>
+</ul>
+<h3>The portable brain</h3>
+<p>One model-free "brain" that any model receives. Find it on the Local AI Center's <b>Brain</b> card.</p>
+<ul class="tight">
+<li><b>The pack:</b> memory and facts, voice commands and fixes, how Omnex behaves, and proven skills. Ranked and cut to the model's context window. Every chat gets the parts its prompt lacks, cloud AIs included. Cloud models never get local-only items. Offline-only projects and EverBetter never leave the PC. Live test: qwen3.5-4b answered with a fact only the brain held.</li>
+<li><b>Switch with tests:</b> scores the current and the new model on the graded benchmark and a voice-command test, tunes the new one (at most 8 tries), and offers the switch only when it scores at least as well. Rollback is one click.</li>
+<li><b>Encrypted export and import</b> (Argon2id + XChaCha20-Poly1305). Import merges and never overwrites.</li>
+<li><b>Fine-tune data:</b> training pairs from thumbs-up chats and working voice commands (JSONL and plain text). An offer comes after 200 pairs and 14 days. This PC cannot train (no CUDA or ROCm), so it writes a handoff instead.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="speak">6. The realistic voice, streaming and phone voice 9.5</h2>
+<h3>Realistic voice on the GPU, streaming replies, Kokoro {D26} {LIVE}</h3>
+<ul class="tight">
+<li><b>Start-up starts the realistic voice.</b> After a restart the Orpheus voice servers (ports 8094 and 8095) were down, so replies used the robotic Windows voice. Start-up now starts them once.</li>
+<li><b>GPU voice mode.</b> The Orpheus model had started on the processor at about 11 tokens/s while the home AI held the card. Start-up now runs Voice mode: Orpheus on the card, the home AI on the processor, about 79 tokens/s <span class="meas">measured</span>.</li>
+<li><b>Streaming sooner.</b> Replies over 60 characters stream (was 200). The realistic voice starts in about 0.5 s instead of waiting for whole checked takes. Short replies still go whole and usually come from the cache.</li>
+<li><b>Kokoro found.</b> The fast Kokoro voice is ready when its program sits in the tools folder and the voices sit elsewhere. Parakeet hearing no longer needs Kokoro to find sherpa-onnx.</li>
+<li><b>Voice downloads unpack.</b> Windows tar hung on .tar.bz2 files, so Kokoro never finished installing. Omnex now unpacks them itself.</li>
+</ul>
+<h3>Phone voice 9.5 {D25} {APK}</h3>
+<ul class="tight">
+<li><b>Works without the PC:</b> timers, alarms, reminders, notes (synced later), calls and texts (always after a spoken or tapped confirm), music, directions, opening apps, time, date and sums. Questions go to the phone AI.</li>
+<li><b>Smart routing:</b> a phone command heard on the phone is checked with the PC's whisper, then done on the phone. Anything else goes to the PC.</li>
+<li><b>"Hey Omnex" trained on you</b> (Voice &rarr; Train): 10 takes become templates, a tuned threshold and a sound-alike reject list. On 1,539 synthetic clips from 27 voices: misses 70.8% &rarr; 29.0%, false wakes 9.1% &rarr; 3.5% <span class="meas">measured</span>.</li>
+<li><b>Streamed replies:</b> the PC's new <code>/v1/voice/stream</code> sends the reply text first, then audio. The phone plays after 150 ms of buffer. Kokoro covers when no sound arrives within 2.5 s.</li>
+<li>Test APKs: lite arm64 24.7 MB, full 34.5 MB. Not published.</li>
+</ul>
+</section>

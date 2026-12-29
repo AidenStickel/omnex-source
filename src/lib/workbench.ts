@@ -37,13 +37,14 @@ export const workbench = {
 
 // Which panel each chat had open (remembered per chat; "new" = a chat not saved yet).
 const PANELS_KEY = "omnex.chatPanels";
-export function panelFor(convId: string | null): PanelId | null {
+/** `dflt`: the panel of a chat with no remembered choice (Clean Slate opens none, like its example). */
+export function panelFor(convId: string | null, dflt: PanelId | null = "details"): PanelId | null {
   try {
     const m = JSON.parse(localStorage.getItem(PANELS_KEY) ?? "{}") as Record<string, PanelId | null>;
     const v = m[convId ?? "new"];
-    return v === undefined ? (localStorage.getItem("omnex.chatPanel") === "0" ? null : "details") : v;
+    return v === undefined ? (localStorage.getItem("omnex.chatPanel") === "0" ? null : dflt) : v;
   } catch {
-    return "details";
+    return dflt;
   }
 }
 export function rememberPanel(convId: string | null, panel: PanelId | null) {

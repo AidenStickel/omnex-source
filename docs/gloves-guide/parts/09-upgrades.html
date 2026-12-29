@@ -1,0 +1,11 @@
+<section class="flow">
+<h2 id="upgrades">9. Upgrades</h2>
+<div class="two">
+<div class="card"><h4>Bluetooth (BLE)</h4><p>The protocol already defines a BLE layout: one service, a 19-byte notify frame, a command characteristic and an info characteristic [6]. Omnex does not read BLE yet. BLE would save battery compared with Wi-Fi {INF}.</p></div>
+<div class="card"><h4>A better IMU</h4><p>A BNO085 gives a stable orientation with on-chip fusion [18]. A 9-axis sensor with a compass stops yaw drift. Omnex already accepts <code>quat</code> and <code>accel</code> [6].</p></div>
+<div class="card"><h4>Force feedback</h4><p>LucidGloves later prototypes add small servos that brake each spool, so a virtual object resists your fingers [1]. This needs firmware and protocol work. The buzz motor stays the simple option.</p></div>
+<div class="card"><h4>Splay sensors</h4><p>Hall sensors or small pots between fingers can report spread. The protocol has a <code>splay</code> field and calibration records the widest spread [6], [10].</p></div>
+<div class="card"><h4>Better tracking</h4><p>The camera gives position today. An IMU's rotation could steady the hand's angle when the camera loses it. Omnex passes <code>quat</code> through <code>handState</code> for such features [10].</p></div>
+<div class="card"><h4>Custom PCB</h4><p>Once the wiring works, a small board removes most hand wiring and makes the glove thinner and tougher.</p></div>
+</div>
+</section>

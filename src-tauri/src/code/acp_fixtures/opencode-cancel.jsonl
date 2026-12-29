@@ -1,0 +1,21 @@
+{"note":"OpenCode: asks to run a command, you press Stop while the card waits; the card is withdrawn and the turn ends as cancelled."}
+{"omnex":{"jsonrpc":"2.0","id":1,"method":"initialize"}}
+{"agent":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"agentCapabilities":{"loadSession":false,"promptCapabilities":{"image":true,"embeddedContext":true}},"authMethods":[{"id":"opencode-login","name":"Login","description":"Run `opencode auth login` in the terminal"}]}}}
+{"omnex":{"jsonrpc":"2.0","id":2,"method":"session/new","params":{"cwd":"/work/demo","mcpServers":[]}}}
+{"agent":{"jsonrpc":"2.0","id":2,"result":{"sessionId":"ses_7f3a","modes":{"currentModeId":"build","availableModes":[{"id":"build","name":"build"},{"id":"plan","name":"plan"}]}}}}
+{"event":{"session":"ses_7f3a"}}
+{"do":"send","text":"Add left-pad"}
+{"omnex":{"jsonrpc":"2.0","id":3,"method":"session/prompt","params":{"sessionId":"ses_7f3a","prompt":[{"type":"text","text":"Add left-pad"}]}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"ses_7f3a","update":{"sessionUpdate":"tool_call","toolCallId":"toolu_9","title":"npm install left-pad","kind":"execute","status":"pending","rawInput":{"command":"npm install left-pad","description":"Install left-pad"}}}}}
+{"event":{"t":"tool","id":"toolu_9","name":"Bash","summary":"Bash: npm install left-pad"}}
+{"agent":{"jsonrpc":"2.0","id":7,"method":"session/request_permission","params":{"sessionId":"ses_7f3a","toolCall":{"toolCallId":"toolu_9","title":"npm install left-pad","kind":"execute","status":"pending","rawInput":{"command":"npm install left-pad"}},"options":[{"optionId":"once","name":"Allow once","kind":"allow_once"},{"optionId":"always","name":"Always allow","kind":"allow_always"},{"optionId":"reject","name":"Reject","kind":"reject_once"}]}}}
+{"event":{"t":"ask","kind":"permission","tool":"Bash","summary":"Bash: npm install left-pad"}}
+{"do":"cancel"}
+{"omnex":{"jsonrpc":"2.0","method":"session/cancel","params":{"sessionId":"ses_7f3a"}}}
+{"omnex":{"jsonrpc":"2.0","id":7,"result":{"outcome":{"outcome":"cancelled"}}}}
+{"event":{"t":"answer","allow":false}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"ses_7f3a","update":{"sessionUpdate":"tool_call_update","toolCallId":"toolu_9","status":"failed","rawOutput":"Permission cancelled"}}}}
+{"event":{"t":"toolResult","id":"toolu_9","ok":false,"text":"Permission cancelled"}}
+{"agent":{"jsonrpc":"2.0","id":3,"result":{"stopReason":"cancelled"}}}
+{"event":{"t":"result","ok":false,"status":"cancelled"}}
+{"event":{"turn":false}}

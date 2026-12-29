@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { CODE_EVENT, codeCall, type Environment, type Host, type Session } from "../../lib/code";
 import { errorText } from "../../lib/api";
+import { activeText } from "../../lib/skillsSafety";
 import { BrowserPanel, TerminalPanel } from "../ChatWorkbench";
 import { Ico } from "./Ico";
 
@@ -202,8 +203,11 @@ export function InstructionsPanel(props: { env: Environment; host: Host; onClose
 interface ToolsState {
   connectors: { name: string; kind: string; on: boolean }[];
   skills: { name: string; description?: string; claude: boolean; codex: boolean; on: boolean }[];
-  project: { name: string; description?: string }[];
+  project: { name: string; description?: string; on: boolean }[];
   folder: string;
+  /** N196: skills on in this project, and the most it can have. */
+  active: number;
+  limit: number;
 }
 
 /** 5.10.1 (N152): skills and connectors for one environment. Changes apply to sessions started after. */
@@ -226,9 +230,13 @@ export function ToolsPanel(props: { env: Environment; host: Host; onClose: () =>
     setV(next);
     run(call<ToolsState>({
       type: "toolsSet",
-      skillsOff: next.skills.filter((s) => !s.on).map((s) => s.name),
+      skillsOff: [...next.skills.filter((s) => !s.on), ...next.project.filter((s) => !s.on)].map((s) => s.name),
       connectorsOff: next.connectors.filter((c) => !c.on).map((c) => c.name),
-    }).then(setV), "Saved. New sessions in this environment use it.");
+    }).then(setV).catch((e) => {
+      // Refused (for example a 4th skill on): show what is really saved.
+      void call<ToolsState>({ type: "tools" }).then(setV).catch(() => {});
+      throw e;
+    }), "Saved. New sessions in this environment use it.");
   };
   const addFolder = () => run(
     codeCall<{ path: string | null }>({ type: "folderPick", purpose: "skill" }).then(async (r) => {
@@ -257,8 +265,10 @@ export function ToolsPanel(props: { env: Environment; host: Host; onClose: () =>
             <h4 className="cx-lab">Skills only in this project</h4>
             <p className="cx-m cx-sm">Claude Code and Codex load these only in {props.env.name}'s sessions. They're kept in Omnex, not in your repository.</p>
             {v.project.length === 0 && <p className="cx-m cx-sm cx-empty">None yet.</p>}
-            {v.project.map((s) => (
+            <p className={"cx-sm " + (v.active > v.limit ? "cx-warnmsg" : "cx-m")} role="status">{activeText(v.active, v.limit)}. Each skill adds to what the AI reads in every session.</p>
+            {v.project.map((s, i) => (
               <div className="cx-tool-row" key={s.name}>
+                <input type="checkbox" aria-label={`${s.name} on in this project`} checked={s.on} onChange={(e) => save({ ...v, project: v.project.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)) })} />
                 <span className="cx-tool-t"><b>{s.name}</b>{s.description && <small>{s.description}</small>}</span>
                 <button className="cx-btn cx-sm" onClick={() => removeOwn(s.name)} aria-label={`Remove ${s.name}`}><Ico n="trash" s={14} /> Remove</button>
               </div>

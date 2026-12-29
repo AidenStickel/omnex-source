@@ -1,0 +1,68 @@
+<section>
+<h2 id="mouse">13. The hands-free mouse {NV}</h2>
+<p>Control the real mouse with your hand or your head. There are two modes, and you can switch between them: the <b>finger mouse</b> and the <b>head mouse</b>. It never turns on by surprise. Everything runs on this PC. It works on Windows for now. On macOS and Linux the buttons are disabled with "It isn't supported on this OS yet." It was not tested with a real cursor, real hands or mixed-DPI screens.</p>
+
+<h3>Turn it on and off</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Way</th><th>How</th></tr></thead>
+<tr><td><b>Hold gesture</b></td><td>Hold an <b>open palm</b> up for 2 seconds {DEF:Open palm held 2 s}. The Gestures tab shows "Keep holding&hellip; <i>n</i>%". You can pick <b>Fist held 2 s</b> or <b>No gesture (voice and buttons only)</b> instead. The palm's own quick action (pause music) fires on the way to 2 s, so turning mouse mode on with the palm undoes that pause.</td></tr>
+<tr><td><b>Voice</b></td><td>"mouse mode on" / "mouse mode off", "turn on the hands free mouse", "start the camera mouse", "finger mouse", "head mouse", "stop mouse mode".</td></tr>
+<tr><td><b>Buttons</b></td><td>Camera &rarr; Gestures &rarr; Hands-free mouse: <b>Finger mouse on</b>, <b>Head mouse on</b>, <b>Turn mouse mode off</b>.</td></tr>
+<tr><td><b>Any gesture</b></td><td>Give it the action <b>Mouse mode on / off</b> on the Gestures tab. It is the one action that still runs while mouse mode is on.</td></tr>
+<tr><td><b>Turns off by itself</b></td><td>After the Auto-off time {DEF:10 s} without your hand (finger mouse) or face (head mouse); the panel counts down "I can't see you: off in <i>n</i> s". Also on Force camera off, and within a second if the camera stops sending pictures.</td></tr>
+</table>
+<p class="small">It refuses to turn on while the camera is forced off, while Gestures is set to Off, during a camera game, or where it isn't supported. With guest mode active, the hold gesture pauses too (Section 14).</p>
+
+<h3>The finger mouse</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Do this</th><th>The mouse does</th></tr></thead>
+<tr><td>Point with your index finger</td><td>Moves the cursor.</td></tr>
+<tr><td>Pinch (thumb + index) and let go</td><td>Click.</td></tr>
+<tr><td>Pinch and hold (350 ms or more)</td><td>Drag until you let go.</td></tr>
+<tr><td>Pinch your thumb and middle finger</td><td>Right-click.</td></tr>
+<tr><td>Index and middle fingers up together, then move up or down</td><td>Scroll.</td></tr>
+</table>
+<p class="small">The cursor holds still while a click starts. While you pinch, it steers from the middle of the pinch, so it doesn't jump toward your thumb.</p>
+
+<h3>The head mouse</h3>
+<p>Move your head, nose first, to move the cursor. Keep your face in view. The click is a setting, <b>Head mouse clicks with</b>:</p>
+<table class="sm">
+<thead><tr><th style="width:26%">Choice</th><th style="width:30%">Click</th><th>Right-click</th></tr></thead>
+<tr><td><b>Long blink</b> {DEF:Long blink}</td><td>Close your eyes for 0.45&ndash;1.2 s</td><td>1.2&ndash;2.5 s. Ordinary blinks don't count.</td></tr>
+<tr><td><b>Blink</b></td><td>Every blink clicks</td><td>A longer blink.</td></tr>
+<tr><td><b>Open your mouth</b></td><td>Open it briefly (0.25&ndash;1 s)</td><td>1&ndash;2.5 s. Talking can click too, so pick a long blink if you talk to Omnex meanwhile.</td></tr>
+<tr><td><b>Hold still (dwell)</b></td><td>Hold the cursor still for 1.2 s</td><td>None. Move away to arm the next click.</td></tr>
+</table>
+
+<h3>While it's on</h3>
+<ul class="tight">
+<li>A click-through ring follows the cursor and shows pinch, drag, scroll and click.</li>
+<li>Every other gesture pauses. Only "Mouse mode on / off" actions pass.</li>
+<li>Camera games ignore it: the auto-off clock pauses, and any drag is let go.</li>
+<li>The camera checks up to 30 times a second (the tracking speed).</li>
+<li>Nothing moves the real cursor until the mouse is armed. Turning it off lets go of a held button.</li>
+</ul>
+
+<h3>Settings (Camera &rarr; Settings &rarr; Hands-free mouse)</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Mode</b></td><td>Finger mouse</td><td>What "mouse mode on" and the hold gesture start.</td></tr>
+<tr><td><b>Turn on and off with</b></td><td>Open palm held 2 s</td><td>Or Fist held 2 s, or No gesture (voice and buttons only).</td></tr>
+<tr><td><b>Auto-off</b></td><td>10 s</td><td>3 to 60 s without your hand or face.</td></tr>
+<tr><td><b>Speed</b></td><td>1.2&times;</td><td>0.5&times; to 3&times;. Higher reaches the edges with a smaller move.</td></tr>
+<tr><td><b>Smoothing</b></td><td>50 %</td><td>Higher is steadier, with a little more lag.</td></tr>
+<tr><td><b>Acceleration</b></td><td>1</td><td>0 to 2. Slow moves are extra precise; fast moves still go far. 0 = one to one.</td></tr>
+<tr><td><b>Dead zone</b></td><td>0.003</td><td>Tiny moves are ignored, so holding still holds still.</td></tr>
+<tr><td><b>Scroll speed</b></td><td>1</td><td>0.2 to 3, for the finger mouse.</td></tr>
+<tr><td><b>Head mouse clicks with</b></td><td>Long blink</td><td>Long blink, Blink, Open your mouth, Hold still (dwell).</td></tr>
+<tr><td><b>Calibrate the corners</b></td><td>Not calibrated</td><td>Per mode: <b>Calibrate</b> and <b>Reset</b>. Without it, a sensible default box is used.</td></tr>
+</table>
+
+<h3>Calibrate the corners</h3>
+<ol class="steps">
+<li>Camera &rarr; Settings &rarr; <b>Hands-free mouse</b> &rarr; Calibrate the corners &rarr; <b>Calibrate</b> next to the mode. Or use <b>Mouse settings and calibration</b> on the Gestures tab.</li>
+<li>Sit how you normally sit. Point your index finger at (finger mouse), or turn your head toward (head mouse), the <b>top-left</b> corner of your screens. Hold still for a second until the bar fills.</li>
+<li>Move away, then do the top-right, bottom-right and bottom-left corners. With more than one screen, use the outer corners of all of them, as one big screen. The cursor then reaches every screen.</li>
+<li>Nothing is clicked while you do this. It ends with "Finger mouse calibrated." (or Head mouse). <b>Start over</b> and <b>Cancel</b> are always there.</li>
+</ol>
+</section>

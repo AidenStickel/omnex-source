@@ -92,7 +92,7 @@
     var when = new Date(s.at).toLocaleDateString();
     if (s.t === "chat") {
       document.getElementById("sub").textContent = "Shared chat · " + s.msgs.length + " messages · " + when;
-      var html = s.cut ? '<p class="note">' + s.cut + " earlier messages were left out to fit the link.</p>" : "";
+      var html = s.cut ? '<p class="note">' + (Number(s.cut) || 0) + " earlier messages were left out to fit the link.</p>" : "";
       s.msgs.forEach(function (m) { html += '<div class="msg ' + (m.r === "u" ? "u" : "a") + '"><div class="who">' + (m.r === "u" ? "You" : esc(m.m || "AI")) + "</div>" + md(m.c) + "</div>"; });
       main.innerHTML = html + '<footer>Shared from Omnex. The chat is inside the link itself; nothing was uploaded.</footer>';
     } else {

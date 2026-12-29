@@ -1,0 +1,265 @@
+<!-- title: src/lib/pillHubs.ts | The 9-hub map (every page and its hub) -->
+<!-- title: src/components/pills/PillShell.tsx | Pill Tabs shell (header, title row, pill tabs, hub gear, HubActions) -->
+<!-- title: src/components/pills/HubPill.tsx | Hub pill with its hover menu (keyboard and touch) -->
+<!-- title: src/components/pills/useHoverMenu.ts | Hover menu timing (120 ms open, 250 ms close) -->
+<!-- title: src/components/pills/PillHome.tsx | The new Home screen -->
+<!-- title: src/lib/pillHome.ts | Home suggestions, Tonight, Waiting for you and This PC -->
+<!-- title: src/pills.css | Clean Slate tokens and the soft-pill restyle -->
+<!-- title: src/lib/themes.ts | Looks and variants (Clean Slate Dark and Light) -->
+<!-- title: src/lib/settings.tsx | App settings (look, mode, one-time switch) -->
+<!-- title: src/components/ThemePicker.tsx | Settings, Appearance (Clean Slate and Classic looks) -->
+<!-- title: src/lib/hubs.ts | Classic menu (the earlier page groups) -->
+<!-- title: src/App.tsx | App shell (Ctrl+1..9, Ctrl+Shift+A, old links) -->
+<!-- title: src/components/companion/p2/StageTop.tsx | Argus Stage top (Live stage, protocols, side column) -->
+<!-- title: src/components/argus/ProtoPills.tsx | Protocol pills -->
+<!-- title: src/pages/CameraPage.tsx | Camera page -->
+<!-- title: src/components/camera/CamFacts.tsx | Camera facts -->
+<!-- title: src/components/code/SessionsColumn.tsx | Code sessions column -->
+<!-- title: src/components/code/SlateBits.tsx | Code transcript panel parts -->
+<!-- title: src/components/libai/LibraryHome.tsx | Library hub top (search, Continue, table) -->
+<!-- title: src/components/libai/AiHome.tsx | AI hub top (Best models, Your models, Who answers, Cloud AI) -->
+<!-- title: src/components/sysset/SystemHealth.tsx | System Health on the Server page -->
+<!-- title: src/components/sysset/SettingsList.tsx | Settings category list -->
+<!-- title: src/components/sysset/settingsGroups.ts | Settings categories -->
+<!-- title: src/components/chatpane/PaneMore.tsx | Chat header More menu -->
+<!-- title: tests/ui/pillHubs.test.mjs | Hub map tests -->
+<!-- title: tests/ui/pillShell.test.mjs | Shell, hover menu and Home tests -->
+<!-- title: tests/ui/pillsArgusCamScreen.test.mjs | Argus and Camera hub screen tests -->
+<!-- title: tests/ui/pillCode.test.mjs | Code hub tests -->
+<!-- title: tests/ui/libAiHubsScreen.test.mjs | Library and AI hub screen tests -->
+<!-- title: tests/ui/syssetScreen.test.mjs | System and Settings screen tests -->
+<h3>What it is and why</h3>
+<p>Omnex has a new look and a new way to get around. The look is <b>Clean Slate A</b>, the "Pill Tabs" design you picked from the overhaul finalists {R:docs/Omnex_Overhaul_Finalists.pdf}. It is near-black with Argus cyan, soft panels and round pill buttons. A light version comes with it.</p>
+<p>You asked for all of Omnex to match the examples, with a hover menu under each top button: "hover over each menu button however and it come with the other pages with a drop down menu under the original button" {R:docs/superpowers/specs/2026-12-27-pill-tabs-app.md}.</p>
+<p>The old sidebar is gone from the default look. One header bar holds eight hub pills. Every page now lives in one of <b>9 hubs</b> {R:src/lib/pillHubs.ts}. Point at a pill and its pages drop down under it. Inside a hub, its pages are pill tabs on the title row.</p>
+<p>The work came in two phases. Phase 1 built the shell, the hub map and the new Home {R:git:6b19dbb}. Phase 2 restyled every hub with five builders working side by side {R:git:fa22d4a}, {R:git:f86cd22}, {R:git:08f6b72}, {R:git:3475b11}, {R:git:4e1c0c3}. Page ids did not change. Links, notifications, voice commands and shortcuts that open a page still work.</p>
+<p>The ten looks that led to this pick are in the overhaul design book {R:docs/Omnex_Overhaul_10_Looks.pdf}. The finalists book shows Clean Slate A beside the other finalists.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Reach any page in two moves: point at a hub pill, click the page.</li>
+<li>Jump to a hub with Ctrl+1 to Ctrl+9, or to any page with Ctrl+K.</li>
+<li>Hide advanced pages and buttons with <b>Simple</b>. Show them with <b>Advanced</b>. Ctrl+Shift+A switches.</li>
+<li>Start on a Home screen with one ask box, four suggestions, tonight's schedule, what waits for you and live PC meters.</li>
+<li>Open each hub's own settings from the gear beside its title.</li>
+<li>Find every page's main buttons on the hub title row, in the same place on every hub.</li>
+<li>Go back to a classic look (Linear Pro, Notion, Carbon Pro, Light) any time from <b>Appearance</b>.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>The header</h4>
+<ol class="steps">
+<li>The header runs left to right: the Omnex logo (opens Home), eight hub pills, the search button, <b>Simple</b> / <b>Advanced</b>, the Settings gear, then the bell, your profile and <b>Exit</b> {R:src/components/pills/PillShell.tsx}.</li>
+<li>The eight pills are <b>Home</b>, <b>Chat</b>, <b>Argus</b>, <b>Camera</b>, <b>Code</b>, <b>Library</b>, <b>AI</b> and <b>System</b>. The Settings gear is the ninth hub.</li>
+<li>A dot on the <b>Home</b> pill means unread Inbox items or unread news.</li>
+<li>An <b>Offline</b> button shows while offline mode is on. Click it to go online.</li>
+</ol>
+<h4>Hover menus</h4>
+<ol class="steps">
+<li>Point at a hub pill. Its menu opens under it after 120 ms {R:src/components/pills/useHoverMenu.ts}.</li>
+<li>Move down into the menu. A hidden bridge covers the gap, so the menu stays open.</li>
+<li>Click a page. It opens and the menu closes.</li>
+<li>Move away. The menu closes after 250 ms. While one menu is open, pointing at another pill switches at once.</li>
+<li>Click the pill itself to open the hub's first page.</li>
+<li>Each menu row shows the page icon and name. An <b>A</b> marks Advanced-only pages. The Inbox row shows its count. The open page is tinted cyan.</li>
+</ol>
+<h4>Keyboard and touch</h4>
+<ol class="steps">
+<li>Tab to a pill. Enter, Space or the Down arrow opens its menu on the first page. The Up arrow opens it on the last page {R:src/components/pills/HubPill.tsx}.</li>
+<li>In the menu, Up and Down move (they wrap), Home and End jump, Enter opens, Esc closes and returns to the pill, Tab closes.</li>
+<li>Left and Right move between pills.</li>
+<li>On a touch screen, the first tap on a pill opens its menu. A second tap opens the hub's first page.</li>
+</ol>
+<h4>Shortcuts</h4>
+<ol class="steps">
+<li>Ctrl+1 to Ctrl+9 open the hubs in order: Home 1, Chat 2, Argus 3, Camera 4, Code 5, Library 6, AI 7, System 8, Settings 9 {R:src/App.tsx}.</li>
+<li>Ctrl+K (or the search button) opens the command palette. It lists every page as "Hub: Page", for example "AI: Spending", in either mode.</li>
+<li>Ctrl+Shift+A switches between Simple and Advanced.</li>
+<li>Voice page commands still work, for example <span class="say">"check my inbox"</span>, <span class="say">"show my local models"</span> and <span class="say">"open voice settings"</span> {R:src/lib/voice/catalog.ts}.</li>
+</ol>
+<h4>Simple and Advanced</h4>
+<ol class="steps">
+<li>Click <b>Simple</b> or <b>Advanced</b> in the header.</li>
+<li>Simple hides Advanced-only pages from the menus and tabs, and hides advanced buttons. Ctrl+K still finds every page.</li>
+<li>An Advanced page that is open right now still shows its tab, so you can see where you are.</li>
+<li>Developer tools also need developer mode (Settings, tap the version 7 times).</li>
+</ol>
+<h4>The title row</h4>
+<ol class="steps">
+<li>Every hub page except Home has a title row: the hub name and a one-line description, the hub gear, the pill tabs in the middle and the page's buttons on the right {R:src/components/pills/PillShell.tsx}.</li>
+<li>The gear opens that hub's settings. Home and Argus open <b>General</b>; Chat opens <b>Privacy &amp; spending</b>; Code opens <b>Live sync</b>; Library opens <b>Data</b>; AI opens <b>Account &amp; sync</b>; System opens <b>Startup</b>; Camera opens the Camera page's <b>Settings</b> section. The category opens unfolded.</li>
+<li>Pages no longer repeat their own title or banner below the title row.</li>
+</ol>
+<h4>Go back to a classic look</h4>
+<ol class="steps">
+<li>Switch to <b>Advanced</b>. Open <b>Settings</b> (gear), then the <b>Appearance</b> category {R:src/components/ThemePicker.tsx}.</li>
+<li>Pick <b>Clean Slate · Dark</b> or <b>Clean Slate · Light</b> at the top. Or pick one of the <b>Classic looks</b> below: Linear Pro, Notion Workspace, Carbon Pro or Light, with their variants and menus.</li>
+<li>Classic looks bring back the sidebar menu. Their menus load only when you pick one.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>The 9-hub map</h4>
+<p>Every page belongs to exactly one hub {R:src/lib/pillHubs.ts}. Tabs marked (A) show only in Advanced mode. The first page listed is what the pill opens.</p>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Hub (shortcut)</th><th>Pages (tabs)</th><th>Gear opens</th></tr></thead>
+<tbody>
+<tr><td><b>Home</b> (Ctrl+1)</td><td>Today, Inbox, Weekly report, What's New</td><td>Settings, General</td></tr>
+<tr><td><b>Chat</b> (Ctrl+2)</td><td>Chat, Multi-AI, Images, History, ChatGPT (A), Slack (A)</td><td>Privacy &amp; spending</td></tr>
+<tr><td><b>Argus</b> (Ctrl+3)</td><td>Stage, Voice, Voice Studio (A)</td><td>Settings, General</td></tr>
+<tr><td><b>Camera</b> (Ctrl+4)</td><td>One page with sections in the menu: Live, Gestures, Face &amp; body, Games, Scan &amp; record, Calls (A)</td><td>Camera page, Settings section</td></tr>
+<tr><td><b>Code</b> (Ctrl+5)</td><td>Sessions, Browser tasks, Queue &amp; autopilot, Workflows, Schedules (A), GitHub (A), Developer (A)</td><td>Live sync</td></tr>
+<tr><td><b>Library</b> (Ctrl+6)</td><td>Projects, Notes, Documents, PDF reader, Offline Library</td><td>Data</td></tr>
+<tr><td><b>AI</b> (Ctrl+7)</td><td>Models, Get models, Connections, Usage, Spending, Improve, AI skills (A), AI status (A), Build itself (A)</td><td>Account &amp; sync</td></tr>
+<tr><td><b>System</b> (Ctrl+8)</td><td>Server, Apps, Downloads, Storage, New PC setup (A), Developer tools (A, developer mode)</td><td>Startup</td></tr>
+<tr><td><b>Settings</b> (Ctrl+9, the gear)</td><td>Settings, Accounts, Profile</td><td>Settings, General</td></tr>
+</tbody></table>
+
+<h4>The shell</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Clean Slate look</b></td><td>Near-black page (#0b0c0e), soft panels (#16181b), Argus cyan accent (#2fe6ff). Light: soft white panels on light gray. Panels have 16 px corners; buttons, chips and the Downloads bar are fully round {R:src/pills.css}.</td><td>Default. <b>Appearance</b> to change.</td></tr>
+<tr><td><b>Soft-pill restyle</b></td><td>Cards, buttons, tab strips, inputs, chips, meters, switches, dialogs, the Downloads bar and the Chat and Code side panels all take the soft-pill style app-wide.</td><td>Automatic in Clean Slate.</td></tr>
+<tr><td><b>Hub pills</b></td><td>Eight pills on one centered bar. The pill of the open hub is marked.</td><td>Header.</td></tr>
+<tr><td><b>Hover menus</b></td><td>The hub's pages drop down under its pill. One menu is open at a time.</td><td>Point at a pill.</td></tr>
+<tr><td><b>Pill tabs</b></td><td>A hub's pages as tabs on the title row. Camera keeps its own sections instead.</td><td>Any hub page.</td></tr>
+<tr><td><b>Hub gear</b></td><td>Opens the hub's own settings category, unfolded.</td><td>Gear beside the hub title.</td></tr>
+<tr><td><b>Title-row buttons</b></td><td>Each page puts its main buttons on the right of the title row.</td><td>Any hub page.</td></tr>
+<tr><td><b>Simple / Advanced</b></td><td>Hides or shows Advanced-only pages and buttons.</td><td>Header switch or Ctrl+Shift+A.</td></tr>
+<tr><td><b>Ctrl+1..9 and Ctrl+K</b></td><td>Open a hub, or search every page as "Hub: Page".</td><td>Keyboard.</td></tr>
+<tr><td><b>Classic looks kept</b></td><td>The earlier looks stay under Advanced, <b>Appearance</b>, <b>Classic looks</b>. They load only when picked {R:src/lib/themes.ts}.</td><td>Appearance.</td></tr>
+<tr><td><b>One-time switch</b></td><td>Every install moved to Clean Slate once. Anyone on Light, Snow, Paper or Sepia got Clean Slate Light {R:src/lib/settings.tsx}.</td><td>Ran once on update.</td></tr>
+<tr><td><b>Tour step</b></td><td>A guided-tour step titled <b>Hubs on top</b> points at the pill bar and explains the hubs, menus and shortcuts.</td><td>The <b>?</b> button restarts the tour.</td></tr>
+</tbody></table>
+
+<h4>The new Home</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Greeting</b></td><td>The Argus mark (a calm cyan ring), a big greeting and "What can I do for you?" {R:src/components/pills/PillHome.tsx}.</td><td><b>Home</b> pill.</td></tr>
+<tr><td><b>Ask box</b></td><td>One box that answers right on Home, with a model chip. The Smart pick chapter covers it in full.</td><td>Type and press Enter.</td></tr>
+<tr><td><b>Four suggestions</b></td><td>Built from real data: continue your last chat, review a queue task that needs you, run the next scheduled prompt, practice a gesture, see what's new. Steady fallbacks fill the rest: continue a lesson, best models for this PC, plan tonight {R:src/lib/pillHome.ts}.</td><td>Click a suggestion.</td></tr>
+<tr><td><b>Tonight</b></td><td>Up to 3 scheduled prompts that run in the next 24 hours, soonest first. Empty: <b>Nothing scheduled</b>, which opens Code, Schedules.</td><td>Click a row to open Schedules.</td></tr>
+<tr><td><b>Waiting for you</b></td><td>Up to 3 unread notifications with a tag: CODE, BROWSER, USAGE, QUEUE, AI, SYSTEM, UPDATE or OMNEX, and how long ago. Empty: <b>All caught up</b>.</td><td>Click a row to open the Inbox.</td></tr>
+<tr><td><b>This PC</b></td><td>Meters for GPU, VRAM, RAM and CPU. They refresh every 5 seconds while Home is visible. A meter over 90% turns amber.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h4>Each hub's restyle and page buttons</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Hub</th><th>What changed</th><th>Title-row buttons</th></tr></thead>
+<tbody>
+<tr><td><b>Chat</b></td><td>A soft 290 px chat list with a cyan <b>New chat</b> pill, a round search and <b>Today</b> / <b>Earlier</b> groups. Simple shows one line per chat. The thread is centered with soft bubbles and a round composer. Header extras (Remember, About you, Summary, Share, On phone, Export, Actions, Claude Code) sit in one <b>⋯ More</b> menu. A chat opens with no right panel by default {R:src/components/chatpane/PaneMore.tsx}.</td><td>Multi-AI, Images, History, ChatGPT and Slack move their buttons here. So do Home's Inbox, Weekly report and What's New.</td></tr>
+<tr><td><b>Argus</b></td><td><b>Stage</b>: the Live stage panel (hologram or CRT Bot, state chips, size, ask line, <b>Use CRT Bot</b> / <b>Use Argus</b>). Protocols sit under it as big pills; a press runs one, and <b>New by voice</b> opens Control's editor {R:src/components/argus/ProtoPills.tsx}. Side column: <b>Calling it</b>, <b>How Argus acts</b>, then <b>HUD panels</b> (Simple) or <b>Tune everything</b> (Advanced). Every other card follows under <b>More settings</b>, with <b>Right now</b> first {R:src/components/companion/p2/StageTop.tsx}.</td><td>Stage: <b>Companion on</b>, <b>Reset</b>, <b>Talk to …</b>; Advanced adds <b>What's new</b> and <b>Test it</b>. Voice: <b>Calibrate</b>. Voice Studio: the engine switch.</td></tr>
+<tr><td><b>Camera</b></td><td>The section tabs become pill tabs on the title row. Left: the camera view, three facts (profile and context, hands-free mouse, whether anything may leave this PC; each opens its setting) and <b>Show and ask</b> {R:src/components/camera/CamFacts.tsx}. Right on Live: <b>What can I do?</b> (profile pills, group chips, one-line gesture rows with reliability, Edit and a switch) and <b>Practice</b> {R:src/pages/CameraPage.tsx}.</td><td><b>Teach a new gesture</b>, <b>Force camera off</b>; Advanced adds <b>Calibrate</b>.</td></tr>
+<tr><td><b>Code</b></td><td><b>Sessions</b>: a 300 px column with a <b>New session</b> pill, a <b>By status</b> / <b>By project</b> switch, and soft cards grouped Running, Needs you, Failed, Done and Paused {R:src/components/code/SessionsColumn.tsx}. The transcript panel shows a status line, <b>Transcript</b> / <b>Changes</b> / <b>Terminal</b> tabs, a steps list, the latest change as a small diff, and summary chips with <b>Review</b>, <b>Pull request</b> and <b>Merge</b> {R:src/components/code/SlateBits.tsx}. Browser tasks get pill tabs.</td><td>Sessions: <b>New environment</b>, <b>Import</b>. Queue &amp; autopilot: <b>Emergency stop</b>. Workflows: <b>Autonomy</b>. Developer: <b>Review every write</b>.</td></tr>
+<tr><td><b>Library</b></td><td>Projects opens with one search and filter pills (All, Projects, Notes, Documents, PDFs, Offline), up to 3 <b>Continue</b> cards and a soft table (6 rows, <b>Show all</b>). Ctrl+F focuses the search {R:src/components/libai/LibraryHome.tsx}. The PDF reader remembers your last 8 PDFs and their page.</td><td>Library: <b>New note</b>; Advanced adds <b>Import</b>. Notes: <b>Checklist</b>, <b>Note</b>. Documents: <b>Page</b>, <b>Blocks</b>.</td></tr>
+<tr><td><b>AI</b></td><td>Models opens with the one-press <b>Best models for this PC</b> hero, <b>Your models</b> (job, speed and logic from the last test), <b>Who answers</b> (this month's local share, Local first or Any AI) and <b>Cloud AI</b> {R:src/components/libai/AiHome.tsx}.</td><td>Models: <b>Get models</b>; Advanced adds <b>Benchmark</b>. Connections: <b>Detect again</b>. Spending: <b>Export CSV</b>, <b>Save as PDF</b>. Improve: <b>Start</b> / <b>Stop</b>. Build itself: its switch.</td></tr>
+<tr><td><b>System</b></td><td><b>System health</b> sits on top of the Server page: GPU, VRAM, RAM and system-disk tiles, a low-disk line with <b>Clean up</b> (under 20 GB free), and <b>Your server</b>, <b>Downloads</b> (with Up next) and <b>Storage</b> panels {R:src/components/sysset/SystemHealth.tsx}. The Downloads page gets soft panels and a cyan progress line.</td><td>Server and Storage move their buttons here.</td></tr>
+<tr><td><b>Settings</b></td><td>A left list with <b>Find a setting</b> (Ctrl F), 13 categories with line icons and a gear footer. The open category shows on the right. A search shows every matching category {R:src/components/sysset/SettingsList.tsx}.</td><td>None.</td></tr>
+</tbody></table>
+<p>The 13 Settings categories are General, Appearance, Startup, Gloves, Account &amp; sync, Live sync, Privacy &amp; spending, Phone &amp; devices, Updates &amp; about, Backup, Data, Developer and Advanced {R:src/components/sysset/settingsGroups.ts}.</p>
+
+<h4>Where did my page go?</h4>
+<p>Old names come from the classic sidebar {R:src/lib/hubs.ts}. To reach a page: point at its hub pill, then click the menu item. Or press Ctrl+K and type the page name.</p>
+<table class="sm"><thead><tr><th>Old page (classic menu)</th><th>Hub now</th><th>Menu item or tab</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>Overview</td><td>Home</td><td>Today</td><td>The new Home. The logo opens it too.</td></tr>
+<tr><td>Inbox (Inbox)</td><td>Home</td><td>Inbox</td><td>Old Messages links open it.</td></tr>
+<tr><td>Weekly report (Usage &amp; Stats)</td><td>Home</td><td>Weekly report</td><td></td></tr>
+<tr><td>What's New (bottom of sidebar)</td><td>Home</td><td>What's New</td><td></td></tr>
+<tr><td>Roadmap</td><td>Removed</td><td>None</td><td>Old links open Home.</td></tr>
+<tr><td>AI Chat</td><td>Chat</td><td>Chat</td><td></td></tr>
+<tr><td>AI Chat: Multi-AI</td><td>Chat</td><td>Multi-AI</td><td></td></tr>
+<tr><td>AI Chat: Images</td><td>Chat</td><td>Images</td><td></td></tr>
+<tr><td>History</td><td>Chat</td><td>History</td><td></td></tr>
+<tr><td>ChatGPT</td><td>Chat</td><td>ChatGPT</td><td>Advanced.</td></tr>
+<tr><td>Slack (Inbox)</td><td>Chat</td><td>Slack</td><td>Advanced.</td></tr>
+<tr><td>Companion</td><td>Argus</td><td>Stage</td><td></td></tr>
+<tr><td>Voice</td><td>Argus</td><td>Voice</td><td></td></tr>
+<tr><td>Voice Studio</td><td>Argus</td><td>Voice Studio</td><td>Advanced.</td></tr>
+<tr><td>Camera</td><td>Camera</td><td>Live, Gestures, Face &amp; body, Games, Scan &amp; record, Calls</td><td>Calls is Advanced. Settings is the gear.</td></tr>
+<tr><td>Code</td><td>Code</td><td>Sessions</td><td></td></tr>
+<tr><td>Browser</td><td>Code</td><td>Browser tasks</td><td></td></tr>
+<tr><td>Queue &amp; autopilot (Automation)</td><td>Code</td><td>Queue &amp; autopilot</td><td></td></tr>
+<tr><td>Workflows (Automation)</td><td>Code</td><td>Workflows</td><td></td></tr>
+<tr><td>Schedules (Automation)</td><td>Code</td><td>Schedules</td><td>Advanced. Home's Tonight links here.</td></tr>
+<tr><td>GitHub</td><td>Code</td><td>GitHub</td><td>Advanced.</td></tr>
+<tr><td>Developer</td><td>Code</td><td>Developer</td><td>Advanced.</td></tr>
+<tr><td>Projects</td><td>Library</td><td>Projects</td><td>Holds the Library search.</td></tr>
+<tr><td>Notes</td><td>Library</td><td>Notes</td><td></td></tr>
+<tr><td>Documents (Documents)</td><td>Library</td><td>Documents</td><td></td></tr>
+<tr><td>PDF reader (Documents)</td><td>Library</td><td>PDF reader</td><td></td></tr>
+<tr><td>Library (Installs)</td><td>Library</td><td>Offline Library</td><td></td></tr>
+<tr><td>Local models (AI &amp; Setup)</td><td>AI</td><td>Models</td><td>Holds Best models for this PC.</td></tr>
+<tr><td>AI models (Installs)</td><td>AI</td><td>Get models</td><td></td></tr>
+<tr><td>Connections (AI &amp; Setup)</td><td>AI</td><td>Connections</td><td></td></tr>
+<tr><td>Limits &amp; resets (Usage &amp; Stats)</td><td>AI</td><td>Usage</td><td></td></tr>
+<tr><td>Spending &amp; charts (Usage &amp; Stats)</td><td>AI</td><td>Spending</td><td></td></tr>
+<tr><td>Improve (Improve)</td><td>AI</td><td>Improve</td><td></td></tr>
+<tr><td>AI skills (Installs)</td><td>AI</td><td>AI skills</td><td>Advanced.</td></tr>
+<tr><td>AI status (Usage &amp; Stats)</td><td>AI</td><td>AI status</td><td>Advanced.</td></tr>
+<tr><td>Build itself (Improve)</td><td>AI</td><td>Build itself</td><td>Advanced.</td></tr>
+<tr><td>Server</td><td>System</td><td>Server</td><td>Now with System health on top.</td></tr>
+<tr><td>Apps (Installs)</td><td>System</td><td>Apps</td><td></td></tr>
+<tr><td>Downloads (Installs)</td><td>System</td><td>Downloads</td><td></td></tr>
+<tr><td>Storage (Usage &amp; Stats)</td><td>System</td><td>Storage</td><td></td></tr>
+<tr><td>New PC setup (Installs)</td><td>System</td><td>New PC setup</td><td>Advanced.</td></tr>
+<tr><td>Developer tools</td><td>System</td><td>Developer tools</td><td>Advanced and developer mode.</td></tr>
+<tr><td>Settings</td><td>Settings (gear)</td><td>Settings</td><td>Category list on the left.</td></tr>
+<tr><td>Accounts</td><td>Settings (gear)</td><td>Accounts</td><td></td></tr>
+<tr><td>Profile</td><td>Settings (gear)</td><td>Profile</td><td></td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Look<br><code>ui.theme</code></td><td>Settings, <b>Appearance</b></td><td><code>slate</code> (Clean Slate)</td><td>Clean Slate or a classic look {R:src/lib/settings.tsx}.</td></tr>
+<tr><td>Variant<br><code>ui.themeVariant</code></td><td>Settings, <b>Appearance</b></td><td><code>dark</code></td><td>Clean Slate Dark or Light (or a classic look's variant).</td></tr>
+<tr><td>Mode<br><code>device.advancedMode</code></td><td>Header <b>Simple</b> / <b>Advanced</b>, or Ctrl+Shift+A</td><td>Simple on new installs; Advanced on computers that used Omnex before the mode existed</td><td>Hides or shows Advanced-only pages and buttons. Per computer.</td></tr>
+<tr><td>One-time switch done<br><code>ui.pillTabsApplied</code></td><td>None (internal)</td><td>Set after the first start</td><td>Marks that the move to Clean Slate ran. After it, your pick stays.</td></tr>
+<tr><td>Classic menu<br><code>ui.shellMenu</code></td><td>Settings, <b>Appearance</b>, <b>Classic looks</b></td><td><code>m2</code> (sidebar)</td><td>The menu style of a classic look. Clean Slate ignores it {R:src/lib/themes.ts}.</td></tr>
+</tbody></table>
+<p>The hover timings (120 ms open, 250 ms close) are fixed in code and have no setting {R:src/components/pills/useHoverMenu.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open Omnex. It should start on the Clean Slate Home with eight pills in the header.</li>
+<li>Point at each pill in turn. Each menu should open under its pill, and moving into the menu should not close it.</li>
+<li>Press Ctrl+1 through Ctrl+9. Each should open the matching hub.</li>
+<li>Press Ctrl+K and type "spending". "AI: Spending" should appear.</li>
+<li>Switch to <b>Simple</b>. The <b>A</b> pages (for example Voice Studio) should leave the menus. Switch back with Ctrl+Shift+A.</li>
+<li>Tab to a pill and use the arrow keys, Enter and Esc. The menu should follow the keys.</li>
+<li>Click the gear beside a hub title. Its settings category should open unfolded.</li>
+<li>On Home, check Tonight, Waiting for you and the This PC meters against Schedules, the Inbox and Task Manager.</li>
+<li>In Advanced, open <b>Appearance</b> and pick <b>Clean Slate · Light</b>, then a classic look, then Clean Slate Dark again.</li>
+<li>Open a few pages from the "Where did my page go?" table and check each lands where listed.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/pillHubs.test.mjs</code> fails when a page is in no hub and checks the menus, tabs and palette {R:tests/ui/pillHubs.test.mjs}. <code>tests/ui/pillShell.test.mjs</code> covers the header, hover timing, keyboard, touch and Home {R:tests/ui/pillShell.test.mjs}. Each hub has a screen test: <code>pillsArgusCamScreen</code> {R:tests/ui/pillsArgusCamScreen.test.mjs}, <code>pillCode</code> {R:tests/ui/pillCode.test.mjs}, <code>libAiHome</code> and <code>libAiHubsScreen</code> {R:tests/ui/libAiHubsScreen.test.mjs}, and <code>syssetScreen</code> {R:tests/ui/syssetScreen.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{MEAS} The phase 1 merge passed 1718 of 1718 UI tests. The start-up script shrank from 1500 KB to 1487 KB {R:git:23cdec5}.</li>
+<li>{NT} The whole redesign has not been checked by eye on the real PC in both Dark and Light, Simple and Advanced.</li>
+<li>Some example tabs are not pages yet: Argus "Control" and "Lessons", System "Health" and Camera "Calls" stay cards or sections inside existing pages {R:docs/superpowers/specs/2026-12-27-pill-tabs-app.md}.</li>
+<li>The Camera hub has no pill tabs of its own in the shell. Its sections show as tabs on its title row instead.</li>
+<li>Voice "open X page" commands use the classic page names, not the new tab labels.</li>
+<li>Classic looks are unchanged. They do not get the phase 2 restyle.</li>
+<li>The Library "Add connection" button from the example was left out. A PDF card opens the reader but cannot reopen a file by its path yet.</li>
+<li>The Roadmap page is gone. Its menu entry and voice phrases no longer exist.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Hub pills with hover menus", "Point at a hub pill in the header; click a page"],
+["Jump to a hub", "Ctrl+1 (Home) to Ctrl+9 (Settings)"],
+["Find any page", "Ctrl+K or the search button; pages are named \"Hub: Page\""],
+["Simple / Advanced", "Header switch, or Ctrl+Shift+A"],
+["Hub settings", "Gear beside the hub title"],
+["New Home", "<b>Home</b> pill or the Omnex logo"],
+["System health", "<b>System</b> hub, <b>Server</b>"],
+["Settings category list", "Settings gear, then <b>Find a setting</b> (Ctrl F)"],
+["Classic looks", "Advanced: Settings, <b>Appearance</b>, <b>Classic looks</b>"],
+["Clean Slate Light", "Settings, <b>Appearance</b>, <b>Clean Slate · Light</b>"]
+]</script>

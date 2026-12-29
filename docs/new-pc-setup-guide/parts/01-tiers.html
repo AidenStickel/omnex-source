@@ -1,0 +1,37 @@
+<section>
+<h2 id="tiers">1. Pick your hardware tier</h2>
+<p>Omnex runs on any 64-bit Windows 10 or 11 PC and on a Mac [11]. The cloud AIs need almost nothing from your computer. Local AI, voice and the camera use the graphics card, its memory (VRAM) and the RAM. The New PC setup checklist reads your card and RAM with the setup wizard's card reader and names your tier [2], [15].</p>
+
+<table class="tiers">
+<thead><tr><th></th><th>Minimum</th><th>Good</th><th>Best</th></tr></thead>
+<tr><td>Checklist rule</td><td>No graphics card, under 6 GB VRAM, or under 16 GB RAM</td><td>6&ndash;11 GB VRAM and 16 GB RAM or more</td><td>12 GB VRAM or more and 32 GB RAM or more</td></tr>
+<tr><td>Windows</td><td>Windows 10 or 11, 64-bit. Windows 10 support has ended, so choose Windows 11 [26].</td><td>Windows 11</td><td>Windows 11</td></tr>
+<tr><td>Processor</td><td>4 cores or more {E}</td><td>6&ndash;8 cores {E}</td><td>8 cores or more {E}</td></tr>
+<tr><td>RAM</td><td>16 GB. With 8 GB, local AI is very slow {INF}</td><td>32 GB. Omnex, the voice stack and a browser used 27.4 GB on a 32 GB test PC [4].</td><td>64 GB. Big mixture-of-experts models can keep their experts in RAM [4], [31].</td></tr>
+<tr><td>Graphics card</td><td>None, built-in, or 4 GB. The home AI and voices run on the processor.</td><td>An 8 GB card such as the Radeon RX 6600 used to build Omnex [5].</td><td>16 GB or more. The hardware report names a 16 GB, 640 GB/s card as the step that fixes voice and speed together [5].</td></tr>
+<tr><td>Free disk</td><td>30 GB on an SSD {E}</td><td>100 GB on an NVMe SSD {E}</td><td>250 GB or more on an NVMe SSD {E}</td></tr>
+<tr><td>Home AI model</td><td>Qwen3 1.7B (1.83 GB) or Qwen3 4B (2.50 GB) [2]</td><td>Qwen3 8B (5.03 GB) on the card [2]</td><td>Qwen3 14B (9.00 GB) or Qwen3 30B-A3B (18.56 GB) [2]</td></tr>
+<tr><td>Voice</td><td>Parakeet hearing and the smaller Kokoro voices (132 MB)</td><td>Parakeet, the full Kokoro voices (350 MB) and live words</td><td>All of Good, plus the expressive Orpheus voices on the card</td></tr>
+<tr><td>Microphone and camera</td><td colspan="3">Any USB or built-in microphone and webcam work. A headset or a directional USB microphone hears commands best in a noisy room {INF}.</td></tr>
+</table>
+
+<h3>How the setup wizard picks one model</h3>
+<p>The tier is a quick guide. The setup wizard then picks the exact model with a fixed rule [2]:</p>
+<ul class="tight">
+<li>It reads the card's memory and keeps 1 GB of it free for Windows and other programs.</li>
+<li>A model goes on the card when its file plus its working memory fits that room.</li>
+<li>A model on the processor must fit in half the RAM and still reach a minimum speed.</li>
+<li>The wizard picks the largest model that fits the memory and the free disk.</li>
+<li>Cards under 3.5 GB of memory count as no card. Speeds on the screen are estimates from memory bandwidth.</li>
+</ul>
+
+<h3>What each tier feels like</h3>
+<div class="three">
+<div class="card"><h4>Minimum</h4>Cloud AIs feel the same as on any PC. The home AI answers short questions on the processor. Voice commands still run in under a second with Parakeet {INF}.</div>
+<div class="card best"><h4>Good</h4>The home AI runs fully on the card. Qwen3 8B gives about 25&ndash;40 words a second on an 8 GB card [4]. Orpheus and an 8B model cannot share an 8 GB card at full speed [5].</div>
+<div class="card"><h4>Best</h4>Voice and the home AI share the card at full speed. A 24 GB card also runs 30B-class models for coding and skills [4], [16].</div>
+</div>
+
+<h3>Upgrading an existing PC</h3>
+<p>The graphics card is the first upgrade for local AI and voice; check the power supply before you buy [5]. RAM comes second: 64 GB lets mixture-of-experts models run beside Omnex [4].</p>
+</section>

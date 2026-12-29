@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, errorText } from "../lib/api";
+import { askYes } from "../lib/ask";
 import { ModelPicker } from "./ModelPicker";
 
 interface Status { installed: boolean; port: number | null; code: string; model: string }
@@ -30,7 +31,7 @@ export function OfficeSettings() {
         <button className="btn btn-sm btn-ghost" onClick={() => setShow((v) => !v)}>{show ? "Hide" : "Show"}</button>
         <button className="btn btn-sm btn-ghost" onClick={() => void navigator.clipboard.writeText(s.code).then(() => setMsg("Code copied. Paste it into the Omnex pane in Office once."))}>Copy</button>
         {/* 5.12 (CORE-28): replace a code that leaked. */}
-        <button className="btn btn-sm btn-ghost" onClick={() => { if (window.confirm("Make a new pairing code? The Office add-in needs the new code before it works again.")) void invoke<string>("office_new_code").then(() => { setMsg("New code made. Paste it into the Omnex pane in Office."); load(); }).catch((e) => setMsg(errorText(e))); }}>New code</button>
+        <button className="btn btn-sm btn-ghost" onClick={() => void askYes("Make a new pairing code? The Office add-in needs the new code before it works again.").then((ok) => { if (ok) void invoke<string>("office_new_code").then(() => { setMsg("New code made. Paste it into the Omnex pane in Office."); load(); }).catch((e) => setMsg(errorText(e))); })}>New code</button>
       </div>
       <label className="row small">
         AI for Office

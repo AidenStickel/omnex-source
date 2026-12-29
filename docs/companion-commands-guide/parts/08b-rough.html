@@ -1,0 +1,65 @@
+<section class="flow">
+<h2 id="rough">19. Rough handling and the toss game</h2>
+<p class="grp-intro">Built in Part 1d. CRT Bot reacts when you throw it, drop it from high up, carry it around, bounce it off the screen edges or poke it a lot. Its patience has 5 stages and refills about 15 s after the last rough move. 6 voice commands, plus the mouse. Settings: Companion page &rarr; <b>Play</b> card (All settings).</p>
+
+<h3>What counts as rough</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">You do</th><th style="width:36%">It says</th><th>Counts as a stage?</th></tr></thead>
+<tr><td>Throw it (fling and let go)</td><td>The stage line when it lands</td><td>Yes</td></tr>
+<tr><td>Drop it from high up (about a 280 px fall or more)</td><td>"Oof!"</td><td>Yes</td></tr>
+<tr><td>Grab it</td><td>"Where are we going?" with {A:surprised} (at most once every 20 s)</td><td>No</td></tr>
+<tr><td>Carry it for more than 3.5 s</td><td>"Put me down!" (at stages 0&ndash;1)</td><td>Yes</td></tr>
+<tr><td>Bounce it off a side or the top of the screen</td><td>"Boing!"</td><td>No</td></tr>
+<tr><td>Poke spam: 4 or more clicks in 3 s</td><td>"Stop poking me!" (at stages 0&ndash;1)</td><td>Yes</td></tr>
+</table>
+
+<h3>The 5 patience stages</h3>
+<table class="sm">
+<thead><tr><th style="width:9%">Stage</th><th style="width:28%">Line</th><th style="width:20%">Animation</th><th>Effects</th></tr></thead>
+<tr><td>1</td><td>"Ouch!"</td><td>{A:surprised}</td><td>Dizzy stars for 2.6 s after a very hard landing</td></tr>
+<tr><td>2</td><td>"Hey, careful!"</td><td>{A:worried}</td><td>Dizzy stars on every landing from here on</td></tr>
+<tr><td>3</td><td>"Seriously?!"</td><td>{A:facepalm}</td><td>A tiny bandage for 90 s (it heals on its own)</td></tr>
+<tr><td>4</td><td>"I'm getting dizzy&hellip;"</td><td>{A:dizzy}</td><td>Stars and bandage</td></tr>
+<tr><td>5</td><td>"That's it, I'm out!"</td><td>{A:glitch}</td><td>Fed up: steam and an anger mark, then the fed-up mode below</td></tr>
+</table>
+<p class="small">Its light memory counts today's throws. At 5, 12, 20, 30, 50 and 100 it adds "You've thrown me 12 times today!". The count starts over each day: no lasting grudge. <b>Reacts with</b> (Play panel) picks how lines come out: <b>Voice + bubble</b> (default, the instant cached voice), Bubble only, or Sound only (a chirp per stage).</p>
+
+<h3>When it is fed up (setting "When fed up")</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Mode</th><th style="width:12%">Lasts</th><th>What it does</th></tr></thead>
+<tr class="pick"><td><b>Sulks</b> (default)</td><td>30 s</td><td>"Hmph. I'm not talking to you." It turns its back to your pointer under a {A:raincloud}. A click gets "Hmph." and a {A:shrug} instead of listening.</td></tr>
+<tr><td><b>Storms off</b></td><td>60 s</td><td>"I'm out of here!" It walks off the nearest side of the screen and hides. When you make up, it walks back in from that side. Saying "come back", "come here" or "show yourself" ends the storm-off at once.</td></tr>
+<tr><td><b>Throws a pixel</b></td><td>10 s</td><td>"Take that!" It plays {A:laser} and a red pixel flies in an arc to your pointer, then it shrugs.</td></tr>
+</table>
+
+<h3>Making up</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">How</th><th style="width:40%">It says</th><th>Animation</th></tr></thead>
+<tr><td>Pet it (rest the mouse on it)</td><td>"Aww&hellip; okay. Friends again."</td><td>{A:hearteyes}</td></tr>
+<tr><td>Say "come back", "come here" or "show yourself" (ends a storm-off)</td><td>It makes up the same way as "sorry" and walks back in at once.</td><td>{A:thumbsup}</td></tr>
+<tr><td>Say "sorry" or "my bad" {ON}</td><td>"Apology accepted!" (not upset: "No worries, I'm fine!")</td><td>{A:thumbsup}</td></tr>
+<tr><td>Say "here's a treat" {ON}, or right-click &rarr; <b>Feed</b> and drag the pixel snack onto it</td><td>"Ooh, a treat! All is forgiven." (not upset: "Yum! Thank you!")</td><td>{A:hearteyes}</td></tr>
+<tr><td>Just wait (until the fed-up time runs out)</td><td>"Okay&hellip; I'm over it."</td><td>{A:shrug}</td></tr>
+</table>
+
+<h3>The toss game</h3>
+<p>In the toss game it likes being thrown. It never gets fed up and skips the carry lines. Each landing is scored by how far it landed from where you let go:</p>
+<table class="sm">
+<thead><tr><th style="width:36%">Throw</th><th style="width:36%">It says</th><th>Animation</th></tr></thead>
+<tr><td>Beats your best (and at least 150 px)</td><td>"New record! 1,240 px!" The best is saved.</td><td>{A:victory}</td></tr>
+<tr><td>900 px or more</td><td>"Wheee! What a throw!"</td><td>{A:excited}</td></tr>
+<tr><td>400 px or more</td><td>"Nice one! Again!"</td><td>{A:happy}</td></tr>
+<tr><td>Shorter</td><td>"Throw me farther!"</td><td>{A:jump}</td></tr>
+</table>
+
+<h3>Voice commands</h3>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Say sorry</b><span class="ph">sorry / I'm sorry / my bad / sorry about that / oops sorry / sorry buddy / I didn't mean it</span> {ON}</td><td>Makes up: patience back to 0, a fed-up mode ends, a stormed-off CRT Bot walks back in.</td><td><span class="say">"Apology accepted!"</span></td><td>{A:thumbsup}</td><td>Off: "sorry" keeps its usual Omnex meaning.</td></tr>
+<tr><td><b>Give it a treat</b><span class="ph">here's a treat / have a treat / treat time / want a treat</span> {ON}</td><td>Makes up with a treat.</td><td><span class="say">"Yum! Thank you!"</span></td><td>{A:hearteyes}</td><td>The radial menu's Feed gives a snack you drag onto it.</td></tr>
+<tr><td><b>Play toss</b><span class="ph">let's play toss / toss game / can I throw you / can I toss you</span></td><td>Turns the toss game on; clears any fed-up mode.</td><td><span class="say">"Let's play toss! Throw me as far as you can."</span></td><td>{A:excited}</td><td>Also Play panel &rarr; Play toss, and right-click &rarr; Play &rarr; Toss.</td></tr>
+<tr><td><b>Stop the toss game</b><span class="ph">stop playing toss / end the toss game / quit toss / no more tossing</span></td><td>Turns it off.</td><td><span class="say">"Okay, no more tossing."</span> Bubble: "Good game! Best throw: 1,240 px."</td><td>none</td><td></td></tr>
+<tr><td><b>Best toss</b><span class="ph">what's my best toss / what is my longest throw</span></td><td>Reads the saved best distance.</td><td><span class="say">"Your best toss is 1,240 px!"</span></td><td>none</td><td>The Play panel shows it too.</td></tr>
+<tr><td><b>How many throws today</b><span class="ph">how many times did I throw you today / how often did I throw you</span></td><td>Reads today's throw count.</td><td><span class="say">"You've thrown me 12 times today!"</span> or <span class="say">"You haven't thrown me at all today. Thanks!"</span></td><td>none</td><td></td></tr>
+</table>
+</section>

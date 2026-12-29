@@ -1,0 +1,29 @@
+<section class="flow">
+<h2 id="guide-c">8. Guide C: the LM Studio skills plugin</h2>
+<p>The <code>wclin/skills</code> plugin (a fork of <code>dirty-data/skills</code>) gives LM Studio's own chat a skills runtime. It finds skill folders, scores them against each request with plain code, and injects up to 3 matching skills before the model answers [@lms-plugin, lms-plugin-readme]. It was tested by its author on a 3B model with a 32,768-token context [@lms-plugin], so it suits small local models {I}.</p>
+
+<h3>What the model gets</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Tool</th><th>What it does [@lms-plugin]</th></tr></thead>
+<tr><td><code>list_skills</code></td><td>Lists or searches skills; route mode shows why a skill was picked</td></tr>
+<tr><td><code>read_skill_file</code></td><td>Reads SKILL.md or another file inside a skill folder</td></tr>
+<tr><td><code>list_skill_files</code></td><td>Lists the files in a skill folder</td></tr>
+<tr><td><code>run_command</code></td><td>Runs shell commands, <b>only</b> when command running is turned on (off by default)</td></tr>
+</table>
+
+<h3>Steps</h3>
+<ol class="steps">
+<li>Open <code>https://lmstudio.ai/wclin/skills</code> in a browser and press <b>Run in LM Studio</b>. The link opens <code>lmstudio://plugin?owner=wclin&amp;name=skills</code> [@lms-plugin]. That it installs the plugin in one step is assumed {U}. Read the plugin's files on that page first: it is community code.</li>
+<li>Make the skills folder <code>C:\Users\&lt;you&gt;\.lmstudio\skills</code> and copy skill folders into it, one folder per skill, each with its <code>SKILL.md</code> [@lms-plugin]. To share skills with Claude Code instead, add <code>C:\Users\&lt;you&gt;\.claude\skills</code> to the plugin's <b>Skills Paths</b> setting; several paths are separated by semicolons [@lms-plugin, lms-plugin-readme].</li>
+<li>In the plugin settings, set <b>Skills Runtime Environment</b> to <b>Windows</b> and leave <b>Command Execution Safety</b> on its default (commands off) [@lms-plugin-readme]. Where these settings appear in LM Studio was not checked {U}.</li>
+<li>Turn the plugin on for a chat. Community guides describe an <b>Integrations</b> panel (hammer icon) beside the message box with a switch per plugin; LM Studio's own docs describe plugins as "tools providers" [@lms-tp] {U}.</li>
+<li>Load a tool-capable model (hammer badge) with at least 16k context [@lms-tools] {E}.</li>
+<li>Ask normally. The router adds the best matches. To force one skill, write <code>$skill-name</code> in the message; the plugin loads that SKILL.md before the model starts and removes the token from the text the model sees [@lms-plugin-readme].</li>
+</ol>
+
+<div class="two">
+<div class="card"><h4>Good fit</h4><ul class="tight"><li>Writing styles, tone guides, templates</li><li>Checklists and review playbooks</li><li>Skills that only read their own reference files</li></ul></div>
+<div class="card warn"><h4>Poor fit</h4><ul class="tight"><li>Skills that run scripts (commands are off, and guarded mode blocks package managers, downloads and nested shells [@lms-plugin])</li><li>Coding agents and brag: no file editing tools, no long task loop {I}</li><li>Anything that needs a real sandbox: the plugin says it is "not a full OS sandbox" [@lms-plugin-readme]</li></ul></div>
+</div>
+<p class="small">Other community forks exist (for example <code>khtsly/skills</code>, <code>dirty-data/skills</code>). They were not compared.</p>
+</section>

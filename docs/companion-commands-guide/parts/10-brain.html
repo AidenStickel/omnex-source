@@ -1,0 +1,44 @@
+<section>
+<h3>CRT Bot's context pools</h3>
+<p class="small">When the brain picks a general move, CRT Bot may play one of its own animations from the matching pool instead, so the same moment looks different each time. Part 1d also plays several extras directly (last column).</p>
+<table class="sm">
+<thead><tr><th style="width:15%">Pool</th><th style="width:30%">Animations</th><th style="width:28%">When the pool plays</th><th>Reached today?</th></tr></thead>
+<tr><td>working</td><td>typing</td><td>Base pose while a code session, outside session or Build itself runs</td><td>Yes</td></tr>
+<tr><td>music</td><td>headphones, robodance, dancealong, clap</td><td>Back to back while music plays (0.1 s gap, never the same twice in a row). It stays and dances instead of wandering, and random idle tricks do not cut in.</td><td>Yes</td></tr>
+<tr><td>rareIdle</td><td>reading, coffee, juggle, sit, headphones, tinker, radar, binoculars, pong, weather, laser, rocket, sneeze, robodance</td><td>Instead of a surprise idle ({A:rare1}&ndash;{A:rare3}) 7 times in 10</td><td>Yes. Also: sit (window), binoculars (peek), tinker (blocks), laser (fed up)</td></tr>
+<tr><td>cheer</td><td>victory, jump, clap, thumbsup, robodance</td><td>Instead of the brain's own {A:happy} or {A:excited} pick, half the time</td><td>Yes. Also: victory (toss record, pose), jump (tag, laser, clap), thumbsup (sorry, photo, file drop)</td></tr>
+<tr><td>sorry</td><td>raincloud, facepalm</td><td>Instead of the brain's own {A:sorry} or {A:worried} pick</td><td>Pool not yet; both play in rough handling (stage 3, sulking)</td></tr>
+<tr><td>scan</td><td>radar, laser, binoculars</td><td>Instead of the brain's own {A:surprised} pick (15%)</td><td>Through rareIdle and Part 1d</td></tr>
+<tr><td>unsure, ack, love</td><td>shrug; salute, thumbsup; hearteyes</td><td>Planned: "no idea", a command done, petting</td><td>Pools not yet; all four play in Part 1d (snub, poses, making up)</td></tr>
+<tr><td>error</td><td>glitch</td><td>Planned: a hiccup</td><td>Pool not yet; plays at rough stage 5</td></tr>
+<tr><td>progress, time</td><td>loadbar, clockface</td><td>Planned: progress and timer moments</td><td>Not yet (preview only)</td></tr>
+<tr><td>startup, shutdown, charging</td><td>boot; shutdown; charging</td><td>Planned: start, quit, low battery</td><td>Not yet (preview only)</td></tr>
+<tr><td>weather</td><td>weather</td><td>Planned: weather asked</td><td>Only through rareIdle</td></tr>
+<tr><td>expression, game, coach</td><td>the 33 camera animations (Section 23)</td><td>Never on their own: the camera code asks for each by name</td><td>Yes, from the camera: expression reactions, the 8 camera games and the pose uses (dancealong also plays in the music loop)</td></tr>
+</table>
+
+<h3>What the brain plays on its own</h3>
+<p>The behavior brain is plain code with no AI. It reads real signals four times a second: voice, Omnex events, the time of day, typing and idle time, full screen, music or video, the program in front and how you treat it. Three moods drift with them: energy, boredom and happiness. Its order of priority is voice, then events, then context, then idle life; it never plays around while it answers.</p>
+<table class="sm">
+<thead><tr><th style="width:30%">Situation</th><th>What it plays</th></tr></thead>
+<tr><td>You talk to it</td><td>{A:listening} while you speak, {A:thinking} while Omnex works, {A:talking} while it speaks (the CRT waveform follows the real speech level). Key words in its reply add a gesture: point, wave, nod, bounce, a happy or sorry face.</td></tr>
+<tr><td>Nothing going on</td><td>{A:idle}. Every 5&ndash;14 s (sooner when lively) it may pick a surprise idle, {A:happy} when very happy, a walk, or a morning {A:waving}. Cooldowns: 40 s per surprise idle, 60 s for happy, 90 s for wave; never the same move twice in a row.</td></tr>
+<tr><td>Idle play (Part 1d)</td><td>Every 3&ndash;7 min: peek ({A:binoculars}) or climb and sit on a window ({A:sit}); every 3&ndash;8 min: ball or yarn; every 20 min: a block ({A:tinker}); before sleeping: a nap on your window's corner. Never during music or Focus mode.</td></tr>
+<tr><td>You type, code or watch a video</td><td>{A:watch}; quieter idle life (a third as often while you type or code, a fifth during video); no sounds during video and coding.</td></tr>
+<tr><td>Music plays</td><td>It stays where it is and dances for as long as the music plays: it bobs to a 112 bpm beat and chains {A:headphones}, {A:robodance}, {A:dancealong} and {A:clap} every 100 ms, never the same one twice in a row. Random idle tricks do not interrupt. It still stops for listening, thinking and talking. In Party mode it also dances ({A:rare2}) every 7 s.</td></tr>
+<tr><td>A job runs</td><td>{A:typing}, plus the progress sign.</td></tr>
+<tr><td>A download or job finishes / fails</td><td>{A:happy} / {A:worried} (Behavior &rarr; To Omnex events).</td></tr>
+<tr><td>A voice error</td><td>{A:worried}</td></tr>
+<tr><td>Usage near a limit</td><td>{A:worried}, then sweating; a cheer ({A:excited}) when the limit resets.</td></tr>
+<tr><td>Idle for the "Sleep after" minutes (default 10), quiet hours, or out of energy</td><td>{A:yawn}, then {A:sleeping}. The mouse near it wakes it with {A:wake}, and it stays up for 2 minutes.</td></tr>
+<tr><td>Morning (6&ndash;11), first time you are active</td><td>One {A:waving} a day.</td></tr>
+<tr><td>Mouse rests on it 0.7 s (petting)</td><td>{A:pet} hearts, up to 3 times per visit. The move it played just before counts as a like. If it was upset, petting makes up ({A:hearteyes}).</td></tr>
+<tr><td>Hover games</td><td>Fast wiggle: {A:excited} "Hehe, that tickles!"; hold still 4.5 s: a pose; hover 8 s: {A:sorry} "You're staring!".</td></tr>
+<tr><td>Click (poke)</td><td>{A:poke}; 4 clicks in 3 s {A:dizzy} and "Stop poking me!"; 7 clicks {A:annoyed}, which counts as a dislike of the last move.</td></tr>
+<tr><td>Drag</td><td>{A:drag} while held ("Where are we going?"; after 3.5 s "Put me down!"); let go: {A:drop}.</td></tr>
+<tr><td>Throw (fling and let go)</td><td>{A:thrown}, bouncing off the screen edges ("Boing!"); {A:drop} on landing, then the patience stage's line and animation (Section 19); dizzy stars after a hard landing.</td></tr>
+<tr><td>Throw to wake</td><td>Grabbing or throwing a sleeping companion wakes it. After it lands: {A:surprised}, then {A:wake}, then it starts listening (with "Click on it" on) and wake-word listening comes back if sleep had paused it.</td></tr>
+<tr><td>Clap twice, laugh, whistle</td><td>{A:jump} and comes / {A:excited} "Hahaha!" / {A:surprised} and runs over (Section 20).</td></tr>
+<tr><td>"stop that", hiding it soon after a move, poke sprees</td><td>Count as dislikes. Pets and "good job" count as likes. Likes and dislikes change how often a move is picked (0.5&times; to 1.6&times;). The Behavior panel shows "What it learned".</td></tr>
+</table>
+</section>

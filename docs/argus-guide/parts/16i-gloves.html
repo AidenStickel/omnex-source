@@ -1,0 +1,64 @@
+<section>
+<h2 id="gloves">25. Smart gloves</h2>
+<p class="grp-intro">The owner asked: "Make Omnex glove-ready now. I want to DIY-build my own smart gloves." [87]. Omnex is now glove-ready. The camera keeps tracking where your hands are. The gloves say what your fingers do [87].</p>
+
+<h3>25.1 What a glove is</h3>
+<ul class="tight">
+<li>One ESP32 board with Wi-Fi per glove [87].</li>
+<li>Five finger sensors: flex sensors or potentiometer spools [87].</li>
+<li>Optional parts: a motion sensor (MPU-6050 or BNO085), a vibration motor and fingertip touch pads [87].</li>
+<li>Everything works with no glove. The camera behaves exactly as before [87].</li>
+<li>The parts list, wiring, firmware and step-by-step build are in the separate <b>Omnex Smart Glove Guide</b> (PDF) [89].</li>
+</ul>
+
+<h3>25.2 What works today</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Part</th><th>How it works</th></tr></thead>
+<tr><td><b>Link</b></td><td>Gloves send small JSON packets over UDP to port 9876, 50&ndash;120 times a second. No new software is needed on the PC [87], [88].</td></tr>
+<tr><td><b>Local only by default</b></td><td>Omnex listens on this PC only (127.0.0.1). That serves the simulators and causes no firewall prompt [87].</td></tr>
+<tr><td><b>Gloves over Wi-Fi</b></td><td>Off by default. Turn it on to listen on your home network. Windows may ask once: allow Private networks only [87], [90].</td></tr>
+<tr><td><b>Pairing</b></td><td>Found gloves are only listed. Only paired gloves drive the PC or get buzzes. Pairing stops accidents; it is not encryption [87].</td></tr>
+<tr><td><b>Calibration</b></td><td>Seven steps: open hand, fist, pinch index, middle, ring and pinky, then spread. Omnex learns each finger's range, so any sensor and wiring direction works [87], [88].</td></tr>
+<tr><td><b>Fusion with the camera</b></td><td>A glove counts while it is switched on for use and sent a frame in the last 150 ms. Otherwise the camera's own finger reading is used [88].</td></tr>
+<tr><td><b>Where gloves help</b></td><td>Gesture hand shapes (straight, curled, thumb) and the finger mouse's pinch use the glove's fingers [87].</td></tr>
+<tr><td><b>Pinches</b></td><td>From thumb and finger curl. Touch pads on the fingertips make a pinch certain [87].</td></tr>
+<tr><td><b>Buzz patterns</b></td><td>Named patterns the glove plays: click, grab, drop, ok and error, plus pair. The finger mouse buzzes on click, grab and drop [87], [88].</td></tr>
+<tr><td><b>Safety limits</b></td><td>At most 16 gloves. Floods over 400 packets a second from one address are dropped. Simulated gloves are accepted only from this PC [87].</td></tr>
+</table>
+
+<h3>25.3 Settings &rarr; Gloves</h3>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Switch (key)</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>Use smart gloves (<code>device.gloves.on</code>)</td><td>on / off</td><td>on</td><td>Listen for gloves</td></tr>
+<tr><td>Gloves over Wi-Fi (<code>device.gloves.wifi</code>)</td><td>on / off</td><td>off</td><td>Listen on the home network, not only this PC</td></tr>
+<tr><td>Simulate a glove (<code>device.gloves.sim</code>)</td><td>on / off</td><td>off</td><td>Two pretend gloves that open, pinch and make a fist</td></tr>
+<tr><td>Use glove fingers for gestures and the mouse (<code>device.gloves.use</code>)</td><td>on / off</td><td>on</td><td>Let fresh glove fingers win over the camera's</td></tr>
+<tr><td>Buzz on grab, click and drop (<code>device.gloves.haptics</code>)</td><td>on / off</td><td>on</td><td>Haptic feedback</td></tr>
+<tr><td>Swap left and right (<code>device.gloves.swap</code>)</td><td>on / off</td><td>off</td><td>Turn on if your left glove moves your right hand on screen</td></tr>
+</table>
+<p class="small">Source: [88], [90]. Every key is <code>device.</code>, so it stays on this PC and never syncs. Each glove row shows its live finger bars, battery and signal, with <b>Pair</b>, <b>Calibrate</b>, <b>Test buzz</b> and <b>Unpair</b> [90].</p>
+
+<h3>25.4 Voice</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"calibrate my gloves"</span>, <span class="say">"calibrate the left glove"</span></td><td>Opens Settings &rarr; Gloves and starts calibrating [88].</td><td><span class="reply">"Opening the glove calibration. Follow the steps on screen."</span></td></tr>
+<tr><td><span class="say">"glove settings"</span>, <span class="say">"open my glove settings"</span></td><td>Opens Settings &rarr; Gloves [88].</td><td><span class="reply">"Here are the glove settings."</span></td></tr>
+</table>
+
+<h3>25.5 The two simulators</h3>
+<ul class="tight">
+<li><b>Simulate a glove</b> in Settings: two gloves called sim-L and sim-R, paired by themselves, on this PC only [87].</li>
+<li><b><code>node scripts/glove-sim.mjs</code></b>: gloves called glove-sim-L and glove-sim-R that you must pair. This tests the real pairing path. Options: <code>--hand L|R|both</code>, <code>--mode cycle|open|pinch|fist|point|wave</code>, <code>--touch</code>, <code>--rate</code>, <code>--seconds</code>. Buzzes from Omnex print in the window [87], [91].</li>
+</ul>
+
+<h3>25.6 Not built yet</h3>
+<ul class="tight">
+<li><b>Bluetooth (BLE):</b> documented for a future firmware only. Omnex does not implement it [88].</li>
+<li><b>Firmware:</b> the ESP32 sketch is written but has never been compiled or run on a board [87].</li>
+<li><b>A real glove:</b> none has been built or tested. Sensor noise, sensor ranges, pinches without touch pads, motor strength, battery, Wi-Fi delay and the firewall prompt are all untested {NT} [87].</li>
+<li><b>Hands on screen</b> does not read the gloves yet. The glove builder left a hook for it (<code>handState</code> and <code>buzz</code>) without editing that feature's files [87].</li>
+<li>The left and right mapping with your webcam is untested. The "Swap left and right" switch exists for that [87].</li>
+</ul>
+</section>

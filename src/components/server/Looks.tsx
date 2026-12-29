@@ -9,6 +9,7 @@ import { ago, duration, fmtBytes, fmtMiB, server, type BackupsInfo, type Compose
 import type { LookProps, SetPrimary } from "../../pages/ServerPage";
 import { Card, Copy, IconBtn, Line, LineChart, Meter, Prop, SIco, Tag, Tile, useAction, useSeries, useServerLoad, type Tone } from "./common";
 import { SIcon } from "./icons";
+import { HubActions } from "../pills/PillShell";
 import { OverviewTab } from "./OverviewTab";
 import { DetailsCard, DockerTab, LogsCard, shortImage, tone as ctTone, upFor, type DockerView } from "./DockerTab";
 import { TailscaleTab } from "./TailscaleTab";
@@ -151,14 +152,17 @@ function PagePrimary({ ov, reload }: { ov: Overview | null; reload: () => void }
 function TopBar({ ov, sub, right, onWarn }: { ov: Overview | null; sub: string; right: ReactNode; onWarn?: () => void }) {
   return (
     <header className="sv-top">
-      <span className="sv-top-ico">
+      <span className="sv-top-ico ss-dup">
         <SIcon n="server" s={17} />
       </span>
-      <h1>Server</h1>
+      <h1 className="ss-dup">Server</h1>
       <span className="sv-top-sub">{sub}</span>
       <span className="grow" />
-      <WarnTag ov={ov} onClick={onWarn} />
-      {right}
+      {/* Clean Slate: the buttons move to the hub's title row (the hub title replaces "Server"). */}
+      <HubActions>
+        <WarnTag ov={ov} onClick={onWarn} />
+        {right}
+      </HubActions>
     </header>
   );
 }

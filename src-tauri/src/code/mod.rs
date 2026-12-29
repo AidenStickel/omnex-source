@@ -9,10 +9,13 @@
 //!
 //! Environments and sessions are per computer (folders are local), so they live in `<data>/code/` and
 //! never sync. Each session's log is `<data>/code/logs/<id>.jsonl`.
+pub mod acp;
 pub mod agent;
 pub mod extras;
 pub mod git;
+pub mod home;
 pub mod live;
+pub mod proof;
 pub mod remote;
 pub mod run;
 pub mod session;
@@ -65,6 +68,10 @@ pub struct Environment {
     pub worktrees: bool,
     pub run_cmd: Option<String>,
     pub test_cmd: Option<String>,
+    /// N183: the check that must pass before a session counts as done (None = no check).
+    pub check_cmd: Option<String>,
+    /// N183: the exact check command you approved on this PC. It runs only while it equals `check_cmd`.
+    pub check_ok: Option<String>,
     pub created_at: i64,
     pub last_used: i64,
     /// 5.10.1: skills installed for every project that are off in this environment (by name).
@@ -102,7 +109,7 @@ pub struct Session {
     pub id: String,
     pub env_id: String,
     pub title: String,
-    /// claude | codex
+    /// claude | codex | acp:<id> (N182: an agent from the ACP list, e.g. acp:pi)
     pub agent: String,
     /// Saved account id (None = this computer's sign-in).
     pub account: Option<String>,
@@ -152,6 +159,12 @@ pub struct Session {
     pub ext_offset: u64,
     /// 5.11: last activity outside Omnex (the CLI or desktop app wrote to the session).
     pub live_at: Option<i64>,
+    /// N183: the last check and its output (None = no check has been tried yet).
+    pub proof: Option<proof::Proof>,
+    /// 5.14 (N181): where the AI runs: "home" (the home AI server) or "" / "cloud".
+    pub place: String,
+    /// 5.14 (N181): the Home AI settings of a Home session.
+    pub home_ai: Option<home::HomeAi>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -261,7 +274,8 @@ pub struct Code {
     /// 5.12: saves are debounced and written by one writer at a time.
     dirty: std::sync::atomic::AtomicBool,
     save_lock: Mutex<i64>,
-    pub procs: Mutex<HashMap<String, Arc<agent::Proc>>>,
+    /// N182: Claude Code / Codex (agent.rs) or an ACP agent (acp.rs), one per running session.
+    pub procs: Mutex<HashMap<String, Arc<dyn session::Runner>>>,
     pub runs: Mutex<HashMap<String, RunState>>,
     deltas: Mutex<HashMap<String, String>>,
     detect_cache: Mutex<Option<(i64, Vec<Value>)>>,
@@ -305,6 +319,9 @@ pub fn emit(v: Value) {
 pub fn setting(key: &str) -> Option<String> {
     APP.get().and_then(|a| a.state::<Db>().setting_get(key).ok().flatten())
 }
+
+/// Thinking characters per session for the current turn (see `think`).
+static THINK: std::sync::LazyLock<Mutex<HashMap<String, usize>>> = std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
 
 impl Code {
     fn state_path(&self) -> PathBuf {
@@ -480,12 +497,28 @@ impl Code {
         emit(json!({"kind": "delta", "id": id, "text": text}));
     }
 
+    /// The model's thinking so far this turn (characters), for the Code page's progress card.
+    pub fn think(&self, id: &str, n: usize) {
+        let total = {
+            let mut g = THINK.lock().unwrap_or_else(|e| e.into_inner());
+            let t = g.entry(id.to_string()).or_default();
+            *t += n;
+            *t
+        };
+        emit(json!({"kind": "think", "id": id, "chars": total}));
+    }
+
+    pub fn thinking(&self, id: &str) -> usize {
+        THINK.lock().unwrap_or_else(|e| e.into_inner()).get(id).copied().unwrap_or(0)
+    }
+
     pub fn live_text(&self, id: &str) -> String {
         self.deltas.lock().unwrap_or_else(|e| e.into_inner()).get(id).cloned().unwrap_or_default()
     }
 
     pub fn clear_delta(&self, id: &str) {
         self.deltas.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+        THINK.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
     }
 
     pub fn forget_log(&self, id: &str) {
@@ -506,6 +539,9 @@ pub fn init(app: &AppHandle) {
             s.status = if s.status == "queued" { "queued".into() } else { "stopped".into() };
             s.pending.clear();
             s.waiting = None;
+        }
+        if let Some(p) = s.proof.as_mut() {
+            proof::on_restart(p);
         }
     }
     let _ = CODE.set(Code {
@@ -541,6 +577,26 @@ pub fn init(app: &AppHandle) {
     });
     // 5.11: Claude Code / Codex sessions written outside Omnex, followed live.
     live::start();
+}
+
+/// Tests: a Code store in a temp folder (no app), so sessions, the dispatcher and agents can be driven.
+#[cfg(test)]
+pub fn test_init() -> &'static Code {
+    CODE.get_or_init(|| {
+        let dir = std::env::temp_dir().join(format!("omnex-code-test-{}-{}", std::process::id(), new_id()));
+        let _ = std::fs::create_dir_all(dir.join("logs"));
+        Code {
+            dir,
+            state: Mutex::new(State::default()),
+            logs: Mutex::new(HashMap::new()),
+            dirty: std::sync::atomic::AtomicBool::new(false),
+            save_lock: Mutex::new(0),
+            procs: Mutex::new(HashMap::new()),
+            runs: Mutex::new(HashMap::new()),
+            deltas: Mutex::new(HashMap::new()),
+            detect_cache: Mutex::new(None),
+        }
+    })
 }
 
 /// Stops every agent process (app exit).
@@ -814,7 +870,10 @@ fn env_save(v: &Value, remote: bool) -> AppResult<Environment> {
         e.vars = old.vars;
         e.run_cmd = old.run_cmd;
         e.test_cmd = old.test_cmd;
+        e.check_cmd = old.check_cmd;
     }
+    // N183: an approval is given only with the check actions on this PC, never through a saved environment.
+    e.check_ok = None;
     e.name = valid_name(&e.name)?;
     e.folders = e.folders.iter().map(|f| f.trim().to_string()).filter(|f| !f.is_empty()).collect();
     e.folders.dedup_by(|a, b| same_path(a, b));
@@ -849,6 +908,9 @@ fn env_save(v: &Value, remote: bool) -> AppResult<Environment> {
             if v.get("connectorsOff").is_none() {
                 e.connectors_off = x.connectors_off.clone();
             }
+            // N183: the check command and its approval change only through the check actions.
+            e.check_cmd = x.check_cmd.clone();
+            e.check_ok = x.check_ok.clone();
             *x = e.clone();
         } else {
             return Err(AppError::NotFound("environment".into()));
@@ -921,6 +983,7 @@ pub fn export_json(e: &Environment) -> Value {
         "vars": e.vars.iter().map(|v| json!({"key": v.key})).collect::<Vec<_>>(),
         "runCommand": e.run_cmd,
         "testCommand": e.test_cmd,
+        "checkCommand": e.check_cmd,
         "worktrees": e.worktrees,
         "skillsOff": e.skills_off,
         "connectorsOff": e.connectors_off,
@@ -945,6 +1008,9 @@ pub fn import_json(v: &Value) -> AppResult<Environment> {
         vars: v["vars"].as_array().map(|a| a.iter().filter_map(|x| x["key"].as_str()).map(|k| EnvVar { key: k.into(), value: String::new() }).collect()).unwrap_or_default(),
         run_cmd: v["runCommand"].as_str().map(str::to_string),
         test_cmd: v["testCommand"].as_str().map(str::to_string),
+        // N183: an imported check command needs your OK before it runs.
+        check_cmd: v["checkCommand"].as_str().map(str::to_string),
+        check_ok: None,
         worktrees: v["worktrees"].as_bool().unwrap_or(true),
         skills_off: names(&v["skillsOff"]),
         connectors_off: names(&v["connectorsOff"]),
@@ -1001,6 +1067,8 @@ pub fn snapshot(remote: bool) -> AppResult<Value> {
         "added": added,
         "accounts": accounts,
         "agents": {"claude": installed(agent::Agent::Claude), "codex": installed(agent::Agent::Codex)},
+        // N182: agents from the ACP list (Pi, OpenCode, Gemini CLI and your own).
+        "acp": acp::snapshot(),
         "settings": {"notify": notify_level(), "maxParallel": max_parallel(), "autoAdd": auto_add_on()},
         "device": crate::mobile::device_name(),
     }))
@@ -1028,6 +1096,8 @@ fn opt(a: &Value, k: &str) -> Option<String> {
 const LOCAL_ONLY: &[&str] = &[
     "folderPick", "envExport", "envImportFile", "envUse", "openFolder", "openTerminal",
     "commandsSave", "instructionsSave", "skillAddFolder", "skillCopy", "fetchPage",
+    // N183: a check command runs on this PC, so only this PC sets or approves it.
+    "checkSave", "checkAllow",
 ];
 
 /// One entry point for every Code action (desktop, phone and other PCs).
@@ -1140,7 +1210,7 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
             // 5.12: indexes are absolute (they keep growing when old events are trimmed).
             let (base, log) = c.log_window(&id);
             let from = after.saturating_sub(base).min(log.len());
-            Ok(json!({"events": &log[from..], "next": base + log.len(), "live": c.live_text(&id), "session": c.session(&id)?}))
+            Ok(json!({"events": &log[from..], "next": base + log.len(), "live": c.live_text(&id), "thinking": c.thinking(&id), "session": c.session(&id)?}))
         }
         "rename" => {
             let t = s(&a, "title").trim().chars().take(120).collect::<String>();
@@ -1166,8 +1236,20 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         "prComments" => session::pr_comments(&s(&a, "id")),
         "prCommentsSend" => session::pr_comments_send(&s(&a, "id"), a["ids"].as_array().map(|x| x.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()).map(|_| json!({"ok": true})),
         "finish" => session::finish(&s(&a, "id"), &s(&a, "how"), opt(&a, "message"), a["closePr"].as_bool().unwrap_or(false)).map(|r| json!({"summary": r})),
+        "summary" if a["handoff"].as_bool() == Some(true) => session::handoff_text(&s(&a, "id")).map(|t| json!({"summary": t})),
         "summary" => session::summary_text(&s(&a, "id")).map(|t| json!({"summary": t})),
-        "keepGoing" => session::keep_going(&s(&a, "id"), &s(&a, "agent"), opt(&a, "account"), &s(&a, "summary"), opt(&a, "text")).map(|s| json!(s)),
+        "keepGoing" => session::keep_going(&s(&a, "id"), &s(&a, "agent"), opt(&a, "account"), &s(&a, "summary"), opt(&a, "text"), session::Carry::from_action(&a)).map(|s| json!(s)),
+        // 5.14 (N181): is the home AI server ready, and which models does it list?
+        "homeCheck" => {
+            let h = home::HomeAi { base_url: s(&a, "url"), model: s(&a, "model"), effort: String::new() }.normalized();
+            let c = home::check(&h.base_url);
+            let v = match home::verdict(&c, &h.model) {
+                home::Verdict::Go => json!({"go": "go"}),
+                home::Verdict::Warn(m) => json!({"go": "warn", "warning": m}),
+                home::Verdict::Stop(m) => json!({"go": "stop", "warning": m}),
+            };
+            Ok(json!({"state": c.state, "message": c.message, "models": c.models, "url": c.url, "go": v["go"], "warning": v["warning"]}))
+        }
         "external" => extras::external(&s(&a, "envId")),
         "adopt" => extras::adopt(&s(&a, "envId"), &s(&a, "tool"), &s(&a, "sessionId"), &s(&a, "title")).map(|s| json!(s)),
         // Run, test and project setup
@@ -1178,6 +1260,13 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         "runStop" => extras::run_stop(&s(&a, "key")).map(|_| json!({"ok": true})),
         "runLog" => extras::run_log(&s(&a, "key")),
         "runs" => Ok(extras::runs()),
+        // N183: proof before done.
+        "check" => proof::info(&s(&a, "envId")),
+        "checkSave" => proof::save(&s(&a, "envId"), opt(&a, "command"), a["allow"].as_bool().unwrap_or(false)),
+        "checkAllow" => proof::allow(&s(&a, "envId")),
+        "checkNow" => proof::check_now(&s(&a, "id")),
+        // N198: critics, only after the check passes.
+        "critic" => proof::critic(&s(&a, "id"), &s(&a, "critic")),
         "files" => extras::files(opt(&a, "envId"), opt(&a, "sessionId"), &s(&a, "q")),
         "fetchPage" => extras::fetch_page(&s(&a, "url")),
         "instructions" => extras::instructions(&s(&a, "envId")),
@@ -1224,6 +1313,23 @@ mod tests {
         assert_eq!(back.vars[0].value, "");
         assert_eq!(back.run_cmd.as_deref(), Some("npm run dev"));
         assert!(import_json(&json!({"name": "x"})).is_err());
+    }
+
+    #[test]
+    fn an_imported_check_command_needs_approval_again() {
+        let dir = std::env::temp_dir();
+        let e = Environment { name: "App".into(), folders: vec![dir.display().to_string()], check_cmd: Some("npm test".into()), check_ok: Some("npm test".into()), ..Default::default() };
+        let j = export_json(&e);
+        assert_eq!(j["checkCommand"], "npm test");
+        assert!(!j.to_string().contains("checkOk"), "the approval stays on this PC");
+        let back = import_json(&j).unwrap();
+        assert_eq!(back.check_cmd.as_deref(), Some("npm test"));
+        assert_eq!(back.check_ok, None);
+        // Old state files without the new fields still load.
+        let old: Environment = serde_json::from_value(json!({"id": "e", "name": "x"})).unwrap();
+        assert_eq!((old.check_cmd, old.check_ok), (None, None));
+        let s: Session = serde_json::from_value(json!({"id": "a", "envId": "e", "agent": "claude"})).unwrap();
+        assert!(s.proof.is_none());
     }
 
     #[test]
@@ -1274,7 +1380,7 @@ mod tests {
         mask_vars(&mut envs);
         assert_eq!(envs[0].vars[0].key, "TOKEN");
         assert!(envs[0].vars[0].value.is_empty());
-        for k in ["commandsSave", "instructionsSave", "skillAddFolder", "skillCopy", "fetchPage"] {
+        for k in ["commandsSave", "instructionsSave", "skillAddFolder", "skillCopy", "fetchPage", "checkSave", "checkAllow"] {
             assert!(LOCAL_ONLY.contains(&k), "{k} must be local only");
         }
     }

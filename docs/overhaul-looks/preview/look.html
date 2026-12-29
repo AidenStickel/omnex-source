@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex overhaul look</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="looks-a.css">
+<link rel="stylesheet" href="looks-b.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body class="viewer">
+<div class="vbar" id="vbar"></div>
+<div class="vstage" id="vstage"><div class="vscale" id="vscale"></div></div>
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="parts.js"></script>
+<script src="hubs.js"></script>
+<script src="render.js"></script>
+<script src="looks-a.js"></script>
+<script src="looks-b.js"></script>
+<script>
+  // look.html?l=3&h=chat[&t=light][&m=adv][&c=appearance][&bare=1]: one screen of one look. Links inside the screen
+  // (hubs, gear, Simple / Advanced, Settings categories) open the matching screen. Left / right arrows change the look.
+  const q = Object.fromEntries(new URLSearchParams(location.search));
+  const OX = window.OX;
+  const ctx = OX.ctx(q);
+  const scale = document.getElementById("vscale");
+  scale.innerHTML = OX.screen(q);
+  const link = (o) => "look.html?" + new URLSearchParams(Object.fromEntries(Object.entries({ l: ctx.l, h: ctx.h, t: ctx.t === "light" ? "light" : "", m: ctx.adv ? "adv" : "", c: ctx.c, ...o }).filter(([, v]) => v)));
+  const look = ctx.look;
+  document.title = `Omnex · Look ${look.n} ${look.name} · ${OX.hub(ctx.h).label}`;
+  if (q.bare) {
+    document.body.classList.add("bare");
+  } else {
+    const prev = ((ctx.l + 8) % 10) + 1, next = (ctx.l % 10) + 1;
+    document.getElementById("vbar").innerHTML = `<a href="index.html">← All looks</a>
+      <a href="${link({ l: prev })}" title="Previous look (←)">‹</a><b>Look ${look.n} · ${look.name}</b><a href="${link({ l: next })}" title="Next look (→)">›</a>
+      <span class="vdim">${look.nav} · ${look.dir}</span><span class="vsp"></span>
+      <span class="vhubs">${OX.HUBS.map((h) => `<a class="${h.id === ctx.h ? "on" : ""}" href="${link({ h: h.id })}">${h.label}</a>`).join("")}</span>
+      <a class="vt" href="${link({ t: ctx.t === "light" ? "" : "light" })}">${ctx.t === "light" ? "Dark" : "Light"} version</a>`;
+    const fit = () => {
+      const s = Math.min((innerWidth - 24) / 1440, (innerHeight - 64) / 900, 1);
+      scale.style.transform = `scale(${s})`;
+      scale.parentElement.style.width = 1440 * s + "px";
+      scale.parentElement.style.height = 900 * s + "px";
+    };
+    addEventListener("resize", fit); fit();
+    addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") location.href = link({ l: prev }); if (e.key === "ArrowRight") location.href = link({ l: next }); });
+  }
+</script>
+</body>
+</html>

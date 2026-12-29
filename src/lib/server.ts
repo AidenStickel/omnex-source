@@ -107,10 +107,11 @@ export const server = {
   hubLoginWeb: () => invoke<LoginLink>("docker_hub_login_web"),
   hubLogout: () => invoke<void>("docker_hub_logout"),
   acceptLicense: () => invoke<void>("docker_license_accept"),
-  install: (id: "docker" | "tailscale", onProgress: (p: Progress) => void) => {
+  /** `location`: base folder chosen in the Installs dialog (winget only; some installers ignore it). */
+  install: (id: "docker" | "tailscale", onProgress: (p: Progress) => void, location?: string) => {
     const ch = new Channel<Progress>();
     ch.onmessage = onProgress;
-    return invoke<void>("server_install", { id, onProgress: ch });
+    return invoke<void>("server_install", { id, location: location ?? null, onProgress: ch });
   },
   // Tailscale
   ts: () => invoke<TsStatus>("ts_status"),

@@ -15,7 +15,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 portable-pty = "0.9"
-tauri = { version = "2", features = ["tray-icon", "unstable"] }
+tauri = { version = "2", features = ["tray-icon", "unstable", "macos-private-api"] } # macos-private-api: see-through windows (hands overlay, HUD, companion) on a Mac
 tauri-plugin-opener = "2"
 tauri-plugin-updater = "2"
 # 5.12 (SRV-25): checks the version switcher's portable downloads with the updater key (already used by the updater).
@@ -37,11 +37,19 @@ futures-util = "0.3"
 tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "rustls-tls-webpki-roots"] }
 base64 = "0.22"
 regex = "1"
+# 5.14: reads the Kiwix catalog (Atom) and .meta4 files.
+roxmltree = "0.20"
+# 5.14 (N187): read the .zim archives on this PC. Pure Rust (no C build): zstd and xz, the two compressions Kiwix uses.
+ruzstd = "0.9"
+lzma-rs = "0.3"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-global-shortcut = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# Unpacks .tar.bz2 voice downloads in Omnex itself (Windows tar.exe hangs on bzip2).
+tar = "0.4"
+bzip2 = "0.6"
 thiserror = "2"
 sysinfo = { version = "0.40.4", default-features = false, features = ["system", "disk", "component"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
@@ -53,6 +61,10 @@ calamine = "0.31"
 xcap = "0.7"
 # 5.12 (CHAT-29): shrink big PNG attachments for Claude (already in the tree through xcap; PNG only).
 image = { version = "0.25", default-features = false, features = ["png"] }
+# Voice control's natural voice keeps the sherpa-onnx model loaded through its C API (already in the tree).
+libloading = "0.8"
+# Argus Mind: root certificates for the IMAP / SMTP connection (already in the tree through tokio-tungstenite).
+webpki-roots = "1"
 
 [profile.release]
 codegen-units = 1
@@ -64,6 +76,14 @@ strip = true
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
+# Voice control's PC actions: windows, keys, media and volume keys, lock and sleep (already in the tree).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_System_Shutdown", "Win32_System_Power", "Win32_System_SystemInformation", "Win32_Graphics_Dwm"] }
+# N177: graphics card counters (PdhAddEnglishCounterW) and total memory (DXGI). Same version Tauri already uses.
+# Meaning ladder: whether music is playing or paused (the Windows media session, Media_Control).
+# Lyrics and captions: the PC's sound for live captions (WASAPI loopback: Win32_Media_Audio, Win32_System_Com).
+# Argus Hands: reading the window in front with UI Automation (Win32_UI_Accessibility).
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_System_Performance", "Foundation", "Media_Control", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Accessibility"] }
+windows-future = { version = "0.2", default-features = false } # the async type the media session returns (already in the tree)
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }

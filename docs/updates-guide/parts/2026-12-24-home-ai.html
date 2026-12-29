@@ -1,0 +1,326 @@
+<!-- title: src-tauri/src/engine.rs | Home engine manager (N175) -->
+<!-- title: src/components/HomeEngineCard.tsx | Home AI engine card -->
+<!-- title: src-tauri/src/gpu.rs | Graphics card reader for every brand (N177) -->
+<!-- title: src-tauri/src/modes.rs | Graphics card modes: Code, Images, Game (N176) -->
+<!-- title: src/components/GpuModeCard.tsx | Graphics card mode card -->
+<!-- title: src-tauri/src/providers/tuning.rs | Local tuning, including the Ollama context (N179) -->
+<!-- title: src/pages/LocalModelsPage.tsx | Local AI Center page -->
+<!-- title: src-tauri/src/evals.rs | Graded benchmark and graders (N178) -->
+<!-- title: src/components/GradedBenchmark.tsx | Graded benchmark card -->
+<!-- title: src-tauri/src/code/home.rs | Code with the home AI (N181) -->
+<!-- title: src/pages/CodePage.tsx | Code page -->
+<!-- title: src-tauri/src/code/acp.rs | Agent Client Protocol agents (N182) -->
+<!-- title: src-tauri/src/code/acp_files/agents.json | Shipped ACP agent presets -->
+<!-- title: src-tauri/src/code/proof.rs | Proof before done (N183) -->
+<!-- title: src/lib/proof.ts | Proof labels -->
+<!-- title: src-tauri/src/planbuild.rs | Plan in the cloud, build at home (N184) -->
+<!-- title: src-tauri/src/route_learn.rs | Router that learns from results (N185) -->
+<!-- title: src/components/LearnedRouter.tsx | Learn from results settings -->
+<!-- title: .github/workflows/checks.yml | GitHub checks workflow (N201) -->
+<!-- title: scripts/speed-budgets.mjs | Bundle speed budget check (N202) -->
+<!-- title: src-tauri/src/skills/guard.rs | Skills manager 2 guard (N196) -->
+<!-- title: src-tauri/src/setup_wizard.rs | Setup wizard (N197) -->
+<!-- title: src-tauri/src/kits.rs | Tool kits and critics (N198) -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<h3>What it is and why</h3>
+<p>This is the biggest batch of the overhaul's first day. It works through Chapter 14 of the blueprint, items N175 to N202, so the home AI starts with one click, gets an honest score, and can do real coding work {R:docs/blueprint/BLUEPRINT.md}. The blueprint's promise for release 5.13 reads: "Every home model works at its real size, starts with one click and gets an honest score."</p>
+<p>You set the rules for the builders on December 24: finish work already started, never push or publish, write tests first, and log every choice made without you {R:docs/blueprint/AUTO.md}. For the engine card you added one line: "match the card's inputs to the rest of Omnex, and add a 'Start with Omnex' switch, off by default." Every choice made without you is listed, with how to undo it {R:docs/blueprint/QUESTIONS.md}.</p>
+<p>The batch has four groups:</p>
+<ul class="tight">
+<li><b>Run the home AI:</b> N175 engine manager, N177 graphics card monitor, N179 Ollama memory, N176 three modes, N178 graded benchmark.</li>
+<li><b>Code with it:</b> N181 Cloud/Home switch, N182 any coding agent, N183 proof before done, N184 plan in the cloud and build at home, N185 a router that learns.</li>
+<li><b>Keep Omnex solid:</b> N201 checks on every change, N202 speed budgets.</li>
+<li><b>Make it easy:</b> N196 skills manager 2, N197 setup wizard, N198 tool kits and critics.</li>
+</ul>
+<p>Today most of these live in the <b>AI</b> hub pill (<b>Models</b> is the Local AI Center, <b>Connections</b> holds the engine and graphics cards) and the <b>Code</b> hub pill {R:src/lib/pillHubs.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Start, stop and restart llama.cpp, Strata, Ollama or LM Studio from one card, with live speed, memory and logs.</li>
+<li>Have the home AI start by itself when Omnex opens, only if you turn that on.</li>
+<li>See the real load of your RX 6600 while a home model writes.</li>
+<li>Give the graphics card to text, pictures or a game with one switch.</li>
+<li>Let Ollama models use 8K to 64K of context, with a memory warning.</li>
+<li>Score two home models on the same 14 graded questions and get a verdict: better, worse or the same.</li>
+<li>Run Claude Code against your home AI instead of the cloud, and move a task between them.</li>
+<li>Use Pi, OpenCode or Gemini CLI inside the Code page, with the same approval cards.</li>
+<li>Trust "Done": a Code session is Done only after its check passes.</li>
+<li>Let a strong cloud AI plan and a free home AI type, and see the dollars saved.</li>
+<li>Let Auto pick the cheapest AI that has proved it can do the job.</li>
+<li>Install skills pinned to an exact version, see their token cost, and test whether a skill helps.</li>
+<li>Set up a working home AI from nothing with a five-step wizard.</li>
+<li>Turn a blank project into an electronics, research, web/games or Omnex helper with one click.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>N175 Home engine manager</h4>
+<ol class="steps">
+<li>Click the <b>AI</b> hub pill, then <b>Connections</b>. Pick the <b>All</b> or <b>Local</b> group tab {R:src/lib/pillHubs.ts}.</li>
+<li>On the <b>Home AI engine</b> card, press <b>Find home AI</b>. Omnex checks ports 8080, 1234 and 11434 first, then looks for the program on disk {R:src-tauri/src/engine.rs}. If nothing is found, press <b>Set up by hand</b> and choose the <b>Program</b> and the <b>Model file</b> (a .gguf).</li>
+<li>Press <b>Start</b>. The light goes <b>Starting</b>, then <b>Loading the model</b>, then <b>Ready</b> {R:src/components/HomeEngineCard.tsx}.</li>
+<li>Read <b>Speed</b>, <b>Memory</b> and <b>Restarts</b>. Press <b>Log</b> to see the last lines.</li>
+<li>Open <b>Settings</b> on the card to change <b>Port</b>, <b>Context (tokens)</b> and <b>Arguments</b> (<b>Reset arguments</b> puts the defaults back). Tick <b>Start with Omnex (only if nothing else uses the port)</b> if you want it at launch.</li>
+<li>Press <b>Stop</b> or <b>Restart</b>. These refuse an engine Omnex did not start; that one shows <b>Running (not started by Omnex)</b>.</li>
+</ol>
+<h4>N177 Graphics card monitor</h4>
+<ol class="steps">
+<li>Open <b>AI</b>, then <b>Models</b> (the Local AI Center). The <b>This computer, live</b> card shows load, memory used and total {R:src/pages/LocalModelsPage.tsx}.</li>
+<li>Ask a home model a long question and watch the load rise. NVIDIA cards also show heat and power {R:src-tauri/src/gpu.rs}.</li>
+</ol>
+<h4>N179 Ollama memory</h4>
+<ol class="steps">
+<li>In the Local AI Center, set <b>Runtime</b> to Ollama. The <b>Ollama memory</b> card appears when Ollama has models.</li>
+<li>Pick a <b>Model</b>. The card shows that model's limit and the free graphics memory.</li>
+<li>Pick a <b>Context</b>: <b>Auto (from Speed)</b>, 8K, 16K, 32K or 64K, each with its memory estimate. A choice that may not fit shows "too big" and a warning {R:src/pages/LocalModelsPage.tsx}.</li>
+</ol>
+<h4>N176 Three modes: Code, Images, Game</h4>
+<ol class="steps">
+<li>On <b>AI</b>, <b>Connections</b>, find the <b>Graphics card</b> card. Pick a <b>Mode</b>: Code, Images or Game {R:src/components/GpuModeCard.tsx}.</li>
+<li>Code: ComfyUI frees its memory and the home AI's text model loads. Images: the home AI unloads and Omnex checks ComfyUI runs. Game: both unload, and the automation queue and Improve pause {R:src-tauri/src/modes.rs}.</li>
+<li>The mode also shows in the window title, the tray menu (<b>Graphics card</b> submenu) and the tray popover.</li>
+<li>Tick <b>Switch to Game by itself when a full-screen game starts, and back when it closes</b> if you want it automatic.</li>
+<li>Later (Dec 27), Argus Control added voice for the same switch: <span class="say">"[hey] [argus] gaming performance [mode]"</span>, <span class="say">"give the graphics card back to the AI"</span> and <span class="say">"which performance mode is on"</span> {R:src/lib/voice/argusControlCommands.ts}.</li>
+</ol>
+<h4>N178 Graded benchmark</h4>
+<ol class="steps">
+<li>In the Local AI Center, scroll to <b>Graded benchmark</b> {R:src/components/GradedBenchmark.tsx}.</li>
+<li>Pick <b>Model A</b> and <b>Model B</b> (or <b>None (score A only)</b>). Set thinking, <b>Temperature</b> and <b>Runs per question</b>.</li>
+<li>Press <b>Run and compare</b> (it reads <b>Run</b> with only Model A). Watch the progress and time left. Read the score per group and the verdict.</li>
+<li>To add your own question: under any message you sent in a chat, press <b>Save as test</b>. Pick a <b>Group</b>, the <b>Expected answer</b> and <b>How to grade</b>, then <b>Save</b>.</li>
+</ol>
+<h4>N181 Code with the home AI</h4>
+<ol class="steps">
+<li>Click the <b>Code</b> hub pill, <b>Sessions</b> tab. Start a new session (Ctrl N).</li>
+<li>Set the <b>Where the AI runs</b> chip to <b>Home</b>. The <b>Home AI preset</b> row appears: <b>Server</b> (default <code>http://127.0.0.1:8080</code>), <b>Model</b> and <b>Check</b> {R:src-tauri/src/code/home.rs}.</li>
+<li>Describe the task and start. If nothing answers at the server, the start stops with a warning. A loading or unlisted model warns once.</li>
+<li>Every session row and header says <b>Home</b> or <b>Cloud</b>. To switch, press <b>Move to Cloud</b> or <b>Move to Home</b> in the session header. The new session starts with a short written handoff: goal, files touched, current state, next step {R:src/pages/CodePage.tsx}.</li>
+</ol>
+<h4>N182 Any coding agent (ACP)</h4>
+<ol class="steps">
+<li>Install the agent yourself (Pi with pi-acp, OpenCode or Gemini CLI). The install line is in each preset {R:src-tauri/src/code/acp_files/agents.json}.</li>
+<li>On a new Code session, open the <b>Agent</b> chip and pick <b>Pi</b>, <b>OpenCode</b> or <b>Gemini CLI</b>. ACP agents run on Cloud with their own sign-in and model.</li>
+<li>Work as usual. When the agent asks to edit or run something, the same Allow / Deny card appears on the PC and the phone.</li>
+<li>To add another agent, edit <code>acp-agents.json</code> in Omnex's <code>code</code> data folder (name, command, arguments). Code settings lists every agent and whether it is installed.</li>
+</ol>
+<h4>N183 Proof before done</h4>
+<ol class="steps">
+<li>On a Code session, find the <b>Proof before done</b> card. Press <b>Set a check</b>. Omnex suggests one from package.json, Cargo.toml or pubspec.yaml {R:src-tauri/src/code/proof.rs}.</li>
+<li>Press <b>Save and allow</b>. This is your one-time OK for that exact command on this PC {ASK}.</li>
+<li>When the agent stops, the check runs in the session's own git worktree. A failure goes back to the agent, at most 3 times.</li>
+<li>Read the label: <b>Done ✓</b>, <b>Done · No check</b>, <b>Check needs your OK</b>, <b>Checking…</b>, <b>Check failed</b> or <b>Tests weakened</b> {R:src/lib/proof.ts}. Press <b>Show proof</b> for the last 60 lines, or <b>Check again</b>.</li>
+</ol>
+<h4>N184 Plan in the cloud, build at home</h4>
+<ol class="steps">
+<li>Click the <b>Code</b> hub pill, then <b>Queue &amp; autopilot</b>. Find the <b>Plan and build</b> card {R:src/pages/AutomationPage.tsx}.</li>
+<li>Pick <b>Plan with</b> (a strong AI), <b>Build with</b> (the home AI) and a <b>Code environment</b>. Type the <b>Task</b>.</li>
+<li>Press <b>Plan and build</b>. Omnex copies the folder to a new worktree. Each step names its files and a check {R:src-tauri/src/planbuild.rs}.</li>
+<li>Read the result: steps built at home, dollars saved and cloud plan use.</li>
+</ol>
+<h4>N185 Router that learns</h4>
+<ol class="steps">
+<li>Click the <b>Chat</b> hub pill, <b>Multi-AI</b>, then the <b>Settings</b> tab (also in Settings, <b>Advanced</b>, with Advanced mode on).</li>
+<li>Under <b>Learn from results</b>, keep the switch on and set <b>Pass rate to beat</b> (70, 80 or 90%) {R:src/components/LearnedRouter.tsx}.</li>
+<li>Use Auto as usual. The Auto note explains each pick in one line.</li>
+</ol>
+<h4>N201 Checks on every change and N202 Speed budgets</h4>
+<ol class="steps">
+<li>Nothing to press for N201. Every push or pull request on GitHub runs the checks {R:.github/workflows/checks.yml}. Owner step: in GitHub, require <b>All checks passed</b> on <code>main</code>.</li>
+<li>For N202, open <b>Settings</b>, <b>Updates &amp; about</b>, card <b>Release channel, crash reports and speed</b>. Badges show start-up, page change and memory against their budgets.</li>
+</ol>
+<h4>N196 Skills manager 2</h4>
+<ol class="steps">
+<li>Open the <b>AI</b> hub, <b>AI skills</b> tab (Advanced mode). Before install, read every file, the warning list and the token cost.</li>
+<li>Install. Omnex pins the exact commit it showed you.</li>
+<li>On an installed skill, press <b>Check for update</b> to see the exact text that changed, or <b>Test this skill</b> to run the benchmark <b>Without the skill</b> and <b>With the skill</b> on a home model {R:src/components/SkillTools.tsx}.</li>
+</ol>
+<h4>N197 Setup wizard</h4>
+<ol class="steps">
+<li>In the Local AI Center, on <b>New to home AI?</b>, press <b>Set up home AI</b> {R:src/pages/LocalModelsPage.tsx}.</li>
+<li>Step 1 reads the graphics card, its memory, RAM and free disk. Step 2 recommends one model with size, speed estimate and license. Step 3 downloads llama.cpp and the model with progress and a SHA-256 check {NET}. Step 4, <b>Start and test</b>, starts the engine and sends one test message. Step 5 offers <b>Pictures</b>, <b>Library</b> and <b>Phone</b> {R:src-tauri/src/setup_wizard.rs}.</li>
+</ol>
+<h4>N198 Tool kits and critics</h4>
+<ol class="steps">
+<li>Click the <b>Library</b> hub pill, <b>Projects</b>, open a project, then the <b>Tool kit</b> tab.</li>
+<li>Press <b>Turn on</b> on one kit: <b>Omnex developer</b>, <b>Electronics helper</b>, <b>Research</b> or <b>Websites and games</b> {R:src-tauri/src/kits.rs}.</li>
+<li>Missing tools, skills and archives show with <b>Add</b> or <b>Open</b>. Nothing installs by itself.</li>
+<li>On the Code page, the critics (<b>Bug hunter</b>, <b>Security</b>, <b>Plain-language reader</b>) appear only after the session's check passes.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>N175 Home engine manager (merge 5cf083a)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Find</b></td><td>Checks ports 8080, 1234, 11434, then PATH, WinGet links, LM Studio's folder and other usual places {R:git:1ce8e15}.</td><td><b>Find home AI</b>.</td></tr>
+<tr><td><b>Start / Stop / Restart</b></td><td>Runs the program with an argument list, no shell, no window. Binds to 127.0.0.1 only; a non-local host or a wrong port is refused.</td><td>Card buttons.</td></tr>
+<tr><td><b>Watch</b></td><td>Polls health every second for up to 5 minutes, reads speed and memory (last 60 readings) and keeps 200 log lines.</td><td>Automatic after Start.</td></tr>
+<tr><td><b>Crash restarts</b></td><td>At most 3 restarts in 10 minutes. Then it stops and keeps the last 40 log lines.</td><td>Automatic.</td></tr>
+<tr><td><b>Start with Omnex</b></td><td>Starts the engine a few seconds after launch. A busy port is left alone and reported. Off by default.</td><td>Card settings.</td></tr>
+<tr><td><b>Stop on exit</b></td><td>Engines Omnex started stop when Omnex quits.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>N177 Graphics card monitor and N179 Ollama memory (merge c29e577)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>One reader for every brand</b></td><td>Reads every Windows GPU engine counter and takes the busiest. AI work on the compute engine now counts. Total memory comes from DXGI. Works in any Windows language. Replaces two NVIDIA readers {R:git:4e2b31b}.</td><td>Local AI Center, <b>This computer, live</b>.</td></tr>
+<tr><td><b>NVIDIA heat and power</b></td><td>Read from nvidia-smi. AMD and Intel heat and power stay empty on Windows.</td><td>Same card.</td></tr>
+<tr><td><b>Ollama context</b></td><td>Reads each model's limit and sends the chosen context as <code>num_ctx</code>, cut to the limit. Chat planning and Load use the same number {R:src-tauri/src/providers/tuning.rs}.</td><td><b>Ollama memory</b> card.</td></tr>
+<tr><td><b>Memory estimate</b></td><td>Weights plus context memory plus working space, against free graphics memory.</td><td>Same card.</td></tr>
+</tbody></table>
+<h4>N176 Three modes (merge d8f143e)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Code / Images / Game</b></td><td>Decides who gets the card. Each switch ends within 55 seconds {R:git:e9b431c}.</td><td><b>Graphics card</b> card, tray menu.</td></tr>
+<tr><td><b>Never cuts busy work</b></td><td>Waits for a busy home AI (409) or a picture in ComfyUI's queue. If it goes on too long, the old mode stays and pauses are undone.</td><td>Automatic.</td></tr>
+<tr><td><b>Game pauses</b></td><td>Pauses the automation queue and Improve, and frees both models. Leaving Game turns back on only what Game paused. Shows free card memory.</td><td>Mode Game.</td></tr>
+<tr><td><b>Full-screen game offer</b></td><td>Offers Game mode with a notification. Switches by itself only with the auto switch on. Ignores Omnex's own full-screen window.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>N178 Graded benchmark (merge d901f84)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>14 graded questions</b></td><td>12 from the starter kit plus two tool-use ones, in groups: code, facts from a file, following a format, tool use, refusing to guess, reasoning. Graded by code only, with no AI judge {R:src-tauri/src/evals.rs}.</td><td><b>Run and compare</b>.</td></tr>
+<tr><td><b>Code sandbox</b></td><td>Code answers run in an empty temp folder under Node.js with no file writes, processes or network, 10 s and 256 MB per answer. Without Node.js, code questions are skipped.</td><td>Automatic.</td></tr>
+<tr><td><b>Verdict</b></td><td>Each question runs 3 times by default. A sign test says whether B is better, worse or the same as A. Every result is saved with model, settings and date.</td><td>Automatic.</td></tr>
+<tr><td><b>Save as test</b></td><td>Turns a question you asked into a benchmark question.</td><td>Under any message you sent.</td></tr>
+<tr><td><b>Home only</b></td><td>Cloud models are refused, so a run costs nothing.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>N181 Code with the home AI (merge 9aac05b)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Cloud / Home switch</b></td><td>Home runs Claude Code against your home server with the Home AI preset {R:git:112fbf7}.</td><td><b>Where the AI runs</b> chip.</td></tr>
+<tr><td><b>Health check</b></td><td>Plain HTTP check of the server before a Home start. Uses no AI.</td><td>Automatic, or <b>Check</b>.</td></tr>
+<tr><td><b>No cloud leaks</b></td><td>Home sessions drop every cloud key and sign-in and use their own Claude config folder. Your global CLAUDE.md and skills do not load there; project CLAUDE.md does.</td><td>Automatic.</td></tr>
+<tr><td><b>Move with a handoff</b></td><td>New session in the same worktree with a written handoff. The chat is never replayed.</td><td><b>Move to Home</b> / <b>Move to Cloud</b>.</td></tr>
+</tbody></table>
+<h4>N182 Any coding agent (merge 6f0479d)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>ACP client</b></td><td>Talks the Agent Client Protocol over the agent's input and output: start, prompt, updates, permission requests, cancel, resume {R:src-tauri/src/code/acp.rs}.</td><td><b>Agent</b> chip.</td></tr>
+<tr><td><b>Shipped presets</b></td><td>Pi (through pi-acp), OpenCode and Gemini CLI.</td><td>Same chip.</td></tr>
+<tr><td><b>Approvals</b></td><td>Permission requests become Allow / Deny cards on the PC, phone and other PCs. Accept edits lets edits through. Auto lets everything through, in a worktree only.</td><td>Automatic.</td></tr>
+<tr><td><b>Pi safety files</b></td><td>Pi has no approval step. Omnex copies ask-first.ts and an Ask-mode edit check into the session folder, kept out of Git.</td><td>Automatic with Pi.</td></tr>
+<tr><td><b>Same meters</b></td><td>Tokens, context and time show where Claude sessions show them. ACP sessions get the N183 check too.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>N183 Proof before done (merge 7d04729)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Check command</b></td><td>One per Code environment, suggested from the project files {R:git:e8a2ff0}.</td><td><b>Set a check</b>.</td></tr>
+<tr><td><b>One-time OK</b></td><td>An unknown command never runs. A changed, imported or phone-sent command needs a new OK.</td><td><b>Save and allow</b> / <b>Allow this check</b>.</td></tr>
+<tr><td><b>Run and retry</b></td><td>Runs in the session's worktree after the agent stops. Up to 3 failures go back to the agent. 10-minute time-out.</td><td>Automatic.</td></tr>
+<tr><td><b>Weakened-test guard</b></td><td>Refuses a pass when test files were deleted, tests or assertions dropped, skips added, or <code>assert!(true)</code> appears.</td><td>Automatic.</td></tr>
+<tr><td><b>Honest labels</b></td><td>"Done ✓" only with a passing check, on the Code page, the Overview board and the phone. Automation tasks show "✓ Checked" only when their checks ran and passed.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>N184 Plan in the cloud, build at home and N185 Router that learns (merge b9d2c32)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Planner steps</b></td><td>The planner writes steps that name files, the change and a check (exists, contains, or the approved project check). A bad plan goes back once, then the run stops {R:git:481d75d}.</td><td><b>Plan and build</b> card.</td></tr>
+<tr><td><b>One step at a time</b></td><td>The builder sees and may write only that step's files. After two failed checks the files are put back and the step goes to the planner's AI.</td><td>Automatic.</td></tr>
+<tr><td><b>Savings line</b></td><td>Dollars saved against an all-planner run, steps built at home, cloud plan use.</td><td>After a run.</td></tr>
+<tr><td><b>Local-only guard</b></td><td>A local-only project with a cloud AI is refused before any call. Nothing goes out, not even the plan.</td><td>Automatic.</td></tr>
+<tr><td><b>Learned routing</b></td><td>Counts pass and fail per AI and job type (code, translate, summarize, general) from checks and the benchmark. Trusted after 20 results. Picks the cheapest AI whose Wilson lower estimate beats the target {R:src-tauri/src/route_learn.rs}.</td><td>Auto pick, on by default.</td></tr>
+<tr><td><b>Move up a level</b></td><td>Two failed checks in a row move that job to the next AI by price. With Local-First on, the cloud still needs your OK. A thumbs vote counts a quarter.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>N201 Checks on every change and N202 Speed budgets (merge 9125e72)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>GitHub checks</b></td><td>Web build and UI tests, Rust on Windows and Linux (clippy with warnings as errors, cargo test), the phone app (flutter analyze, flutter test), and one <b>All checks passed</b> job. No secrets, read-only token {R:git:aa6dc43}.</td><td>Every push and pull request.</td></tr>
+<tr><td><b>10 screen tests</b></td><td>Draw real screens for chat, approvals, Library and Improve in a test browser. One deliberately broken test must fail.</td><td><code>node --test tests/ui</code>.</td></tr>
+<tr><td><b>Budgets</b></td><td>Window in 1.5 s, page change in 100 ms, idle memory 400 MB. A 50,000-message test holds the chat list, opening a chat and search to 100 ms {R:git:820ca40}.</td><td>Settings, Updates &amp; about.</td></tr>
+<tr><td><b>Lazy pages</b></td><td>Pages load when opened. Start-up JavaScript fell from 2,060 KB to 1,359 KB {MEAS}. A build over 1,500 KB JavaScript or 300 KB styles fails {R:scripts/speed-budgets.mjs}.</td><td>Automatic in <code>npm run build</code>.</td></tr>
+<tr><td><b>Streamed imports</b></td><td>ChatGPT and Claude exports are read one chat at a time. The import limit rose from 500 MB to 8 GB. A cut-off file keeps the chats before the break.</td><td>Import as usual.</td></tr>
+</tbody></table>
+<h4>N196 Skills manager 2 (merge e5c4566)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Pinned installs</b></td><td>Saves the exact commit and a SHA-256 of every file. Flags a file changed after install. Never follows symbolic links {R:src-tauri/src/skills/guard.rs}.</td><td>Install from AI skills.</td></tr>
+<tr><td><b>Warning list and cost</b></td><td>Shows known risky patterns (the screen says it finds known patterns only) and the token cost.</td><td>Before install.</td></tr>
+<tr><td><b>Update diff</b></td><td>Shows the exact old and new text.</td><td><b>Check for update</b>.</td></tr>
+<tr><td><b>3-skill limit</b></td><td>At most 3 skills on per project. Turning one off is always allowed.</td><td>Code page skills panel.</td></tr>
+<tr><td><b>Test this skill</b></td><td>Runs the graded benchmark without and with the skill on a home model.</td><td><b>Test this skill</b>.</td></tr>
+<tr><td><b>Pi folder</b></td><td>Pi's skills folder is a third place next to Claude Code's and Codex's.</td><td>Automatic.</td></tr>
+</tbody></table>
+<h4>N197 Setup wizard and N198 Tool kits and critics (merge f3a8ba6)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Fixed-rule pick</b></td><td>Recommends Qwen3 1.7B, 4B, 8B, 14B or 30B-A3B: the largest that fits the card (or RAM at a usable speed) and the drive {R:git:b4c8a17}.</td><td><b>Set up home AI</b>.</td></tr>
+<tr><td><b>Verified download</b></td><td>llama.cpp (when missing) and the model, from official pages, with resume and SHA-256.</td><td>Wizard step 3.</td></tr>
+<tr><td><b>Start and test</b></td><td>Starts the engine on a free port (8080 to 8099), connects it and sends one test message.</td><td>Wizard step 4.</td></tr>
+<tr><td><b>Use what runs</b></td><td>A home AI already running (LM Studio, Ollama, llama.cpp) can be used instead.</td><td>Wizard step 2.</td></tr>
+<tr><td><b>Four kits</b></td><td>A kit adds a prompt, saved prompts, MCP tools, skills, Library archives, checks and critics, each once. One kit per project {R:git:5e5bab2}.</td><td>Project, <b>Tool kit</b> tab.</td></tr>
+<tr><td><b>Token warning</b></td><td>Shows the kit's total token cost and warns above 3,000 tokens on 8 GB and 12 GB cards.</td><td>Same tab.</td></tr>
+<tr><td><b>Critics</b></td><td>Bug hunter, Security and Plain-language reader join the Persona Library. The Rust side refuses a critic before the check passes.</td><td>Code page, after a pass.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Engines and Start with Omnex<br><code>device.engines</code></td><td>AI, Connections, <b>Home AI engine</b> card</td><td>No engine saved; Start with Omnex off</td><td>One record per engine kind: program, model, port, context, arguments. Never syncs {R:src-tauri/src/engine.rs}.</td></tr>
+<tr><td>Graphics card mode<br><code>device.gpu_mode</code></td><td><b>Graphics card</b> card, tray</td><td>Code</td><td>Who gets the card {R:src-tauri/src/modes.rs}.</td></tr>
+<tr><td>Auto Game mode<br><code>device.gpu_mode.autoGame</code></td><td>Same card</td><td>Off</td><td>Switch to Game for full-screen games and back.</td></tr>
+<tr><td>Ollama context<br><code>local.ollamaCtx</code></td><td>Local AI Center, <b>Ollama memory</b></td><td>0 (Auto, from Speed)</td><td>Context for every Ollama model, up to each model's limit.</td></tr>
+<tr><td>Learn from results<br><code>router.learn</code></td><td>Multi-AI, Settings</td><td>On</td><td>Auto uses proven pass rates {R:src-tauri/src/route_learn.rs}.</td></tr>
+<tr><td>Pass rate to beat<br><code>router.learnTarget</code></td><td>Same card</td><td>80%</td><td>The lower estimate an AI must beat.</td></tr>
+<tr><td>Check command<br><code>check_cmd</code> / <code>check_ok</code></td><td>Code session, <b>Proof before done</b></td><td>None</td><td>The check and your approval, saved on the Code environment {R:src-tauri/src/code/proof.rs}.</td></tr>
+<tr><td>Home AI server<br>(Code preset)</td><td>Code, <b>Home AI preset</b></td><td><code>http://127.0.0.1:8080</code></td><td>Where Home sessions send requests.</td></tr>
+<tr><td>Project kit<br><code>kit.proj.&lt;id&gt;</code></td><td>Project, <b>Tool kit</b></td><td>None</td><td>The kit that is on. Syncs like the project's persona {R:src-tauri/src/kits.rs}.</td></tr>
+<tr><td>Wizard model folder</td><td>Setup wizard, <b>Change folder</b></td><td><code>%LOCALAPPDATA%\Omnex Home AI</code></td><td>Where the model goes {R:docs/blueprint/QUESTIONS.md}.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Restart Windows. Open Omnex, go to <b>AI</b>, <b>Connections</b>, and press <b>Start</b> on the Home AI engine card. It should reach <b>Ready</b> and answer a chat.</li>
+<li>Ask for a 3,000-word story. Watch <b>This computer, live</b> show high load on the RX 6600.</li>
+<li>Switch the <b>Graphics card</b> mode to Game, then back to Code. Each switch should finish within a minute.</li>
+<li>Run the graded benchmark with two models. Check that both get scores and a verdict.</li>
+<li>Start a Code session on <b>Home</b> with a small task. Press <b>Move to Cloud</b> and check the handoff text.</li>
+<li>Set a check (for example <code>npm test</code>), allow it, and let a session finish. The label should read <b>Done ✓</b> only after the check passes.</li>
+<li>Run a small <b>Plan and build</b> task with a cloud planner and the home builder. Check the savings line.</li>
+<li>Run the setup wizard up to step 2 and check the recommended model fits the card.</li>
+<li>Turn on the Electronics helper kit in a test project. Check its saved prompts and critics appear.</li>
+</ol>
+<p>{AUTO} UI tests: <code>tests/ui/gpuMode.test.mjs</code>, <code>evals.test.mjs</code> {R:tests/ui/evals.test.mjs}, <code>homeAi.test.mjs</code>, <code>acp.test.mjs</code> {R:tests/ui/acp.test.mjs}, <code>proof.test.mjs</code> {R:tests/ui/proof.test.mjs}, <code>planbuild.test.mjs</code>, <code>routeLearn.test.mjs</code>, <code>checks.test.mjs</code>, <code>screens.test.mjs</code>, <code>speedBudgets.test.mjs</code>, <code>skills.test.mjs</code>, <code>setupWizard.test.mjs</code> and <code>kits.test.mjs</code>. Rust tests cover a slow, crashing and never-ready engine, saved RX 6600 and NVIDIA counter samples, every mode switch with fake servers, every grader, replayed ACP transcripts, weakened tests in real git, the 5-step plan, Wilson bounds and the 50,000-message database.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} N175 was checked live with llama.cpp on CPU, not after a real Windows restart. The speed reading stayed at 0 tok/s after an answer {R:docs/blueprint/QUESTIONS.md}.</li>
+<li>N177 was checked live: the RX 6600 showed 94.1% and 92.9% load while a local model wrote 3,000 tokens {MEAS}. AMD and Intel heat and power stay empty on Windows.</li>
+<li>{NT} N179 was checked with a fake Ollama only.</li>
+<li>{NT} N176 was checked with stand-in Strata and ComfyUI servers, not real ComfyUI or a real game. Game pauses Automation, and that switch syncs, so the Mac's automation pauses too.</li>
+<li>N178 was run live: Qwen3.5-4B scored 12/14 at temperature 0 and 11/14 at 1.5, verdict "same" {MEAS}.</li>
+<li>{NT} N181 Home was tested with a stand-in server. Home works with Claude Code only. <b>Open in terminal</b> is hidden for Home sessions.</li>
+<li>N182 is not ticked. Installing Pi and approving from the real phone is your step. The phone still labels ACP sessions "Claude Code". ACP agents cannot use Home.</li>
+<li>N183 runs checks only inside the session's worktree. Docker and WSL sandboxes are not used. Sessions without a worktree show "No check".</li>
+<li>{NT} N184 and N185 were met with fake planners and builders. N184's run history keeps the last 20 runs in memory only.</li>
+<li>N201: the first real GitHub run, and blocking merges on red, are your steps. N202: check real start-up time and memory yourself.</li>
+<li>N197 is not ticked. Its "Done when" needs a friend to finish without help. One real run that downloads a model is still to do.</li>
+<li>{NT} N198's kit tab has not been clicked in the running app.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Home engine manager (N175)", "<b>AI</b> hub, <b>Connections</b>, <b>Home AI engine</b> card, <b>Start</b>"],
+["Graphics card monitor (N177)", "<b>AI</b> hub, <b>Models</b>, <b>This computer, live</b>"],
+["Ollama memory (N179)", "Local AI Center with Ollama picked, <b>Ollama memory</b> card"],
+["Code / Images / Game modes (N176)", "<b>Graphics card</b> card or the tray menu; <span class=\"say\">\"gaming performance\"</span>"],
+["Graded benchmark (N178)", "Local AI Center, <b>Graded benchmark</b>, <b>Run and compare</b>"],
+["Code with the home AI (N181)", "<b>Code</b> hub, <b>Where the AI runs</b> chip set to <b>Home</b>"],
+["Any coding agent (N182)", "<b>Code</b> hub, <b>Agent</b> chip: Pi, OpenCode or Gemini CLI"],
+["Proof before done (N183)", "Code session, <b>Set a check</b>, <b>Save and allow</b>"],
+["Plan in the cloud, build at home (N184)", "<b>Code</b> hub, <b>Queue &amp; autopilot</b>, <b>Plan and build</b>"],
+["Router that learns (N185)", "<b>Chat</b> hub, <b>Multi-AI</b>, <b>Settings</b>, <b>Learn from results</b>"],
+["Speed budgets (N202)", "Settings, <b>Updates &amp; about</b>, speed badges"],
+["Skills manager 2 (N196)", "<b>AI</b> hub, <b>AI skills</b>, <b>Test this skill</b>"],
+["Setup wizard (N197)", "Local AI Center, <b>Set up home AI</b>"],
+["Tool kits and critics (N198)", "Project, <b>Tool kit</b> tab, <b>Turn on</b>"]
+]</script>

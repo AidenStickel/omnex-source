@@ -1,0 +1,648 @@
+{
+  "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
+  "updates": [
+    {
+      "id": "2026-12-28-argus-jarvis-brain",
+      "date": "2026-12-28",
+      "title": "Argus JARVIS brain, part 1",
+      "summary": "Argus understands anything you say and does it with his abilities, no command list: several asks at once, big goals as background jobs, your own files and the offline Wikipedia, long-term memory, the movie-JARVIS manner, HUD panels in two columns and an editable full HUD behind your windows.",
+      "part": "2026-12-28-argus-jarvis-brain.html",
+      "commits": [
+        "2194af2",
+        "3f2ea3c",
+        "1f2e5b5",
+        "464861e",
+        "e1a3672",
+        "cca0a97",
+        "dbef0fc",
+        "1197c14",
+        "b888663",
+        "ce25228",
+        "00107c7",
+        "164dc39",
+        "cdcec8c"
+      ],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
+      "id": "2026-12-28-argus-fast-brain",
+      "date": "2026-12-28",
+      "title": "Argus Fast Brain, step 1",
+      "summary": "Argus understands \"Hey Argus, ...\" any time, gives a \"what's new\" briefing, always says something within a second, stops when you talk over him, ignores his own echo and shows more HUD panels.",
+      "part": "2026-12-28-argus-fast-brain.html",
+      "commits": [
+        "b10df0d",
+        "0822078",
+        "c14f36d",
+        "1d9c18f",
+        "b36596b",
+        "a160a19"
+      ],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
+      "id": "2026-12-28-mute-button",
+      "date": "2026-12-28",
+      "title": "Mute button beside Argus",
+      "summary": "One click really closes the mic, and nothing but you opens it again.",
+      "part": "2026-12-28-mute-button.html",
+      "commits": [
+        "ab98f7d"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
+      "id": "2026-12-28-argus-tools",
+      "date": "2026-12-28",
+      "title": "Argus uses tools",
+      "summary": "Argus checks your calendar, the weather, your PC or your notes before he answers, and can do something only if it is true.",
+      "part": "2026-12-28-argus-tools.html",
+      "commits": [
+        "7777953"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
+      "id": "2026-12-28-hands-2",
+      "date": "2026-12-28",
+      "title": "Hands on screen 2: steadier, surer and fitted to you",
+      "summary": "Windows stay in your hand when the camera blinks, pinching is surer, and a 30-second setup fits it to you.",
+      "part": "2026-12-28-hands-2.html",
+      "commits": [
+        "034340e"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
+      "id": "2026-12-28-live-conversation-1",
+      "date": "2026-12-28",
+      "title": "Live conversation, part 1: hears you the first time",
+      "summary": "The wake phrase works better in noise, words right after it are kept, and Argus waits when your sentence isn't finished.",
+      "part": "2026-12-28-live-conversation-1.html",
+      "commits": [
+        "af0e9f9"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
+      "id": "2026-12-28-argus-brain-2a",
+      "date": "2026-12-28",
+      "title": "Argus Brain 2, part 1: exact answers and everyday wordings",
+      "summary": "Math, units, dates and times are always right and instant, loose wordings reach the right command, and two hidden voice bugs are fixed.",
+      "part": "2026-12-28-argus-brain-2a.html",
+      "commits": [
+        "824cd1a"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
+      "id": "2026-12-28-build-lock-repair",
+      "date": "2026-12-28",
+      "title": "Updates recover from a cut-off build",
+      "summary": "A build lock left behind by a killed build is cleared after 15 quiet minutes, so the next update no longer waits 4 hours and fails.",
+      "part": "2026-12-28-build-lock-repair.html",
+      "commits": [
+        "987d788"
+      ],
+      "status": "Built on the local auto branch. Not live yet: updates run the scripts on branch overhaul, which needs your OK to take this change."
+    },
+    {
+      "id": "2026-12-28-automation-widget",
+      "date": "2026-12-28",
+      "title": "Floating Automation button",
+      "summary": "A small button you can drag to any monitor: automation on or off, a switch, and what it is working on.",
+      "part": "2026-12-28-automation-widget.html",
+      "commits": [
+        "674be02"
+      ]
+    },
+    {
+      "id": "2026-12-28-beginner-glove-guide",
+      "date": "2026-12-28",
+      "title": "Beginner glove guide: one no-solder test glove",
+      "summary": "A 39-page step-by-step PDF for building, flashing and connecting one glove with push-on wires and no soldering.",
+      "part": "2026-12-28-beginner-glove-guide.html",
+      "commits": [
+        "bdd88a3"
+      ]
+    },
+    {
+      "id": "2026-12-28-voice-fixes",
+      "date": "2026-12-28",
+      "title": "Voice fixes: every word said, safe fallbacks, checked long replies",
+      "summary": "Kokoro no longer skips words, a bad main-voice take falls back to Kokoro, and long replies are checked sentence by sentence.",
+      "part": "2026-12-28-voice-fixes.html",
+      "commits": [
+        "2174812",
+        "e5e506c",
+        "b8130a9"
+      ]
+    },
+    {
+      "id": "2026-12-28-smart-pick",
+      "date": "2026-12-28",
+      "title": "Home ask box, Smart pick and a model chip; Mock AI and Roadmap page removed",
+      "summary": "Ask from Home with Smart pick choosing the model; the fake Mock AI is gone from the app and the Roadmap page is gone.",
+      "part": "2026-12-28-smart-pick.html",
+      "commits": [
+        "f8dbc75",
+        "fa22d4a",
+        "f7982ec"
+      ]
+    },
+    {
+      "id": "2026-12-28-muted-mic",
+      "date": "2026-12-28",
+      "title": "Muted-mic warning",
+      "summary": "Omnex warns you when the microphone sends pure silence, which usually means it is muted at the mic.",
+      "part": "2026-12-28-muted-mic.html",
+      "commits": [
+        "56a03c9"
+      ]
+    },
+    {
+      "id": "2026-12-28-argus-flicker",
+      "date": "2026-12-28",
+      "title": "Argus flicker fix: a conversation keeps him awake in quiet hours",
+      "summary": "Argus no longer flickers or replays his boot-up between sentences during quiet hours.",
+      "part": "2026-12-28-argus-flicker.html",
+      "commits": [
+        "018286c"
+      ]
+    },
+    {
+      "id": "2026-12-28-pill-tabs",
+      "date": "2026-12-28",
+      "title": "Pill Tabs redesign: Clean Slate A, 9 hubs and hover menus",
+      "summary": "A new app shell with pill tabs, hover menus and a 9-hub map; Home, Chat, Argus, Camera, Code, Library, AI, System and Settings restyled.",
+      "part": "2026-12-28-pill-tabs.html",
+      "commits": [
+        "6b19dbb",
+        "fa22d4a",
+        "f86cd22",
+        "08f6b72",
+        "3475b11",
+        "4e1c0c3",
+        "23cdec5"
+      ]
+    },
+    {
+      "id": "2026-12-27-spotify",
+      "date": "2026-12-27",
+      "title": "Spotify for Argus",
+      "summary": "Sign in to Spotify once and Argus plays, controls, queues and shows your music by voice, gesture, HUD and cards.",
+      "part": "2026-12-27-spotify.html",
+      "commits": [
+        "2549829",
+        "813af5f"
+      ]
+    },
+    {
+      "id": "2026-12-27-gloves",
+      "date": "2026-12-27",
+      "title": "Smart gloves: glove-ready Omnex, simulator and build guides",
+      "summary": "Omnex can pair DIY smart gloves over the local network, with a simulator, calibration, haptics, the Smart Glove Guide and a flex build sheet.",
+      "part": "2026-12-27-gloves.html",
+      "commits": [
+        "5c6f791",
+        "7d523d4",
+        "07d1a35"
+      ]
+    },
+    {
+      "id": "2026-12-27-clap-switch",
+      "date": "2026-12-27",
+      "title": "Clap switch, quick-brain warm-up and camera self-heal",
+      "summary": "A Clap twice to wake switch, start-up warms qwen3:4b, and the camera rebuilds its models after a broken-graph error.",
+      "part": "2026-12-27-clap-switch.html",
+      "commits": [
+        "aeb2c2d",
+        "c91635d"
+      ]
+    },
+    {
+      "id": "2026-12-27-hud-protocols",
+      "date": "2026-12-27",
+      "title": "Full HUD, voice-built dramatic protocols and more JARVIS wit",
+      "summary": "A full heads-up display on every monitor, protocols you build by voice, and more JARVIS-style lines.",
+      "part": "2026-12-27-hud-protocols.html",
+      "commits": [
+        "0880d0d",
+        "5429ffb"
+      ]
+    },
+    {
+      "id": "2026-12-27-awareness",
+      "date": "2026-12-27",
+      "title": "Awareness, screen watching, show and act, and a private day log",
+      "summary": "Argus notices your calendar, mail, network, drives, weather and news, watches the screen gently, acts on what you hold up, and keeps a private day log.",
+      "part": "2026-12-27-awareness.html",
+      "commits": [
+        "63209f6",
+        "074851a"
+      ]
+    },
+    {
+      "id": "2026-12-27-hands-on-screen",
+      "date": "2026-12-27",
+      "title": "Hands on screen",
+      "summary": "Glowing cyan hand skeletons on all four monitors that click, move, resize, minimize and close windows.",
+      "part": "2026-12-27-hands-on-screen.html",
+      "commits": [
+        "cc18a29",
+        "3a83581"
+      ]
+    },
+    {
+      "id": "2026-12-27-understanding",
+      "date": "2026-12-27",
+      "title": "Understanding any wording: 68.8% to 80.5%, and offline facts",
+      "summary": "A quick local model understands new wordings, the test score rose to 80.5%, and quick facts stay offline.",
+      "part": "2026-12-27-understanding.html",
+      "commits": [
+        "ac66886",
+        "8a5cd15"
+      ]
+    },
+    {
+      "id": "2026-12-27-ready-on-open",
+      "date": "2026-12-27",
+      "title": "Ready on open, shut down on close",
+      "summary": "Opening Omnex starts voice, both brains, Argus, the camera, sync and lights; a full quit stops what Omnex started.",
+      "part": "2026-12-27-ready-on-open.html",
+      "commits": [
+        "4b0d1d7",
+        "250a90b"
+      ]
+    },
+    {
+      "id": "2026-12-27-hearing-brain",
+      "date": "2026-12-27",
+      "title": "Better hearing and a smarter quick brain",
+      "summary": "small.en speech recognition with Parakeet, hearing guards, and qwen3:4b as the quick brain with a fallback ladder.",
+      "part": "2026-12-27-hearing-brain.html",
+      "commits": [
+        "cfa3bf7",
+        "00bb102",
+        "0b555b9"
+      ]
+    },
+    {
+      "id": "2026-12-27-popup-cards",
+      "date": "2026-12-27",
+      "title": "Argus popup cards",
+      "summary": "Cards for welcome home, now playing, while you were away, system status, timers, answers, weather, alerts and what Argus is doing.",
+      "part": "2026-12-27-popup-cards.html",
+      "commits": [
+        "14beced",
+        "a5333cd"
+      ]
+    },
+    {
+      "id": "2026-12-27-welcome-home",
+      "date": "2026-12-27",
+      "title": "Clap to wake and \"wake up, daddy's home\"",
+      "summary": "Clap twice or say the phrase: Argus welcomes you, plays a song, sweeps the lights and briefs you on what you missed; the camera turns on or off by voice.",
+      "part": "2026-12-27-welcome-home.html",
+      "commits": [
+        "7d5d006",
+        "d7238cd",
+        "5b574e1",
+        "09f09b2"
+      ]
+    },
+    {
+      "id": "2026-12-27-local-ai-setup",
+      "date": "2026-12-27",
+      "title": "One-press local AI setup",
+      "summary": "One button finds the best local models for this PC, explains the fit, installs them and wires up every feature.",
+      "part": "2026-12-27-local-ai-setup.html",
+      "commits": [
+        "5a6b8b0",
+        "9f02210"
+      ]
+    },
+    {
+      "id": "2026-12-27-gesture-doctor",
+      "date": "2026-12-27",
+      "title": "Gesture doctor",
+      "summary": "Omnex learns from missed gestures, trains personal models for all 8 hand gestures and shows why a gesture failed.",
+      "part": "2026-12-27-gesture-doctor.html",
+      "commits": [
+        "60ddced"
+      ]
+    },
+    {
+      "id": "2026-12-27-backup",
+      "date": "2026-12-27",
+      "title": "Backup button and the new-PC guide",
+      "summary": "Settings, Backup copies everything onto a drive with a manifest and RESTORE.md; a 19-page guide covers moving to a new PC.",
+      "part": "2026-12-27-backup.html",
+      "commits": [
+        "217f61b"
+      ]
+    },
+    {
+      "id": "2026-12-27-conversation",
+      "date": "2026-12-27",
+      "title": "Smarter conversation",
+      "summary": "Small talk, a local brain for chat, follow-ups, learning and ratings; Argus answers like JARVIS.",
+      "part": "2026-12-27-conversation.html",
+      "commits": [
+        "533f661"
+      ]
+    },
+    {
+      "id": "2026-12-27-monitor-moves",
+      "date": "2026-12-27",
+      "title": "Camera monitor moves",
+      "summary": "Send Argus to any monitor by looking and pinching, holding up fingers, pointing, or having him follow you.",
+      "part": "2026-12-27-monitor-moves.html",
+      "commits": [
+        "41a57da",
+        "a227470"
+      ]
+    },
+    {
+      "id": "2026-12-27-argus-parts",
+      "date": "2026-12-27",
+      "title": "Argus's five parts: Talk, Control, Guardian, Hands and Mind",
+      "summary": "Briefings and personality, lights and protocols, PC health and security, operating apps, and memory, research and building.",
+      "part": "2026-12-27-argus-parts.html",
+      "commits": [
+        "ac6a66b",
+        "6da0258",
+        "9f06e61",
+        "0e48dd2",
+        "4f9a552",
+        "99ed593"
+      ]
+    },
+    {
+      "id": "2026-12-27-argus",
+      "date": "2026-12-27",
+      "title": "Argus, the hologram companion; quiet mode; lessons without lag",
+      "summary": "A holographic desktop companion beside CRT Bot, quiet mode by voice, and lessons that speak whole sentences without lag.",
+      "part": "2026-12-27-argus.html",
+      "commits": [
+        "78b6c4c",
+        "ccc7a00",
+        "c38e450",
+        "2e37fdb",
+        "3272b37",
+        "a227470"
+      ]
+    },
+    {
+      "id": "2026-12-27-gestures-hub",
+      "date": "2026-12-27",
+      "title": "Gestures hub",
+      "summary": "The Camera page gets a guide by activity, practice, reliability, multi-action gestures, context, profiles, a quick menu and voice.",
+      "part": "2026-12-27-gestures-hub.html",
+      "commits": [
+        "c8b81ba"
+      ]
+    },
+    {
+      "id": "2026-12-27-docs",
+      "date": "2026-12-27",
+      "title": "New guides and design books",
+      "summary": "The Argus Guide, the complete index, the 10-look overhaul book, the finalists book and the end-goal plan.",
+      "part": "2026-12-27-docs.html",
+      "commits": [
+        "ca6aa53",
+        "44e4f54",
+        "7c25fce",
+        "26f6132"
+      ]
+    },
+    {
+      "id": "2026-12-26-camera-companion-next",
+      "date": "2026-12-26",
+      "title": "Camera page regroup, hands-free mouse, more people, phone and desktop life",
+      "summary": "A tidier Camera page with a gesture manager, finger and head mouse, multi-person modes, window climbing, memory, lessons, phone features and calibration fixes.",
+      "part": "2026-12-26-camera-companion-next.html",
+      "commits": [
+        "37626fc",
+        "46864b2",
+        "2a2cc6a",
+        "64c405b",
+        "0029cbf",
+        "4cbd5a6",
+        "9f6957d",
+        "af72039"
+      ]
+    },
+    {
+      "id": "2026-12-26-camera",
+      "date": "2026-12-26",
+      "title": "The camera: webcam page, tracking, games and calibration",
+      "summary": "Presence, gestures, show-and-ask, scanning, expressions, 8 camera games, self-improving tracking, Calibrate camera and voice calibration.",
+      "part": "2026-12-26-camera.html",
+      "commits": [
+        "b1d9527",
+        "2227288",
+        "7462c27",
+        "a3d051f",
+        "a3a963c",
+        "ce4d0cc",
+        "2d049bb",
+        "f434d0d",
+        "83ea1fa"
+      ]
+    },
+    {
+      "id": "2026-12-26-companion",
+      "date": "2026-12-26",
+      "title": "The companion: CRT Bot, moods, games, lyrics and Tune everything",
+      "summary": "An animated desktop companion with voice commands, AI status alerts, a chat page, 29 moods, 13 games, lyrics in his bubble, a talk slider and over 1,000 live settings.",
+      "part": "2026-12-26-companion.html",
+      "commits": [
+        "1c92fd9",
+        "dbbd930",
+        "813914e",
+        "cc23c01",
+        "bb03d3c",
+        "10136bb",
+        "b5652a2",
+        "3432d0b",
+        "42f1d34",
+        "65211a8",
+        "2d049bb",
+        "5af2cbd",
+        "8f26049"
+      ]
+    },
+    {
+      "id": "2026-12-26-redesign-skills-setup",
+      "date": "2026-12-26",
+      "title": "Redesign, local AI skills and New PC setup",
+      "summary": "Linear Pro and Notion Workspace looks with a one-menu shell (now under Classic looks), Agent Skills for local models, and a New PC setup checklist.",
+      "part": "2026-12-26-redesign-skills-setup.html",
+      "commits": [
+        "7c6e322",
+        "d80d917",
+        "42aea0a",
+        "ea52cab",
+        "c779b92",
+        "34f452b",
+        "a938b7c",
+        "60820a2"
+      ]
+    },
+    {
+      "id": "2026-12-25-voice-extras",
+      "date": "2026-12-25",
+      "title": "Voice extras and the Self-improve autopilot",
+      "summary": "Voice analytics, health, panel buttons, live view, history, quiet hours, benchmarks, tips and an autopilot that improves voice while you are away.",
+      "part": "2026-12-25-voice-extras.html",
+      "commits": [
+        "319be5e",
+        "7feb290",
+        "44b0957",
+        "f2149ed",
+        "ad2c797",
+        "9496010"
+      ]
+    },
+    {
+      "id": "2026-12-25-meaning-ladder",
+      "date": "2026-12-25",
+      "title": "The voice meaning ladder and self-teaching",
+      "summary": "Synonyms, PC context, meaning-match, a home-AI step, \"Did you mean\", learning from corrections and \"train yourself\".",
+      "part": "2026-12-25-meaning-ladder.html",
+      "commits": [
+        "1f08d25",
+        "1651861",
+        "886513e",
+        "d5029a2",
+        "6459542",
+        "3759a67",
+        "4f09aca",
+        "20e7cf2",
+        "ae18321"
+      ]
+    },
+    {
+      "id": "2026-12-25-downloads",
+      "date": "2026-12-25",
+      "title": "Downloads bar and page; mic and speaker pickers",
+      "summary": "One queue for everything Omnex downloads, with an always-on bottom bar, speed limit and Game-mode hold, plus mic and speaker pickers, mic boost and a switch for every voice feature.",
+      "part": "2026-12-25-downloads.html",
+      "commits": [
+        "fca7c8e",
+        "ed20ef4"
+      ]
+    },
+    {
+      "id": "2026-12-25-phone-voice",
+      "date": "2026-12-25",
+      "title": "Phone voice 9.5",
+      "summary": "Offline phone commands, a wake word trained on your voice, phone app control and streamed replies.",
+      "part": "2026-12-25-phone-voice.html",
+      "commits": [
+        "aef7103",
+        "5cd2e0b"
+      ]
+    },
+    {
+      "id": "2026-12-25-voice-control-3",
+      "date": "2026-12-25",
+      "title": "Voice control 3, the Voice page, model slots and the portable brain",
+      "summary": "Fast, accurate voice that never gets stuck and asks again; one Voice page; a model per voice task; a brain that carries over between models; a pronunciation list.",
+      "part": "2026-12-25-voice-control-3.html",
+      "commits": [
+        "a23bcbd",
+        "3a526b1",
+        "83d7d5f",
+        "64edece",
+        "2f673e7",
+        "1f70c71"
+      ]
+    },
+    {
+      "id": "2026-12-24-voice-control",
+      "date": "2026-12-24",
+      "title": "Voice control: wake phrase, 204 commands, custom commands, Voice Library and Voice Studio",
+      "summary": "\"Hey Omnex\" voice control with local hearing, unlimited and custom commands, a voice library and a local Voice Studio.",
+      "part": "2026-12-24-voice-control.html",
+      "commits": [
+        "4ac873a",
+        "95f15de",
+        "c723b13",
+        "b441182",
+        "0a7fe4c",
+        "0a686ab",
+        "aeff581",
+        "360891c"
+      ]
+    },
+    {
+      "id": "2026-12-24-installs",
+      "date": "2026-12-24",
+      "title": "Installs redesign and local voice software",
+      "summary": "The Installs page in the Launcher look, game and app tools, install locations, and verified local voice software.",
+      "part": "2026-12-24-installs.html",
+      "commits": [
+        "e8a6adc",
+        "81aa1c8",
+        "ff998d6"
+      ]
+    },
+    {
+      "id": "2026-12-24-home-ai",
+      "date": "2026-12-24",
+      "title": "Home AI and coding: engine manager, Code with home AI, any coding agent",
+      "summary": "Start and watch the home AI, graphics modes, a graded benchmark, Cloud/Home coding, ACP agents, proof before done, a learning router, checks and speed budgets, skills manager 2, the setup wizard and tool kits.",
+      "part": "2026-12-24-home-ai.html",
+      "commits": [
+        "5cf083a",
+        "c29e577",
+        "d8f143e",
+        "d901f84",
+        "9aac05b",
+        "6f0479d",
+        "7d04729",
+        "b9d2c32",
+        "9125e72",
+        "e5c4566",
+        "f3a8ba6"
+      ]
+    },
+    {
+      "id": "2026-12-24-knowledge-improve",
+      "date": "2026-12-24",
+      "title": "Knowledge, Improve, search, devices and Build itself",
+      "summary": "Offline library answers, the Learn button, learning from browsing, the Improve page and its tracks, search everything, phone trust, local voice and eyes, Omnex as a tool, home AI on every device and Build itself.",
+      "part": "2026-12-24-knowledge-improve.html",
+      "commits": [
+        "f1fa996",
+        "00cdc0a",
+        "873a529",
+        "5e184b1",
+        "aa003b6",
+        "7ea5d25",
+        "dbc7326",
+        "8ba9a47",
+        "fbaa9f0",
+        "81acfcf",
+        "776f7d6",
+        "d1bd223"
+      ]
+    },
+    {
+      "id": "2026-12-24-blueprint-fixes",
+      "date": "2026-12-24",
+      "title": "Overhaul start: blueprint patches and the first fixes",
+      "summary": "Patches 0001-0004 (home AI fixes, ComfyUI, Library, Learn), \"Are you sure?\" waits for a real yes, and start-up and settings fixes.",
+      "part": "2026-12-24-blueprint-fixes.html",
+      "commits": [
+        "9d98b22",
+        "df65a2e",
+        "c68dc9e",
+        "e4436ff",
+        "9991b0b"
+      ]
+    }
+  ]
+}

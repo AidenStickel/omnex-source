@@ -1,0 +1,73 @@
+<section>
+<h2 id="ready">24. Ready on open, shut down on close, and local AI setup</h2>
+<p class="grp-intro">The owner asked: "When I open Omnex I want everything to start up ready to use." Then the opposite on close: "everything that needs Omnex closes, to save usage" [80]. Both are built, plus one-press local AI setup and the offline Wikipedia [80], [82], [85].</p>
+
+<h3>24.1 Ready on open: the boot checklist</h3>
+<ol class="steps">
+<li>About 1.5 s after Omnex opens, six start chains run side by side [80].</li>
+<li>Argus comes out, voice control listens for the wake word and camera tracking turns on (unless the camera is forced off) [80].</li>
+<li>A panel titled <b>"Systems coming online"</b> appears beside Argus with live rows: Voice, Brain, Camera, Sync and Lights, each &#10003; or &#10007; with a reason [80].</li>
+<li>When every row is done (or after 4 minutes) the panel stays 15 s [80].</li>
+<li>Argus says <span class="reply">"All systems ready, sir."</span> or <span class="reply">"Systems ready, sir, except Voice and Lights."</span> [80].</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:16%">Chain</th><th>What starts</th><th style="width:28%">Already running means</th><th style="width:11%">Time limit</th></tr></thead>
+<tr><td>Speech</td><td>The speech server</td><td>Port 8081 answers</td><td>40 s</td></tr>
+<tr><td>Argus's voice</td><td>The Orpheus model, then the voice API</td><td>Port 8094, then 8095</td><td>90 s each</td></tr>
+<tr><td>Brain</td><td>Ollama, then the quick model, then the smart model</td><td>Ollama answers; the model is loaded</td><td>40 s; 300 s per model</td></tr>
+<tr><td>Docker</td><td>Docker Desktop (the sync server)</td><td>Docker Desktop runs</td><td>120 s</td></tr>
+<tr><td>Tailscale</td><td>The Tailscale app</td><td>Tailscale runs</td><td>30 s</td></tr>
+<tr><td>Lights</td><td>SignalRGB in low graphics-memory mode</td><td>SignalRGB runs</td><td>40 s</td></tr>
+</table>
+<ul class="tight">
+<li>The models wait up to 2 minutes for the voice model. The graphics card goes to Orpheus first, so it does not land on the processor and speak too slowly [80].</li>
+<li>Loaded models get a 15-minute keep-alive, renewed every 4 minutes, only for models Omnex loaded [80].</li>
+<li>A failure is one short line. It never blocks the app [80].</li>
+<li>Omnex never downloads anything to start up. A missing model says so [80].</li>
+<li>The Brain chain uses <code>start-ollama-fast.cmd</code> beside ollama.exe when it exists, else the Ollama app, else <code>ollama serve</code> [80]. Chapter 19.3 explains why the fast launcher matters [70].</li>
+<li>The boot warms the same quick model as Talk, qwen3:4b by default, and the smart model qwen4:35b-a3b [13], [81].</li>
+<li>Ready on open never runs in a test copy of Omnex. A test copy has its own data folder [80], [81].</li>
+</ul>
+
+<h3>24.2 Shut down on close</h3>
+<ul class="tight">
+<li>The window's X fully quits. It does not hide to the tray [80].</li>
+<li>If something is busy (a download, a build or the welcome song), Omnex asks once: <span class="reply">"A download is still running. Close anyway?"</span> with <b>Close</b> and <b>Keep running</b> [80].</li>
+<li>On quit the camera turns off at once. Downloads pause and resume on the next open [80].</li>
+</ul>
+<table class="sm">
+<thead><tr><th style="width:18%">Switch (device.shutdown.)</th><th>What it does</th></tr></thead>
+<tr><td>ollama</td><td>Unloads every model, then quits Ollama [80].</td></tr>
+<tr><td>lmstudio</td><td>Only when LM Studio is open: unloads its models, stops its server and closes it politely [80].</td></tr>
+<tr><td>voice</td><td>Ends the known server on each voice port (8081, 8090&ndash;8092, 8094, 8095). Never Omnex or an unknown program [80].</td></tr>
+<tr><td>docker</td><td>Stops Docker Desktop [80].</td></tr>
+<tr><td>tailscale</td><td>Runs <code>tailscale down</code> and remembers it, so the next open runs <code>tailscale up</code> [80].</td></tr>
+<tr><td>testCopy</td><td>Closes another running copy of Omnex [80].</td></tr>
+<tr><td>camera, jobs</td><td>Camera off at once; downloads paused until the next open [80].</td></tr>
+<tr><td>quitOnClose, askBusy, on</td><td>The X quits; the busy question; the master switch [80].</td></tr>
+</table>
+<p class="small">Every switch defaults to on [81]. SignalRGB keeps running [80]. With a part switched off, only what Omnex itself started for it is stopped [80]. A test copy never shuts anything down [80].</p>
+<div class="how"><b>Where:</b> Settings &rarr; <b>Startup</b> holds every open and close switch, the five start commands, the live list, <b>Start everything now</b> and <b>Stop what Omnex started</b> [80].</div>
+
+<h3>24.3 One-press local AI setup</h3>
+<ol class="steps">
+<li>Open <b>Local AI Center</b> &rarr; <b>Best models for this PC</b> &rarr; <b>Find the best models</b>. Or say <span class="say">"set up my local AI"</span>, <span class="say">"find the best models for my PC"</span> or <span class="say">"check for better local models"</span> [82].</li>
+<li>Omnex reads your hardware: processor, RAM, graphics card and its memory, drives and free space [82].</li>
+<li>It picks the best model for each feature from a built-in list of 44 entries, plus an online check {NET} [82].</li>
+<li>Each pick shows its strengths, weaknesses and how it fits your PC [82].</li>
+<li>Nothing installs until you press <b>Install and set up</b> [82].</li>
+<li>After install, a real speed and logic test runs. An underperforming model is swapped, up to 2 times [82].</li>
+<li>A monthly check offers upgrades in the Inbox. Nothing changes without a yes [82].</li>
+</ol>
+<p class="small">Features covered: quick and smart brains, coding, hearing, speaking voice, vision, memory search, image generation and offline knowledge [82]. The online check reads ollama.com and Hugging Face, and only when you press the button or the monthly check runs [82]. Old models are deleted only when their own box is ticked [82].</p>
+
+<h3>24.4 The offline Wikipedia</h3>
+<ul class="tight">
+<li>The Library holds the English Wikipedia "mini" edition, which keeps each article's introduction [85].</li>
+<li>The setup notes list about 18 million articles. The guide writer did not confirm that count from code {ASSUME} [85].</li>
+<li>Conversation answers and quick facts ("who is", "define") use it while knowledge is offline, the default (Chapter 19.4) [71].</li>
+<li>Each lookup waits at most 2.5 s for the search and 2.5 s for the article [71].</li>
+</ul>
+
+<div class="how"><b>Not verified on the real PC:</b> real start times; whether the Ollama app and SignalRGB's launcher accept being ended; LM Studio's polite close; the busy dialog's look; resuming a paused download; real model downloads through one-press {NT} [80], [82].</div>
+</section>

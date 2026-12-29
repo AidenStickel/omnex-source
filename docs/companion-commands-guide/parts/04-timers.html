@@ -1,0 +1,57 @@
+<section class="flow">
+<h2 id="timers">5. Timers</h2>
+<p class="grp-intro">5 commands. Timers are Omnex's own; the companion adds the sign it holds, the wave when one rings and the focus timer's phases.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Remind me at a time</b><span class="ph">remind me at 5 pm to stretch / remind me to stretch at 5 30 pm</span></td><td>Turns the clock time into seconds (today, or tomorrow if it has passed) and starts an Omnex reminder. Remembers it rang, for "I'm back".</td><td>Omnex's reminder line ending "at 5 pm." When it rings: Omnex's notification and voice, and a wave.</td><td>{A:happy}; {A:waving} when it rings</td><td>Times: "5 pm", "5 30 pm", "17 45", "noon", "midnight", "5 in the morning". "At 5" with no am/pm means the next 5 o'clock. These two phrases have no name slot; say them without "Vio," {NV}.</td></tr>
+<tr><td><b>A timer it holds</b><span class="ph">hold a timer for 5 minutes / show a timer for 90 seconds / count down from 10 minutes</span></td><td>Starts Omnex's normal timer. The companion holds a countdown sign ("4:59").</td><td>Sign with "Timer" and the time left. At zero: <b>Time's up!</b> for 6 s.</td><td>{A:waving} then {A:excited} at zero</td><td>Omnex's own "set a timer for 5 minutes" shows the same sign. The sign needs the companion on; this command does not turn it on.</td></tr>
+<tr><td><b>Focus timer (pomodoro)</b><span class="ph">start a focus timer / begin a pomodoro session / pomodoro / focus timer / help me focus</span></td><td>25 minutes of work, then 5 of break, round after round. Turns on Focus mode during work and off during breaks.</td><td><span class="say">"Focus timer: 25 minutes of work, then a 5 minute break. I'll guard quietly&hellip;"</span> Sign "Focus 24:59". At a break: <span class="say">"Break time! Round 1 done. Stretch and drink some water."</span> Back to work: <span class="say">"Back to work: round 2&hellip;"</span></td><td>{A:happy}; a cheer at each break ({A:excited} then {A:happy})</td><td>After a long sleep (laptop lid) it skips ahead without a burst of cheers.</td></tr>
+<tr><td><b>Stop the focus timer</b><span class="ph">stop the focus timer / end the pomodoro / cancel the focus session / stop focusing</span></td><td>Clears the timer and the sign and ends Focus mode.</td><td><span class="say">"Focus timer stopped. Nice work!"</span></td><td>{A:happy}</td><td></td></tr>
+<tr><td><b>Tell me when it finishes</b><span class="ph">tell me when the download finishes / let me know when my jobs are done / ping me when the build is done</span></td><td>Timer or reminder: it waves when it rings. Job, task, automation, queue, agent or build: checks the automation queue every 10 s for up to 6 hours. Anything else: waits for that download (by name, or the next one).</td><td><span class="say">"Okay, I'll tell you when the tasks are done."</span> Later: <span class="say">"All your tasks are done!"</span> or <span class="say">"Blender finished downloading!"</span></td><td>{A:happy}; a cheer when done; {A:worried} if a download fails</td><td>The job watch looks at the automation queue only, not Code sessions {NV}.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="modes">6. Modes</h2>
+<p class="grp-intro">4 commands. A mode changes how it behaves on top of your settings; your saved settings stay, so ending a mode brings everything back. The Companion page shows the mode and an "End &hellip; mode" button.</p>
+<table class="sm">
+<thead><tr><th style="width:13%">Mode</th><th style="width:47%">What changes</th><th>What it says (short / full sentence)</th></tr></thead>
+<tr><td><b>Focus</b></td><td>No sounds, stays put, no reactions, liveliness at most 0.15. Holds its questions (the What's New offer waits).</td><td>"Focus mode. Shh." / "Focus mode: I'll stay still and quiet and save my questions. Say &ldquo;stop focus mode&rdquo; to end it."</td></tr>
+<tr><td><b>Game</b></td><td>Hides and stays silent. When it sees a game start and then close, it ends Game mode by itself.</td><td>"Have fun!" / "Game mode: I'll hide and stay silent until your game closes&hellip;"</td></tr>
+<tr><td><b>Party</b></td><td>Liveliness 1, reactions on, wanders if it was staying put. Dances every 7 s while music plays (every 15 s without).</td><td>"Party time!" / "Party mode: I'll dance to your music&hellip;"</td></tr>
+<tr><td><b>Night</b></td><td>Its sound volume at 40%, sleeps after 2 idle minutes, liveliness at most 0.3.</td><td>"Night mode." / "Night mode: I'll dim down, keep it soft and sleep sooner&hellip;"</td></tr>
+</table>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>A mode</b><span class="ph">focus mode / start game mode / turn on party mode / switch to night mode / gaming mode</span>; also "I want to focus", "sleepy time", "it's late"</td><td>Saves the mode setting; the companion applies it at once.</td><td>The mode's line (table above). Same mode again: <span class="say">"Already in focus mode."</span></td><td>none (the mode's behavior)</td><td>One mode at a time; a new one replaces the old.</td></tr>
+<tr><td><b>Party mode</b><span class="ph">let's party / time to party / party time</span>; while on, just "party"; also "turn up"</td><td>Party mode.</td><td><span class="say">"Party time!"</span></td><td>dances: {A:rare2}</td><td>Bare "party" counts only while the companion is on.</td></tr>
+<tr><td><b>Game mode</b><span class="ph">I'm going to play a game / I'm gonna game / game time</span></td><td>Game mode.</td><td><span class="say">"Have fun!"</span> It hides.</td><td>none (hidden)</td><td>It reappears when the game closes.</td></tr>
+<tr><td><b>End a mode</b><span class="ph">stop focus mode / end party mode / night mode off / back to normal / normal mode / I'm done gaming</span></td><td>Clears the mode.</td><td><span class="say">"Back to normal!"</span> No mode on: <span class="say">"We're in normal mode."</span></td><td>none</td><td>"Good morning" also ends Night mode.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="personality">7. Personality</h2>
+<p class="grp-intro">6 commands. Each saves the matching Companion-page setting.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Be calmer</b><span class="ph">be calmer / act less hyper / chill / calm down / relax</span></td><td>Personality = Calm assistant; liveliness down 0.25.</td><td><span class="say">"Okay, calmer."</span></td><td>{A:happy}</td><td>Calmer means fewer idle moves and slower roaming.</td></tr>
+<tr><td><b>Be more playful</b><span class="ph">be more playful / act sillier / be more fun / liven up</span></td><td>Personality = Playful; liveliness up 0.25.</td><td><span class="say">"Wheee!"</span></td><td>{A:excited}</td><td></td></tr>
+<tr><td><b>Talk less</b><span class="ph">talk less / shorter answers / less talking / keep it short</span></td><td>Answers: Long &rarr; Normal &rarr; Short. Short answers and a 120-character bubble.</td><td><span class="say">"Short answers."</span> At the end: <span class="say">"Already short."</span></td><td>{A:happy}</td><td>Affects its own AI answers (jokes, chat, summaries).</td></tr>
+<tr><td><b>Talk more</b><span class="ph">talk more / longer answers / tell me more stuff</span></td><td>Short &rarr; Normal &rarr; Long (up to five sentences, 600-character bubble).</td><td><span class="say">"Longer answers."</span></td><td>{A:happy}</td><td></td></tr>
+<tr><td><b>Call me a name</b><span class="ph">call me Sam / my name is Sam</span></td><td>Saves "It calls you" and stores "my name" in Omnex's shared memory, so every AI knows it.</td><td><span class="say">"Nice to meet you, Sam!"</span></td><td>{A:waving}</td><td>Up to 3 words. Ignores "call me back / later / maybe / tomorrow". Greetings then use the name.</td></tr>
+<tr><td><b>Rename the companion</b><span class="ph">your name is Pip / I'll call you Pip / change your name to Pip</span></td><td>Saves "Its name" (up to 24 characters). The name becomes an extra wake word and a name you can say first.</td><td><span class="say">"I'm Pip!"</span> Full: <span class="say">"Okay, I'm Pip now. Say &ldquo;Hey Pip&rdquo; to call me."</span></td><td>poof, then {A:surprised}</td><td>Up to 2 words. Clear the box on the page to go back to the character's name.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="pet">8. Pet care</h2>
+<p class="grp-intro">4 commands. "Good job" and "bad" teach the brain what you like.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Play fetch</b><span class="ph">play fetch / fetch the ball / go fetch</span></td><td>Puts a pixel ball beside it. Drag the ball and let go; it runs to where the ball lands and brings it back to your pointer.</td><td><span class="say">"Fetch! Drag the ball and let go, and I'll bring it back. Say stop when you're done."</span> Bubble: <span class="say">"Got it! Throw again? (2)"</span></td><td>{A:excited} on the throw, {A:moving}, {A:happy} at the ball, {A:excited} back with it</td><td>A gentle toss (slow drag) just puts the ball back. "stop" ends it: <span class="say">"Good game! 2 fetches."</span></td></tr>
+<tr><td><b>Good job</b><span class="ph">good job / nice work / great one / good bot / well done / you're awesome / I like that</span> {ON}</td><td>Counts a like for the animation it showed last and raises happiness by 0.1. That move gets picked more often.</td><td><span class="say">"Yay!"</span></td><td>{A:pet} (hearts)</td><td>Resting the mouse on it does the same (petting).</td></tr>
+<tr><td><b>That was bad</b><span class="ph">bad bot / bad companion / that was annoying / don't do that again / naughty</span> {ON}</td><td>Counts a dislike for the animation it showed last.</td><td><span class="say">"Sorry!"</span></td><td>{A:sorry}</td><td>The Behavior panel lists what it likes and avoids; "Reset what it learned" clears it.</td></tr>
+<tr><td><b>Come say hi</b><span class="ph">come say hi / come and say hello / say hi / say hello</span></td><td>Comes to your pointer, then waves.</td><td><span class="say">"Hi!"</span></td><td>{A:moving} then {A:waving}</td><td></td></tr>
+</table>
+</section>

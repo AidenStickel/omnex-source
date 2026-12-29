@@ -1,0 +1,98 @@
+<section>
+<h2 id="understand">19. Hearing, understanding and the quick brain</h2>
+<p class="grp-intro">The owner said Argus "doesn't do a good enough job with its intelligence and understanding like Siri or Echo Dots do" [66]. Three fixes landed on December 27: he understands new wordings, hears better and has a smarter quick brain [66], [68].</p>
+
+<h3>19.1 Understand any wording</h3>
+<p>Before, a sentence had to match one of about 530 fixed phrase patterns. Now the quick local model maps new wordings to real commands [66].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>You say</th><th>He understands</th><th>How</th></tr></thead>
+<tr><td><span class="say">"make it brighter in here"</span></td><td>Brighten the lights [66]</td><td>Rewrite to a plain command</td></tr>
+<tr><td><span class="say">"I can't see anything"</span></td><td>Turn on the lights [66]</td><td>Rewrite, then a confirming pick</td></tr>
+<tr><td><span class="say">"hey august, turn on the lights"</span></td><td>Turn on the lights [66]</td><td>The rest of the sentence after a greeting</td></tr>
+</table>
+<h4>Where the model step sits</h4>
+<ol class="tight">
+<li>Fixed phrases, your corrections and learned phrasings come first. They never reach the model [66].</li>
+<li>Instant conversation routes come next: small talk, "call me", ratings and self-help [66].</li>
+<li>The model step looks at any sentence nothing ran [66], [67].</li>
+<li>The older fallbacks follow: the meaning ladder, "Did you mean...?", "I don't have that command", or the chat brain [66].</li>
+</ol>
+<h4>How the model step decides</h4>
+<ol class="tight">
+<li><b>Remembered:</b> a wording understood before runs at once from memory (200 entries, 30 minutes). After two uses it becomes a learned phrasing that works after a restart with no model call [66].</li>
+<li><b>Rewrite:</b> the quick model rewrites the sentence as a plain command, in strict JSON. The rewrite must share a word with what you said [66].</li>
+<li><b>Confirm:</b> an indirect rewrite also needs a pick from the 16 closest commands. The command runs only when both agree [66].</li>
+<li><b>Checks:</b> details must come from your words ("three" counts as 3). Risky actions keep their confirm rules [66].</li>
+<li><b>Offline-safe:</b> with Ollama off, the setting off, an error, or no answer within 4.5 s, voice control works as before [66].</li>
+<li><b>Silent:</b> nothing extra is said. The command runs like the built-in phrase [66].</li>
+</ol>
+<p class="small">Some actions are never offered to the model: sending to an AI chat, typing, pressing keys, macros, and anything that forgets, deletes, wipes or resets [66].</p>
+<h4>The score</h4>
+<table class="sm">
+<thead><tr><th>Test set: 256 real phrasings in 19 areas</th><th>Rules only</th><th>With the model</th></tr></thead>
+<tr class="pick"><td><b>Overall</b></td><td>68.8% (176)</td><td><b>80.5% (206)</b></td></tr>
+<tr><td>Misheard words (14)</td><td>0%</td><td>85.7%</td></tr>
+<tr><td>Timers (14)</td><td>50%</td><td>78.6%</td></tr>
+<tr><td>Lights (17)</td><td>41.2%</td><td>64.7%</td></tr>
+<tr><td>Apps (28)</td><td>71.4%</td><td>89.3%</td></tr>
+<tr><td>Questions (25)</td><td>76%</td><td>72%</td></tr>
+</table>
+<ul class="tight">
+<li>The model step took a median of 91 ms, and at most 709 ms, on an uncontended run {MEAS} [66].</li>
+<li>Wrong actions rose from 15 to 22 of 256. Most of the 15 are bugs in fixed phrases [66].</li>
+<li>The smart model took 6&ndash;15 s per call, plus 43&ndash;64 s to load. So asking it when unsure is off by default [66].</li>
+<li>The scorer replays recorded answers, so a re-score costs zero tokens: <code>node scripts/understanding-score.mjs</code> [66].</li>
+</ul>
+<p class="small">Source: [66]. The scorer used qwen3:1.7b as the quick model. With qwen3:4b the numbers were not re-measured {INF} [66].</p>
+
+<h3>19.2 Better hearing</h3>
+<p>108 test clips were timed on your PC, clean and with noise [68].</p>
+<table class="sm">
+<thead><tr><th>Setup</th><th>Words wrong, clean</th><th>Words wrong, noisy</th><th>Median</th></tr></thead>
+<tr><td>whisper base.en on the processor (before)</td><td>1.8%</td><td>9.1%</td><td>175 ms</td></tr>
+<tr class="pick"><td><b>whisper small.en on the graphics card (Vulkan)</b></td><td>2.1%</td><td>5.3%</td><td>175 ms</td></tr>
+<tr class="pick"><td><b>Parakeet with hotwords (processor)</b></td><td>2.7%</td><td>4.7%</td><td>209 ms</td></tr>
+<tr class="pick"><td><b>Parakeet + small.en together (best case)</b></td><td>0.9%</td><td>2.7%</td><td>222 ms</td></tr>
+</table>
+<ul class="tight">
+<li>The speech server on port 8081 now runs whisper small.en on the Vulkan build. base.en stays as the fallback. Omnex's own start picks small.en when its file sits beside base.en [68].</li>
+<li>The hearing engine is <code>auto</code>: Parakeet first, the 8081 server as the second opinion [68].</li>
+<li>Without your words as a hint, base.en missed "Argus" in 1 of 4 clips. Hints matter most [68].</li>
+</ul>
+<h4>Hearing guards</h4>
+<p>The owner said the mic "is picking up words that are completely different". Tests showed the mic was fine. The wrong words had five causes, and each now has a guard [69]:</p>
+<table class="sm">
+<tr><td class="nw"><b>Wake hints</b></td><td>Wake phrases now lead the hearing hints. "Hey Argus" had been heard as "Eddie, Argus" [69].</td></tr>
+<tr><td class="nw"><b>Invented words</b></td><td>Whisper's inventions on silence ("Thanks for watching", "You") are dropped when the clip has almost no voice [69].</td></tr>
+<tr><td class="nw"><b>Echo</b></td><td>Earlier sentences of a long answer count as his own echo, not a command [69].</td></tr>
+<tr><td class="nw"><b>Letter soup</b></td><td>Garbled lines and single stray words never go to the chat brain [69].</td></tr>
+<tr><td class="nw"><b>Clipping</b></td><td>A soft limiter keeps the 1.5&times; mic boost under full scale [69].</td></tr>
+</table>
+
+<h3>19.3 The smarter quick brain: qwen3:4b</h3>
+<table class="sm">
+<thead><tr><th>Model</th><th>Logic (10)</th><th>Voice questions (10)</th><th>Speed</th><th>First word</th><th>Card memory</th></tr></thead>
+<tr><td>qwen3:1.7b (before)</td><td>8</td><td>5</td><td>129.2 tokens/s</td><td>46 ms</td><td>1.8 GB</td></tr>
+<tr class="pick"><td><b>qwen3:4b (now)</b></td><td><b>10</b></td><td>7</td><td>66.7 tokens/s</td><td>102 ms</td><td>2.9 GB</td></tr>
+<tr><td>qwen3.5:4b (second choice)</td><td>10</td><td>9</td><td>60.5 tokens/s</td><td>179 ms</td><td>2.9 GB</td></tr>
+</table>
+<ul class="tight">
+<li>Talk's quick model default is now <code>qwen3:4b</code>. Mind's quick model is <code>ollama::qwen3:4b</code> [13], [68].</li>
+<li><b>The fallback ladder:</b> qwen3:4b, then qwen3.5:4b, then qwen3:1.7b. If a model is not pulled yet, the next one answers [14], [68].</li>
+<li><b>The fast Ollama launcher matters.</b> The Ollama tray app ignores the graphics-memory setting. Through the tray app qwen3:4b ran at 12.6 tokens/s. With <code>ollama serve</code> started directly it ran at 70.9 tokens/s {MEAS} [70].</li>
+<li>The launcher is <code>start-ollama-fast.cmd</code> beside ollama.exe. It sets <code>GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM=1</code> and runs <code>ollama serve</code>. It shows no tray icon [70].</li>
+<li>The bench ran through llama.cpp's Vulkan server with the same file. Ready on open uses the fast launcher first (Chapter 24) [68], [80].</li>
+</ul>
+<h4>Graphics card budget (RX 6600, 8 GB)</h4>
+<p>Windows and apps about 1.5 GB, Orpheus 2.05&ndash;2.18 GB, the small.en server 0.5&ndash;0.6 GB and qwen3:4b about 2.9 GB: <b>about 7.0&ndash;7.2 GB of 8.0</b>. The hard model is swapped in for hard questions. Keep LM Studio's models unloaded while Argus runs [68].</p>
+
+<h3>19.4 Facts stay offline</h3>
+<ul class="tight">
+<li><span class="say">"who is Ada Lovelace"</span>, <span class="say">"define entropy"</span> and other quick facts now follow the knowledge setting [71].</li>
+<li>Offline (the default): the offline Wikipedia gives notes and the local model answers in two sentences [71].</li>
+<li>With no local answer he reads the notes. With no notes he says <span class="reply">"I don't have that offline. Say 'look it up online' and I'll check the web."</span> [71].</li>
+<li>Add <span class="say">"..., look it up online"</span>, or set knowledge to web, to use DuckDuckGo and online Wikipedia {NET} [71].</li>
+</ul>
+<div class="how"><b>Not verified:</b> the live voice path for "understand any wording" from the app; your real microphone (all hearing clips were synthetic voices); the window's picker on the two-model check; qwen3:4b speed while Orpheus speaks at the same moment {NT} [66], [68].</div>
+</section>

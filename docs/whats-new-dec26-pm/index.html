@@ -1,0 +1,591 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex: What's New, December 26 Afternoon, 2026</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+.glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
+
+/* ---- What's New, Dec 25-26 ---- */
+.st, .day { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 6px; vertical-align: 1px; line-height: 1.4; white-space: nowrap; }
+.st.live { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.st.build { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.st.plan { color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.st.apk { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+.day.d25 { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.day.d26 { color: #0f5a66; background: #e3f5f7; border: 1px solid #9fd5dc; }
+img.crt { width: 62px; height: 60px; image-rendering: pixelated; border-radius: 3px; background: #16181d; }
+.sechead { display: flex; gap: 10px; align-items: center; margin: 4px 0 6px; }
+.sechead img.crt { width: 78px; height: 75px; flex: none; }
+.sechead p { margin: 0; }
+.strip { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+.strip .t { text-align: center; font-size: 6.9pt; color: #5a6170; break-inside: avoid; }
+.strip .t b { display: block; font-family: Consolas, monospace; font-size: 7.2pt; color: #16181d; }
+.shotimg { width: 100%; border: 1px solid #c9cdd6; border-radius: 5px; display: block; }
+table.glance td { font-size: 8pt; padding: 2.5px 4px; }
+table.glance th { font-size: 7.8pt; }
+table.fix td { font-size: 7.9pt; padding: 2.5px 4px; line-height: 1.3; }
+table.fix th { font-size: 7.7pt; }
+table.fix td:first-child { font-weight: 600; color: #16181d; }
+.say { font-family: Consolas, monospace; font-size: 7.8pt; color: #24324d; }
+.st.done { color: #fff; background: #2a2e37; border: 1px solid #2a2e37; }
+.refs p.intro { padding-left: 0; text-indent: 0; font-size: 8.6pt; margin-bottom: 5px; }
+section.flow > h2:first-child { margin-top: 18px; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Omnex: What's New, December 26 Afternoon</h1><div class="meta">Everything built after the morning guides, from 12:28 to 13:52 on December 26, 2026 &middot; read from the commits and the code on branch <i>overhaul</i> (through 374f832) &middot; written December 26, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one plain record of the camera, companion, phone and tracking work merged on the afternoon of December 26, 2026, with what to try first.<br>
+<b>EX:</b> Six merges added a tidier Camera page with a gesture manager, a hands-free mouse, options for more than one person, a companion that climbs windows and reacts to your apps, memory of you, lessons, and CRT Bot on the phone. A seventh merge fixed 13 of the 15 known tracking limits and partly fixed the other 2. Everything is merged on <i>overhaul</i>, and nothing is published yet. Most of it has not been tried on real hardware.</div>
+
+<div class="kpis">
+<div class="kpi"><b>7</b><span>Merges this afternoon (Part 6, mouse and people, desktop life, memory and lessons, calibration fixes, phone)</span></div>
+<div class="kpi"><b>31</b><span>Built-in gestures in the new gesture manager, plus any you teach</span></div>
+<div class="kpi"><b>476</b><span>Built-in voice commands now: 93 actions and 383 phrase groups (148 companion, 84 camera)</span></div>
+<div class="kpi"><b>13 + 2</b><span>Tracking limits fixed, and partly fixed, out of the 15 in the Tracking guide</span></div>
+</div>
+
+<div class="two">
+<div class="card"><h4>Camera</h4>A regrouped Camera page with six tabs, a Gestures tab where every gesture can be turned on or off, changed or deleted, a finger and head mouse, and four choices for when more than one person is in view. The phone can now be the PC's camera.</div>
+<div class="card"><h4>Companion and phone</h4>CRT Bot stands on your windows, rides them when you drag them and follows you across screens. He reacts to the app in front, reads your screen only when you ask, remembers your routine, teaches lessons with quizzes, and lives on your phone too.</div>
+</div>
+
+<p class="small">Labels: <span class="st live">Merged, not published</span> = merged on <i>overhaul</i>, not in a published version (the released version is still 5.12.0). <span class="nv">not verified live</span> = in the code and its tests, but nobody has tried it on the real desktop, webcam or phone yet. <span class="inf">inference</span> = a conclusion drawn from the code or the notes, not stated in them. <span class="def">default: x</span> = the value before you change it. Phrases in <span class="say">this font</span> are things you can say to voice control. A boxed "Try this first" line in each section is the quickest way to see the new thing work.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. At a glance</span><span class="dots"></span><span class="pg" data-pg="glance">2</span></div>
+<div><span class="t">2. The new Camera page and the gesture manager</span><span class="dots"></span><span class="pg" data-pg="camera">2</span></div>
+<div><span class="t">3. The hands-free mouse</span><span class="dots"></span><span class="pg" data-pg="mouse">3</span></div>
+<div><span class="t">4. More than one person</span><span class="dots"></span><span class="pg" data-pg="people">4</span></div>
+<div><span class="t">5. Desktop life and screen awareness</span><span class="dots"></span><span class="pg" data-pg="desktop">5</span></div>
+<div><span class="t">6. Memory of you</span><span class="dots"></span><span class="pg" data-pg="memory">5</span></div>
+<div><span class="t">7. Lessons</span><span class="dots"></span><span class="pg" data-pg="lessons">6</span></div>
+<div><span class="t">8. CRT Bot on the phone</span><span class="dots"></span><span class="pg" data-pg="phone">6</span></div>
+<div class="sub"><span class="t">Screen &middot; widget &middot; hand-off &middot; check-in &middot; games &middot; PC camera</span></div>
+<div><span class="t">9. Calibration and tracking fixes</span><span class="dots"></span><span class="pg" data-pg="calib">7</span></div>
+<div><span class="t">10. The owner's 10 answers</span><span class="dots"></span><span class="pg" data-pg="answers">8</span></div>
+<div><span class="t">11. Every new voice command</span><span class="dots"></span><span class="pg" data-pg="voice">9</span></div>
+<div><span class="t">12. Not verified live yet</span><span class="dots"></span><span class="pg" data-pg="limits">10</span></div>
+<div><span class="t">13. Docs updated today</span><span class="dots"></span><span class="pg" data-pg="docs">10</span></div>
+<div><span class="t">14. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">11</span></div>
+</div>
+</section>
+
+<section>
+<h2 id="glance">1. At a glance</h2>
+<p>Every new piece from the afternoon, where to find it, and the first thing to try. "Merged" is the time of its merge on <i>overhaul</i>. All of it is <span class="st live">Merged, not published</span>.</p>
+<table class="glance">
+<colgroup><col style="width:25%"><col style="width:8%"><col style="width:33%"><col style="width:34%"></colgroup>
+<thead><tr><th>Feature</th><th>Merged</th><th>Where to find it</th><th>Try this first</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Camera</td></tr>
+<tr><td>Regrouped Camera page (6 tabs, Settings sub-tabs)</td><td>12:28</td><td>Menu &rarr; Chat place &rarr; Camera.</td><td>Open each top tab once: Live, Gestures, Face &amp; body, Games, Scan &amp; record, Settings.</td></tr>
+<tr><td>Gesture manager</td><td>12:28</td><td>Camera &rarr; Gestures.</td><td>Read "What your hands do", then press <b>Try it</b> and wave.</td></tr>
+<tr><td>Hands-free mouse (finger and head) <span class="nv">not verified live</span></td><td>13:02</td><td>Camera &rarr; Gestures &rarr; Hands-free mouse panel; Camera &rarr; Settings &rarr; Hands-free mouse.</td><td>Say <span class="say">finger mouse</span>, point, pinch to click, then say <span class="say">mouse mode off</span>.</td></tr>
+<tr><td>More than one person, face recognition opt-in <span class="nv">not verified live</span></td><td>13:02</td><td>Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person.</td><td>Leave "Only me" on. Say <span class="say">we have company</span> when a guest sits with you.</td></tr>
+<tr><td>Phone as the PC's camera <span class="nv">not verified live</span></td><td>13:52</td><td>Camera &rarr; under the preview &rarr; Camera source.</td><td>Say <span class="say">use my phone camera</span>, then open CRT Bot on the phone.</td></tr>
+<tr class="grp"><td colspan="4">Companion</td></tr>
+<tr><td>Climbs and rides windows; several screens <span class="nv">not verified live</span></td><td>13:09</td><td>Companion page &rarr; Desktop and screen card.</td><td>Say <span class="say">climb that window</span>, then drag the window.</td></tr>
+<tr><td>Screen awareness and help on ask <span class="nv">not verified live</span></td><td>13:09</td><td>Companion page &rarr; Desktop and screen card.</td><td>Open a code editor and wait; then say <span class="say">help me here</span>.</td></tr>
+<tr><td>Memory of you (routine and moments)</td><td>13:10</td><td>Companion page &rarr; Memory of you card, or the Memory tab.</td><td>Say <span class="say">remember that I like green tea</span>, then <span class="say">what do you remember about me?</span></td></tr>
+<tr><td>Lessons (guided and wiki quizzes) <span class="nv">not verified live</span></td><td>13:10</td><td>Companion page &rarr; Lessons card, or the Lessons tab.</td><td>Say <span class="say">show me how to teach a new gesture</span>.</td></tr>
+<tr class="grp"><td colspan="4">Phone</td></tr>
+<tr><td>CRT Bot on the phone, widget, hand-off <span class="nv">not verified live</span></td><td>13:52</td><td>Omnex Mobile &rarr; Home &rarr; CRT Bot; the 3 &times; 1 home-screen widget.</td><td>Step away from the PC for 2 minutes, then open CRT Bot on the phone.</td></tr>
+<tr><td>Remote check-in and pokes <span class="nv">not verified live</span></td><td>13:52</td><td>Phone: CRT Bot screen. PC: Companion page &rarr; Phone card.</td><td>Tap <b>Poke</b> on the phone and watch the PC.</td></tr>
+<tr><td>Phone camera games <span class="nv">not verified live</span></td><td>13:52</td><td>Phone: CRT Bot &rarr; Camera games.</td><td>Play rock paper scissors with "Also on my PC" on.</td></tr>
+<tr class="grp"><td colspan="4">Tracking</td></tr>
+<tr><td>13 limits fixed, 2 partly</td><td>13:51</td><td>Camera calibration, Camera &rarr; Gestures, Camera &rarr; Face &amp; body, Tune everything &rarr; Camera tracking.</td><td>Say <span class="say">calibrate my swipes</span> and swipe the way you normally do.</td></tr>
+</tbody></table>
+<p class="small">Merge times come from the commit log [1].</p>
+</section>
+
+<section class="flow">
+<h2 id="camera">2. The new Camera page and the gesture manager <span class="st live">Merged, not published</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-new-thumbsup.png" alt="CRT Bot new-thumbsup"><p>The owner asked for a more organized Camera page, with categories and tabs, and for gestures he can find, change, turn off and delete. The page now has fewer, clearer tabs, and Gestures is its own tab [2], [4].</p></div>
+
+<h3>The tabs</h3>
+<p>The live preview and the webcam picker stay on the left. The tabs on the right are new. Old tab names still work: a voice command or link that asks for "Show &amp; ask", "Scan" or "Face &amp; moves" opens the new place.</p>
+<table class="sm">
+<colgroup><col style="width:20%"><col style="width:80%"></colgroup>
+<thead><tr><th>Tab</th><th>What is in it</th></tr></thead>
+<tbody>
+<tr><td><b>Live</b></td><td>Show and ask: "What is this?", "Read this", "Show me how this works", your own question. The page opens here.</td></tr>
+<tr><td><b>Gestures</b></td><td>The gesture manager (below), "Your swipes and waves", and the Hands-free mouse panel.</td></tr>
+<tr><td><b>Face &amp; body</b></td><td>Your expressions, Hand signs and moves, and Body and pose. New here: <b>Head-move sensitivity</b> and <b>Body model</b> (Section 9).</td></tr>
+<tr><td><b>Games</b></td><td>The camera games, scores and trophies.</td></tr>
+<tr><td><b>Scan &amp; record</b></td><td>Three sub-tabs: <b>Scan</b>, <b>Record</b> and <b>Call</b>.</td></tr>
+<tr><td><b>Settings</b></td><td>One category at a time on its own row of sub-tabs: <b>General</b>, <b>Tracking</b>, <b>Hands-free mouse</b>, <b>Privacy &amp; cloud</b>, <b>Storage &amp; models</b>, <b>Companion reactions</b> and <b>Coming later</b>. It remembers the last one you opened.</td></tr>
+</tbody></table>
+<p>The header keeps <b>Calibrate camera</b>, <b>Teach a new gesture</b> and the red <b>Force camera off</b> button.</p>
+
+<h3>The gesture manager (Camera &rarr; Gestures)</h3>
+<p>It lists every hand or body trigger the camera acts on outside games: 31 built-in gestures plus the ones you teach.</p>
+<ul class="tight">
+<li><b>8 hand gestures:</b> wave, thumbs up, thumbs down, open palm, swipe left and right, point left and right.</li>
+<li><b>18 signs and moves:</b> OK sign, peace, rock on, pinch, three fingers, heart hands; look left, right and up; arms up, clap, lean in, lean back, stand up; and the air-drawn check, X, circle and arrow.</li>
+<li><b>Finger counts</b> 1 to 5, and your <b>taught gestures</b>.</li>
+</ul>
+<div class="two">
+<div>
+<ul class="tight">
+<li><b>What your hands do:</b> a plain list at the top, such as "Wave: wake Omnex so it listens". The Gestures setting (Off / While I use it / Whenever Omnex runs) sits there too.</li>
+<li><b>Active and Disabled:</b> two lists. <b>Disable</b> and <b>Enable</b> move a gesture between them. You can also drag it.</li>
+<li><b>Edit</b> opens a gesture. Pick its <b>Action</b>: Default, a built-in action (next or previous song, pause or play music, stop Omnex talking, wake Omnex, yes, no, like, dislike, mouse mode on / off, nothing), or <b>Voice command&hellip;</b> to type any command.</li>
+</ul>
+</div>
+<div>
+<ul class="tight">
+<li><b>Sensitivity</b> per gesture: Default, Careful, Normal or Easy. Air drawings use "How clearly you must draw the shape"; head and body moves stay fixed. Air drawings (check, X, circle, arrow) now work everywhere, not only in the drawing game: hold the pen sign still, draw, lift.</li>
+<li><b>Delete</b> hides a built-in. <b>Restore defaults</b> brings every built-in back. <b>Delete for good</b> removes a taught gesture and its examples after you confirm.</li>
+<li><b>Search</b> filters both lists by name, kind or what it does ("pause", "swipe", "thumbs").</li>
+<li><b>Try it:</b> do a gesture and the list highlights it. The line reads, for example, "Saw: Wave. Would run: wake Omnex. Nothing ran."</li>
+</ul>
+</div>
+</div>
+<div class="how"><b>Try this first:</b> open Camera &rarr; Gestures, press <b>Try it</b> and give a thumbs up. Then edit <b>Open palm</b>, set its action to "Stop Omnex talking", and try it again. Say <span class="say">what do my gestures do</span> to hear the list.</div>
+<p class="small">Rules that stay: games ignore these settings. During a tour, swipes move the tour. While Omnex asks a question, thumbs and OK answer yes or no and fingers pick an option, as long as the gesture still has its default action. The old "Sign and move commands: Off / A few / Many" setting and your custom map move into the new settings with no change in behavior.</p>
+</section>
+
+<section class="flow">
+<h2 id="mouse">3. The hands-free mouse <span class="st live">Merged, not published</span> <span class="nv">not verified live</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-pointing.png" alt="CRT Bot pointing"><p>Control the real mouse with your hand or your head. The owner wanted both, switchable, and he wanted it never to grab the mouse by surprise [3]. It works on Windows. On macOS and Linux the buttons are greyed out with "It isn't supported on this OS yet."</p></div>
+
+<div class="two">
+<div class="card"><h4>Finger mouse</h4>
+<ul class="tight">
+<li>Point with your index finger to move the cursor.</li>
+<li>Pinch (thumb + index) and let go to click.</li>
+<li>Pinch and hold to drag; let go to drop.</li>
+<li>Pinch your thumb and middle finger to right-click.</li>
+<li>Index and middle fingers up together, then move up or down, to scroll.</li>
+</ul></div>
+<div class="card"><h4>Head mouse</h4>
+<ul class="tight">
+<li>Move your head (your nose leads) to move the cursor.</li>
+<li>Click with a <b>long blink</b> <span class="def">default: Long blink</span>, a blink, opening your mouth, or holding still (dwell).</li>
+<li>Hold the blink or mouth a little longer to right-click.</li>
+<li>Keep your face in view.</li>
+</ul></div>
+</div>
+
+<h3>Turning it on and off</h3>
+<ul class="tight">
+<li><b>On:</b> hold an open palm up for 2 seconds <span class="def">default: Open palm held 2 s</span>, say <span class="say">mouse mode on</span>, <span class="say">finger mouse</span> or <span class="say">head mouse</span>, or press <b>Finger mouse on</b> or <b>Head mouse on</b> in Camera &rarr; Gestures. Any gesture can also get the "Mouse mode on / off" action.</li>
+<li><b>Off:</b> the same ways, <span class="say">mouse mode off</span>, <b>Turn mouse mode off</b>, or Force camera off. It also turns off by itself after 10 seconds without seeing your hand or face <span class="def">default: 10 s</span>.</li>
+<li>It never starts while the camera is forced off, while Gestures are Off, or during a camera game.</li>
+<li>While it is on, a ring follows the cursor, and every other gesture pauses.</li>
+</ul>
+<div class="how"><b>Settings (Camera &rarr; Settings &rarr; Hands-free mouse):</b> mode <span class="def">default: Finger mouse</span>, the gesture that turns it on (open palm, fist, or none), auto-off (3&ndash;60 s), speed <span class="def">default: 1.2&times;</span>, smoothing <span class="def">default: 50%</span>, acceleration, dead zone, scroll speed, what the head mouse clicks with, and <b>Calibrate the corners</b> for each mode: point at or look at the 4 outer corners of all your screens and hold still a second at each.</div>
+<div class="how"><b>Try this first:</b> say <span class="say">finger mouse</span>. Point at a folder, pinch and let go to click it. Then say <span class="say">mouse mode off</span>. If the cursor can't reach the edges, run <b>Calibrate</b> for the finger mouse.</div>
+</section>
+
+<section class="flow">
+<h2 id="people">4. More than one person <span class="st live">Merged, not published</span> <span class="nv">not verified live</span></h2>
+<p>Before today, anyone in view could trigger gestures. Now you choose, in <b>Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person</b> [3]:</p>
+<table class="sm">
+<colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+<thead><tr><th>Choice</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Only me (main user lock)</b> <span class="def">default: on</span></td><td>Only the person closest to the camera and most centered can use gestures and mouse mode. Others are ignored. It uses no face recognition. The lock follows the same face and switches only when another face is clearly bigger and more centered for a second.</td></tr>
+<tr><td><b>People I set up (face recognition)</b></td><td>Gestures, mouse mode and greetings work only for people you set up. CRT Bot can greet them by name.</td></tr>
+<tr><td><b>Guest mode</b></td><td>When a second person shows up for 2 seconds, gestures pause and CRT Bot keeps it down: <b>Polite</b> (short lines, bubble only) <span class="def">default: Polite</span> or <b>Quiet</b> (no lines). It ends 8 seconds after they leave.</td></tr>
+<tr><td><b>Anyone</b></td><td>Anyone in view can use gestures, like before.</td></tr>
+</tbody></table>
+
+<h3>Face recognition is opt-in</h3>
+<ul class="tight">
+<li>It is off unless you set it up. <b>Set up face recognition</b> opens a step-by-step dialog: what is kept, a name, then 15 quick pictures at five angles, then an honest result.</li>
+<li>Only numbers that describe each picture are kept, on this PC. No pictures are saved. Nothing is synced or sent.</li>
+<li>It uses a general picture model (MediaPipe Image Embedder, 10.9 MB, downloaded once and checked), not a dedicated face-ID model. The dialog says so: it is a convenience, not a lock.</li>
+<li>The result shows a same-person score, the match bar and how many of your pictures pass it. <b>How strict</b> is Easy, Normal or Strict. <b>Test now</b> checks the live face. <b>Delete all face data</b> removes everything at once.</li>
+<li>The privacy text now reads "No face recognition unless you set it up."</li>
+</ul>
+<div class="how"><b>Try this first:</b> keep <b>Only me</b>. When someone sits next to you, say <span class="say">we have company</span> (guest mode). Say <span class="say">only me</span> when they leave. Try face recognition only if you want greetings by name.</div>
+</section>
+
+<section class="flow">
+<h2 id="desktop">5. Desktop life and screen awareness <span class="st live">Merged, not published</span> <span class="nv">not verified live</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-new-binoculars.png" alt="CRT Bot new-binoculars"><p>CRT Bot now lives on your windows and across your screens, and he knows what kind of app you are using. The settings are on a new <b>Desktop and screen</b> card on the Companion page [3].</p></div>
+
+<h3>He sits on and climbs windows</h3>
+<ul class="tight">
+<li>He walks to the side of a window, climbs it, steps onto the title bar and rides it. Drag the window and he moves with it, with no lag.</li>
+<li>Close or minimize the window and he falls onto the next window top below, or onto the taskbar. After a while he steps off by himself.</li>
+<li>He never climbs while a full-screen app is in front, and he gets off when one arrives.</li>
+<li><b>Climb on windows:</b> Off, <b>The window I'm using</b> <span class="def">default: The window I'm using</span>, or Any window. <span class="say">climb that window</span> works even with the setting off.</li>
+</ul>
+
+<h3>He roams your screens</h3>
+<ul class="tight">
+<li><b>Screens:</b> <b>Follow me</b> <span class="def">default: Follow me</span> goes to the screen with your mouse, or the window you use. <b>All screens</b> wanders across every screen. <b>This screen only</b> stays put.</li>
+<li>Between screens that touch, he walks across or hops a small step. Across a gap or a big step, he pops over with a poof.</li>
+</ul>
+
+<h3>Screen awareness</h3>
+<ul class="tight">
+<li><b>Screen awareness:</b> Off, <b>App reactions only</b>, or <b>Reactions + help on ask</b> <span class="def">default: Reactions + help on ask</span>.</li>
+<li><b>App reactions:</b> he knows the kind of app in front (game, code editor, video player, browser, music, chat app) and reacts once in character. In a game he cheers, then stays quiet. With a video he sits to watch, and may doze off.</li>
+<li>He stays quiet in focus or game mode, during quiet hours, while asleep and while voice is busy. A "Never react to" list and your own "program = kind" list are on the card.</li>
+<li><b>Help on ask:</b> say <span class="say">explain this error</span>, <span class="say">help me here</span>, <span class="say">what am I looking at?</span> or <span class="say">what's this?</span> (the screen while the camera is off). He takes one picture of the window in front (or the whole screen, a setting) and the local vision model answers. A blue "Reading screen" eye shows meanwhile. The picture is never saved and never uploaded. There is no cloud fallback.</li>
+</ul>
+<div class="how"><b>Try this first:</b> say <span class="say">climb that window</span> and drag the window around. Then open an error message and say <span class="say">explain this error</span>. Say <span class="say">stop watching my screen</span> to turn reactions off.</div>
+</section>
+
+<section class="flow">
+<h2 id="memory">6. Memory of you <span class="st live">Merged, not published</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-new-clockface.png" alt="CRT Bot new-clockface"><p>CRT Bot learns your routine and remembers moments. Everything is viewable and deletable, and it stays on this PC unless you turn on sync. It uses no AI and no tokens [3].</p></div>
+<div class="two">
+<div>
+<h3>Your routine</h3>
+<ul class="tight">
+<li>He notes when you are at the PC (keyboard, mouse and the camera), the music you play, PC games, camera games and focus minutes. Day logs are kept 8 weeks.</li>
+<li>From the last 28 days he learns your usual start time, break hours, music by time of day, game days and focus hours.</li>
+<li>On the day's first sit-down he may say "You're early today!" or "Later start than usual today." He may offer "Want your usual lo-fi?" when nothing is playing.</li>
+<li>At a usual break hour, after 45+ minutes at the PC, he offers a stretch. At your usual focus times he stays quiet.</li>
+</ul>
+</div>
+<div>
+<h3>Moments</h3>
+<ul class="tight">
+<li>Firsts, wins, new records, streaks and trophies from games; day streaks; songs you liked; finished lessons; and what you tell him ("remember that &hellip;").</li>
+<li>He brings one up <b>Rarely</b> <span class="def">default: Rarely</span> (about once a day), Sometimes, or Never.</li>
+<li>"Remember that &hellip;" also goes into Omnex's shared memory. Forgetting that moment deletes both.</li>
+<li>Routines and the other moments stay separate from the shared memory, so they never feed cloud AI.</li>
+</ul>
+</div>
+</div>
+<p><b>Where:</b> the <b>Memory of you</b> card (a 24-hour chart with your usual start, Learn my routine, Brings up memories) and the Companion page's <b>Memory</b> tab: your routine in words, every moment with &#10005;, Pause or Resume learning, <b>Sync my memory to my other computers</b> <span class="def">default: Off</span>, Export and Delete all.</p>
+<div class="how"><b>Try this first:</b> say <span class="say">remember that I like green tea</span>, then <span class="say">what do you remember about me?</span> After a few days, ask <span class="say">what's my usual start time</span>. Say <span class="say">forget that</span> right after he brings something up.</div>
+</section>
+
+<section class="flow">
+<h2 id="lessons">7. Lessons <span class="st live">Merged, not published</span> <span class="nv">not verified live</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-new-reading.png" alt="CRT Bot new-reading"><p>Two kinds of lessons: guided help that walks you through Omnex, and lessons from your offline wikis with spoken quizzes. They work offline with no tokens [3].</p></div>
+<div class="two">
+<div class="card"><h4>Guided help ("show me how")</h4>
+<p>He opens the page, puts a pulsing ring on the button and points at it, and says each step out loud. The page stays usable. Camera steps (a thumbs up, a stretch) are checked by the camera. "Next" always moves on.</p>
+<p>Seven lessons ship: Tour the Companion page, Set up the camera and calibrate, Use hand gestures for music, Teach a new gesture, Play a camera game, Change how much he talks, and Take a stretch break.</p></div>
+<div class="card"><h4>Wiki lessons with quizzes</h4>
+<p>"Teach me about volcanoes" finds the article in your offline wikis. The home AI on this PC writes 3&ndash;5 steps and 3&ndash;5 questions; if it is off, a rule builder makes the lesson from the article instead.</p>
+<p>Answer by voice ("true", "the second one", "B"), thumbs up or down, or a finger count. A review schedule (1, 3, 7, 14, 30, 60 days) brings topics back.</p></div>
+</div>
+<p><b>Where:</b> the <b>Lessons</b> card (the first three guided lessons, a "Teach me about&hellip;" box, done and due) and the Companion page's <b>Lessons</b> tab, with settings for camera checks, the home AI, quiz answers <span class="def">default: Voice, thumbs and fingers</span>, review offers and lesson captions. On the Camera page, "Show me how this works" now starts a wiki lesson on the object it sees.</p>
+<div class="how"><b>Try this first:</b> say <span class="say">show me how to teach a new gesture</span> and follow him. Then say <span class="say">teach me about volcanoes</span> and answer the quiz with your thumbs. While a lesson runs, say <span class="say">next</span>, <span class="say">back</span>, <span class="say">repeat</span> or <span class="say">stop the lesson</span>.</div>
+</section>
+
+<section class="flow">
+<h2 id="phone">8. CRT Bot on the phone <span class="st live">Merged, not published</span> <span class="nv">not verified live</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-waving.png" alt="CRT Bot waving"><p>The owner said yes to all four phone ideas: CRT Bot on the phone, phone camera games, the phone as a second camera for the PC, and remote check-in [3]. Everything is local first. The phone camera goes only to your own PC over your private link. <b>The phone app now needs Android 9 or newer</b> (it needed Android 7 before), because Google's hand model library requires it.</p></div>
+
+<h3>CRT Bot on the phone</h3>
+<ul class="tight">
+<li><b>Same art.</b> The phone uses the PC's own CRT Bot drawings: 106 animations and all 29 moods, drawn crisp with no smoothing.</li>
+<li><b>His screen</b> (Omnex Mobile &rarr; Home &rarr; <b>CRT Bot</b>, or tap the widget): he copies what he is doing at home, with his mood, what he's doing and the last time you were at the desk. Tap him to poke him.</li>
+<li><b>Widget</b> (3 &times; 1): his picture for his mood, a line and the desk time. Tap it to open his screen.</li>
+<li><b>Hand-off:</b> open his screen after 2+ minutes away from the PC. On the PC he says "Going over to your phone!" and walks off the screen edge. On the phone he walks in and waves. He comes back when you use the PC again, or when you tap <b>Send him home</b>.</li>
+</ul>
+
+<h3>Remote check-in</h3>
+<ul class="tight">
+<li>On his phone screen: <b>Poke</b>, <b>Wave</b>, <b>Say hi</b>, <b>Bring him here</b> and <b>Send him home</b>, plus <b>His alerts</b> (his last alerts, such as a usage warning or a finished job).</li>
+<li>New alerts also arrive as phone notifications, "CRT Bot: &hellip;".</li>
+<li>Pokes are refused when the companion is off, when "Pokes from the phone" is off, or after 6 pokes in 30 seconds.</li>
+<li>The live view needs the live link (Tailscale or the same Wi-Fi). Without it, the screen shows the synced version: his mood, where he is and his alerts.</li>
+<li><b>PC settings</b> (Companion page &rarr; new <b>Phone</b> card, all on by default): <b>Goes to my phone</b>, <b>Pokes from the phone</b>, <b>Alerts on the phone</b>. The card also shows where he is and the last poke.</li>
+</ul>
+
+<h3>Phone camera games</h3>
+<ul class="tight">
+<li>Three games on the phone's front camera: <b>Rock paper scissors</b> (first to 3 wins, his smart brain), <b>Simon says</b> with hand signs, and <b>Show me fingers</b> (ten rounds).</li>
+<li>The hand model downloads once on first use (about 8 MB). After that the games work offline. The phone reads the same signs as the PC: a test checks 54 hands give the same answers.</li>
+<li><b>Also on my PC:</b> CRT Bot on your PC plays the same moves.</li>
+</ul>
+
+<h3>The phone as the PC's camera</h3>
+<ul class="tight">
+<li>On the PC: Camera page &rarr; under the preview &rarr; <b>Camera source</b> &rarr; <b>Phone camera</b>. On the phone: CRT Bot &rarr; <b>Use this phone as your PC's camera</b>.</li>
+<li>Tracking, gestures, games, calibration, photos and recordings all use the phone's pictures, like a webcam. The PC line reads "Phone camera connected &middot; N pictures a second".</li>
+<li>Up to 12 pictures a second, only while the phone screen is open and the PC asks. Nothing is kept on disk.</li>
+</ul>
+<div class="how"><b>Try this first:</b> build a phone APK from this branch (none has been built with these screens yet <span class="inf">inference</span>), open <b>CRT Bot</b> on the phone and tap <b>Poke</b>. Then play rock paper scissors with <b>Also on my PC</b> on. On the PC, say <span class="say">go to my phone</span> and <span class="say">come back from my phone</span>.</div>
+</section>
+
+<section class="flow">
+<h2 id="calib">9. Calibration and tracking fixes <span class="st live">Merged, not published</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-new-tinker.png" alt="CRT Bot new-tinker"><p>The morning's Tracking guide listed 15 known limits of camera calibration. All 15 were worked on this afternoon: 13 are fixed and 2 are partly fixed [5]. New knobs live in <b>Tune everything &rarr; Camera tracking</b>, all on by default.</p></div>
+<table class="sm">
+<colgroup><col style="width:4%"><col style="width:27%"><col style="width:11%"><col style="width:58%"></colgroup>
+<thead><tr><th>#</th><th>Limit</th><th>Status</th><th>What changed, in plain words</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Examples pushed out, too alike</td><td>Fixed</td><td>Each sign keeps a protected pool of 80 calibration and correction examples and an everyday pool of 40. Everyday examples never push out calibration ones. When a pool is full, the most alike example goes. Drawings keep 8 + 6 per letter. Totals: 1,600 signs, 800 counts, 900 drawings.</td></tr>
+<tr><td>2</td><td>Swipes and waves not learned</td><td>Fixed</td><td>Calibration records your palm's path and finds the swipe distance, swipe time and wave turns that catch your swipes best with no false ones. See "Your swipes and waves" in Camera &rarr; Gestures.</td></tr>
+<tr><td>3</td><td>Gestures slow while voice is busy</td><td>Fixed</td><td>Gestures keep 5 checks a second while Omnex talks ("Gestures while voice is busy", 1&ndash;10). Small or far hands get the zoomed re-check outside games too.</td></tr>
+<tr><td>4</td><td>Wrong labels learned</td><td>Fixed</td><td>An unclear calibration picture is held back ("Held back N" in the summary). A rollback also removes the examples the bad version learned. Back drops that step's takes.</td></tr>
+<tr><td>5</td><td>Run alone could be empty; setups apart</td><td>Partly</td><td>A chapter with no step at your length uses the shortest length that has steps. Confirmed examples are shared with your other setups, in batches, at a lower weight (dim and bright takes with the same camera count fully in that light's setup). Not done: dim and bright takes are not moved out of the setup that was in use when they were taken.</td></tr>
+<tr><td>6</td><td>Head moves tied to expressions</td><td>Fixed</td><td>New <b>Head-move sensitivity</b> slider in Camera &rarr; Face &amp; body. Chapter 11 tunes it.</td></tr>
+<tr><td>7</td><td>Drift only for some chapters</td><td>Fixed</td><td>Every chapter but the blind test now watches the camera and light. Live accuracy covers signs, counts, drills, drawings, digits and capitals, small letters, expressions and the blind test. The camera tool sends the app version, so big updates count. Body uses only the setup and big updates, by design: only its false alarms get reported.</td></tr>
+<tr><td>8</td><td>No backlight check</td><td>Fixed</td><td>A bright window behind you now counts as "backlit", with its own tip and the poor-light help.</td></tr>
+<tr><td>9</td><td>Newer games didn't learn</td><td>Fixed</td><td>Math sprint, tic-tac-toe, Connect 4, memory and copy me add examples from answers the reader was sure of.</td></tr>
+<tr><td>10</td><td>Kept pictures unused</td><td>Partly</td><td>Kept hand pictures are read again, bigger, and become examples when they clearly fit. The small image classifier the limit asked for was not built.</td></tr>
+<tr><td>11</td><td>Small body model only</td><td>Fixed</td><td>New <b>Body model</b> choice in Camera &rarr; Face &amp; body &rarr; Body and pose: <b>Lite (fastest)</b> <span class="def">default: Lite</span>, <b>Full</b> (9.4 MB) or <b>Heavy (most accurate)</b> (30.7 MB). A slow PC steps down to Lite.</td></tr>
+<tr><td>12</td><td>Punch, dodge, freeze not scored</td><td>Fixed</td><td>Chapter 11 measures your punch speed, dodge distance and freeze stillness. Boxing and freeze dance use them, never stricter than the game settings.</td></tr>
+<tr><td>13</td><td>Blind test not fully blind</td><td>Fixed</td><td>The blind test never learns. It grades the reader after the earlier chapters of the same run are applied.</td></tr>
+<tr><td>14</td><td>Outline off on wide cameras</td><td>Fixed</td><td>The preview keeps the video's own shape, so the outline sits on your hand on 4:3 and 16:9 cameras.</td></tr>
+<tr><td>15</td><td>Wording</td><td>Fixed</td><td>The length hints now read about 6 minutes (Quick), about 23 minutes (Normal) and about an hour (Thorough). "Calibrate my camera" is a camera phrase too.</td></tr>
+</tbody></table>
+<p class="small">The merge note says "13 of the 15 fixed, 2 partly" [1]. The calibration builder's report names the two partly fixed limits: items 5 and 10 [11].</p>
+<div class="how"><b>New phrases:</b> <span class="say">calibrate my swipes</span> (also "calibrate my waves", "learn my swipes") runs Chapter 4 alone; <span class="say">calibrate my camera</span> opens the camera calibration. <b>Try this first:</b> say <span class="say">calibrate my swipes</span>, swipe the way you normally do, then check "Your swipes and waves" in Camera &rarr; Gestures.</div>
+</section>
+
+<section class="flow">
+<h2 id="answers">10. The owner's 10 answers</h2>
+<p>At midday the owner was asked 10 in-depth questions about what Omnex is missing with the camera and the companion [3]. His answers set the afternoon's work.</p>
+<table class="sm">
+<colgroup><col style="width:4%"><col style="width:22%"><col style="width:52%"><col style="width:22%"></colgroup>
+<thead><tr><th>#</th><th>Topic</th><th>Owner's answer</th><th>Built?</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Puppet / avatar mode</td><td><b>No.</b> CRT Bot stays his own character. Mirroring stays at waving and smiling back.</td><td>Not built, by choice.</td></tr>
+<tr><td>2</td><td>Hands-free PC control</td><td><b>Both, switchable:</b> finger mouse and head mouse, turned on by gesture or voice so it never grabs the mouse by surprise.</td><td>Yes: Section 3.</td></tr>
+<tr><td>3</td><td>Focus and wellbeing</td><td><b>Skipped.</b> Not decided. Ask again before building.</td><td>No. Not decided.</td></tr>
+<tr><td>4</td><td>Screen awareness</td><td><b>Reactions + help on ask:</b> he reacts to the active app and reads the screen with the local model only when asked.</td><td>Yes: Section 5.</td></tr>
+<tr><td>5</td><td>More than one person in view</td><td><b>All four, as options:</b> main user lock (default), opt-in local face recognition, guest mode, or anyone.</td><td>Yes: Section 4.</td></tr>
+<tr><td>6</td><td>Desktop life</td><td><b>Sits and climbs on windows</b> and <b>roams all monitors</b>, following you to the one you use.</td><td>Yes: Section 5.</td></tr>
+<tr><td>7</td><td>Memory of you</td><td><b>Routines + moments,</b> all viewable and deletable, local only.</td><td>Yes: Section 6.</td></tr>
+<tr><td>8</td><td>More characters</td><td><b>CRT Bot only.</b> No new characters; polish him.</td><td>One character stays.</td></tr>
+<tr><td>9</td><td>Phone</td><td><b>All four:</b> CRT Bot on the phone with a widget and hand-off, phone camera games, phone as a second PC camera, remote check-in.</td><td>Yes: Section 8.</td></tr>
+<tr><td>10</td><td>Lessons</td><td><b>Both:</b> on-screen guided help checked by the camera, and wiki lessons with spoken quizzes and progress.</td><td>Yes: Section 7.</td></tr>
+</tbody></table>
+<p class="small">Pointing at buttons outside Omnex (in Windows itself) during guided help was optional and was not built [3].</p>
+</section>
+
+<section class="flow">
+<h2 id="voice">11. Every new voice command</h2>
+<p>All new phrases are built in and cost no AI tokens to understand. Omnex now has <b>476 built-in commands</b>: 93 core actions and 383 phrase groups (148 companion, 84 camera, 151 for the rest of Omnex). This morning's count was 438 [6]. CRT Bot's name, or "hey", may come first. Brackets mark optional words; a slash separates choices.</p>
+
+<h3>Camera (Camera page phrases)</h3>
+<table class="sm">
+<colgroup><col style="width:34%"><col style="width:66%"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td><span class="say">what do my gestures do</span> &middot; show / list my gestures &middot; what gestures can I use</td><td>Reads "What your hands do" and opens Camera &rarr; Gestures.</td></tr>
+<tr><td><span class="say">mouse mode on</span> &middot; turn on the hands free mouse &middot; start the camera mouse</td><td>Turns on the hands-free mouse in the mode from Settings.</td></tr>
+<tr><td><span class="say">mouse mode off</span> &middot; turn off mouse mode &middot; stop the hands free mouse</td><td>Turns it off.</td></tr>
+<tr><td><span class="say">finger mouse</span> &middot; <span class="say">head mouse</span></td><td>Turns on that mode.</td></tr>
+<tr><td><span class="say">guest mode on</span> &middot; <span class="say">we have company</span> &middot; I have a guest</td><td>Guest mode: gestures pause while a second person is in view.</td></tr>
+<tr><td><span class="say">only me</span> &middot; guest mode off &middot; only my hands</td><td>Main user lock.</td></tr>
+<tr><td><span class="say">anyone can use gestures</span></td><td>Anyone in view can use gestures.</td></tr>
+<tr><td><span class="say">only people I know</span> &middot; use face recognition</td><td>Face recognition, once someone is set up; otherwise it points you to Settings.</td></tr>
+<tr><td><span class="say">use my phone camera</span> &middot; make my phone the webcam</td><td>Camera source: Phone camera.</td></tr>
+<tr><td><span class="say">use the PC camera</span> &middot; switch to my webcam again &middot; stop using the phone camera</td><td>Camera source: This PC's camera.</td></tr>
+<tr><td><span class="say">calibrate my swipes</span> &middot; calibrate my waves &middot; learn my swipes</td><td>Calibration Chapter 4 alone.</td></tr>
+<tr><td><span class="say">calibrate my camera</span> &middot; calibrate the webcam / tracking</td><td>Opens Calibrate camera ("camera" was added to this phrase today).</td></tr>
+</tbody></table>
+
+<h3>Desktop life and screen awareness (companion)</h3>
+<table class="sm">
+<colgroup><col style="width:34%"><col style="width:66%"></colgroup>
+<tbody>
+<tr><td><span class="say">explain this error</span> &middot; what does this error mean &middot; why did it fail</td><td>Reads the window in front and explains the error.</td></tr>
+<tr><td><span class="say">help me here</span> &middot; what should I do next</td><td>Reads the window in front and helps.</td></tr>
+<tr><td><span class="say">what am I looking at</span> &middot; what's on my screen &middot; read my screen</td><td>Describes the screen (companion on and help on ask).</td></tr>
+<tr><td><span class="say">what's this</span> [window / app]</td><td>The screen while the camera is off; the camera while it's on.</td></tr>
+<tr><td><span class="say">follow me between screens</span> &middot; <span class="say">roam all my screens</span> &middot; <span class="say">stay on this screen</span></td><td>Screens: Follow me, All screens, This screen only.</td></tr>
+<tr><td><span class="say">climb on any window</span> &middot; <span class="say">only climb on my window</span> &middot; <span class="say">stop climbing on windows</span></td><td>Climb on windows: Any, The window I'm using, Off.</td></tr>
+<tr><td><span class="say">stop watching my screen</span> &middot; <span class="say">only react to my apps</span> &middot; <span class="say">you can watch my screen</span></td><td>Screen awareness: Off, App reactions only, Reactions + help on ask.</td></tr>
+</tbody></table>
+
+<h3>Memory, lessons and the phone (companion)</h3>
+<table class="sm">
+<colgroup><col style="width:34%"><col style="width:66%"></colgroup>
+<tbody>
+<tr><td><span class="say">what's my usual start time</span> (break, music, game day, focus time)</td><td>Says what he learned.</td></tr>
+<tr><td><span class="say">stop learning my routine</span> &middot; <span class="say">start learning my routine again</span></td><td>Pauses or resumes learning.</td></tr>
+<tr><td><span class="say">forget that</span> &middot; <span class="say">forget everything about me</span></td><td>Forgets the moment he just mentioned (within 2 minutes) or the last thing you told him; "forget everything" asks yes or no first.</td></tr>
+<tr><td><span class="say">show me how to &hellip;</span> &middot; walk me through &hellip;</td><td>A guided lesson, or a wiki lesson when none fits.</td></tr>
+<tr><td><span class="say">teach me about &hellip;</span> &middot; give me a lesson on &hellip;</td><td>A wiki lesson with a quiz.</td></tr>
+<tr><td><span class="say">quiz me again [on &hellip;] [in N days]</span> &middot; <span class="say">quiz me</span></td><td>A review quiz; "quiz me" alone stays trivia unless a topic is due.</td></tr>
+<tr><td><span class="say">what lessons are there</span> &middot; <span class="say">stop the lesson</span></td><td>Lists lessons; ends one. During a lesson: next, back, repeat, stop, and quiz answers.</td></tr>
+<tr><td><span class="say">go to my phone</span> &middot; <span class="say">come back from my phone</span></td><td>The hand-off, and back to the PC.</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow">
+<div style="break-inside:avoid">
+<h2 id="limits">12. Not verified live yet <span class="nv">not verified live</span></h2>
+<p>Every piece below passed its automated tests. None of it has been tried on the real desktop, webcam or phone yet. Expect some thresholds to need tuning.</p>
+<table class="sm">
+<colgroup><col style="width:26%"><col style="width:74%"></colgroup>
+<thead><tr><th>Area</th><th>Not tried for real yet</th></tr></thead>
+<tbody>
+<tr><td>Hands-free mouse</td><td>The real cursor and the ring window following it; pinch and blink thresholds with a real webcam and hands; reach across screens with mixed scaling.</td></tr>
+<tr><td>Face recognition</td><td>Its real accuracy on real faces. It is expected to be modest, because it uses a general picture model.</td></tr>
+<tr><td>Desktop life</td><td>Dragging a window with him on it; hops between monitors; monitors with mixed scaling; the quality of screen-help answers.</td></tr>
+<tr><td>Lessons</td><td>Pointing on a real multi-monitor setup; real camera checks during steps; real home-AI lesson quality; real offline wiki archives.</td></tr>
+<tr><td>Phone</td><td>The camera plugin and hand model on a real phone (rotation, download, speed); the picture encoder; the frame rate over Tailscale and home Wi-Fi; the widget on a home screen; the hand-off walk with a real phone; alert notifications.</td></tr>
+<tr><td>Tracking fixes</td><td>The new learned swipes, backlight check and bigger body models with a real webcam in a real room. <span class="inf">inference</span></td></tr>
+</tbody></table>
+</div>
+
+<h3>Small mismatches found while writing this</h3>
+<ul class="tight">
+<li>Camera &rarr; Settings &rarr; <b>Coming later</b> still says the phone "can't stream video yet". The phone camera now works through Camera source.</li>
+<li>The Part 6 spec suggested Settings tabs named General, Gestures, Face, Body, Tracking, Privacy and Storage. The app's tabs are General, Tracking, Hands-free mouse, Privacy &amp; cloud, Storage &amp; models, Companion reactions and Coming later. Face and body settings live in the Face &amp; body top tab.</li>
+<li>The calibration spec places Head-move sensitivity and Body model under "Camera &rarr; Reactions". In the app they are in <b>Camera &rarr; Face &amp; body</b>.</li>
+<li>The hands-free mouse's auto-off slider goes from 3 to 60 seconds; the stored setting allows up to 120.</li>
+</ul>
+<p class="small">Start-up script size stayed at 1,482 of 1,500 KB after the last merge [1]. Every new screen loads only when opened.</p>
+</section>
+
+<section class="flow">
+<h2 id="docs">13. Docs updated today</h2>
+<table class="sm">
+<colgroup><col style="width:36%"><col style="width:64%"></colgroup>
+<thead><tr><th>Document</th><th>What was added this afternoon</th></tr></thead>
+<tbody>
+<tr><td>Omnex Camera Guide</td><td>The new page layout and tabs, the Gestures tab, the hands-free mouse, more than one person and face recognition, the phone as the camera, the new settings.</td></tr>
+<tr><td>Omnex Companion Voice Commands</td><td>Desktop life, screen awareness, memory, lessons, the phone, and every new phrase; the phrase-group count is now 148.</td></tr>
+<tr><td>Omnex Tracking Accuracy Guide</td><td>Section 9 marks each limit fixed or partly fixed; updated pool sizes, the voice-busy rate, backlight, body model, learned swipes, blind test and length hints.</td></tr>
+<tr><td>Omnex Complete How-To Guide</td><td>Step-by-step tutorials for each new system and the new commands; the command list now holds 476.</td></tr>
+<tr><td>This PDF</td><td>Omnex: What's New, December 26 Afternoon (docs/Omnex_Whats_New_Dec_26_Afternoon.pdf).</td></tr>
+</tbody></table>
+<p class="small">The four guides are rebuilt from their own folders under docs/. The morning record is docs/Omnex_Whats_New_Dec_25-26.pdf.</p>
+</section>
+
+<section class="flow refs">
+<h2 id="sources">14. Sources</h2>
+<p class="intro">Every statement was read from these files and commits on branch <i>overhaul</i> (through 374f832) on December 26, 2026, and checked in the code named. No outside sources were used.</p>
+<p>[1] Omnex project, git log of branch <i>overhaul</i>, December 26, 2026 (commits 26efa6c through 374f832, merges ac29282, 95210d7, 7fd4e65, 8b47256, fa21ca8 and 374f832).</p>
+<p>[2] Omnex project, "Omnex camera / webcam features," Part 6, docs/superpowers/specs/2026-12-26-camera.md, Dec. 2026.</p>
+<p>[3] Omnex project, "Camera and companion: what's missing (owner's 10 answers)," with its as-built sections, docs/superpowers/specs/2026-12-26-camera-companion-next.md, Dec. 2026.</p>
+<p>[4] Code: src/pages/CameraPage.tsx; src/lib/camera/pageTabs.ts, gestureCfg.ts, gestureList.ts, gestureRun.ts; src/components/camera/GesturesPanel.tsx, GestureRow.tsx, SettingsPanel.tsx, SettingsParts.tsx, MousePanel.tsx, MouseSettings.tsx, PeopleSettings.tsx, FaceSetup.tsx, PhoneSource.tsx, LearnedSwipes.tsx, ReactPanel.tsx; src/lib/camera/mouse/mouseCfg.ts, people/peopleCfg.ts.</p>
+<p>[5] Omnex project, "Calibration tools," section "Calibration limits fixes as built," docs/superpowers/specs/2026-12-26-calibration.md, Dec. 2026; src/lib/companion/tune/tracking3.ts; src/lib/camera/track/profile.ts; src/lib/calibrate/progress.ts.</p>
+<p>[6] Voice tables: src/lib/voice/cameraCommands.ts, companionCommandsScreen.ts, companionCommandsMem.ts, companionCommandsPhone.ts; counts from docs/how-to-guide/extract-commands.mjs (now) and the committed docs/how-to-guide/commands.json (morning).</p>
+<p>[7] Companion code: src/components/companion/p2/HomeP2.tsx, P2Desktop.tsx, P2Memory.tsx, P2Lessons.tsx, P2Phone.tsx; src/lib/companion/settings.ts, appKinds.ts, memory/routine.ts, lessons/guided.json; src/companion/phoneLink.ts.</p>
+<p>[8] Phone code: mobile/lib/companion/companion_screen.dart, games_screen.dart, webcam_screen.dart; mobile/lib/home.dart; mobile/android/app/build.gradle.kts (minSdk 28).</p>
+<p>[9] Pictures: CRT Bot stills from docs/companion-commands-guide/img/.</p>
+<p>[10] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[11] Omnex project, "Calibration limits fixes: build report (13 fixed; items 5 and 10 partly fixed)," unpublished report by the calibration builder for merge fa21ca8, Dec. 26, 2026.</p>
+</section>
+
+</body></html>

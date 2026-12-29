@@ -2,9 +2,11 @@
 //! exports (49), project export/restore (40) and project snapshots (68).
 //!
 //! Every file is chosen in a native dialog opened here, never by a path from
-//! the frontend. Imports are parsed and validated completely in memory, then
-//! written in one transaction with fresh IDs ("import into a temporary
-//! location, validate, then commit", handbook step 5.04).
+//! the frontend. Project files are parsed and validated completely in memory,
+//! then written in one transaction with fresh IDs ("import into a temporary
+//! location, validate, then commit", handbook step 5.04). N202 (CORE-14):
+//! ChatGPT and Claude exports are read one chat at a time and written 200
+//! chats per transaction, so a 1 GB export never sits in memory.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -24,6 +26,8 @@ pub const ARCHIVE_FORMAT: &str = "omnex-project";
 /// folder, tags, archive and thinking. Version 1 files still restore.
 pub const ARCHIVE_VERSION: u32 = 2;
 const MAX_IMPORT_BYTES: u64 = 500 * 1024 * 1024;
+/// N202: conversation exports are read in pieces, so the only limit is a sanity check.
+const MAX_EXPORT_BYTES: u64 = 8 * 1024 * 1024 * 1024;
 
 // ---------- conversation import ----------
 
@@ -55,103 +59,175 @@ fn ts_iso(v: Option<&Value>) -> Option<i64> {
 
 /// ChatGPT `conversations.json`: follows `current_node` back to the root so
 /// only the visible branch is imported.
+/// The whole file at once, for tests; imports use stream_conversations.
+#[cfg(test)]
 pub fn parse_chatgpt(v: &Value) -> Vec<ImportedConversation> {
-    let mut out = Vec::new();
-    for conv in v.as_array().into_iter().flatten() {
-        let Some(mapping) = conv.get("mapping").and_then(Value::as_object) else { continue };
-        let id = conv.get("id").or_else(|| conv.get("conversation_id")).and_then(Value::as_str).unwrap_or_default();
-        let mut node = conv.get("current_node").and_then(Value::as_str).map(str::to_string);
-        let mut chain = Vec::new();
-        let mut guard = 0;
-        while let Some(n) = node {
-            guard += 1;
-            if guard > 100_000 {
-                break;
-            }
-            let Some(entry) = mapping.get(&n) else { break };
-            if let Some(msg) = entry.get("message").filter(|m| !m.is_null()) {
-                let role = msg.pointer("/author/role").and_then(Value::as_str).unwrap_or("");
-                let parts: Vec<String> = msg
-                    .pointer("/content/parts")
-                    .and_then(Value::as_array)
-                    .map(|ps| ps.iter().filter_map(|p| p.as_str().map(str::to_string)).collect())
-                    .unwrap_or_default();
-                let text = parts.join("\n").trim().to_string();
-                if (role == "user" || role == "assistant") && !text.is_empty() {
-                    chain.push(ImportedMessage {
-                        role: role.into(),
-                        text,
-                        created_at: ts_secs(msg.get("create_time")).unwrap_or(0),
-                        model: msg.pointer("/metadata/model_slug").and_then(Value::as_str).map(str::to_string),
-                    });
-                }
-            }
-            node = entry.get("parent").and_then(Value::as_str).map(str::to_string);
+    v.as_array().into_iter().flatten().filter_map(chatgpt_conversation).collect()
+}
+
+/// One chat of a ChatGPT export (None when it has no user or assistant text).
+fn chatgpt_conversation(conv: &Value) -> Option<ImportedConversation> {
+    let mapping = conv.get("mapping").and_then(Value::as_object)?;
+    let id = conv.get("id").or_else(|| conv.get("conversation_id")).and_then(Value::as_str).unwrap_or_default();
+    let mut node = conv.get("current_node").and_then(Value::as_str).map(str::to_string);
+    let mut chain = Vec::new();
+    let mut guard = 0;
+    while let Some(n) = node {
+        guard += 1;
+        if guard > 100_000 {
+            break;
         }
-        chain.reverse();
-        if chain.is_empty() {
-            continue;
+        let Some(entry) = mapping.get(&n) else { break };
+        if let Some(msg) = entry.get("message").filter(|m| !m.is_null()) {
+            let role = msg.pointer("/author/role").and_then(Value::as_str).unwrap_or("");
+            let parts: Vec<String> = msg
+                .pointer("/content/parts")
+                .and_then(Value::as_array)
+                .map(|ps| ps.iter().filter_map(|p| p.as_str().map(str::to_string)).collect())
+                .unwrap_or_default();
+            let text = parts.join("\n").trim().to_string();
+            if (role == "user" || role == "assistant") && !text.is_empty() {
+                chain.push(ImportedMessage {
+                    role: role.into(),
+                    text,
+                    created_at: ts_secs(msg.get("create_time")).unwrap_or(0),
+                    model: msg.pointer("/metadata/model_slug").and_then(Value::as_str).map(str::to_string),
+                });
+            }
         }
-        out.push(ImportedConversation {
-            source: format!("chatgpt:{id}"),
-            title: conv.get("title").and_then(Value::as_str).filter(|t| !t.trim().is_empty()).unwrap_or("Imported ChatGPT chat").to_string(),
-            created_at: ts_secs(conv.get("create_time")).unwrap_or_else(now_ms),
-            messages: chain,
-        });
+        node = entry.get("parent").and_then(Value::as_str).map(str::to_string);
     }
-    out
+    chain.reverse();
+    if chain.is_empty() {
+        return None;
+    }
+    Some(ImportedConversation {
+        source: format!("chatgpt:{id}"),
+        title: conv.get("title").and_then(Value::as_str).filter(|t| !t.trim().is_empty()).unwrap_or("Imported ChatGPT chat").to_string(),
+        created_at: ts_secs(conv.get("create_time")).unwrap_or_else(now_ms),
+        messages: chain,
+    })
 }
 
 /// Claude `conversations.json` (claude.ai data export).
+/// The whole file at once, for tests; imports use stream_conversations.
+#[cfg(test)]
 pub fn parse_claude(v: &Value) -> Vec<ImportedConversation> {
-    let mut out = Vec::new();
-    for conv in v.as_array().into_iter().flatten() {
-        let Some(msgs) = conv.get("chat_messages").and_then(Value::as_array) else { continue };
-        let mut list = Vec::new();
-        for m in msgs {
-            let role = match m.get("sender").and_then(Value::as_str) {
-                Some("human") => "user",
-                Some("assistant") => "assistant",
-                _ => continue,
-            };
-            let mut text = m.get("text").and_then(Value::as_str).unwrap_or("").trim().to_string();
-            if text.is_empty() {
-                text = m
-                    .get("content")
-                    .and_then(Value::as_array)
-                    .map(|c| c.iter().filter(|b| b.get("type").and_then(Value::as_str) == Some("text")).filter_map(|b| b.get("text").and_then(Value::as_str)).collect::<Vec<_>>().join("\n"))
-                    .unwrap_or_default()
-                    .trim()
-                    .to_string();
-            }
-            if text.is_empty() {
-                continue;
-            }
-            list.push(ImportedMessage { role: role.into(), text, created_at: ts_iso(m.get("created_at")).unwrap_or(0), model: None });
+    v.as_array().into_iter().flatten().filter_map(claude_conversation).collect()
+}
+
+/// One chat of a Claude export (None when it has no text).
+fn claude_conversation(conv: &Value) -> Option<ImportedConversation> {
+    let msgs = conv.get("chat_messages").and_then(Value::as_array)?;
+    let mut list = Vec::new();
+    for m in msgs {
+        let role = match m.get("sender").and_then(Value::as_str) {
+            Some("human") => "user",
+            Some("assistant") => "assistant",
+            _ => continue,
+        };
+        let mut text = m.get("text").and_then(Value::as_str).unwrap_or("").trim().to_string();
+        if text.is_empty() {
+            text = m
+                .get("content")
+                .and_then(Value::as_array)
+                .map(|c| c.iter().filter(|b| b.get("type").and_then(Value::as_str) == Some("text")).filter_map(|b| b.get("text").and_then(Value::as_str)).collect::<Vec<_>>().join("\n"))
+                .unwrap_or_default()
+                .trim()
+                .to_string();
         }
-        if list.is_empty() {
+        if text.is_empty() {
             continue;
         }
-        out.push(ImportedConversation {
-            source: format!("claude:{}", conv.get("uuid").and_then(Value::as_str).unwrap_or_default()),
-            title: conv.get("name").and_then(Value::as_str).filter(|t| !t.trim().is_empty()).unwrap_or("Imported Claude chat").to_string(),
-            created_at: ts_iso(conv.get("created_at")).unwrap_or_else(now_ms),
-            messages: list,
-        });
+        list.push(ImportedMessage { role: role.into(), text, created_at: ts_iso(m.get("created_at")).unwrap_or(0), model: None });
     }
-    out
+    if list.is_empty() {
+        return None;
+    }
+    Some(ImportedConversation {
+        source: format!("claude:{}", conv.get("uuid").and_then(Value::as_str).unwrap_or_default()),
+        title: conv.get("name").and_then(Value::as_str).filter(|t| !t.trim().is_empty()).unwrap_or("Imported Claude chat").to_string(),
+        created_at: ts_iso(conv.get("created_at")).unwrap_or_else(now_ms),
+        messages: list,
+    })
+}
+
+const NO_CONVERSATIONS: &str = "This file has no conversations.";
+const UNRECOGNIZED: &str = "Unrecognized export. Choose conversations.json from a ChatGPT or Claude data export.";
+
+/// The export format, from the shape of one chat.
+fn format_of(conv: &Value) -> AppResult<&'static str> {
+    if conv.get("mapping").is_some() {
+        Ok("ChatGPT")
+    } else if conv.get("chat_messages").is_some() {
+        Ok("Claude")
+    } else {
+        Err(AppError::Invalid(UNRECOGNIZED.into()))
+    }
 }
 
 /// Detects the export format from its shape.
+/// The whole file at once, for tests; imports use stream_conversations.
+#[cfg(test)]
 pub fn parse_export(v: &Value) -> AppResult<(&'static str, Vec<ImportedConversation>)> {
-    let first = v.as_array().and_then(|a| a.first()).ok_or_else(|| AppError::Invalid("This file has no conversations.".into()))?;
-    if first.get("mapping").is_some() {
-        Ok(("ChatGPT", parse_chatgpt(v)))
-    } else if first.get("chat_messages").is_some() {
-        Ok(("Claude", parse_claude(v)))
-    } else {
-        Err(AppError::Invalid("Unrecognized export. Choose conversations.json from a ChatGPT or Claude data export.".into()))
+    let first = v.as_array().and_then(|a| a.first()).ok_or_else(|| AppError::Invalid(NO_CONVERSATIONS.into()))?;
+    match format_of(first)? {
+        "ChatGPT" => Ok(("ChatGPT", parse_chatgpt(v))),
+        _ => Ok(("Claude", parse_claude(v))),
     }
+}
+
+/// N202 (CORE-14): reads an export's list of chats one chat at a time, so however big the file is, only one
+/// chat is in memory while it is parsed. `each` gets the format and every chat that has text. Returns the format.
+pub fn stream_conversations<R: Read>(reader: R, mut each: impl FnMut(&'static str, ImportedConversation) -> AppResult<()>) -> AppResult<&'static str> {
+    use serde::de::{self, Deserializer as _, SeqAccess, Visitor};
+
+    struct Chats<'a> {
+        each: &'a mut dyn FnMut(Value) -> AppResult<()>,
+        stopped: &'a mut Option<AppError>,
+    }
+    impl<'de> Visitor<'de> for Chats<'_> {
+        type Value = usize;
+        fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+            f.write_str("a list of conversations")
+        }
+        fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<usize, A::Error> {
+            let mut n = 0;
+            while let Some(conv) = seq.next_element::<Value>()? {
+                n += 1;
+                if let Err(e) = (self.each)(conv) {
+                    *self.stopped = Some(e);
+                    return Err(de::Error::custom("stopped"));
+                }
+            }
+            Ok(n)
+        }
+    }
+
+    let mut format: Option<&'static str> = None;
+    let mut stopped = None;
+    let mut one = |conv: Value| -> AppResult<()> {
+        let fmt = match format {
+            Some(f) => f,
+            None => *format.insert(format_of(&conv)?),
+        };
+        let parsed = if fmt == "ChatGPT" { chatgpt_conversation(&conv) } else { claude_conversation(&conv) };
+        drop(conv);
+        match parsed {
+            Some(c) => each(fmt, c),
+            None => Ok(()),
+        }
+    };
+    let mut de = serde_json::Deserializer::from_reader(std::io::BufReader::with_capacity(1 << 16, reader));
+    let read = (&mut de).deserialize_seq(Chats { each: &mut one, stopped: &mut stopped }).and_then(|n| de.end().map(|_| n));
+    if let Some(e) = stopped {
+        return Err(e);
+    }
+    let n = read.map_err(|e| AppError::Invalid(format!("Not valid JSON: {e}")))?;
+    if n == 0 {
+        return Err(AppError::Invalid(NO_CONVERSATIONS.into()));
+    }
+    Ok(format.unwrap_or("ChatGPT"))
 }
 
 #[derive(Serialize, Debug, Default)]
@@ -163,15 +239,64 @@ pub struct ImportResult {
     pub messages: usize,
 }
 
+/// 5.12 (CORE-14): chats are committed 200 at a time, so other screens get the database between batches.
+const IMPORT_BATCH: usize = 200;
+
 impl Db {
     pub fn import_conversations(&self, project_id: &str, format: &str, convs: &[ImportedConversation]) -> AppResult<ImportResult> {
-        let project = self.project(project_id)?;
+        let target = self.import_target(project_id, format)?;
         let mut res = ImportResult { format: format.into(), ..Default::default() };
-        // 5.12 (CORE-13): continue imported chats on the project's default model, else on the plan that
-        // matches the source (Codex for ChatGPT, Claude Code for Claude), never on the Mock AI.
-        let (conv_provider, conv_model) = import_model(project.default_model.as_deref(), format);
-        // 5.12 (CORE-14): commit every 200 chats, so other screens get the database between batches.
-        for batch in convs.chunks(200) {
+        for batch in convs.chunks(IMPORT_BATCH) {
+            self.import_batch(project_id, &target, format, batch, &mut res)?;
+        }
+        self.audit("import.conversations", &format!("{format}: {} imported, {} duplicates", res.imported, res.skipped_duplicates))?;
+        Ok(res)
+    }
+
+    /// N202 (CORE-14): imports an export as it is read, one chat at a time and 200 chats per commit, so a
+    /// 1 GB export never sits in memory. A file that breaks part way keeps the chats before the break;
+    /// importing it again skips those as duplicates.
+    pub fn import_reader<R: Read>(&self, project_id: &str, reader: R) -> AppResult<ImportResult> {
+        self.project(project_id)?;
+        let mut res = ImportResult::default();
+        let mut batch: Vec<ImportedConversation> = Vec::with_capacity(IMPORT_BATCH);
+        let mut target: Option<(String, String)> = None;
+        let format = stream_conversations(reader, |fmt, conv| {
+            batch.push(conv);
+            if batch.len() == IMPORT_BATCH {
+                let t = match &target { Some(t) => t, None => target.insert(self.import_target(project_id, fmt)?) };
+                self.import_batch(project_id, t, fmt, &batch, &mut res)?;
+                batch.clear();
+            }
+            Ok(())
+        });
+        let format = match format {
+            Ok(f) => f,
+            Err(e) => {
+                if res.imported > 0 {
+                    let _ = self.audit("import.conversations", &format!("stopped after {} chats: {e}", res.imported));
+                }
+                return Err(e);
+            }
+        };
+        if !batch.is_empty() {
+            let t = match &target { Some(t) => t, None => target.insert(self.import_target(project_id, format)?) };
+            self.import_batch(project_id, t, format, &batch, &mut res)?;
+        }
+        res.format = format.into();
+        self.audit("import.conversations", &format!("{format}: {} imported, {} duplicates", res.imported, res.skipped_duplicates))?;
+        Ok(res)
+    }
+
+    /// 5.12 (CORE-13): imported chats continue on the project's default model, else on the plan that
+    /// matches the source (Codex for ChatGPT, Claude Code for Claude), never on the removed Mock AI.
+    fn import_target(&self, project_id: &str, format: &str) -> AppResult<(String, String)> {
+        let project = self.project(project_id)?;
+        Ok(import_model(project.default_model.as_deref(), format))
+    }
+
+    /// Writes one batch of chats in one transaction, skipping chats imported before.
+    fn import_batch(&self, project_id: &str, (conv_provider, conv_model): &(String, String), format: &str, batch: &[ImportedConversation], res: &mut ImportResult) -> AppResult<()> {
         self.with_conn(|c| {
             let tx = c.transaction()?;
             for conv in batch {
@@ -203,16 +328,13 @@ impl Db {
             }
             tx.commit()?;
             Ok(())
-        })?;
-        }
-        self.audit("import.conversations", &format!("{format}: {} imported, {} duplicates", res.imported, res.skipped_duplicates))?;
-        Ok(res)
+        })
     }
 }
 
 /// The provider and model an imported chat continues on.
 fn import_model(project_default: Option<&str>, format: &str) -> (String, String) {
-    if let Some((p, m)) = project_default.and_then(|v| v.split_once("::")).filter(|(p, m)| !p.is_empty() && !m.is_empty() && *p != "mock") {
+    if let Some((p, m)) = project_default.and_then(|v| v.split_once("::")).filter(|(p, m)| !p.is_empty() && !m.is_empty() && !crate::providers::is_removed(p)) {
         return (p.to_string(), m.to_string());
     }
     let (p, m) = crate::chatsync::route(if format == "ChatGPT" { "chatgpt" } else { "claude" }, true, false, None, &[]);
@@ -227,28 +349,26 @@ fn read_limited(path: &Path) -> AppResult<Vec<u8>> {
     Ok(std::fs::read(path)?)
 }
 
-/// Reads conversations.json directly or from inside the export .zip.
-/// 5.12 (CORE-14): the zip is read from the file and conversations.json is parsed straight from it, so the
-/// export is no longer held in memory twice (file bytes and the unzipped copy) before parsing.
-fn read_export(path: &Path) -> AppResult<Value> {
+/// Opens conversations.json directly or from inside the export .zip and hands it to `f` to read in pieces.
+/// N202 (CORE-14): nothing is read into memory here, so exports up to 8 GB import (500 MB before).
+fn with_export<T>(path: &Path, f: impl FnOnce(&mut dyn Read) -> AppResult<T>) -> AppResult<T> {
     let size = std::fs::metadata(path)?.len();
-    if size > MAX_IMPORT_BYTES {
-        return Err(AppError::Invalid("File is larger than 500 MB.".into()));
+    if size > MAX_EXPORT_BYTES {
+        return Err(AppError::Invalid("File is larger than 8 GB.".into()));
     }
     let mut file = std::fs::File::open(path)?;
     let mut magic = [0u8; 2];
     let is_zip = file.read(&mut magic)? == 2 && &magic == b"PK";
     drop(file);
-    let bad = |e: serde_json::Error| AppError::Invalid(format!("Not valid JSON: {e}"));
     if is_zip {
         let mut zip = zip::ZipArchive::new(std::fs::File::open(path)?).map_err(|e| AppError::Invalid(format!("Bad zip: {e}")))?;
-        let f = zip.by_name("conversations.json").map_err(|_| AppError::Invalid("No conversations.json in this zip.".into()))?;
-        if f.size() > MAX_IMPORT_BYTES {
-            return Err(AppError::Invalid("conversations.json is larger than 500 MB.".into()));
+        let entry = zip.by_name("conversations.json").map_err(|_| AppError::Invalid("No conversations.json in this zip.".into()))?;
+        if entry.size() > MAX_EXPORT_BYTES {
+            return Err(AppError::Invalid("conversations.json is larger than 8 GB.".into()));
         }
-        serde_json::from_reader(std::io::BufReader::new(f.take(MAX_IMPORT_BYTES))).map_err(bad)
+        f(&mut entry.take(MAX_EXPORT_BYTES))
     } else {
-        serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(path)?)).map_err(bad)
+        f(&mut std::fs::File::open(path)?)
     }
 }
 
@@ -264,13 +384,10 @@ pub async fn import_conversations(app: AppHandle, project_id: String) -> AppResu
         return Ok(None);
     };
     let path = file.into_path().map_err(|e| AppError::Invalid(e.to_string()))?;
-    // 5.12 (CORE-14): the read, parse and write run on the blocking pool.
+    // 5.12 (CORE-14): the read, parse and write run on the blocking pool. N202: in pieces, as the file is read.
     crate::error::blocking(move || {
-        let v = read_export(&path)?;
-        let (format, convs) = parse_export(&v)?;
-        drop(v);
         let db = app.state::<Db>();
-        Ok(Some(db.import_conversations(&project_id, format, &convs)?))
+        with_export(&path, |r| db.import_reader(&project_id, r)).map(Some)
     })
     .await
 }
@@ -803,6 +920,107 @@ mod tests {
         assert_eq!((c.provider_id.as_str(), c.model.as_str()), ("claude-cli", "default"));
         assert_eq!(import_model(Some("openai::gpt-6"), "Claude"), ("openai".to_string(), "gpt-6".to_string()));
         assert_eq!(import_model(None, "ChatGPT").0, "codex-cli");
+    }
+
+    /// N202: a ChatGPT export made on the fly (never held in memory or on disk): `count` chats of `pad` letters each.
+    pub(crate) struct FakeExport { count: usize, next: usize, pad: usize, buf: Vec<u8>, at: usize, pub read: std::rc::Rc<std::cell::Cell<u64>> }
+    impl FakeExport {
+        pub(crate) fn new(count: usize, pad: usize) -> Self {
+            FakeExport { count, next: 0, pad, buf: b"[".to_vec(), at: 0, read: Default::default() }
+        }
+        fn refill(&mut self) {
+            self.buf.clear();
+            self.at = 0;
+            if self.next > self.count { return; }
+            if self.next == self.count {
+                self.buf.extend_from_slice(b"]");
+            } else {
+                let i = self.next;
+                let text = "x".repeat(self.pad);
+                let sep = if i == 0 { "" } else { "," };
+                self.buf.extend_from_slice(format!(
+                    r#"{sep}{{"id":"big{i}","title":"Chat {i}","create_time":1700000000,"current_node":"b","mapping":{{"a":{{"message":{{"author":{{"role":"user"}},"content":{{"parts":["Question {i}"]}},"create_time":1700000001}},"parent":null}},"b":{{"message":{{"author":{{"role":"assistant"}},"content":{{"parts":["{text}"]}},"create_time":1700000002}},"parent":"a"}}}}}}"#
+                ).as_bytes());
+            }
+            self.next += 1;
+        }
+    }
+    impl Read for FakeExport {
+        fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
+            if self.at >= self.buf.len() { self.refill(); }
+            let n = out.len().min(self.buf.len() - self.at);
+            out[..n].copy_from_slice(&self.buf[self.at..self.at + n]);
+            self.at += n;
+            self.read.set(self.read.get() + n as u64);
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn big_imports_are_read_one_conversation_at_a_time() {
+        // CORE-14: about 40 MB; the first chat must arrive long before the file is read to the end.
+        let export = FakeExport::new(4_000, 10_000);
+        let read = export.read.clone();
+        let mut first_at = None;
+        let mut seen = 0;
+        let format = stream_conversations(export, |fmt, conv| {
+            assert_eq!(fmt, "ChatGPT");
+            if seen == 0 {
+                first_at = Some(read.get());
+                assert_eq!(conv.messages.len(), 2);
+                assert_eq!(conv.source, "chatgpt:big0");
+            }
+            seen += 1;
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!((format, seen), ("ChatGPT", 4_000));
+        let total = read.get();
+        assert!(total > 40_000_000);
+        assert!(first_at.unwrap() < 1_000_000, "the first chat came after {} of {total} bytes", first_at.unwrap());
+    }
+
+    #[test]
+    fn a_streamed_import_matches_the_old_one_and_skips_duplicates() {
+        let db = Db::open_in_memory().unwrap();
+        let r = db.import_reader("default", CHATGPT.as_bytes()).unwrap();
+        assert_eq!((r.format.as_str(), r.imported, r.messages), ("ChatGPT", 1, 3));
+        let again = db.import_reader("default", CHATGPT.as_bytes()).unwrap();
+        assert_eq!((again.imported, again.skipped_duplicates), (0, 1));
+        // 450 chats cross two batch boundaries (200 each).
+        let r = db.import_reader("default", FakeExport::new(450, 10)).unwrap();
+        assert_eq!((r.imported, r.messages), (450, 900));
+        let claude = db.import_reader("default", CLAUDE.as_bytes()).unwrap();
+        assert_eq!((claude.format.as_str(), claude.imported), ("Claude", 1));
+        assert!(db.import_reader("default", &b"[]"[..]).is_err(), "an empty export says so");
+        assert!(db.import_reader("default", &br#"[{"foo":1}]"#[..]).is_err(), "an unknown export says so");
+        assert!(db.import_reader("default", &b"[{"[..]).is_err(), "a cut-off file is an error");
+    }
+
+    /// N202: a 1 GB export streams through with Omnex's memory staying within the idle budget.
+    /// Slow in a debug build; run it with: cargo test --release one_gb -- --ignored
+    #[test]
+    #[ignore]
+    fn a_one_gb_export_streams_within_the_memory_budget() {
+        let mem = || {
+            use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+            let mut sys = System::new().unwrap();
+            let pid = Pid::from_u32(std::process::id());
+            sys.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), true, ProcessRefreshKind::nothing().with_memory());
+            sys.process(pid).map(|p| p.memory() as f64 / 1_048_576.0).unwrap_or(0.0)
+        };
+        let export = FakeExport::new(10_000, 107_000);
+        let read = export.read.clone();
+        let (mut peak, mut n) = (mem(), 0usize);
+        stream_conversations(export, |_, _| {
+            n += 1;
+            if n % 500 == 0 { peak = peak.max(mem()); }
+            Ok(())
+        })
+        .unwrap();
+        eprintln!("N202 import: {} bytes, peak {peak:.0} MB", read.get());
+        assert!(read.get() >= 1_000_000_000, "{} bytes", read.get());
+        assert!(peak < crate::metrics::BUDGET_IDLE_MEMORY_MB, "peak {peak:.0} MB while reading 1 GB");
     }
 
     #[test]

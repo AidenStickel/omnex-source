@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'home.dart';
 import 'phone_notify.dart';
+import 'phone_push.dart';
 import 'theme.dart';
 import 'ui.dart';
+import 'home_pc.dart';
 
 class PcTab extends StatefulWidget {
   const PcTab({super.key});
@@ -129,6 +131,9 @@ class _PcTabState extends State<PcTab> {
               ),
             ]),
           ),
+          // Phone voice update: home AI engines, graphics card mode and Learn.
+          const SectionTitle('Home AI'),
+          const HomePcCard(),
           const SectionTitle('Workflows'),
           const WorkflowsCard(),
           const SectionTitle('Local AI servers'),
@@ -228,6 +233,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               },
             ),
           ),
+          const InstantAlertsCard(), // N204
           const SectionTitle('Latest from your PC'),
           if (_error != null) ErrorText(_error!),
           if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),

@@ -4,7 +4,7 @@
 
 import { ElevenLabsAccount } from "./VoiceStudioPage";
 import { ConnectorsCard } from "../components/Connectors";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   api,
@@ -26,6 +26,13 @@ import { clearModelCache, KIND_LABEL, loadModels, refreshProviders, useProviders
 import { ProviderIcon } from "../components/ProviderIcon";
 import "../connections.css";
 import { ConnectionAccounts } from "../components/ConnectionAccounts";
+import { HomeEngineCard } from "../components/HomeEngineCard";
+import { GpuModeCard } from "../components/GpuModeCard";
+import { HubActions } from "../components/pills/PillShell";
+// N205: loaded on demand (start-up size budget).
+const OmnexToolServer = lazy(() => import("../components/OmnexToolServer"));
+// N206: the home AI's queue and per-device limits (loaded on demand).
+const HomeAiDevicesCard = lazy(() => import("../components/HomeAiDevicesCard"));
 
 export type Tone = "ok" | "warn" | "bad" | "muted";
 type Tab = "all" | "subs" | "local" | "cloud" | "other";
@@ -412,9 +419,9 @@ function ProviderRow(props: {
   const [test, setTest] = useState<{ text: string; tone: Tone } | null>(null);
   const isSub = SUBSCRIPTION.includes(p.id);
   const notInstalled = isSub && p.detail.startsWith("Not installed");
-  const canTest = p.kind !== "mock" && !isSub;
+  const canTest = !isSub;
   const testDisabled = p.needsKey && !p.hasKey;
-  const endpointEditable = !p.needsKey && p.kind !== "mock";
+  const endpointEditable = !p.needsKey;
 
   async function runTest() {
     setTest({ text: "Testing…", tone: "muted" });
@@ -459,8 +466,6 @@ function ProviderRow(props: {
     if (notInstalled) [status, tone] = [`Not installed · needs the ${cli} CLI`, "muted"];
     else if (p.available) [status, tone] = [`Connected${modelSummary(models) || ` · your ${p.id === "claude-cli" ? "Claude" : "ChatGPT"} plan`}${used}`, "ok"];
     else [status, tone] = ["Installed · Sign in needed", "warn"];
-  } else if (p.kind === "mock") {
-    [status, tone] = ["Built-in offline test provider · always available", "muted"];
   } else if (p.needsKey && !p.hasKey) {
     [status, tone] = ["Needs API key", "warn"];
   } else if (p.kind === "local") {
@@ -573,7 +578,6 @@ function ProviderRow(props: {
       {p.id === "lmstudio" && !p.available && (
         <p className="muted small">In LM Studio, load a model and start the local server (Developer tab). Default: port 1234.</p>
       )}
-      {p.kind === "mock" && <p className="muted small">No setup needed. Use it to try Omnex without any account or network.</p>}
     </ConnRow>
   );
 }
@@ -856,7 +860,6 @@ export function ConnectionsPage() {
   const subs = statuses.filter((p) => SUBSCRIPTION.includes(p.id));
   const local = statuses.filter((p) => p.kind === "local");
   const cloud = statuses.filter((p) => p.kind === "cloud" && !SUBSCRIPTION.includes(p.id));
-  const testing = statuses.filter((p) => p.kind === "mock");
   const sessionActive = (folders.list ?? []).some((f) => f.enabled);
   const serverActive = syncServerActive(auth.s);
   const otherActive = Number(serverActive) + Number(sessionActive);
@@ -866,11 +869,11 @@ export function ConnectionsPage() {
   const total = subs.length + local.length + cloud.length + 2;
 
   const tabs: [Tab, string, number][] = [
-    ["all", "All", total + testing.length],
+    ["all", "All", total],
     ["subs", "Subscriptions", subs.length],
     ["local", "Local", local.length],
     ["cloud", "Cloud API", cloud.length],
-    ["other", "Other", 2 + testing.length],
+    ["other", "Other", 2],
   ];
   const show = (t: Tab) => tab === "all" || tab === t;
 
@@ -881,9 +884,11 @@ export function ConnectionsPage() {
     <div className="page connections-page">
       <div className="row">
         <h1 className="grow">Connections</h1>
-        <button className="btn" onClick={() => void reDetect()} disabled={busy}>
-          {busy ? "Detecting…" : "↻ Detect again"}
-        </button>
+        <HubActions>
+          <button className="btn" onClick={() => void reDetect()} disabled={busy}>
+            {busy ? "Detecting…" : "↻ Detect again"}
+          </button>
+        </HubActions>
       </div>
       <ConnectionAccounts />
       <button className="btn" onClick={() => navigate("accounts")}>◉ Accounts: sign in to Claude, ChatGPT, GitHub and more</button>
@@ -891,6 +896,8 @@ export function ConnectionsPage() {
       <div className="conn-eleven"><ElevenLabsAccount compact /></div>
       {/* 5.8 (N104): connectors (MCP servers) for Claude Code and Codex on every account. */}
       <ConnectorsCard />
+      {/* N205: Omnex as a tool for other AIs (MCP server on this PC). */}
+      <Suspense fallback={null}><OmnexToolServer /></Suspense>
       <p className="muted conn-intro">
         The provider key controls below edit the Default connection; named accounts are managed above. API keys are stored in the OS credential store; Omnex keeps only a reference and never shows a stored key again. A
         ChatGPT Plus or Claude Pro subscription does not include API access: keys come from platform.openai.com and
@@ -916,6 +923,12 @@ export function ConnectionsPage() {
           {providerRows(subs)}
         </GroupCard>
       )}
+      {/* 5.13 (N175): Omnex starts, stops and watches the home AI. */}
+      {show("local") && <HomeEngineCard />}
+      {/* N176: Code, Images or Game: who gets the graphics card. */}
+      {show("local") && <GpuModeCard />}
+      {/* N206: phones and laptops use the home AI through Omnex. */}
+      {show("local") && <Suspense fallback={null}><HomeAiDevicesCard /></Suspense>}
       {show("local") && local.length > 0 && (
         <GroupCard title="Local models" hint="stay on this PC" active={live(local)} total={local.length}>
           {providerRows(local)}
@@ -930,11 +943,6 @@ export function ConnectionsPage() {
         <GroupCard title="Sync" hint="your server and terminal sessions" active={otherActive} total={2}>
           <SyncServerRow auth={auth} open={rowOpen("sync-server")} setOpen={setRowOpen("sync-server")} />
           <SessionSyncRow folders={folders} open={rowOpen("session-sync")} setOpen={setRowOpen("session-sync")} />
-        </GroupCard>
-      )}
-      {show("other") && testing.length > 0 && (
-        <GroupCard title="Testing" hint="offline, no account" active={live(testing)} total={testing.length}>
-          {providerRows(testing)}
         </GroupCard>
       )}
     </div>

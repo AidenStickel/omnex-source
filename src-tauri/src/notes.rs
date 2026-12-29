@@ -242,7 +242,7 @@ impl Db {
     }
 }
 
-fn changed(app: &AppHandle) {
+pub(crate) fn changed(app: &AppHandle) {
     let _ = app.emit(CHANGED, ());
     crate::cloud::sync_now(app.clone());
 }

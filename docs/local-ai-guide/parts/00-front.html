@@ -1,0 +1,68 @@
+<section class="first">
+<div class="hero"><h1>Omnex Local AI Build Guide</h1><div class="meta">Hardware, models, setup and speed for an all-local assistant on Windows &middot; December 26, 2026 &middot; research and guidance only; nothing was bought, installed or changed</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one guide for the hardware to buy, the local models to run, how to set each one up, and how to make the companion and voice control answer as fast as Siri.<br>
+<b>EX:</b> The 8 GB RX 6600 is the bottleneck, so the first upgrade is a 24 GB NVIDIA card (a used RTX 3090 is the best value), then 64 GB of RAM, a power-supply check and a cardioid USB mic; the CPU stays. That build keeps fast hearing, an 8B quick brain and the Orpheus voice on the card together and runs a 27B&ndash;35B model for hard questions, with the first spoken word in about 0.7&ndash;0.9 s for most requests <span class="est">estimate</span>. New NVIDIA drivers need Windows 11 from November 2026 [@g3d-nv-win10], so plan that upgrade with the card.</div>
+
+<div class="kpis">
+<div class="kpi"><b>24 GB</b><span>VRAM target. Voice, hearing and an 8B brain fit with room for a 27B&ndash;35B model {E}</span></div>
+<div class="kpi"><b>~0.8 s</b><span>First spoken word for an AI answer on a used RTX 3090, against 1.5&ndash;3 s today {E}</span></div>
+<div class="kpi"><b>77.2%</b><span>SWE-bench Verified for Qwen3.6-27B, a model that fits on one 24 GB card (vendor score) [@qwen36-27b]</span></div>
+<div class="kpi"><b>64 GB</b><span>System RAM target. A second 32 GB kit is on order, so the PC will run 4 sticks {I}</span></div>
+</div>
+
+<p class="small">Labels used throughout: <span class="meas">measured</span> = a published benchmark or an Omnex measurement; <span class="est">estimate</span> = a number this guide calculated; <span class="inf">inference</span> = a conclusion or assumption that no source states directly. Section 10 shows the method behind every estimate. Vendor benchmark scores are the vendors' own numbers. This guide lists no prices. Check current listings before buying.</p>
+
+<h3>Contents</h3>
+<div class="toc">
+<div><span class="t">1. The PC today and the goal</span><span class="dots"></span><span class="pg" data-pg="pc"></span></div>
+<div><span class="t">2. Upgrade recommendations: GPU, RAM, power, mic</span><span class="dots"></span><span class="pg" data-pg="upgrades"></span></div>
+<div class="sub"><span class="t">GPU options &middot; VRAM tiers &middot; 64 GB RAM &middot; power and fit &middot; mic &middot; upgrade paths</span></div>
+<div><span class="t">3. Spec tiers: which PC runs which model</span><span class="dots"></span><span class="pg" data-pg="tiers"></span></div>
+<div><span class="t">4. Best local models by category</span><span class="dots"></span><span class="pg" data-pg="models"></span></div>
+<div class="sub"><span class="t">Chat and reasoning &middot; coding &middot; vision &middot; quick command models &middot; embeddings &middot; hearing &middot; voice &middot; images &middot; video &middot; music</span></div>
+<div><span class="t">5. Step-by-step setup guides (Windows)</span><span class="dots"></span><span class="pg" data-pg="setup"></span></div>
+<div class="sub"><span class="t">LM Studio &middot; llama.cpp &middot; Ollama &middot; ComfyUI &middot; hearing &middot; voice &middot; meaning model &middot; offline Wikipedia &middot; pointing Omnex at each</span></div>
+<div><span class="t">6. Making the local AI much smarter</span><span class="dots"></span><span class="pg" data-pg="smarter"></span></div>
+<div><span class="t">7. Siri-fast companion and voice control</span><span class="dots"></span><span class="pg" data-pg="siri"></span></div>
+<div><span class="t">8. How much VRAM would I need on my GPU to get Siri-level speed and efficiency?</span><span class="dots"></span><span class="pg" data-pg="vram"></span></div>
+<div><span class="t">9. The Omnex reference build</span><span class="dots"></span><span class="pg" data-pg="build"></span></div>
+<div><span class="t">10. Estimate method, inferences and assumptions</span><span class="dots"></span><span class="pg" data-pg="method"></span></div>
+<div><span class="t">11. One-page checklist</span><span class="dots"></span><span class="pg" data-pg="checklist"></span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs"></span></div>
+</div>
+</section>
+
+<section>
+<h2 id="pc">1. The PC today and the goal</h2>
+<h3>Hardware</h3>
+<table>
+<thead><tr><th style="width:18%">Part</th><th style="width:38%">Today</th><th>What it means for local AI</th></tr></thead>
+<tr><td>Graphics card</td><td>AMD Radeon RX 6600, 8 GB, 224 GB/s [@omx-wmi]</td><td>The bottleneck. Text speed follows memory bandwidth, and 8 GB holds the voice <i>or</i> a brain, not both at full speed. Orpheus makes ~79 tok/s against the ~82&ndash;86 needed for real time {M} [@omx-meas, omx-dec26].</td></tr>
+<tr><td>Processor</td><td>AMD Ryzen 7 5800XT, 8 cores / 16 threads, AM4</td><td>Strong enough. It runs hearing, the wake word, Kokoro and the meaning model well. Keep it.</td></tr>
+<tr><td>Memory</td><td>32 GB DDR4-3200, 2 &times; 16 GB, 4 slots, board maximum 128 GB [@omx-wmi]</td><td>This is system RAM, not VRAM. It is enough for today's small models. It is too little to run a 35B model partly from RAM beside Omnex, games and a browser.</td></tr>
+<tr><td>Displays</td><td>Four 1080p monitors</td><td>The desktop uses about 0.5&ndash;1 GB of VRAM {E}.</td></tr>
+<tr><td>Operating system</td><td>Windows 10 Home 22H2</td><td>Support ended October 14, 2025; paid consumer security updates run to October 12, 2027 [@ms-win10]. New NVIDIA drivers need Windows 11 from November 2026 [@g3d-nv-win10, tr-nv-win10].</td></tr>
+</table>
+
+<h3>Local AI that already runs</h3>
+<table>
+<thead><tr><th style="width:22%">Job</th><th style="width:30%">Engine today</th><th>Where Omnex uses it</th></tr></thead>
+<tr><td>Home AI (chat, commands)</td><td>LM Studio, <code>qwen3.5-4b</code>, ~54 tok/s on the GPU {M} [@omx-meas]</td><td>AI &amp; Setup &rarr; Local models; Voice page &rarr; Models &rarr; <b>Thinking</b> slot [@omx-src]</td></tr>
+<tr><td>Meaning model</td><td>LM Studio, <code>nomic-embed-text</code></td><td>Voice meaning ladder, rung 5 (meaning match) [@omx-src]</td></tr>
+<tr><td>Fast hearing</td><td>Parakeet through sherpa-onnx</td><td>Models &rarr; <b>Hearing</b> and <b>Live words</b> slots; health light "Parakeet (fast hearing)" [@omx-src]</td></tr>
+<tr><td>Backup hearing</td><td>whisper.cpp</td><td>Health light "whisper.cpp (backup hearing)" [@omx-src]</td></tr>
+<tr><td>Main voice</td><td>Orpheus 3B voice copy, llama.cpp Vulkan, gated speech API on port 8095</td><td>Models &rarr; <b>Speaking</b>. Voice mode puts the voice model on the GPU first and the home AI on the CPU [@omx-src]. Omnex now starts Voice mode by itself when the realistic voice is off [@omx-dec26].</td></tr>
+<tr><td>Fast voice</td><td>Kokoro 82M through sherpa-onnx</td><td>Models &rarr; <b>Fast voice</b>; says short replies while Orpheus reads long answers [@omx-src]</td></tr>
+<tr><td>Images</td><td>ComfyUI</td><td>Images page</td></tr>
+<tr><td>Offline knowledge</td><td>Kiwix archives (.zim)</td><td>Installs &rarr; Library; chat answers can quote passages [@omx-src]</td></tr>
+</table>
+
+<h3>The goal</h3>
+<ul class="tight">
+<li><b>Smart:</b> an all-local assistant that answers like Claude or ChatGPT for everyday work, coding and research.</li>
+<li><b>Fast:</b> a desktop companion and voice control as quick as Siri. The first spoken word should come within about 1 s of the end of a request.</li>
+<li><b>Private and free to run:</b> no cloud tokens for the normal path. Cloud stays an opt-in choice per request.</li>
+</ul>
+<p>Two facts shape every choice in this guide. <b>Capacity</b> (how many GB of VRAM) decides which models fit at once. <b>Bandwidth</b> (GB/s) decides how fast each model writes. The llama.cpp scoreboards show this. The RX 6600 writes a 7B Q4 model at 50.6 tok/s, and a used RTX 3090 writes it at 158.2 tok/s [@lcpp-vk, lcpp-cuda] {M}.</p>
+</section>

@@ -1,0 +1,160 @@
+<!-- title: src/components/camera/hub/GesturesHub.tsx | Gestures hub on the Camera page (What can I do? and Practice panels) -->
+<!-- title: src/components/camera/hub/HubGuide.tsx | Gestures hub guide by activity -->
+<!-- title: src/components/camera/hub/HubRow.tsx | Gestures hub row (badge, switch, Edit, sensitivity) -->
+<!-- title: src/components/camera/hub/ActList.tsx | Gesture action list editor -->
+<!-- title: src/components/camera/hub/HubPractice.tsx | Gestures hub practice and drill -->
+<!-- title: src/components/camera/hub/QuickMenu.tsx | Gesture quick menu -->
+<!-- title: src/lib/camera/gestureCfg.ts | Gesture settings (multi-action lists, contexts, built-in actions) -->
+<!-- title: src/lib/camera/gestureRun.ts | Gesture runner (which actions run) -->
+<!-- title: src/lib/camera/hub/context.ts | Gesture context resolver -->
+<!-- title: src/lib/camera/hub/profiles.ts | Gesture profiles -->
+<!-- title: src/lib/camera/hub/reliability.ts | Gesture reliability badges -->
+<!-- title: src/lib/camera/hub/drill.ts | Gesture practice drill -->
+<!-- title: src/lib/camera/hub/guide.ts | Gesture guide groups -->
+<!-- title: src/lib/camera/hub/quick.ts | Gesture quick menu opener -->
+<!-- title: src/lib/camera/boot.ts | Camera start-up (Ctrl+Alt+G listener) -->
+<!-- title: src/lib/voice/gestureCommands.ts | Gestures hub voice phrases -->
+<!-- title: src/lib/camera/hub/voiceParse.ts | Gestures hub voice parser -->
+<!-- title: src/lib/companion/interact.ts | Companion right-click menus (Gestures button) -->
+<!-- title: src/pages/CameraPage.tsx | Camera page -->
+<!-- title: src/lib/pillHubs.ts | Pill Tabs hub map -->
+<!-- title: tests/ui/gestureHub.test.mjs | Gestures hub tests -->
+<!-- title: tests/ui/gestureHubVoice.test.mjs | Gestures hub voice tests -->
+<!-- title: tests/ui/gestureHubScreen.test.mjs | Gestures hub screen tests -->
+<h3>What it is and why</h3>
+<p>The Gestures hub is a big section at the top of the Camera page's first tab, <b>Live</b>. It answers "what can I do with my hands and face?", gives you a place to practice, and lets you change any gesture without leaving the page {R:src/pages/CameraPage.tsx}. You gave 12 answers on December 27. You said three things were missing: a "what can I do" guide, a practice area, and gestures that are easy to find {R:docs/superpowers/specs/2026-12-27-gestures-hub.md}.</p>
+<p>The hub edits the same settings as the gesture manager on the <b>Gestures</b> tab. A change in one shows in the other. Each gesture can now hold a list of actions, and actions can switch by what you are doing: music, a lesson, presenting, a game or the plain desktop {R:git:c8b81ba}. Everything runs as plain code on this PC. It uses no AI tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>See every camera control grouped by activity: Music, Windows &amp; PC, Companion &amp; Argus, Lessons &amp; quizzes, Games and Mouse.</li>
+<li>Give one gesture several jobs. Example: thumbs up likes the song and also confirms.</li>
+<li>Make a gesture do one thing during music and another while presenting.</li>
+<li>Switch your whole gesture set at once: My gestures, Music, Gaming, Lessons, Presenting or your own.</li>
+<li>Practice a gesture until it is reliable, with a confidence percent and tips.</li>
+<li>See which gestures work well and which need practice, from a badge on each.</li>
+<li>Change gestures by voice, from a quick menu (Ctrl+Alt+G) or from the companion's right-click menu.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Open the hub</h4>
+<ol class="steps">
+<li>Open the <b>Camera</b> hub pill. The <b>Live</b> tab opens first {R:src/lib/pillHubs.ts}.</li>
+<li>The right column shows the <b>What can I do?</b> panel. Below it is the <b>Practice</b> panel {R:src/components/camera/hub/GesturesHub.tsx}.</li>
+<li>The <b>Full manager</b> link at the top right of <b>What can I do?</b> opens the <b>Gestures</b> tab (Active and Disabled lists, Try-it, delete and restore).</li>
+</ol>
+<h4>Find and change a gesture</h4>
+<ol class="steps">
+<li>Pick a group chip (for example <b>Music</b>), or type in the search box: "music", "slide", "nod", "thumbs" {R:src/components/camera/hub/HubGuide.tsx}.</li>
+<li>Each row shows the name, how to do it, what it does now, a reliability badge, an on switch and <b>Edit</b> {R:src/components/camera/hub/HubRow.tsx}.</li>
+<li>Press <b>Edit</b>. Tick one or more actions. Each action runs <b>Any time</b> or only in the contexts you pick {R:src/components/camera/hub/ActList.tsx}.</li>
+<li>Use <b>Add an action&hellip;</b> for a built-in action, <b>Voice command&hellip;</b> for any phrase Omnex knows ("open music"), or <b>Press keys&hellip;</b> ("ctrl+s", "alt+tab"). Win+R and Win+X are refused {R:docs/superpowers/specs/2026-12-27-gestures-hub.md}.</li>
+<li>Pick <b>Nothing (turn it off here)</b> to silence a gesture in one context.</li>
+<li>Set <b>Sensitivity</b>: Careful has fewer mistakes; Easy reacts sooner. Head and body moves stay fixed.</li>
+<li>Press <b>Done</b>.</li>
+</ol>
+<h4>Switch profiles and context</h4>
+<ol class="steps">
+<li>Click a profile pill at the top: <b>My gestures</b>, <b>Music</b>, <b>Gaming</b>, <b>Lessons</b> or <b>Presenting</b>. A line beside it says what the set does {R:src/lib/camera/hub/profiles.ts}.</li>
+<li>In Advanced mode, more tools show: <b>Right now</b>, <b>Save as a new profile</b>, <b>Reset this profile</b>, <b>Delete this profile</b> and <b>Quick menu (Ctrl+Alt+G)</b> {R:src/components/camera/hub/GesturesHub.tsx}.</li>
+<li><b>Right now</b> shows "Automatic (&hellip;)" with what Omnex thinks is happening. Pick "Always: Music / Lessons / Presenting / Games / Desktop" to lock it {R:src/lib/camera/hub/context.ts}.</li>
+</ol>
+<h4>Practice</h4>
+<ol class="steps">
+<li>Press <b>Practice it</b> on a row, or go to the <b>Practice</b> panel. Practice needs the camera; press <b>Turn camera on</b> if asked {R:src/components/camera/hub/HubPractice.tsx}.</li>
+<li><b>Free practice</b> lights up each gesture you do with a confidence percent. Nothing actually runs.</li>
+<li><b>Drill it 5 times</b>: pick a gesture and do it five times, with 7 seconds per try {R:src/lib/camera/hub/drill.ts}. A miss gives a tip: no hand in view, more light, closer or farther, slower.</li>
+<li>Four passes out of five shows <b>Reliable!</b>. Otherwise it says <b>Not there yet.</b> Press <b>Go again</b> for another round.</li>
+</ol>
+<h4>Quick menu</h4>
+<ol class="steps">
+<li>Press <b>Ctrl+Alt+G</b> while Omnex is in front {R:src/lib/camera/boot.ts}. Or right-click CRT Bot or Argus and press <b>Gestures</b> {R:src/lib/companion/interact.ts}. Or say <span class="say">"open the gesture menu"</span>.</li>
+<li>The popup has the profile picker, a "Now: &hellip;" line, a search box, an activity filter, and each gesture's on switch and action ticks {R:src/components/camera/hub/QuickMenu.tsx}.</li>
+<li>Press <b>Escape</b> to close it.</li>
+</ol>
+<div class="how"><b>Tip:</b> Ctrl+Alt+G works only inside Omnex. For a hotkey in every app, give the voice command "open the gesture menu" a shortcut in <b>Settings</b>, <b>Voice control</b> {R:docs/superpowers/specs/2026-12-27-gestures-hub.md}.</div>
+<h4>By voice</h4>
+<p>The phrases are strict. They only answer when they name a gesture; anything else goes to other commands {R:src/lib/voice/gestureCommands.ts}.</p>
+<table class="sm"><colgroup><col style="width:55%"><col style="width:45%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><span class="say">"make thumbs up pause the music"</span>, <span class="say">"thumbs down should skip the song"</span>, <span class="say">"make the check press control s"</span>, <span class="say">"make wave say open music"</span></td><td>Sets what a gesture does.</td></tr>
+<tr><td><span class="say">"also make thumbs up confirm"</span>, <span class="say">"add next song to the peace sign"</span></td><td>Adds an action and keeps the others.</td></tr>
+<tr><td><span class="say">"make swipe right go to the next slide when presenting"</span></td><td>Adds an action for one context.</td></tr>
+<tr><td><span class="say">"turn off the peace sign"</span>, <span class="say">"turn on wave"</span></td><td>Turns a gesture off or on.</td></tr>
+<tr><td><span class="say">"turn off swipe for windows"</span>, <span class="say">"turn off swipe during music"</span>, <span class="say">"stop thumbs up from liking songs"</span></td><td>Removes some actions, or turns a gesture off in one context.</td></tr>
+<tr><td><span class="say">"switch gestures to gaming"</span>, <span class="say">"use the presenting gestures"</span>, <span class="say">"gesture profile music"</span></td><td>Switches the profile.</td></tr>
+<tr><td><span class="say">"save my gestures as movie night"</span></td><td>Saves a new profile.</td></tr>
+<tr><td><span class="say">"open the gesture menu"</span>, <span class="say">"quick gestures"</span></td><td>Opens the quick menu.</td></tr>
+<tr><td><span class="say">"practice thumbs up"</span>, <span class="say">"let's practice my gestures"</span></td><td>Opens practice.</td></tr>
+<tr><td><span class="say">"what does wave do"</span></td><td>Says what a gesture does now.</td></tr>
+</tbody></table>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Guide by activity</b></td><td>Groups every camera control by job: Music; Windows &amp; PC; Companion &amp; Argus; Lessons &amp; quizzes; Games; Mouse. One gesture can sit in several groups {R:src/lib/camera/hub/guide.ts}.</td><td><b>Camera</b> hub, <b>Live</b>, <b>What can I do?</b></td></tr>
+<tr><td><b>Full coverage</b></td><td>Lists hand gestures, taught gestures, air drawings (check, X, circle, arrow), face and body moves (nod, smile, wink, arms up, lean, clap) and the hands-free mouse.</td><td>Same panel.</td></tr>
+<tr><td><b>Mouse group</b></td><td>Finger mouse (point to move, pinch to click, two fingers to scroll) and Head mouse (move your head; a long blink or your mouth clicks), each with <b>Start</b>.</td><td><b>Mouse</b> chip, <b>Start</b>.</td></tr>
+<tr><td><b>Full editing in the guide</b></td><td>On switch, action ticks, context ties, sensitivity, <b>Practice it</b>, and <b>Calibrate</b> (or <b>Teach it again</b> for a taught gesture).</td><td><b>Edit</b> on a row.</td></tr>
+<tr><td><b>Multi-action gestures</b></td><td>Each gesture holds a list of actions. Old single actions moved over unchanged. A list with one any-time action saves in the old shape, so older Omnex versions still read it {R:src/lib/camera/gestureCfg.ts}.</td><td><b>Edit</b>, tick more than one action.</td></tr>
+<tr><td><b>New built-in actions</b></td><td>Next and previous slide, next and previous lesson step, switch window, show desktop, minimize, maximize, volume up and down, mute, and press keys.</td><td><b>Add an action&hellip;</b></td></tr>
+<tr><td><b>Context</b></td><td>Order: your lock, then a companion game, then the profile, then a lesson or quiz, then music playing, then the desktop. A gesture runs its actions for that context; with none, its any-time actions {R:src/lib/camera/gestureRun.ts}.</td><td>Automatic, or <b>Right now</b> (Advanced).</td></tr>
+<tr><td><b>Smart default swipes</b></td><td>Swipes, points and the air arrow change slides while presenting and change lesson steps in a lesson. The What's New tour still wins. Yes/no answers while Omnex asks a question still work.</td><td>Automatic.</td></tr>
+<tr><td><b>Face gestures in the runner</b></td><td>Face shortcuts (nod, smile, wink and others) now run through the gesture runner. Try-it reports them; mouse mode and guest mode pause them.</td><td>Automatic.</td></tr>
+<tr><td><b>Profiles</b></td><td>My gestures (everyday); Music (swipes skip, open palm pauses, thumbs like or dislike, points change volume); Gaming (only wave and open palm work); Lessons (swipes move steps, the circle repeats); Presenting (swipes and points change slides, the rest off); your own {R:src/lib/camera/hub/profiles.ts}.</td><td>Profile pills, or <span class="say">"switch gestures to gaming"</span>.</td></tr>
+<tr><td><b>Save, reset, delete profiles</b></td><td>Save the current set under a name. Reset a built-in to how it came. Delete one of yours. Reset and delete ask first.</td><td>Advanced mode tools.</td></tr>
+<tr><td><b>Free practice</b></td><td>Lights up each gesture you do with a confidence percent. Runs in Try-it mode, so nothing runs.</td><td><b>Practice</b> panel, <b>Free practice</b>.</td></tr>
+<tr><td><b>Drill</b></td><td>Five tries of 7 seconds each. Pass or miss per try, with a tip on a miss. Four of five is Reliable.</td><td><b>Drill it 5 times</b> or <b>Practice it</b>.</td></tr>
+<tr><td><b>Reliability badges</b></td><td>New (fewer than 3 results), Reliable (85% or better), OK (60% or better), Needs work. Real use counts: a gesture undone within 4 seconds counts against it, at 1.5 times a miss {R:src/lib/camera/hub/reliability.ts}.</td><td>Automatic on every row.</td></tr>
+<tr><td><b>Quick menu</b></td><td>A small popup to switch profiles and flip gestures from anywhere in Omnex.</td><td><b>Ctrl+Alt+G</b>, the <b>Gestures</b> right-click button, or <span class="say">"open the gesture menu"</span>.</td></tr>
+<tr><td><b>Gestures button on the companion</b></td><td>A new <b>Gestures</b> item in CRT Bot's and Argus's right-click menu. It brings the main window up and opens the quick menu.</td><td>Right-click the companion {ON}.</td></tr>
+<tr><td><b>Voice changes</b></td><td>Set, add, remove, turn on or off, switch profiles, save profiles, practice and ask what a gesture does {R:src/lib/camera/hub/voiceParse.ts}.</td><td>See the voice table above.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Gesture set<br><code>camera.gestures</code></td><td>Hub rows, the <b>Gestures</b> tab, the quick menu</td><td>Built-in actions</td><td>The active set the camera reads: each gesture's on switch, action list and sensitivity {R:src/lib/camera/gestureCfg.ts}.</td></tr>
+<tr><td>Gesture profiles<br><code>camera.gestureProfiles</code></td><td>Profile pills; Advanced tools</td><td>My gestures, automatic context</td><td>Saved sets, the active profile and the <b>Right now</b> lock {R:src/lib/camera/hub/profiles.ts}.</td></tr>
+<tr><td>Reliability stats<br><code>omnex.camera.gestureStats</code></td><td>Not shown (this window's local storage)</td><td>Empty</td><td>Practice and real-use results behind the badges. Stays on this PC {R:src/lib/camera/hub/reliability.ts}.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open <b>Camera</b>, <b>Live</b>. Press <b>Turn camera on</b> if needed.</li>
+<li>Click the <b>Music</b> chip. Press <b>Practice it</b> on <b>Thumbs up</b> and do the drill. Check the score per try and the final line.</li>
+<li>Press <b>Edit</b> on <b>Thumbs up</b>. Tick a second action and press <b>Done</b>. Say <span class="say">"what does thumbs up do"</span>.</li>
+<li>Say <span class="say">"switch gestures to gaming"</span>. Check that a thumbs up does nothing now. Say <span class="say">"switch gestures to my gestures"</span>.</li>
+<li>Press <b>Ctrl+Alt+G</b>. Check that the quick menu opens. Close it with Escape.</li>
+<li>Right-click the companion and press <b>Gestures</b>. Check that the quick menu opens in the main window.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/gestureHub.test.mjs</code> checks the migration, lists, context, profiles, reliability, drill, guide and voice changes {R:tests/ui/gestureHub.test.mjs}. <code>tests/ui/gestureHubVoice.test.mjs</code> checks the phrases and their strictness {R:tests/ui/gestureHubVoice.test.mjs}. <code>tests/ui/gestureHubScreen.test.mjs</code> checks the hub and the quick menu on the real screen {R:tests/ui/gestureHubScreen.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The confidence numbers, the drill timing and the tips have not been tried with a real webcam.</li>
+<li>{NT} Face gestures through the gesture runner have not been tried live.</li>
+<li>{NT} The PC actions (slides with PowerPoint in front, Alt+Tab, volume) have not been tried live.</li>
+<li>{NT} The companion's <b>Gestures</b> button has not been tried in the real companion window.</li>
+<li>A slideshow is not detected by itself. Pick the <b>Presenting</b> profile or lock <b>Right now</b> {R:docs/superpowers/specs/2026-12-27-gestures-hub.md}.</li>
+<li>The profile tools and <b>Right now</b> show only in Advanced mode.</li>
+<li>The row hint for face sensitivity says "Settings, Face". Camera Settings has no Face tab; face settings live on the <b>Face &amp; body</b> tab {R:src/components/camera/hub/HubRow.tsx} {INF}.</li>
+<li>Ctrl+Alt+G works only while the Omnex window is in front.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Gestures hub guide", "<b>Camera</b> hub, <b>Live</b>, <b>What can I do?</b>"],
+["Change what a gesture does", "<b>Edit</b> on a row, or <span class=\"say\">\"make thumbs up pause the music\"</span>"],
+["Multi-action gestures", "<span class=\"say\">\"also make thumbs up confirm\"</span>"],
+["Gesture profiles", "Profile pills, or <span class=\"say\">\"switch gestures to gaming\"</span>"],
+["Save a gesture profile", "<span class=\"say\">\"save my gestures as movie night\"</span>"],
+["Gesture practice and drill", "<b>Practice it</b>, or <span class=\"say\">\"practice thumbs up\"</span>"],
+["Reliability badges", "Automatic on every row of the hub"],
+["Gesture quick menu", "<b>Ctrl+Alt+G</b>, companion right-click <b>Gestures</b>, or <span class=\"say\">\"open the gesture menu\"</span>"],
+["What a gesture does", "<span class=\"say\">\"what does wave do\"</span>"]
+]</script>

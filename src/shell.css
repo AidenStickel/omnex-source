@@ -1,0 +1,148 @@
+/* Redesign 2026-12: the one app shell for Linear Pro and Notion Workspace (components/shell). M2 is the sectioned
+   sidebar (docs/redesign-concepts/mc.css .mx-side), M3 the top bar with the mega-menu (.mx-top / .mx-mega).
+   Colors come from the --rd-* tokens in tokens.css. */
+.app.shell { background: var(--rd-bg); }
+.app.shell-m2 { grid-template-columns: auto minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+.app.shell-m3 { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto minmax(0, 1fr) !important; }
+html:root[data-look] .app.shell > .content { margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: var(--rd-bg) !important; min-height: 0; }
+.shell button { font: inherit; }
+.shell .grow { flex: 1; min-width: 0; }
+
+/* ---------- parts ---------- */
+.sh-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; white-space: nowrap; flex: none; }
+.sh-brand b { font-weight: 600; color: var(--rd-text); }
+.sh-brand img { display: block; }
+.sh-ib { width: 28px; height: 28px; display: inline-grid; place-items: center; border-radius: var(--rd-r-sm); background: none; border: 0; color: var(--rd-muted); cursor: pointer; position: relative; flex: none; padding: 0; font-size: 13px; }
+.sh-ib:hover, .sh-ib.on { background: var(--rd-hover); color: var(--rd-text); }
+.sh-ib.warn { color: var(--rd-warn); }
+.sh-ib .nav-svg { width: 15px; height: 15px; }
+.sh-help { font-weight: 700; }
+.sh-dot { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--rd-warn); box-shadow: 0 0 0 2px var(--rd-side); }
+.sh-search, .sh-q { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--rd-line2); background: var(--rd-surface); color: var(--rd-dim); font-size: 12.5px; cursor: pointer; flex: none; text-align: left; white-space: nowrap; }
+.sh-search { margin: 6px 0 4px; }
+.sh-search:hover, .sh-q:hover { color: var(--rd-muted); border-color: color-mix(in srgb, var(--rd-acc) 40%, var(--rd-line2)); }
+.shell kbd { display: inline-flex; align-items: center; height: 17px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--rd-line2); background: var(--rd-surface2); color: var(--rd-muted); font: 500 10px var(--rd-mono); flex: none; }
+.sh-sec { display: flex; align-items: center; height: 26px; padding: 0 8px; margin-top: 10px; font-size: 11.5px; font-weight: 600; color: var(--rd-dim); }
+.sh-row { display: flex; align-items: center; border-radius: var(--rd-r-sm); position: relative; }
+.sh-row:hover, .sh-row.on { background: var(--rd-hover); }
+.sh-row-b { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; height: 28px; padding: 0 8px; background: none; border: 0; color: var(--rd-muted); font-size: 13px; cursor: pointer; border-radius: inherit; text-align: left; }
+.sh-row.on .sh-row-b { color: var(--rd-text); font-weight: 500; }
+.sh-row.sub .sh-row-b { padding-left: 16px; }
+.sh-ic { width: 16px; height: 16px; display: inline-grid; place-items: center; flex: none; color: var(--rd-dim); font-size: 13px; line-height: 1; }
+.sh-ic .nav-svg { width: 15px; height: 15px; }
+.sh-row.on .sh-ic { color: var(--rd-text); }
+.sh-lb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sh-n { font-style: normal; font-size: 11px; color: var(--rd-text); background: var(--rd-surface2); border-radius: 4px; padding: 0 5px; line-height: 16px; flex: none; }
+.sh-adv { font-size: 10px; font-weight: 600; color: var(--rd-dim); border: 1px solid var(--rd-line2); border-radius: 4px; padding: 0 4px; line-height: 15px; flex: none; }
+.sh-pin { position: absolute; right: 4px; width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 4px; background: var(--rd-hover); color: var(--rd-dim); cursor: pointer; opacity: 0; padding: 0; }
+.sh-row:hover .sh-pin, .sh-pin:focus-visible { opacity: 1; }
+.sh-pin:hover { color: var(--rd-text); }
+.sh-pin.on { color: var(--rd-acc2); }
+.sh-row:hover .sh-n { visibility: hidden; }
+
+/* ---------- M2 sectioned sidebar ---------- */
+.shell-side { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--rd-side); border-right: 1px solid var(--rd-line); padding: 10px 8px 8px; font-size: 13px; color: var(--rd-text); }
+.shell-side .sh-head { display: flex; align-items: center; gap: 4px; height: 34px; padding: 0 0 0 6px; flex: none; }
+.sh-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; margin: 0 -4px; padding: 0 4px 6px; }
+.sh-scroll > section:first-child > .sh-sec { margin-top: 4px; }
+.sh-grp { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 4px 8px; border-radius: 7px; background: none; border: 0; color: var(--rd-muted); cursor: pointer; text-align: left; }
+.sh-grp:hover { background: var(--rd-hover); }
+.sh-grp-t { flex: 1; min-width: 0; }
+.sh-grp-t b { display: block; font-size: 13px; font-weight: 600; color: var(--rd-text); line-height: 1.25; }
+.sh-grp-t small { display: block; font-size: 11.5px; color: var(--rd-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+.sh-place.open > .sh-grp { min-height: 32px; }
+.sh-place.cur > .sh-grp .sh-ic { color: var(--rd-acc2); }
+.sh-st { font-size: 10.5px; color: var(--rd-warn); white-space: nowrap; flex: none; }
+.sh-chev { color: var(--rd-dim); display: inline-grid; flex: none; }
+.sh-pages { padding: 1px 0 4px; display: flex; flex-direction: column; gap: 1px; }
+.sh-tools { flex: none; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--rd-line); padding-top: 8px; }
+.sh-tools-row { display: flex; align-items: center; gap: 2px; }
+.sh-tools .nc-buttons { gap: 6px; padding: 0 2px; }
+.sh-tools .nc-btn, .sh-tools .avatar-btn { width: 28px; height: 28px; font-size: 13px; border-radius: var(--rd-r-sm); border: 0 !important; background: transparent !important; color: var(--rd-muted); box-shadow: none !important; }
+.sh-tools .avatar-btn { border-radius: 50%; background: var(--rd-surface2) !important; color: var(--rd-text); font-size: 12px; font-weight: 600; }
+.sh-tools .nc-btn:hover { background: var(--rd-hover) !important; color: var(--rd-text); }
+.sh-tools .mode-toggle { margin-left: auto; }
+.sh-edge { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; cursor: col-resize; z-index: 6; touch-action: none; }
+.sh-edge::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 2px; background: transparent; transition: background .12s; }
+.sh-edge:hover::after, .sh-edge:focus-visible::after, .shell-side.dragging .sh-edge::after { background: var(--rd-acc); }
+.sh-edge:focus-visible { outline: none; }
+html.shell-resizing, html.shell-resizing * { cursor: col-resize !important; user-select: none !important; }
+/* icon rail */
+.shell-side.rail { padding: 10px 6px 8px; align-items: center; }
+.shell-side.rail .sh-head { flex-direction: column; height: auto; gap: 6px; padding: 0 0 4px; }
+.shell-side.rail .sh-search { width: 40px; justify-content: center; padding: 0; }
+.shell-side.rail .sh-scroll { width: 100%; margin: 0; padding: 0; }
+.shell-side.rail .sh-grp, .shell-side.rail .sh-row-b { justify-content: center; padding: 0; min-height: 36px; height: 36px; position: relative; }
+.shell-side.rail .sh-grp .sh-dot { top: 6px; right: 10px; }
+.shell-side.rail .sh-tools { width: 100%; align-items: center; }
+.shell-side.rail .sh-tools-row { flex-direction: column; }
+.shell-side.rail .sh-tools .mode-toggle { margin: 4px 0 0; }
+
+/* ---------- breadcrumb above a page (M2) ---------- */
+.sh-crumb { height: 40px; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 22px; border-bottom: 1px solid var(--rd-line); font-size: 13px; color: var(--rd-muted); background: var(--rd-bg); }
+.sh-crumb button { background: none; border: 0; color: inherit; cursor: pointer; padding: 0; }
+.sh-crumb button:hover { color: var(--rd-text); }
+.sh-crumb b { color: var(--rd-text); font-weight: 600; }
+
+/* ---------- M3 top bar + mega-menu ---------- */
+.shell-top { position: relative; z-index: 30; background: var(--rd-side); color: var(--rd-text); min-width: 0; }
+.sh-bar { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--rd-line); min-width: 0; }
+.sh-menu { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rd-line2); background: var(--rd-surface); color: var(--rd-text); font-weight: 600; font-size: 13px; cursor: pointer; flex: none; }
+.sh-menu.on { background: var(--rd-acc); border-color: var(--rd-acc); color: #fff; }
+.sh-places { display: flex; gap: 2px; margin-left: 4px; min-width: 0; overflow: hidden; }
+.sh-places button { height: 32px; padding: 0 11px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; color: var(--rd-muted); font-size: 13px; font-weight: 500; background: none; border: 0; cursor: pointer; position: relative; white-space: nowrap; }
+.sh-places button:hover { color: var(--rd-text); }
+.sh-places button.on { color: var(--rd-text); background: var(--rd-hover); }
+.sh-places .sh-dot { position: static; box-shadow: none; }
+.sh-q { flex: 0 1 280px; min-width: 150px; }
+.sh-q .grow { overflow: hidden; text-overflow: ellipsis; }
+.shell-top .sh-tools { flex-direction: row; align-items: center; border: 0; padding: 0; gap: 4px; flex: none; }
+.shell-top .sh-tools .mode-toggle { margin-left: 4px; }
+.sh-sub { height: 38px; display: flex; align-items: center; gap: 2px; padding: 0 14px; border-bottom: 1px solid var(--rd-line); overflow-x: auto; scrollbar-width: none; }
+.sh-sub button { height: 28px; padding: 0 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 7px; color: var(--rd-muted); font-size: 12.5px; background: none; border: 0; cursor: pointer; white-space: nowrap; flex: none; }
+.sh-sub button:hover { color: var(--rd-text); }
+.sh-sub button.on { color: var(--rd-text); background: var(--rd-surface2); box-shadow: inset 0 -2px 0 var(--rd-acc); border-radius: 6px 6px 0 0; }
+.sh-sub small { color: var(--rd-dim); font-size: 11.5px; white-space: nowrap; }
+.sh-veil { position: fixed; inset: 48px 0 0 0; background: rgba(0, 0, 0, .45); z-index: 31; }
+.sh-mega { position: absolute; left: 10px; right: 10px; top: 52px; z-index: 32; background: var(--rd-surface); border: 1px solid var(--rd-line2); border-radius: 12px; box-shadow: 0 24px 70px rgba(0, 0, 0, .45); display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; max-height: calc(100vh - 110px); overflow: hidden; }
+.sh-mg-l { background: var(--rd-side); border-right: 1px solid var(--rd-line); padding: 12px 10px; overflow: auto; min-height: 0; }
+.sh-mg-s { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--rd-line2); background: var(--rd-surface); color: var(--rd-dim); margin-bottom: 4px; }
+.sh-mg-s input { flex: 1; min-width: 0; background: transparent !important; border: 0 !important; box-shadow: none !important; outline: none; color: var(--rd-text); font-size: 12.5px; padding: 0; }
+.sh-mg-c { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 14px 12px 10px; overflow: auto; align-content: start; min-height: 0; }
+.sh-mg-col { padding: 6px 6px 8px; border-radius: 8px; min-width: 0; }
+.sh-mg-col.cur { background: var(--rd-accbg); }
+.sh-mg-t { display: flex; align-items: center; gap: 7px; font-size: 13.5px; background: none; border: 0; color: var(--rd-text); cursor: pointer; padding: 0; }
+.sh-mg-t .sh-ic { color: var(--rd-acc2); }
+.sh-mg-col > small { display: block; color: var(--rd-dim); font-size: 11px; line-height: 1.35; margin: 3px 0 8px; min-height: 30px; }
+.sh-mg-it { display: flex; align-items: center; width: 100%; gap: 6px; height: 26px; padding: 0 6px; border-radius: 5px; font-size: 12.5px; color: var(--rd-muted); background: none; border: 0; cursor: pointer; text-align: left; }
+.sh-mg-it:hover { background: var(--rd-hover); color: var(--rd-text); }
+.sh-mg-it.on { background: var(--rd-hover); color: var(--rd-text); font-weight: 600; }
+.sh-mg-f { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-top: 1px solid var(--rd-line); font-size: 12px; color: var(--rd-dim); background: var(--rd-side); white-space: nowrap; overflow: hidden; }
+.sh-mg-a { background: none; border: 0; color: var(--rd-acc2); font-size: 12px; cursor: pointer; padding: 0 4px; }
+.sh-mg-a:hover { text-decoration: underline; }
+.sh-mg-edge { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; cursor: row-resize; touch-action: none; }
+.sh-mg-edge::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: transparent; }
+.sh-mg-edge:hover::after, .sh-mg-edge:focus-visible::after { background: var(--rd-acc); }
+.sh-mg-edge:focus-visible { outline: none; }
+@media (max-width: 1180px) {
+  .sh-mg-c { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .shell-top .sh-tools-row { display: none; }
+}
+
+/* ---------- Chat and Code: their own panel becomes a section inside the shell ---------- */
+.app.shell .cx-shellside :is(.cx-rail, .cx-brand, .cx-topicons, .cx-seg, .cx-pills, .cx-menubtn, .cx-btabs) { display: none !important; }
+.app.shell .cx-shellside .cx-side { padding-top: 10px; }
+
+/* ---------- Notion Workspace: softer, borderless ---------- */
+html:root[data-look="notion"] .shell-side { border-right: 0; }
+html:root[data-look="notion"] :is(.sh-search, .sh-q, .sh-mg-s) { border-color: transparent; background: var(--rd-hover); }
+html:root[data-look="notion"] .sh-row-b { height: 29px; font-size: 13.5px; }
+html:root[data-look="notion"] :is(.sh-row, .sh-grp) { border-radius: 5px; }
+html:root[data-look="notion"] .sh-grp-t b { font-size: 13.5px; }
+html:root[data-look="notion"] .sh-sec { font-size: 12px; }
+html:root[data-look="notion"] .sh-tools { border-top: 0; }
+html:root[data-look="notion"] :is(.sh-bar, .sh-sub, .sh-crumb) { border-bottom-color: transparent; }
+html:root[data-look="notion"] .sh-sub { background: var(--rd-bg); }
+html:root[data-look="notion"] .sh-sub button.on { background: transparent; box-shadow: inset 0 -2px 0 var(--rd-text); }
+html:root[data-look="notion"] .sh-menu { border-radius: 6px; }
+html:root[data-look="notion"] .sh-mega { border-radius: 10px; }

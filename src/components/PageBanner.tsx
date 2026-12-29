@@ -6,12 +6,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, automation, center, formatUsd, workspaces } from "../lib/api";
 import { useProviders } from "../lib/providers";
 import { useSettings } from "../lib/settings";
-import { CHANGELOG } from "../lib/changelog";
+import { themeLabel } from "../lib/themes";
+import { useChangelog } from "../lib/useChangelog";
 import type { Page } from "./Sidebar";
 import { PageHero, StoreTile } from "./Store";
 
 /** 5.7.1: theme names for the Settings banner (the setting stores the id). */
-const THEME_NAMES: Record<string, string> = { carbon: "Carbon Pro", light: "Light" };
+
 
 type Stat = [ReactNode, ReactNode];
 type Def = {
@@ -112,14 +113,14 @@ const DEFS: Partial<Record<Page, Def>> = {
     },
   },
   settings: { icon: "⚙", title: "Settings", chip: "⚙ Look, privacy and account", text: "Theme, the Simple / Advanced mode, sync, privacy controls, backups and your account. Your server, phone and other PCs are on the Server page.", tone: "blue", links: [["What's New", "whatsnew"], ["Server", "server"]] },
-  whatsnew: { icon: "✸", title: "What's New", chip: "✸ Latest updates", text: "Every release with what changed and how to try it.", links: [["Roadmap", "roadmap"]] },
-  roadmap: { icon: "⛳", title: "Roadmap", chip: "⛳ What's coming", text: "Past releases and what's planned next, from the same plan the team works from.", tone: "orange", links: [["What's New", "whatsnew"]] },
+  whatsnew: { icon: "✸", title: "What's New", chip: "✸ Latest updates", text: "Every release with what changed and how to try it." },
   multi: { icon: "⇉", title: "Multi-AI compare", chip: "⇉ Ask several AIs at once", text: "Send one question to 2–5 AIs side by side, let a judge pick the best answer, or merge the best parts.", links: [["Back to chat", "chat"]] },
 };
 
 export const BANNER_PAGES: Page[] = (Object.keys(DEFS) as Page[]).filter((p): boolean => p !== "server");
 
 export function PageBanner(props: { page: Page; onNavigate: (p: Page) => void }) {
+  const CHANGELOG = useChangelog();
   const def = DEFS[props.page];
   const [stats, setStats] = useState<Stat[] | null>(null);
   const { statuses } = useProviders();
@@ -137,7 +138,7 @@ export function PageBanner(props: { page: Page; onNavigate: (p: Page) => void })
     const ok = statuses.filter((p) => p.available && !p.blockedByOffline);
     extra = [[`${ok.length} / ${statuses.length}`, "ready"], [String(statuses.filter((p) => p.kind === "local").length), "local"], [String(statuses.filter((p) => p.kind === "cloud").length), "cloud"], [settings.offlineEnabled ? "On" : "Off", "offline switch"]];
   } else if (props.page === "settings") {
-    extra = [[THEME_NAMES[settings.theme] ?? settings.theme, "look"], [settings.advancedMode ? "Advanced" : "Simple", "mode"], [settings.offlineEnabled ? "On" : "Off", "offline switch"], [CHANGELOG[0]?.version ?? "", "version"]];
+    extra = [[themeLabel(settings.theme, settings.themeVariant), "look"], [settings.advancedMode ? "Advanced" : "Simple", "mode"], [settings.offlineEnabled ? "On" : "Off", "offline switch"], [CHANGELOG[0]?.version ?? "", "version"]];
   } else if (props.page === "whatsnew" && CHANGELOG[0]) {
     extra = [[CHANGELOG[0].version, "latest"], [CHANGELOG[0].date, "released"], [String(CHANGELOG[0].highlights.length), "highlights"], [String(CHANGELOG.length), "releases"]];
   }

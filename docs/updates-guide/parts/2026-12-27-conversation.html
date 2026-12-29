@@ -1,0 +1,116 @@
+<!-- title: src/lib/convo/smalltalk.ts | Small talk: 24 kinds of everyday phrases -->
+<!-- title: src/lib/convo/replies.ts | Small-talk replies per personality -->
+<!-- title: src/lib/convo/classify.ts | Where each sentence goes -->
+<!-- title: src/lib/convo/chatRun.ts | Chat with the local brain -->
+<!-- title: src/lib/convo/chatBrain.ts | Model per sentence, knowledge questions, web on request -->
+<!-- title: src/lib/convo/runtime.ts | Conversation runtime (best guess, mood offers) -->
+<!-- title: src/lib/convo/signature.ts | Signature touches -->
+<!-- title: src/lib/convo/greet.ts | Time-of-day greeting -->
+<!-- title: src/lib/convo/selfhelp.ts | Self-help answers -->
+<!-- title: src/components/argus/ConvoCard.tsx | Conversation settings card -->
+<!-- title: src/lib/argus/talk/settings.ts | Conversation settings (argus.* keys) -->
+<!-- title: src/lib/voice/v3/autopilot.ts | Voice autopilot (nightly tune, weekly report) -->
+<h3>What it is and why</h3>
+<p>Argus now holds a real conversation. Before, "thank you" got the same reply as "hello", and longer phrasings got "I don't have that command" {R:docs/superpowers/specs/2026-12-27-argus-conversation.md}. Now "Thank you" gets <span class="reply">"You're welcome, sir."</span> {R:git:533f661}.</p>
+<p>You gave 20 answers on December 27. Your choices include: instant canned replies for common phrases plus the local AI brain for everything else; "JARVIS: dry British wit" for Argus; "Remember, never bring up"; short answers, more if asked; and "the same smart brain for Argus, CRT Bot and plain Omnex voice", each in its own personality {R:docs/superpowers/specs/2026-12-27-argus-conversation.md}.</p>
+<p>Commands still win. "Thanks, open Spotify" runs Spotify {R:git:533f661}. Small talk is plain code with no model calls. Anything that is not a command or small talk goes to the local brain and is answered in place, by voice {R:src/lib/convo/classify.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say thanks, hello, how are you or good night and get an instant reply in Argus's butler voice.</li>
+<li>Ask any question or make a remark, and get a short spoken answer from the local AI without opening Chat.</li>
+<li>Ask follow-ups such as "what about tomorrow?" within a conversation.</li>
+<li>Say "tell me more" for the longer version of the last answer.</li>
+<li>Teach Argus what to call you and which replies to avoid.</li>
+<li>Rate replies so the nightly autopilot tunes which model answers what.</li>
+<li>Ask him how to do something: "how do I make you dim the lights?"</li>
+<li>Give several commands in one sentence and get one confirm.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Talk to Argus as usual. Small talk and chat are on by default {R:src/lib/argus/talk/settings.ts}.</li>
+<li>Say <span class="say">"thank you"</span>. Argus answers <span class="reply">"You're welcome, sir."</span> or another line such as <span class="reply">"My pleasure, sir."</span> With lots of wit: <span class="reply">"Think nothing of it, sir. I certainly shan't."</span> {R:src/lib/convo/replies.ts}.</li>
+<li>Say <span class="say">"how are you"</span>. Argus may answer <span class="reply">"All systems nominal, sir."</span>, sometimes with a real reading such as the processor load.</li>
+<li>Ask a question: <span class="say">"how far is the moon?"</span>. A slow answer starts with <span class="reply">"One moment, sir."</span> {R:src/lib/convo/chatRun.ts}.</li>
+<li>Add <span class="say">", look it up online"</span>, <span class="say">"search the web"</span> or <span class="say">"google it"</span> to use the web for that one question {NET} {R:src/lib/convo/chatBrain.ts}.</li>
+<li>Follow up: <span class="say">"what about tomorrow?"</span> or <span class="say">"tell me more"</span>. The last 5 minutes are the context.</li>
+<li>Set how he addresses you: <span class="say">"call me Sam"</span>, <span class="say">"don't call me sir"</span>, <span class="say">"use my name"</span> or <span class="say">"call me sir"</span> {R:src/lib/convo/classify.ts}.</li>
+<li>Stop a reply you dislike: <span class="say">"don't say it like that"</span> or <span class="say">"don't say cheers"</span>.</li>
+<li>Rate the last reply within 3 minutes: <span class="say">"good answer"</span> or <span class="say">"bad answer"</span>. Or show a thumbs up or down to the camera within 30 seconds.</li>
+<li>Ask <span class="say">"what can you do"</span> or <span class="say">"how do I make you dim the lights?"</span>. He answers <span class="reply">"Just say ..."</span> with the phrase that works {R:src/lib/convo/selfhelp.ts}.</li>
+<li>Change the settings: <b>Argus</b> hub pill, <b>Stage</b> tab, <b>Argus: talk</b> card, <b>All</b>, then the <b>Conversation</b> group. With CRT Bot, use the <b>Conversation</b> card on the same tab {R:src/components/argus/ConvoCard.tsx}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Small talk</b></td><td>24 kinds of everyday phrases (thanks, praise, hello, good morning, good night, bye, how are you, sorry, I'm tired, tell me more and more) get instant canned replies. Names and fillers are ignored. Back-to-back repeats are avoided {R:src/lib/convo/smalltalk.ts}.</td><td><span class="say">"thanks Argus"</span>.</td></tr>
+<tr><td><b>Personality per companion</b></td><td>Argus is the dry British butler. CRT Bot is a playful buddy. Plain Omnex voice is neutral {R:src/lib/convo/replies.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Real chat with the local brain</b></td><td>Questions and remarks go to the local AI. The model is picked per sentence: the quick model for chat, the strong model (qwen4:35b-a3b) for reasoning {R:src/lib/convo/chatBrain.ts}.</td><td>Ask anything.</td></tr>
+<tr><td><b>Knowledge questions</b></td><td>By default the local AI answers, checked against the offline Wikipedia, with no internet. "Look it up online" uses the web for one question {R:src/lib/argus/talk/settings.ts}.</td><td><span class="say">"who invented radio?"</span></td></tr>
+<tr><td><b>Follow-ups</b></td><td>The last 5 minutes go into the prompt, so "it", "that" and "do that again" work.</td><td>Within a conversation.</td></tr>
+<tr><td><b>Best guess</b></td><td>A clear action that nothing matched gets <span class="reply">"I believe you meant ..., sir. Shall I?"</span> {R:src/lib/convo/runtime.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Learning</b></td><td>Ratings, avoided replies and misunderstood sentences are kept in voice control's brain on this PC.</td><td><span class="say">"bad answer"</span>, <span class="say">"don't say it like that"</span>.</td></tr>
+<tr><td><b>Nightly tune and weekly report</b></td><td>The autopilot moves a kind of question to the strong model after repeated bad ratings, and sends a weekly report of misunderstood phrases to the Inbox {R:src/lib/voice/v3/autopilot.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Self-help</b></td><td>Answers from the command lists and a short FAQ about his own settings.</td><td><span class="say">"what can you do"</span>.</td></tr>
+<tr><td><b>Signature touches</b></td><td>A time-of-day greeting when you sit down or return after 20 minutes or more, at most once every 3 hours. "Done." becomes <span class="reply">"Consider it done, sir."</span> Good night gets <span class="reply">"Good night, sir."</span> {R:src/lib/convo/signature.ts} {R:src/lib/convo/greet.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Mood</b></td><td>Mood words and clear camera expressions set a mood for 10 minutes. He gets gentler, and rarely offers a break reminder. Never with "only when asked".</td><td>Automatic.</td></tr>
+<tr><td><b>Several asks</b></td><td>"Turn the lights blue, open Spotify and remind me at 6" runs all three with one confirm.</td><td>Say several commands at once.</td></tr>
+<tr><td><b>Typed chat</b></td><td>Typed companion-chat messages get the same small talk, ratings, "call me" and self-help, spoken unless quiet mode is on.</td><td>Type in the companion chat.</td></tr>
+<tr><td><b>Talk softer</b></td><td>Lowers his volume again {R:git:533f661}.</td><td><span class="say">"talk softer"</span>.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All keys are <code>argus.*</code> keys. They also shape CRT Bot and plain Omnex voice {R:src/lib/argus/talk/settings.ts}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Small talk<br><code>argus.smallTalk</code></td><td>Argus: talk, Conversation</td><td>on</td><td>Instant replies for everyday phrases.</td></tr>
+<tr><td>Real conversation<br><code>argus.chat</code></td><td>Argus: talk, Conversation</td><td>on</td><td>Non-commands go to the local AI.</td></tr>
+<tr><td>Asking back<br><code>argus.askBack</code></td><td>Argus: talk, Conversation</td><td>sometimes</td><td>sometimes / often / never; at most one question per reply.</td></tr>
+<tr><td>Wit<br><code>argus.wit</code></td><td>Argus: talk, Conversation</td><td>lots</td><td>lots / light / neutral. Serious at work, whatever the pick.</td></tr>
+<tr><td>Knowledge questions<br><code>argus.knowledge</code></td><td>Argus: talk, Conversation</td><td>offline</td><td>offline (local AI and offline Wikipedia) / web.</td></tr>
+<tr><td>Several asks<br><code>argus.multi</code></td><td>Argus: talk, Conversation</td><td>all</td><td>all with one confirm / ask before each / only the first.</td></tr>
+<tr><td>Calls you<br><code>argus.address</code>, <code>argus.callName</code></td><td>Argus: talk, Conversation</td><td>sir</td><td>sir / your first name / nothing.</td></tr>
+<tr><td>Signature touches<br><code>argus.signature</code></td><td>Argus: talk, Conversation</td><td>on</td><td>Greeting, status quips, styled acknowledgements.</td></tr>
+<tr><td>Notices your mood<br><code>argus.mood</code></td><td>Argus: talk, Conversation</td><td>on</td><td>Gentler tone after mood words or expressions.</td></tr>
+<tr><td>Rate replies<br><code>argus.rateReplies</code></td><td>Argus: talk, Conversation</td><td>on</td><td>"Good answer" / "bad answer" and thumbs are logged.</td></tr>
+<tr><td>Quick and hard model<br><code>argus.quickModel</code>, <code>argus.hardModel</code></td><td>Argus: talk, Spoken answers</td><td>qwen3:4b, qwen4:35b-a3b</td><td>The models chat uses.</td></tr>
+</tbody></table>
+<p class="small">The defaults for wit and knowledge changed after the build: your JARVIS answer 11 made "lots" the wit default, and your end-goal answer 6 ("100% local, web opt-in") made offline the knowledge default {R:src/lib/argus/talk/settings.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Say <span class="say">"thank you"</span>. Expect an instant "You're welcome, sir." type reply.</li>
+<li>Say <span class="say">"thanks, open Notepad"</span>. Notepad should open.</li>
+<li>Ask <span class="say">"what is the capital of Australia?"</span>, then <span class="say">"tell me more"</span>.</li>
+<li>Ask <span class="say">"what's the weather in Paris, look it up online"</span>.</li>
+<li>Say <span class="say">"call me Sam"</span>, then <span class="say">"how are you"</span>. Expect your name in the reply.</li>
+<li>Say <span class="say">"bad answer"</span> right after a reply. Then say <span class="say">"call me sir"</span> to switch back.</li>
+<li>Type "thanks" in the companion chat. Expect the same reply, spoken.</li>
+</ol>
+<p>{AUTO} <code>tests/ui/convoSmallTalk.test.mjs</code> {R:tests/ui/convoSmallTalk.test.mjs}, <code>convoRoute.test.mjs</code> {R:tests/ui/convoRoute.test.mjs}, <code>convoBrain.test.mjs</code> {R:tests/ui/convoBrain.test.mjs} and <code>convoController.test.mjs</code> {R:tests/ui/convoController.test.mjs} cover the phrases, routing, model choice and the controller hook.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Real speech timing and real Ollama streaming in the app have not been measured.</li>
+<li>{NT} The sit-down greeting and thumbs ratings have not been tried with the real camera.</li>
+<li>{NT} The nightly tune and weekly report have not run on a real night.</li>
+<li>Without Ollama running, Argus says <span class="reply">"I'm afraid my thinking engine isn't running just now, sir. Start Ollama and ask me again."</span> {R:src/lib/convo/chatRun.ts}.</li>
+<li>Mind records each turn, but Argus uses memory only when you ask. He never brings it up by himself.</li>
+<li>The full small-talk tables are in the Argus Guide, chapter 16 {R:docs/argus-guide/parts/15-moncam.html}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Small talk", "<span class=\"say\">\"thank you\"</span> → <span class=\"reply\">\"You're welcome, sir.\"</span>"],
+["Chat with the local brain", "Ask any question; add <span class=\"say\">\"look it up online\"</span> for the web"],
+["Follow-ups and more detail", "<span class=\"say\">\"what about tomorrow?\"</span>, <span class=\"say\">\"tell me more\"</span>"],
+["What Argus calls you", "<span class=\"say\">\"call me Sam\"</span> / <span class=\"say\">\"don't call me sir\"</span>"],
+["Rate a reply", "<span class=\"say\">\"good answer\"</span> / <span class=\"say\">\"bad answer\"</span>, or thumbs at the camera"],
+["Self-help", "<span class=\"say\">\"what can you do\"</span>, <span class=\"say\">\"how do I make you dim the lights?\"</span>"],
+["Conversation settings", "<b>Argus</b> hub, <b>Stage</b>, <b>Argus: talk</b>, Conversation"]
+]</script>

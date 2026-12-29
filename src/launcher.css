@@ -1,0 +1,60 @@
+/* The Launcher look (owner's pick for Installs and the Voice page): a centered search-first column of tiles
+   and a sheet that slides up with Back and Esc (src/components/launcher/Launcher.tsx). Class names keep the
+   ins- prefix they started with on Installs. Built on Omnex's theme variables (Carbon and Light). */
+
+.ins-launch { position: relative; overflow: hidden; padding: 0; flex: 1 1 auto; min-height: 520px; height: 100%; max-width: none; align-self: stretch; }
+/* The home column scrolls inside; the sheet and details sit over it and don't move with it. */
+.ins-scroll { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 36px 24px 96px; }
+.ins-col { width: min(880px, 100%); display: flex; flex-direction: column; gap: 20px; }
+.ins-center { text-align: center; justify-content: center; }
+.ins-head { text-align: center; }
+.ins-head h1 { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -.025em; }
+.ins-head p { margin: 6px 0 0; font-size: 13px; }
+
+/* Search first */
+.ins-search { position: relative; display: flex; align-items: center; }
+.ins-search .input { width: 100%; height: 46px; font-size: 14px; padding-left: 40px; padding-right: 72px; border-radius: 12px; }
+.ins-search-ico { position: absolute; left: 14px; color: var(--text-muted); pointer-events: none; }
+.ins-search kbd { position: absolute; right: 12px; pointer-events: none; }
+.ins-filters { justify-content: center; flex-wrap: wrap; gap: 8px; }
+.ins-filters .seg { margin: 0; }
+.ins-size { width: auto; min-width: 130px; height: 32px; padding: 4px 8px; }
+
+/* Six square category tiles */
+.ins-tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.ins-tile {
+  position: relative; aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 12px 8px; text-align: center; color: var(--text); font: inherit; cursor: pointer;
+  background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.ins-tile:hover, .ins-tile:focus-visible, .ins-tile.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, var(--bg-elev)); }
+.ins-tile strong { font-size: 13.5px; font-weight: 650; line-height: 1.2; }
+.ins-tile .small { font-size: 11.5px; }
+.ins-tile-ico, .ins-ti {
+  display: grid; place-items: center; width: 40px; height: 40px; flex: none; font-size: 19px;
+  border-radius: 10px; color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 14%, var(--bg-elev-2)); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+.ins-ti { width: 32px; height: 32px; font-size: 15px; border-radius: 8px; }
+.ins-ti.big { width: 36px; height: 36px; font-size: 17px; }
+.ins-tile-badge { position: absolute; top: 8px; right: 8px; min-width: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; line-height: 18px; background: var(--accent); color: var(--accent-contrast, #fff); }
+
+/* Section headings */
+.ins-sec { margin: 0 0 10px; font-size: 11.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); display: flex; gap: 8px; align-items: baseline; }
+.ins-sec small { font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+
+/* The sheet: slides up over the page */
+.ins-sheet-wrap { position: absolute; inset: 0; z-index: 30; background: color-mix(in srgb, #000 55%, transparent); display: flex; }
+.ins-sheet {
+  position: absolute; inset: 14px 14px 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg); border: 1px solid var(--border); border-bottom: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .6);
+  animation: ins-sheet-up .22s ease-out;
+}
+@keyframes ins-sheet-up { from { transform: translateY(48px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ins-sheet { animation: none; } }
+.ins-sheet-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.ins-sheet-title h2 { margin: 0; font-size: 18px; font-weight: 650; }
+.ins-sheet-title { white-space: nowrap; }
+.ins-sheet-search { width: 190px; height: 32px; }
+.ins-sheet-body { flex: 1; min-height: 0; overflow-y: auto; margin: 14px 24px 14px; }
+.ins-sheet > .alert { margin: 10px 24px 0; }

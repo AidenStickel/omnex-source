@@ -1,0 +1,39 @@
+<section class="flow">
+<h2 id="fun">3. Fun</h2>
+<p class="grp-intro">9 commands, plus the answers it listens for while a game runs. Every Part 1b command turns the companion on first if it is off.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Tell a joke</b><span class="ph">tell me a joke / make me laugh / got any jokes / joke please</span>; also "I need a laugh", "say something funny"</td><td>About one time in three it asks the home AI for a new, clean joke (4 s limit). Otherwise it picks from its built-in list, without repeats until the list runs out.</td><td>Speaks the joke and shows it in the bubble.</td><td>{A:happy}</td><td>Works offline with the built-in list. The AI's joke follows the Personality and Answers settings.</td></tr>
+<tr><td><b>A fun fact</b><span class="ph">tell me a fun fact / give me a cool fact / teach me something new / did you know something</span>; also "tell me something interesting"</td><td>Same as jokes: the home AI about one time in three, else the built-in fact list.</td><td>Speaks the fact.</td><td>{A:surprised}</td><td>AI facts are not checked {NV}.</td></tr>
+<tr><td><b>How it feels</b><span class="ph">how are you feeling / how's it going / are you ok / are you bored / what's your mood</span>; also "you ok", "how are ya"</td><td>Reads its real moods (energy, boredom, happiness) from the companion window and the brain's last reason.</td><td>e.g. <span class="say">"Kind of bored, nothing much is going on. Want to play a game?"</span> Asleep: <span class="say">"Sleepy. I was napping, but I'm happy you called."</span></td><td>{A:excited}, {A:happy}, {A:surprised} or {A:sorry}, by mood</td><td>The same numbers appear on the Show why line (Section 24).</td></tr>
+<tr><td><b>Do a trick</b><span class="ph">do a trick / show me a trick / show off / do something cool</span></td><td>Plays one of its three surprise idles at random.</td><td><span class="say">"Ta-da!"</span></td><td>{A:rare1}, {A:rare2} or {A:rare3}</td><td>Section 23 shows all three.</td></tr>
+<tr><td><b>High five</b><span class="ph">high five / give me a high five / gimme five / up top</span></td><td>Waves and waits 5 s for your mouse to touch it.</td><td><span class="say">"High five!"</span> Touch it: bubble <span class="say">"Yeah! High five!"</span></td><td>{A:waving}; on touch {A:excited}</td><td>Full sentence style says "Touch my hand with your mouse."</td></tr>
+<tr><td><b>Rock paper scissors</b><span class="ph">play rock paper scissors / rock paper scissors</span></td><td>Starts the game and waits for your pick without the wake word.</td><td><span class="say">"Rock, paper, scissors&hellip; shoot! Say rock, paper or scissors."</span></td><td>{A:excited}</td><td>Rounds go on until you say "stop".</td></tr>
+<tr><td><b>Guess the number</b><span class="ph">play guess the number / guess my number / pick a secret number</span></td><td>Picks a secret number from 1 to 100.</td><td><span class="say">"I'm thinking of a number from 1 to 100. Guess!"</span></td><td>{A:surprised}</td><td>See the answers table below.</td></tr>
+<tr><td><b>Play catch</b><span class="ph">play catch / throw me the ball</span></td><td>Throws a pixel ball up from its hand. Click the ball before it lands. It throws again after each catch or miss.</td><td><span class="say">"Catch! Click the ball before it lands. Say stop when you're done."</span> Bubble: <span class="say">"Caught it! 3"</span> or <span class="say">"Missed! Score: 3."</span></td><td>{A:excited} per throw; {A:happy} on a catch; {A:sorry} on a miss</td><td>"stop" ends it: <span class="say">"Good game! You caught 3."</span></td></tr>
+<tr><td><b>Play a game</b><span class="ph">play a game / let's play a mini game / I'm bored</span>; also "wanna play"</td><td>Starts rock paper scissors, guess the number or catch, at random.</td><td>That game's opening line.</td><td>that game's animation</td><td>Fetch is in Pet care (Section 8).</td></tr>
+</table>
+
+<h3>Answers it listens for during a game (no wake word)</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Game</th><th style="width:36%">Say</th><th>Result</th></tr></thead>
+<tr><td>Rock paper scissors</td><td>rock / paper / scissors; "I pick paper", "I go with rock"</td><td>Its pick and the result: <span class="say">"Scissors. I win! Again?"</span> It plays {A:excited} when it wins, {A:sorry} when you win, {A:surprised} on a tie.</td></tr>
+<tr><td>Guess the number</td><td>a number; "is it 40", "my guess is 40", "maybe 40"; "I give up", "tell me"</td><td><span class="say">"Higher!"</span> or <span class="say">"Lower!"</span> with {A:surprised}. Right: <span class="say">"40! You got it in 5 tries!"</span> with {A:excited}. Give up: it tells the number.</td></tr>
+<tr><td>Any game</td><td>stop / stop playing / I quit / enough / game over / end the game / no more</td><td><span class="say">"Good game!"</span> with {A:happy}.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="attention">4. Attention</h2>
+<p class="grp-intro">6 commands plus "stop / never mind".</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Look at me</b><span class="ph">look at me / eyes on me / over here</span></td><td>Plays a happy face. Its eyes already follow your mouse pointer.</td><td><span class="say">"I'm looking!"</span></td><td>{A:happy}</td><td>It looks at the pointer, not at your face; screen and camera vision are not used.</td></tr>
+<tr><td><b>Watch this</b><span class="ph">watch this / check this out / look at this</span></td><td>Switches its base pose to watching.</td><td><span class="say">"Watching!"</span></td><td>{A:watch}</td><td>The brain re-picks the pose four times a second, so the watch pose may last only a moment unless you are typing or a video plays {NV}.</td></tr>
+<tr><td><b>Mute for an hour</b><span class="ph">be quiet for an hour / mute yourself for an hour / stop talking for an hour / hush for an hour</span>; also "mute your voice for a while", "shh for an hour"</td><td>After it answers, Omnex's spoken replies stop for 60 minutes. Replies still show as text.</td><td><span class="say">"Okay, quiet for an hour. I'll still be here."</span></td><td>{A:happy}</td><td>It keeps moving and reacting. Sounds also stay off while muted.</td></tr>
+<tr><td><b>Mute for minutes</b><span class="ph">be quiet for 20 minutes / go quiet for 45 minutes</span></td><td>The same, for 1 to 600 minutes.</td><td><span class="say">"Okay, quiet for 20 minutes."</span></td><td>{A:happy}</td><td>The number must be digits as heard.</td></tr>
+<tr><td><b>Talk louder</b><span class="ph">talk louder / speak up / I can't hear you</span></td><td>Runs Omnex's volume-up command (the PC's volume).</td><td><span class="say">"Louder!"</span></td><td>{A:excited}</td><td>Changes the system volume, not only its voice {NV}.</td></tr>
+<tr><td><b>Talk softer</b><span class="ph">talk softer / speak quieter / be quieter / too loud</span></td><td>Runs Omnex's volume-down command.</td><td><span class="say">"Softer."</span></td><td>{A:happy}</td><td>As above.</td></tr>
+<tr><td><b>Stop / never mind</b><span class="ph">stop / never mind / cancel / forget it / stop now</span></td><td>Stops a dance, a ball game or pointing at once and returns to idle. Not a dislike.</td><td>The game's "Good game!" line if a game ran.</td><td>{A:idle}</td><td>Built-in rule; see Section 1.</td></tr>
+</table>
+</section>

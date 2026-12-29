@@ -23,9 +23,14 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var pending: Map<String, Any?>? = null
     private var channel: MethodChannel? = null
+    private var voice: PhoneVoiceBridge? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Phone voice 9.5: phone commands and streamed replies (PhoneVoiceBridge.kt).
+        voice = PhoneVoiceBridge(this, flutterEngine.dartExecutor.binaryMessenger)
+        // Phone companion: camera pictures to JPEG when the phone is the PC's camera (PhoneCameraJpeg.kt).
+        PhoneCameraJpeg(this, flutterEngine.dartExecutor.binaryMessenger)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "omnex/share").also {
             it.setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -38,6 +43,11 @@ class MainActivity : FlutterActivity() {
             }
         }
         pending = read(intent)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        voice?.onPermissionResult(requestCode, grantResults)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -1,0 +1,96 @@
+<section>
+<h2 id="adv">8. Advanced tuning</h2>
+
+<h3>What the global Gesture sensitivity really changes</h3>
+<p>One slider, 0 to 1 {DEF:0.3}, sets three of the gesture rules. Calibration Chapter 4 can now scale two of them and the swipe time to your takes (the next table). The rest are fixed in code [7], [24].</p>
+<table class="sm">
+<thead><tr><th style="width:30%">Rule</th><th class="num">0</th><th class="num">0.3 (default)</th><th class="num">0.5</th><th class="num">0.7</th><th class="num">1</th></tr></thead>
+<tr><td>Hold time for palm, thumbs, point (ms) = 700 &minus; 450 &times; s</td><td class="num">700</td><td class="num">565</td><td class="num">475</td><td class="num">385</td><td class="num">250</td></tr>
+<tr><td>Swipe travel, share of picture width = 0.25 &minus; 0.1 &times; s</td><td class="num">25 %</td><td class="num">22 %</td><td class="num">20 %</td><td class="num">18 %</td><td class="num">15 %</td></tr>
+<tr><td>Wave: direction changes needed</td><td class="num">3</td><td class="num">3</td><td class="num">3</td><td class="num">2</td><td class="num">2</td></tr>
+<tr><td>Label under the slider</td><td colspan="2">"Few false triggers" (&lt; 0.4)</td><td colspan="2">"Balanced"</td><td>"Quick" (&gt; 0.7)</td></tr>
+</table>
+<table class="sm">
+<thead><tr><th style="width:30%">Learned from your swipes and waves (new)</th><th>Value [24]</th></tr></thead>
+<tr><td>Swipe distance</td><td>The travel above times 60, 70, 80, 90, 100, 115 or 130 %. It also scales with your hand's size now against the calibrated size (0.6&ndash;1.4), so a farther hand needs a shorter swipe.</td></tr>
+<tr><td>Swipe time</td><td>450 ms {DEF:450 ms}, 600 ms or 750 ms.</td></tr>
+<tr><td>Wave turns</td><td>As the sensitivity says {DEF:as the sensitivity says}, 2 or 3 (one fewer at sensitivity above 0.6, never under 2).</td></tr>
+<tr><td>How it picks</td><td>Every combination is replayed on your takes. The best catch with no false gestures wins; a false swipe costs most; ties keep what's nearest the defaults. Nothing changes unless it reads your takes better. Shown in Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b>; <b>Forget</b> returns to the defaults.</td></tr>
+</table>
+<table class="sm">
+<thead><tr><th style="width:30%">Fixed rule</th><th>Value [7]</th></tr></thead>
+<tr><td>Swipe shape</td><td>One direction, up-down drift under 60 % of the sideways move, hand open or pointing in each counted frame, within the swipe time.</td></tr>
+<tr><td>Wave</td><td>5+ open-palm frames in 1.6 s, steps of at least 2.5 % of the width, staying within 35 % of the width.</td></tr>
+<tr><td>Held shapes</td><td>Same shape through the hold, moving less than 5 % of the picture.</td></tr>
+<tr><td>Quiet after a gesture</td><td>1.2 s; the same gesture fires again only after the hand changes shape.</td></tr>
+</table>
+<div class="how"><b>Pick a value.</b> Fast swipes are missed and false palms are rare: raise to 0.5. Pauses fire by accident: lower to 0.2. Change it in steps of 0.1 and use it for a day before the next change {INF}.</div>
+
+<h3>Per-gesture sensitivity: the Gestures tab {P6}</h3>
+<p>Camera &rarr; <b>Gestures</b> lists every gesture the camera acts on outside games: the 8 hand gestures, the signs and moves, finger counts 1&ndash;5 and your taught gestures [16]. Each has on / off (the <b>Active</b> and <b>Disabled</b> lists), an <b>Action</b> (a built-in action or any voice command) and a <b>Sensitivity</b>: Default, Careful, Normal or Easy. <b>Delete</b> hides a built-in until <b>Restore defaults</b>; a taught gesture is deleted for good. A search box filters the list, and <b>Try it</b> shows what the camera saw and would run, without running it. Games ignore these settings [16].</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Kind</th><th style="width:18%">What the level sets</th><th class="num">Careful</th><th class="num">Normal</th><th class="num">Easy</th><th>Default</th></tr></thead>
+<tr><td>Hand gestures (wave, thumbs, open palm, point, swipe)</td><td>Sensitivity number</td><td class="num">0.2</td><td class="num">0.55</td><td class="num">0.85</td><td>The global slider (0.3)</td></tr>
+<tr><td class="small">&nbsp;&nbsp;&rarr; hold time</td><td></td><td class="num">610 ms</td><td class="num">453 ms</td><td class="num">318 ms</td><td>565 ms</td></tr>
+<tr><td class="small">&nbsp;&nbsp;&rarr; swipe travel</td><td></td><td class="num">23 %</td><td class="num">19.5 %</td><td class="num">16.5 %</td><td>22 %</td></tr>
+<tr><td class="small">&nbsp;&nbsp;&rarr; wave turns</td><td></td><td class="num">3</td><td class="num">3</td><td class="num">2</td><td>3</td></tr>
+<tr><td>Signs and finger counts</td><td>"How sure the camera must be"</td><td class="num">0.85</td><td class="num">0.65</td><td class="num">no check</td><td>no check</td></tr>
+<tr><td>Taught gestures</td><td>"How long you hold it"</td><td class="num">900 ms</td><td class="num">600 ms</td><td class="num">350 ms</td><td>600 ms</td></tr>
+<tr><td>Head, body and air-drawn moves</td><td colspan="5">"Sensitivity: fixed for head, body and air-drawn moves." [16]</td></tr>
+</table>
+<p class="small">Hold time, swipe travel and wave turns follow from the formulas above, computed for this guide, before any learned swipe distance is applied. A gesture that is off never blocks another one [7], [16].</p>
+<div class="how"><b>Good first settings</b> {INF}. <b>Calibrate your swipes first</b> ("calibrate my swipes"), then <b>Swipe left / right: Easy</b> only if they still miss (Section 6). <b>Open palm: Normal</b>: it pauses music, so a false pause costs little. <b>Point left / right: Disabled</b> if you use swipes, because they double-fire after a swipe. <b>Thumbs up / down: Careful</b> if you rest your chin on a fist. <b>Finger counts: Normal</b>, so a count must read at 0.65 confidence before it picks an option.</div>
+
+<h3>Teach a new gesture, for hard shapes</h3>
+<ol class="steps">
+<li>Press <b>&#10024; Teach a new gesture</b> in the Camera page header, on the Gestures tab, or in <b>Calibration and setups</b>. Or say "teach a new gesture" [3], [13], [16].</li>
+<li>Name it (up to 40 letters). Type the command as you would say it, for example "open notes".</li>
+<li>Show it 5 times as the outline asks: center, close, far, left, right. Each hold must read as your gesture, and not as a built-in sign. The target is 90 %, with up to 4 holds per place [5].</li>
+<li>It needs at least 3 good shape samples, and it keeps the newest 60. It is saved for the person calibrating [3].</li>
+<li>Live, hold it for 0.6 s (Careful 0.9 s, Easy 0.35 s); it fires once until your hand changes. It must be in the <b>Active</b> list on Camera &rarr; Gestures (before Part 6: <b>Sign and move commands</b> not Off) [3], [12], [16].</li>
+</ol>
+<div class="how"><b>Pick shapes far from the built-ins.</b> Omnex reads your gesture by nearest match, with the built-in signs as the "not it" side [12]. A shape near peace or three gets rejected or confuses both. Good picks: the Spock salute, a hand on its side, crossed fingers {INF}. Up to 20 custom gestures [12]. Remove one with <b>Delete for good</b> on the Gestures tab, or <b>Forget</b> under <b>Your gestures</b> [13], [16].</div>
+</section>
+
+<section class="flow">
+<h3>Tune everything: the knobs that affect accuracy</h3>
+<p>Companion page &rarr; <b>Tune everything</b> &rarr; <b>Camera tracking</b> (57 knobs: 7 are new with the limits fixes) [14], [25]. Change one at a time.</p>
+<table class="sm">
+<thead><tr><th style="width:32%">Knob</th><th class="num" style="width:11%">Default</th><th>When to change it</th></tr></thead>
+<tr><td>Hand detection confidence</td><td class="num">0.5</td><td>Lower (0.4) finds hands in poor light but sees more false hands. The scene check already lowers it in dim light [10], [14].</td></tr>
+<tr><td>Hand tracking confidence</td><td class="num">0.5</td><td>Higher holds a hand more strictly; lower drops it less in fast moves [14], [19].</td></tr>
+<tr><td>Zoomed re-check of each hand</td><td class="num">On</td><td>Keep on. Hand games and calibration; everyday gestures use the next new knob [10].</td></tr>
+<tr><td>Re-check every Nth check</td><td class="num">3</td><td>1 = every check (sharper points, more work) [14].</td></tr>
+<tr><td>Re-check picture size</td><td class="num">256 px</td><td>320&ndash;384 for small hands far away, if the PC keeps up {INF}.</td></tr>
+<tr><td>Scene check every</td><td class="num">2 s</td><td>Leave it [14].</td></tr>
+<tr><td>Questions per session / least time between</td><td class="num">3 / 90 s</td><td>Raise and shorten for a week of fast learning (Section 7).</td></tr>
+<tr><td>Ask below this confidence / margin</td><td class="num">0.6 / 0.2</td><td>Raise to ask about more borderline readings [14].</td></tr>
+<tr><td>Readers that must agree</td><td class="num">3</td><td>4 = fewer but cleaner auto-labels [14].</td></tr>
+<tr><td>Calibration: hold per sign</td><td class="num">1500 ms</td><td>2000 ms if your holds are shaky {INF}.</td></tr>
+<tr><td>Calibration: pictures kept per step</td><td class="num">6</td><td>Leave it. Calibration takes now have a protected pool of 80 per sign (Section 9, item 1).</td></tr>
+<tr><td>Calibration: wait for you</td><td class="num">10 s</td><td>Longer if you stand up for steps [14].</td></tr>
+<tr><td>Hard case margin</td><td class="num">0.15</td><td>A reading this close to a tie goes to the AI helper [14].</td></tr>
+<tr class="grp"><td colspan="3">New with the limits fixes [25]</td></tr>
+<tr><td>Gestures while voice is busy</td><td class="num">5 /s</td><td>1&ndash;10. Raise it if swipes miss while Omnex talks (item 3).</td></tr>
+<tr><td>Everyday gestures: re-check and hand-sign model</td><td class="num">On</td><td>Small or far hands get the zoomed re-check every 3rd check, and the hand-sign model votes (item 3).</td></tr>
+<tr><td>Everyday extras: only when a check takes under</td><td class="num">60 ms</td><td>20&ndash;300 ms. Lower it on a slow PC.</td></tr>
+<tr><td>Use the swipes and waves calibration learned</td><td class="num">On</td><td>Off goes back to the plain sensitivity rules (item 2).</td></tr>
+<tr><td>Boxing and freeze dance: use your calibrated moves</td><td class="num">On</td><td>Off uses the game settings only (item 12).</td></tr>
+<tr><td>Calibration: hold back unclear pictures</td><td class="num">On</td><td>Keep on (item 4).</td></tr>
+<tr><td>Learn from kept calibration pictures</td><td class="num">On</td><td>Works only with "Points + hand and face pictures" (item 10).</td></tr>
+</table>
+<h3>Two new settings on the Face &amp; body tab</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Setting</th><th style="width:22%">Choices</th><th>What it does [26]</th></tr></thead>
+<tr><td><b>Head-move sensitivity</b> (Your expressions)</td><td>0&ndash;1 slider</td><td>Nod, shake and looks. Below 0.4 = only clear moves; above 0.7 = catches small moves. Chapter 11 sets it. Until set, it equals the expression sensitivity.</td></tr>
+<tr><td><b>Body model</b> (Body and pose)</td><td>Lite (fastest) {DEF:Lite}, Full, Heavy (most accurate)</td><td>Full (9.4 MB) and Heavy (30.7 MB) read lean, clap, boxing and dance more accurately. Each downloads once and is SHA-256 checked. Heavy needs 8+ cores (else Full); Full needs 4+. A check over 250 ms steps down to Lite until the settings change.</td></tr>
+</table>
+
+<h3>The cloud double-check (off by default, local first)</h3>
+<p>Each feature has a <b>Where</b> setting: <b>Local only</b> {DEF:Local only}, <b>Local + cloud when I ask</b> or <b>Cloud allowed</b> [7]. Camera games always stay local [7].</p>
+<ul class="tight">
+<li><b>Gestures, presence and expressions:</b> only with <b>Cloud allowed</b>, a cloud vision model checks an unsure reading, at most once every 30 s. For gestures, "unsure" means a hand held still in no clear shape for 1.5 s. It sends one 640-pixel picture [7], [12].</li>
+<li><b>The AI teacher for hard cases</b> uses the local vision model. It goes to the cloud only where that feature allows [12].</li>
+<li><b>Accuracy effect:</b> the double-check can rescue a vague gesture. It can also fire one you did not mean, and it sends a picture off the PC. For accuracy, calibration and corrections are the better path, and they cost no AI tokens [11]. {INF}</li>
+</ul>
+</section>

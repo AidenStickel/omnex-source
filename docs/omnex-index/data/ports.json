@@ -1,0 +1,352 @@
+[
+ {
+  "id": "port:1234",
+  "port": 1234,
+  "files": [
+   "src-tauri/src/catalog.rs",
+   "src-tauri/src/knowledge.rs",
+   "src-tauri/src/providers/mod.rs",
+   "src-tauri/src/senses.rs",
+   "src-tauri/src/voice3/embed.rs",
+   "src-tauri/src/voice_studio/engines.rs",
+   "src-tauri/src/voice_studio/mod.rs",
+   "src/components/EverythingSearch.tsx",
+   "src/lib/voicePage.ts"
+  ],
+  "sample": "<input className=\"input grow\" value={url} onChange={(e) => setUrl(e.target.value)} placeholder=\"Embedding server (empty = Ollama), e.g. http"
+ },
+ {
+  "id": "port:1337",
+  "port": 1337,
+  "files": [
+   "src-tauri/src/catalog.rs",
+   "src-tauri/src/providers/mod.rs"
+  ],
+  "sample": "base_url: \"http://localhost:1337/v1\","
+ },
+ {
+  "id": "port:1420",
+  "port": 1420,
+  "files": [
+   "src/lib/settings.tsx",
+   "vite.config.ts"
+  ],
+  "sample": "// Development-only preview override (e.g. http://localhost:1420/?theme=notion&variant=paper&menu=m3)."
+ },
+ {
+  "id": "port:1421",
+  "port": 1421,
+  "files": [
+   "vite.config.ts"
+  ],
+  "sample": "port: 1421,"
+ },
+ {
+  "id": "port:1440",
+  "port": 1440,
+  "files": [
+   "docs (second dev copy, planned)"
+  ],
+  "sample": ""
+ },
+ {
+  "id": "port:2586",
+  "port": 2586,
+  "files": [
+   "selfhost/ntfy-setup.ps1"
+  ],
+  "sample": "only on 127.0.0.1:2586, restarting with Docker."
+ },
+ {
+  "id": "port:3000",
+  "port": 3000,
+  "files": [
+   "src-tauri/src/server/tailscale.rs",
+   "src/lib/companion/phoneKit.ts"
+  ],
+  "sample": "export const REPORT_MS = 3000;"
+ },
+ {
+  "id": "port:4891",
+  "port": 4891,
+  "files": [
+   "src-tauri/src/catalog.rs",
+   "src-tauri/src/providers/mod.rs"
+  ],
+  "sample": "base_url: \"http://localhost:4891/v1\","
+ },
+ {
+  "id": "port:5173",
+  "port": 5173,
+  "files": [
+   "src/pages/StudioPage.tsx"
+  ],
+  "sample": "const [preview, setPreview] = useState(\"http://localhost:5173\"), [diagnostics, setDiagnostics] = useState(\"\");"
+ },
+ {
+  "id": "port:7860",
+  "port": 7860,
+  "files": [
+   "src-tauri/src/images.rs",
+   "src/pages/ImagesPage.tsx"
+  ],
+  "sample": "Free and private: runs Stable Diffusion WebUI or Forge on this computer ({engines?.localUrl ?? \"http://127.0.0.1:7860\"}), started with the <"
+ },
+ {
+  "id": "port:8000",
+  "port": 8000,
+  "files": [
+   "selfhost/README.md",
+   "selfhost/setup.sh",
+   "selfhost/tailnet-windows.ps1",
+   "selfhost/tunnel-cloudflare.sh",
+   "src-tauri/src/catalog.rs",
+   "src-tauri/src/providers/mod.rs",
+   "src-tauri/src/server/docker.rs",
+   "src-tauri/src/server/overview.rs",
+   "src-tauri/src/server/tailscale.rs",
+   "src-tauri/src/watchdog.rs",
+   "src/pages/ServerGuidePage.tsx"
+  ],
+  "sample": "<li>It shows a <b>Project URL</b> (http://localhost:8000) and a <b>Public key</b>. You'll get the private address in the next step.</li>"
+ },
+ {
+  "id": "port:8080",
+  "port": 8080,
+  "files": [
+   "src-tauri/src/catalog.rs",
+   "src-tauri/src/code/home.rs",
+   "src-tauri/src/providers/mod.rs",
+   "src/lib/homeAi.ts"
+  ],
+  "sample": "export const HOME_AI_PRESET: HomeAi = { baseUrl: \"http://127.0.0.1:8080\", model: \"\", effort: \"medium\" };"
+ },
+ {
+  "id": "port:8081",
+  "port": 8081,
+  "files": [
+   "src-tauri/src/installs.rs",
+   "src-tauri/src/installs/speech_server.rs",
+   "src-tauri/src/installs/voicelab.rs",
+   "src-tauri/src/model_slots/recommendations.json",
+   "src-tauri/src/ready/plan.rs",
+   "src-tauri/src/speech.rs",
+   "src/lib/pcSetup.ts",
+   "src/lib/voicePage.ts",
+   "src/pages/SettingsPage.tsx"
+  ],
+  "sample": "{ id: \"speech-server\", name: \"Speech server (127.0.0.1:8081)\", group: \"voice\", level: \"recommended\", special: \"speech\", why: \"Captions and p"
+ },
+ {
+  "id": "port:8083",
+  "port": 8083,
+  "files": [
+   "src-tauri/src/voice3/hearing.rs"
+  ],
+  "sample": "pub const PARAKEET_PORT: u16 = 8083;"
+ },
+ {
+  "id": "port:8084",
+  "port": 8084,
+  "files": [
+   "src-tauri/src/voice3/hearing.rs"
+  ],
+  "sample": "pub const LIVE_PORT: u16 = 8084;"
+ },
+ {
+  "id": "port:8085",
+  "port": 8085,
+  "files": [
+   "src-tauri/src/argus/guardian_sense.rs"
+  ],
+  "sample": "//!   local web server (http://127.0.0.1:8085/data.json) when the owner runs it. Nothing is installed or downloaded."
+ },
+ {
+  "id": "port:8090",
+  "port": 8090,
+  "files": [
+   "src-tauri/src/installs/voicelab.rs"
+  ],
+  "sample": "Server { key: \"orpheus-model\", name: \"Orpheus model (llama-server)\", port: 8090, scripts: &[\"start-orpheus-llama.cmd\"], needs: &[] },"
+ },
+ {
+  "id": "port:8091",
+  "port": 8091,
+  "files": [
+   "src-tauri/src/installs/voicelab.rs",
+   "src-tauri/src/voice.rs",
+   "src-tauri/src/voice_studio/engines.rs",
+   "src/lib/voice/library.ts",
+   "src/lib/voice/studio/run.ts"
+  ],
+  "sample": "export const ORPHEUS_FALLBACK_URL = \"http://127.0.0.1:8091\";"
+ },
+ {
+  "id": "port:8092",
+  "port": 8092,
+  "files": [
+   "src-tauri/src/installs/voicelab.rs",
+   "src-tauri/src/model_slots/recommendations.json",
+   "src-tauri/src/voice_studio/engines.rs",
+   "src/components/VoiceControlSettings.tsx",
+   "src/lib/voice/library.ts",
+   "src/lib/voice/studio/run.ts"
+  ],
+  "sample": "{ name: \"Chatterbox\", url: \"http://127.0.0.1:8092\", voices: [\"default\"] },"
+ },
+ {
+  "id": "port:8094",
+  "port": 8094,
+  "files": [
+   "src-tauri/src/installs/voicelab.rs",
+   "src-tauri/src/ready/plan.rs"
+  ],
+  "sample": "Server { key: \"clone-model\", name: \"Voice-copy model (Orpheus pretrained)\", port: 8094, scripts: &[\"start-orpheus-clone-llama.cmd\", \"start-o"
+ },
+ {
+  "id": "port:8095",
+  "port": 8095,
+  "files": [
+   "src-tauri/src/installs/voicelab.rs",
+   "src-tauri/src/model_slots/board.rs",
+   "src-tauri/src/model_slots/recommendations.json",
+   "src-tauri/src/phone_voice.rs",
+   "src-tauri/src/ready/plan.rs",
+   "src-tauri/src/senses.rs",
+   "src-tauri/src/voice_studio/engines.rs",
+   "src/lib/companion/holo/id.ts",
+   "src/lib/voice/engines.ts",
+   "src/lib/voice/library.ts",
+   "src/lib/voice/studio/run.ts",
+   "src/lib/voicePage.ts"
+  ],
+  "sample": "export const HOLO_VOICE_URL = \"http://127.0.0.1:8095\";"
+ },
+ {
+  "id": "port:8096",
+  "port": 8096,
+  "files": [
+   "G:/OmnexWork/voicelab/VOICE-API.md (development copy of the voice API)"
+  ],
+  "sample": ""
+ },
+ {
+  "id": "port:8188",
+  "port": 8188,
+  "files": [
+   "src-tauri/src/comfy.rs",
+   "src-tauri/src/modes.rs"
+  ],
+  "sample": "const DEFAULT_URL: &str = \"http://127.0.0.1:8188\";"
+ },
+ {
+  "id": "port:8443",
+  "port": 8443,
+  "files": [
+   "selfhost/ntfy-setup.ps1",
+   "src-tauri/src/server/tailscale.rs"
+  ],
+  "sample": "pub const FUNNEL_PORT: u16 = 8443;"
+ },
+ {
+  "id": "port:9876",
+  "port": 9876,
+  "files": [
+   "src-tauri/src/gloves/net.rs",
+   "src-tauri/src/gloves/packet.rs",
+   "src/lib/gloves/protocol.ts"
+  ],
+  "sample": "export const PORT = 9876;"
+ },
+ {
+  "id": "port:11434",
+  "port": 11434,
+  "files": [
+   "src-tauri/src/gateway.rs",
+   "src-tauri/src/insights.rs",
+   "src-tauri/src/providers/mod.rs",
+   "src-tauri/src/ready/mod.rs",
+   "src-tauri/src/voice3/embed.rs",
+   "src/lib/convo/intentHook.ts",
+   "src/lib/installCatalog.ts"
+  ],
+  "sample": "/** The model call through Rust (the page may not reach 127.0.0.1:11434 itself). */"
+ },
+ {
+  "id": "port:16038",
+  "port": 16038,
+  "files": [
+   "src-tauri/src/argus_control.rs",
+   "src/lib/argus/control/signalrgb.ts"
+  ],
+  "sample": "//   1. SignalRGB's local API (127.0.0.1:16038, turned on in SignalRGB → Settings; some calls need Pro):"
+ },
+ {
+  "id": "port:20128",
+  "port": 20128,
+  "files": [
+   "src-tauri/src/providers/mod.rs",
+   "src/lib/installCatalog.ts"
+  ],
+  "sample": "about: \"OmniRoute runs on your computer at localhost:20128 and forwards requests to the upstream providers you configure in its own dashboar"
+ },
+ {
+  "id": "port:20130",
+  "port": 20130,
+  "files": [
+   "src-tauri/src/link.rs"
+  ],
+  "sample": "pub const DEFAULT_PORT: u16 = 20130;"
+ },
+ {
+  "id": "port:20140",
+  "port": 20140,
+  "files": [
+   "src-tauri/src/mcp_server.rs"
+  ],
+  "sample": "pub const DEFAULT_PORT: u16 = 20140;"
+ },
+ {
+  "id": "port:43117",
+  "port": 43117,
+  "files": [
+   "src-tauri/src/spotify/pkce.rs",
+   "src/lib/spotify/settings.ts"
+  ],
+  "sample": "export const DEFAULT_PORT = 43117;"
+ },
+ {
+  "id": "port:47318",
+  "port": 47318,
+  "files": [
+   "src-tauri/src/telemetry.rs"
+  ],
+  "sample": "pub const DEFAULT_PORT: u16 = 47318;"
+ },
+ {
+  "id": "port:47319",
+  "port": 47319,
+  "files": [
+   "src-tauri/src/chrome/bridge.rs",
+   "src-tauri/src/chrome/mod.rs"
+  ],
+  "sample": "//! One WebSocket server on 127.0.0.1:47319 (never other addresses) with three doors:"
+ },
+ {
+  "id": "port:47340",
+  "port": 47340,
+  "files": [
+   "src-tauri/src/office.rs"
+  ],
+  "sample": "const FIRST_PORT: u16 = 47340;"
+ },
+ {
+  "id": "port:53682",
+  "port": 53682,
+  "files": [
+   "selfhost/setup.sh",
+   "src-tauri/src/cloud.rs"
+  ],
+  "sample": "/// Loopback port for Google sign-in. Add http://127.0.0.1:53682/callback to"
+ }
+]

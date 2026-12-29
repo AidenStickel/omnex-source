@@ -37,7 +37,6 @@ const FAMILIES: &[(&str, bool, bool)] = &[
     ("llama-4", true, true),
     ("openai/gpt-oss", false, true),
     ("gpt-oss", false, true),
-    ("mock-", false, false),
 ];
 
 fn family(model: &str) -> Option<(bool, bool)> {
@@ -84,7 +83,7 @@ pub fn model_cards(app: AppHandle) -> Vec<Card> {
         .map(|c| {
             let fam = family(&c.model);
             let d = providers::def(&c.provider_id);
-            let reported_ctx = c.provider_id == "mock" || reported.get(&c.key()).copied().unwrap_or(false);
+            let reported_ctx = reported.get(&c.key()).copied().unwrap_or(false);
             Card {
                 provider_label: c.provider_label.clone(),
                 kind: c.kind,

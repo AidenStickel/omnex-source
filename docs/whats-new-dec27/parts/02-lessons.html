@@ -1,0 +1,12 @@
+<section class="flow">
+<h2 id="lessons">2. Lessons without voice lag {MRG}</h2>
+<p>A live test on the morning of December 27 found three problems. The voice streamed in small pieces, so lessons sounded slow and choppy. The voice command waited for the whole setup, so voice control's 15-second watchdog said "That took too long". The home AI timed out on long articles and once picked a photo caption as step 1. All three are fixed [1], [2].</p>
+<ul class="tight">
+<li><b>Voice made ahead.</b> Before a lesson starts, the card says <b>Getting my voice ready&hellip;</b>. Every line is made ahead in your main companion voice, one line at a time in speaking order. The lesson starts once the intro and first step are ready (at most 45 seconds). The rest are made in the background. Each line then plays whole at a normal pace.</li>
+<li><b>Quick lines stay quick.</b> Lines that weren't made ahead ("Let me look up&hellip;", "Okay, lesson stopped") use the quick voice, so they don't wait.</li>
+<li><b>The voice command answers at once.</b> Wiki lessons, quizzes and guided lessons start their setup on their own and return.</li>
+<li><b>Shorter, cleaner input for the home AI.</b> It gets the start of the article without photo captions (up to 2,500 characters) and 90 seconds. Short quiz choices go to the voice server joined together instead of one tiny request each.</li>
+<li><b>Small fix.</b> Quiz choices that end in a period are no longer read with two.</li>
+</ul>
+<div class="how"><b>Try this first:</b> say <span class="say">teach me about volcanoes</span>. The answer comes at once, the card shows "Getting my voice ready&hellip;", and then the lesson speaks in whole sentences.</div>
+</section>

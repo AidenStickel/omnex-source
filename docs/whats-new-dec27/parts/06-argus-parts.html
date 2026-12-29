@@ -1,0 +1,53 @@
+<section class="flow">
+<h2 id="control">6. Argus Control {MRG}</h2>
+<p>The owner's answers 5, 11 and 7c: smart home control with SignalRGB first, named protocols, and performance modes. Plain code does the work; an AI only reads the parts of a spoken protocol the rules can't [6].</p>
+<ul class="tight">
+<li><b>SignalRGB by voice:</b> colors, effects, brightness, on and off, next and shuffle. Colors and effects by name work through SignalRGB's own app link, with no API or Pro needed. Brightness, next, previous and shuffle use its local API when it is on; without it, dim darkens the last color. Optional: the lights pulse with Argus's voice {DEF:off}.</li>
+<li><b>Protocols:</b> Gaming, Work, Night, Focus and Movie, plus your own. Make one by voice ("create a protocol called movie night that dims the lights and opens Netflix"); Argus reads it back and asks to save it. "Stand down" ends one.</li>
+<li><b>Performance modes:</b> Gaming frees the graphics card from the local AI models; AI brings the voice servers back. It switches to Gaming by itself when a game starts {DEF:on}.</li>
+<li><b>Home Assistant:</b> lights, switches, fans, scenes, TVs and speakers. Untested: the owner has no hub yet.</li>
+</ul>
+
+<h2 id="guardian">7. Argus Guardian {MRG}</h2>
+<p>Answers 7a, 7b, 12 and 17: PC health, security, the game performance watch and "tell me when I'm back". Plain code only, no AI, and nothing leaves the PC [6].</p>
+<ul class="tight">
+<li><b>Health:</b> processor and RAM, disks, the graphics card and its memory per program, and temperatures from LibreHardwareMonitor's local server when it runs. It warns at the limits and offers to close hogs (never the home AI, the game, Windows or Omnex; closing asks first unless allowed).</li>
+<li><b>Security:</b> new startup items, new unsigned programs, and failed sign-ins (these need administrator rights).</li>
+<li><b>Away:</b> after 10 minutes idle, or on "guard my PC", it saves news for later and logs anyone who uses the PC. "What happened while I was away" and "I'm back" give one short briefing.</li>
+<li><b>Gaming:</b> warns about heat, full graphics memory, and new programs eating the processor during a game.</li>
+<li><b>Say:</b> <span class="say">guardian status</span>, <span class="say">close hogs</span>, <span class="say">guard my PC</span>, <span class="say">run a security check</span>.</li>
+</ul>
+
+<h2 id="hands">8. Argus Hands {MRG}</h2>
+<p>Answers 6 and 12: operating apps on screen, and games by voice [6].</p>
+<ul class="tight">
+<li><b>Screen tasks:</b> "Argus, rename these files", "fill in this form", "find the Bluetooth setting". Argus reads the window's controls, does one step, looks again, and stops after 15 steps. A banner says what it is doing.</li>
+<li><b>Modes:</b> works on its own {DEF:on its own}, asks before risky steps, or only explains.</li>
+<li><b>Hard limits in every mode:</b> it never types passwords or payment details, never buys, sends, deletes or answers permission prompts. It pauses and you do that part.</li>
+<li><b>Stops:</b> say "stop", press Esc, or fling the mouse into an outer screen corner.</li>
+<li><b>Games:</b> reads Steam, Epic, Riot, EA and GOG from their own files (no accounts, no internet). "Launch Valorant", "start my last game", "record that", "screenshot the game", "mute Discord", "what's my FPS".</li>
+</ul>
+
+<h2 id="talk">9. Argus Talk {MRG}</h2>
+<p>Answers 1, 2, 3, 4, 8 and 18: how Argus speaks and listens [6].</p>
+<ul class="tight">
+<li><b>Proactivity:</b> speaks up when it matters {DEF:when it matters}, very proactive, or only when asked.</li>
+<li><b>Briefings:</b> morning, evening wrap-up and "status report": time, weather, calendar, PC status, Guardian notes, what Omnex did and downloads. Each can be turned off.</li>
+<li><b>Personality:</b> adapts to you {DEF:adapts} (professional in work apps, relaxed in games and video, a butler otherwise), butler, or professional.</li>
+<li><b>Conversation:</b> keeps listening without the wake word until 8 seconds of silence or "that's all". You can talk over it. "Only listen to my voice" uses a local voiceprint. Whisper mode answers softly.</li>
+<li><b>HUD panels:</b> up to three cyan panels beside Argus for briefings, timers, PC stats and results.</li>
+<li><b>Monitors:</b> stays where you put it {DEF:stay}, follows your attention, or lives on a home monitor and visits.</li>
+<li><b>Fast spoken answers:</b> quick questions go to qwen3:1.7b and harder ones to qwen4:35b-a3b, with thinking off. Each sentence is made while the last one plays.</li>
+</ul>
+
+<h2 id="mind">10. Argus Mind {MRG}</h2>
+<p>Answers 9, 10, 12, 13, 14, 15 and 19. Local first; code decides wherever it can [6].</p>
+<ul class="tight">
+<li><b>Memory:</b> every voice and chat turn (never private chats), searchable: "what did I say about the GPU last week?". You can browse and delete by item, day or all.</li>
+<li><b>Inbox:</b> reads and summarizes email, drafts replies, reads the calendar feed and adds events, reads Discord and texts from Windows notifications. Nothing is sent without your yes; Discord and text replies open the app for you to press Enter.</li>
+<li><b>Answers:</b> live weather, news, scores and quick facts from free feeds with no keys; deep research reports with sources; game tips.</li>
+<li><b>Building:</b> "build me a timer app" opens a Code session. "Fix my PC problem" proposes up to 4 steps, each run only after your yes.</li>
+<li><b>Own skills and self-improvement:</b> overnight with approval {DEF:overnight}, automatic, or only when asked.</li>
+<li><b>Cloud:</b> only for hard questions {DEF:hard ones}, and Argus says so ("I asked Claude for that"). "Keep everything local" turns it off.</li>
+</ul>
+</section>

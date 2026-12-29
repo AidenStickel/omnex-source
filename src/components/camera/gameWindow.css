@@ -1,0 +1,28 @@
+/* Camera games: the full game window (GameWindow.tsx), dark with CRT Bot's Neon orange. */
+.gw-root { position: fixed; inset: 0; z-index: 9000; background: rgba(10, 9, 13, 0.97); color: #f3ecff; display: flex; flex-direction: column; padding: 16px 20px; gap: 12px; }
+.gw-top { display: flex; align-items: center; gap: 10px; }
+.gw-top b { color: #ffa53c; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 6px rgba(255, 165, 60, 0.5); }
+.gw-score { font: 700 16px/1 ui-monospace, Consolas, monospace; }
+.gw-grow { flex: 1; }
+.gw-stage { flex: 1; min-height: 0; display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: center; }
+.gw-you { position: relative; height: 100%; max-height: 62vh; border: 2px solid #ffa53c; border-radius: 14px; overflow: hidden; box-shadow: 0 0 18px rgba(255, 165, 60, 0.35); background: #000; }
+.gw-you video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.gw-draw { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.gw-draw polyline { fill: none; stroke: #ffa53c; stroke-width: 0.012; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 0.006px #ffa53c); }
+.gw-bot { width: 100%; max-height: 52vh; object-fit: contain; image-rendering: pixelated; }
+.gw-info { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gw-big { font: 800 44px/1.1 "Audiowide", ui-monospace, monospace; text-shadow: 0 0 12px #ffa53c; }
+.gw-line { font-size: 18px; color: #e6def7; }
+.gw-hint { color: #a9a3bd; }
+.gw-trophy { display: flex; align-items: center; gap: 8px; color: #ffd36b; font-weight: 700; font-size: 18px; }
+.gw-bar { display: block; width: min(520px, 80%); height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.gw-bar i { display: block; height: 100%; background: #ffa53c; transition: width 0.2s linear; }
+.gw-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.gw-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+/* Part 5: games you click (boards, choices): the board takes the middle; your picture shrinks to a corner, or goes
+   away for games that don't use the camera. */
+.gw-play { display: flex; align-items: center; justify-content: center; }
+.gw-play .gb-root { flex: 2; }
+.gw-play .gw-bot { flex: 1; max-width: 32%; }
+.gw-nocam { display: none; }
+.gw-you.gw-pip { position: absolute; left: 20px; top: 64px; width: 220px; height: 165px; z-index: 1; }

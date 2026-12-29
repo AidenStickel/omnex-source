@@ -8,6 +8,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { ModelPicker } from "../components/ModelPicker";
 import { errorText, NAVIGATE, workspaces, type Project } from "../lib/api";
 import { multi, type Persona } from "../lib/multi";
+import { askYes } from "../lib/ask";
+import { HubActions } from "../components/pills/PillShell";
 
 interface WfNode {
   id: string;
@@ -151,7 +153,7 @@ export function WorkflowsPage() {
     }
   };
   const del = async () => {
-    if (!d.id || !window.confirm(`Delete "${g.name}"?`)) return;
+    if (!d.id || !(await askYes(`Delete "${g.name}"?`))) return;
     await invoke("workflow_delete", { id: d.id });
     setD(blank());
     loadDefs();
@@ -165,16 +167,18 @@ export function WorkflowsPage() {
   const h = Math.max(420, ...g.nodes.map((n) => n.y + NODE_H + 80));
 
   return (
-    <div className="page wf-page">
+    <div className="page wf-page pc-page">
       <div className="row">
         <h1 className="grow">Workflows</h1>
-        <label className="small">
-          Autonomy{" "}
-          <select className="select" value={autonomy} onChange={(e) => setAuto(e.target.value)} aria-label="Autonomy">
-            <option value="ask">Ask before each step</option>
-            <option value="limits">Automatic within limits</option>
-          </select>
-        </label>
+        <HubActions>
+          <label className="small pc-inline">
+            Autonomy{" "}
+            <select className="select" value={autonomy} onChange={(e) => setAuto(e.target.value)} aria-label="Autonomy">
+              <option value="ask">Ask before each step</option>
+              <option value="limits">Automatic within limits</option>
+            </select>
+          </label>
+        </HubActions>
       </div>
       <p className="muted small">
         An AI team: each box is a step with a role. Drag a box to move it; drag from its right dot to another box's left dot to connect them (that step then builds on

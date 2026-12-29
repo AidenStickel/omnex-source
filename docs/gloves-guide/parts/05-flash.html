@@ -1,0 +1,48 @@
+<section>
+<h2 id="flash">5. Flashing the firmware</h2>
+<p>The firmware is in the Omnex repository at <code>docs/gloves/firmware/omnex_glove/omnex_glove.ino</code> [8]. You install the tools once. Then each glove takes about two minutes.</p>
+<h3>Install the tools (once)</h3>
+<ol class="steps">
+<li>Install the Arduino IDE 2 from the official Arduino website.</li>
+<li>Open <b>File &rarr; Preferences</b>. In "Additional boards manager URLs", add Espressif's ESP32 board index URL from Espressif's Arduino core documentation [5].</li>
+<li>Open <b>Tools &rarr; Board &rarr; Boards Manager</b>. Search "esp32". Install <b>esp32 by Espressif Systems</b>. Version 2.x or 3.x both work [5], [8].</li>
+<li>Full build with a BNO085 only: open <b>Tools &rarr; Manage Libraries</b> and install <b>Adafruit BNO08x</b>.</li>
+<li>If Windows does not see the board, install the USB driver for its chip (CP210x or CH340), from the chip maker.</li>
+</ol>
+<h3>Set up and upload (each glove)</h3>
+<ol class="steps">
+<li>Open <code>omnex_glove.ino</code> in the Arduino IDE.</li>
+<li>Check the settings at the top of the file:
+<table class="sm"><thead><tr><th>Setting</th><th>Default</th><th>Change it when</th></tr></thead><tbody>
+<tr><td><code>SENSOR_FLEX</code></td><td>1</td><td>Set 0 for potentiometer spools.</td></tr>
+<tr><td><code>TOUCH_PADS</code></td><td>0</td><td>Set 1 when you added fingertip pads.</td></tr>
+<tr><td><code>USE_BNO085</code></td><td>0</td><td>Set 1 for a BNO085 (needs its library). An MPU-6050 is found without it.</td></tr>
+<tr><td><code>SEND_HZ</code></td><td>100</td><td>Lower (for example 60) to save battery.</td></tr>
+<tr><td><code>SMOOTH</code></td><td>0.35</td><td>Lower for steadier, slower fingers. Higher for faster, noisier fingers.</td></tr>
+</tbody></table></li>
+<li>Select <b>Tools &rarr; Board &rarr; ESP32 Dev Module</b> (or your board's name) and the board's COM port.</li>
+<li>Click <b>Upload</b>. Some boards need the BOOT button held when "Connecting&hellip;" appears.</li>
+<li>Open <b>Tools &rarr; Serial Monitor</b> at 115200 baud. It prints the glove id, for example <code>glove-a1b2c3</code>, and whether it found an IMU.</li>
+</ol>
+<p>The hand (L or R) is not set in the code. You set it on the setup page below, so both gloves run the same file.</p>
+
+<h3>First-boot Wi-Fi setup page</h3>
+<ol class="steps">
+<li>Power the glove. The status LED blinks fast. The glove opens a Wi-Fi network named <b>Omnex-Glove-XXXX</b> [8].</li>
+<li>Join it from your phone. The password is <code>omnexglove</code>.</li>
+<li>Open <b>http://192.168.4.1</b> in the phone's browser.</li>
+<li>Enter your home Wi-Fi name and password. Pick the <b>Hand</b>: Left or Right. Give the glove a name.</li>
+<li>Optional: enter the Omnex PC's address (for example 192.168.1.20). Leave it empty to let Omnex find the glove.</li>
+<li>Press <b>Save and restart</b>. The glove joins your Wi-Fi.</li>
+</ol>
+<p>To change the Wi-Fi later, press and release the board's <b>EN</b> button. Within about half a second, press and hold <b>BOOT</b> for 4 seconds. The setup network opens again [8]. Do not hold BOOT while the board starts: the chip then waits for an upload instead, and the LED stays dark. If that happens, press EN and try again, a little later.</p>
+
+<h3>Status LED</h3>
+<table class="sm"><thead><tr><th>LED (GPIO 2)</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Fast blink (5 a second)</td><td>Setup network is open. Join Omnex-Glove-XXXX.</td></tr>
+<tr><td>Slow blink (once a second)</td><td>Joining your Wi-Fi.</td></tr>
+<tr><td>Short blip every 2 s</td><td>On Wi-Fi. Waiting for Omnex to pair it.</td></tr>
+<tr><td>Solid on</td><td>Paired. Streaming finger data to Omnex.</td></tr>
+<tr><td>3 quick flashes every 10 s</td><td>Battery below 10 %. Charge it.</td></tr>
+</tbody></table>
+</section>

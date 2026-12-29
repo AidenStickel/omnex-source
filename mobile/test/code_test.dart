@@ -36,6 +36,21 @@ void main() {
     expect(groupSessions([{'id': 'x', 'status': 'running'}]).single.id, 'run', reason: 'empty groups are left out');
   });
 
+  test('N183: a stopped session says Done only with a passing check or a clear No check', () {
+    Map idle(Object? proof) => {'status': 'idle', 'proof': proof};
+    expect(sessionStatus(idle({'state': 'pass'})), 'Done ✓');
+    expect(sessionStatus(idle(null)), 'Done · No check');
+    expect(sessionStatus(idle({'state': 'none'})), 'Done · No check');
+    expect(sessionStatus(idle({'state': 'needsOk'})), 'Done · Check needs your OK');
+    for (final st in ['running', 'fail', 'timeout', 'weakened']) {
+      expect(sessionStatus(idle({'state': st})).startsWith('Done'), isFalse, reason: st);
+      expect(boardState(idle({'state': st})), isNot('done'), reason: st);
+    }
+    expect(boardState(idle({'state': 'running'})), 'run');
+    expect(boardState(idle({'state': 'weakened'})), 'fail');
+    expect(boardState(idle({'state': 'pass'})), 'done');
+  });
+
   test('polled events append by next and never twice', () {
     var log = <Map<String, dynamic>>[];
     var m = mergeEvents(log, {
@@ -188,6 +203,11 @@ void main() {
     expect(isWorking({'status': 'waiting'}), isFalse);
     expect(agentName('codex'), 'Codex');
     expect(agentName(null), 'Claude Code');
+    // ACP sessions say which agent, not "Claude Code" (phone voice update).
+    expect(agentName('acp:opencode'), 'Opencode');
+    rememberAcp({'agents': [{'id': 'acp:opencode', 'name': 'OpenCode'}, {'id': 'acp:pi', 'name': 'Pi'}]});
+    expect(agentName('acp:opencode'), 'OpenCode');
+    expect(agentName('acp:pi'), 'Pi');
     expect(checksText({'pass': 2, 'fail': 1, 'pending': 0}), '2 passed · 1 failed');
     expect(checksText({}), 'No checks yet');
     expect(durationText(42_000), '42s');

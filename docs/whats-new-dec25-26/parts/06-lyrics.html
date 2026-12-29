@@ -1,0 +1,33 @@
+<section class="flow">
+<h2 id="lyrics">10. Lyrics and captions {D26} {LIVE}</h2>
+<div class="sechead">{CRT:new-headphones}<p>CRT Bot can show song lyrics and live captions in his bubble, and he sings along. The owner asked for the words of a song or a video in his text box.</p></div>
+<div class="two">
+<div>
+<h4>Where the words come from</h4>
+<ul class="tight">
+<li><b>Songs:</b> synced lyrics from LRCLIB, looked up by the title, artist, album and length in Windows' now-playing info. Only those four go out, once per song. Never offline. The lines are timed to the music position.</li>
+<li><b>Videos and other sound:</b> live captions of the PC's sound (WASAPI loopback) in 4 s chunks every 3 s through the local whisper server. Quiet chunks are skipped, and the overlap is left out.</li>
+</ul>
+<h4>Say</h4>
+<p><span class="say">show the lyrics</span> &middot; <span class="say">caption this</span> &middot; <span class="say">stop captions</span> &middot; <span class="say">what song is this?</span> (answers from the lyrics match or the now-playing title).</p>
+</div>
+<div>
+<h4>Settings (Lyrics and captions card)</h4>
+<table class="sm">
+<tbody>
+<tr><td><b>When</b></td><td>Off / When I ask / Automatically for music / For music and videos {DEF:When I ask}</td></tr>
+<tr><td><b>Display</b></td><td>Karaoke line or scrolling captions {DEF:Karaoke}</td></tr>
+<tr><td><b>Sing along</b></td><td>He mouths the words on his face and during the headphones, dance-along and clap moves {DEF:On}</td></tr>
+<tr><td><b>Sharing</b></td><td>Voice first (captions pause while you talk to him) or captions first {DEF:Voice first}</td></tr>
+<tr><td><b>Text size</b></td><td>100&ndash;250% for the text and the box {DEF:160%}</td></tr>
+</tbody></table>
+</div>
+</div>
+<h4>Fixed the same day</h4>
+<ul class="tight">
+<li><b>Bigger box:</b> the box is wider, and its text and height follow the Text size slider.</li>
+<li><b>Not covered:</b> the box now sits above his antennas and music notes and is drawn in front of them.</li>
+<li><b>In sync:</b> the cleaned title (with "(feat. ...)" removed) missed LRCLIB's exact entry and matched another cut of the song (200 s against Spotify's 203 s), so lines ran early. Now the player's own title is looked up first, and a search result must be within 2 s of the song's length (was 6 s).</li>
+</ul>
+<p class="small">Tried live on this PC: now-playing (Spotify), the LRCLIB lookup and loopback capture. Whisper captions of real audio have not been tried end to end yet.</p>
+</section>

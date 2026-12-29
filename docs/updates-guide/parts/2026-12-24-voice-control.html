@@ -1,0 +1,274 @@
+<!-- title: src/lib/voice/catalog.ts | Built-in voice phrasings (the command catalog) -->
+<!-- title: src/lib/voice/commands.ts | Voice action list and matching rules -->
+<!-- title: src/lib/voice/registry.ts | What each voice action does -->
+<!-- title: src/lib/voice/smart.ts | Chained commands, follow-ups, taught commands, slot questions -->
+<!-- title: src/lib/voice/engines.ts | Voice settings and engine choice -->
+<!-- title: src/lib/voice/controller.ts | Voice controller -->
+<!-- title: src/components/VoiceControl.tsx | Voice panel and mic button -->
+<!-- title: src/components/VoiceControlSettings.tsx | Voice settings card (Listening, Voices, Privacy) -->
+<!-- title: src-tauri/src/voice.rs | Voice control backend (wake clips, understanding, cloud voices) -->
+<!-- title: src-tauri/src/pc.rs | PC control with confirms enforced in Rust -->
+<!-- title: src-tauri/src/voice_tts.rs | Local speech: Kokoro kept warm, speech servers -->
+<!-- title: src/lib/voice/custom.ts | Custom commands: blanks, triggers, events -->
+<!-- title: src/components/voice/CustomCommandEditor.tsx | Custom command editor -->
+<!-- title: src/lib/voice/autoCommands.ts | Commands Omnex makes by itself: settings -->
+<!-- title: src/components/voice/AutoCommandsSettings.tsx | Omnex makes commands by itself (panel) -->
+<!-- title: src/lib/voice/learned.ts | Commands made for this computer (scan, review, matching) -->
+<!-- title: src/lib/voice/learnedIndex.ts | Fast index for learned commands -->
+<!-- title: src/components/voice/LearnedCommandsSettings.tsx | Voice commands for this computer (panel) -->
+<!-- title: src-tauri/src/voice_scan/mod.rs | Update voice commands: scan and home AI suggestions -->
+<!-- title: src/lib/voice/library.ts | Voice Library: one list of every voice -->
+<!-- title: src/components/VoiceLibrary.tsx | Voice Library panel -->
+<!-- title: src/pages/LocalVoiceStudio.tsx | Voice Studio (free, on this PC) -->
+<!-- title: src/pages/VoiceStudioPage.tsx | Voice Studio page (free studio and ElevenLabs tabs) -->
+<!-- title: src-tauri/src/voice_studio/mod.rs | Voice Studio backend: engines, effects, export -->
+<!-- title: src/lib/voice/studioCommands.ts | Voice Studio voice commands -->
+<!-- title: src/components/code/VoicePanel.tsx | Code page: Voice lines panel -->
+<!-- title: src/components/voicepage/SetupSheets.tsx | Voice page sheets: Create, Listening, Voices, Settings -->
+<h3>What it is and why</h3>
+<p>December 24 gave Omnex voice control. You asked for it to work "like a Jarvis" and to "have the ability to control my PC", totally free {R:src-tauri/src/voice.rs} {R:src-tauri/src/pc.rs}. Six merges built it in one day:</p>
+<ol class="steps">
+<li><b>Voice control "Jarvis":</b> a wake phrase, local or cloud hearing, understanding and spoken replies. Built-in commands run first at no token cost {R:git:4ac873a}.</li>
+<li><b>Round 2:</b> free by default, Windows PC control, 204 zero-token commands and a natural local voice {R:git:95f15de}.</li>
+<li><b>Unlimited, custom and self-made commands:</b> no count limit, your own commands with blanks and triggers, and commands Omnex makes by itself {R:git:c723b13}.</li>
+<li><b>Update voice commands:</b> Omnex scans this PC, your home AI suggests phrases, code checks them, and you approve {R:git:0a686ab}.</li>
+<li><b>Voice Library:</b> browse, preview and pick voices. The British Assistant became the main voice {R:git:b441182}.</li>
+<li><b>Voice Studio (local):</b> projects, scripts, new voices, takes, effects and export, all free on this PC {R:git:0a7fe4c}.</li>
+</ol>
+<p>Later chapters changed parts of this. Voice control 3 (December 25) rebuilt hearing and made it never get stuck. The meaning ladder, voice extras, better hearing and the voice fixes came December 25 to 28. Today every voice setting lives on the <b>Voice</b> page: the <b>Argus</b> hub pill, then the <b>Voice</b> tab {R:src/lib/pillHubs.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say "Hey Omnex" and run Omnex by voice: open pages, start chats, ask questions, hear answers, switch AIs, take notes and press any button by its name.</li>
+<li>Control Windows: open and switch apps, close and snap windows, browser tabs, volume, media, folders, files, keys, screenshots, lock and power.</li>
+<li>Chain commands: "take a note buy milk and then open notes".</li>
+<li>Teach your own commands by voice, or build them in an editor with blanks, shortcuts, schedules and events.</li>
+<li>Let Omnex find your apps, projects and folders and make commands for them.</li>
+<li>Pick the voice that answers you from one library, and preview any voice first.</li>
+<li>Make voice lines, narration and new voices for videos and Godot games in Voice Studio, for free.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<h4>Turn voice control on</h4>
+<ol class="steps">
+<li>Open the <b>Argus</b> hub pill, then the <b>Voice</b> tab. Or say "open the voice page" once voice is on {R:src/lib/voice/commands.ts}.</li>
+<li>Click the <b>Listening</b> tile. Tick <b>Turn on voice control</b>. It is off by default {R:src/components/VoiceControlSettings.tsx} {R:src/lib/voice/engines.ts}.</li>
+<li>Under <b>Start listening</b>, pick <b>Also listen for a wake phrase</b> (the default) or <b>Hotkey or mic button only</b>.</li>
+<li>Keep the wake phrase <b>Hey Omnex</b> or type your own. The hotkey is <b>Ctrl+Shift+Space</b>. Press it once to speak and again to finish early. Esc cancels.</li>
+<li>Press <b>Test: listen now</b> and say <span class="say">"what time is it"</span>.</li>
+</ol>
+<div class="how"><b>Tip:</b> While Omnex waits for the wake phrase, short clips go only to the speech server on this PC, never to the cloud {R:src-tauri/src/voice.rs}. While Argus is on screen, "Hey Argus" also wakes it {INF}. {ARGUS}</div>
+
+<h4>Give commands</h4>
+<ol class="steps">
+<li>Say <span class="say">"Hey Omnex"</span> and the command in one breath, or press the hotkey, or click the round mic button in the corner of the page.</li>
+<li>The voice panel shows what it heard and what it did. Built-in commands answer in a few words.</li>
+<li>Risky steps wait for a spoken or clicked "confirm". {ASK}</li>
+<li>After a command, it keeps listening about 8 seconds for a follow-up without the wake phrase. Say <span class="say">"close it"</span>, <span class="say">"open it"</span> or <span class="say">"again"</span> {R:src/lib/voice/smart.ts}.</li>
+<li>When a detail is missing, it asks one short question. "set a timer" gets <span class="reply">"For how long?"</span> {R:src/lib/voice/catalog.ts}.</li>
+</ol>
+
+<h4>The 30 everyday phrases</h4>
+<p>All of these are built in. They cost no tokens. The full list of 204 phrases from December 24 is in the guides {R:docs/Omnex_Voice_Commands.pdf} {R:docs/Omnex_Voice_Commands_All_204.pdf}. Later updates added many more. The <b>Commands</b> tile on the Voice page always lists every current command {R:src/lib/voice/catalog.ts} {R:src/lib/voice/commands.ts}.</p>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<thead><tr><th>Group</th><th>Say</th></tr></thead>
+<tbody>
+<tr><td>Omnex and chat</td><td><span class="say">"open settings"</span> &middot; <span class="say">"new chat [about dinner ideas]"</span> &middot; <span class="say">"ask what is the capital of France"</span> &middot; <span class="say">"read the last answer"</span> &middot; <span class="say">"copy the last answer"</span> &middot; <span class="say">"switch to claude"</span> &middot; <span class="say">"dark mode"</span> / <span class="say">"switch to light mode"</span> &middot; <span class="say">"take a note buy milk"</span></td></tr>
+<tr><td>Apps and windows</td><td><span class="say">"open notepad"</span> / <span class="say">"launch vs code"</span> &middot; <span class="say">"switch to chrome"</span> &middot; <span class="say">"minimize chrome"</span> &middot; <span class="say">"close notepad"</span> &middot; <span class="say">"show desktop"</span></td></tr>
+<tr><td>Web</td><td><span class="say">"open youtube"</span> / <span class="say">"go to github.com"</span> &middot; <span class="say">"search the web for cat videos"</span> / <span class="say">"google how tall is everest"</span> &middot; <span class="say">"open a new tab [in chrome]"</span></td></tr>
+<tr><td>Files and system</td><td><span class="say">"open my downloads"</span> &middot; <span class="say">"take a screenshot"</span> &middot; <span class="say">"lock the computer"</span> {ASK}</td></tr>
+<tr><td>Sound and media</td><td><span class="say">"volume up"</span> / <span class="say">"volume down"</span> &middot; <span class="say">"mute"</span> &middot; <span class="say">"set the volume to 40 percent"</span> &middot; <span class="say">"pause the music"</span> / <span class="say">"play"</span> &middot; <span class="say">"next song"</span> &middot; <span class="say">"play lo-fi on spotify"</span></td></tr>
+<tr><td>Everyday</td><td><span class="say">"what time is it"</span> &middot; <span class="say">"set a timer for 5 minutes"</span> &middot; <span class="say">"remind me to stretch in 20 minutes"</span> &middot; <span class="say">"what is 12 times 7"</span> &middot; <span class="say">"convert 5 miles to km"</span></td></tr>
+<tr><td>Voice itself</td><td><span class="say">"stop"</span> / <span class="say">"cancel"</span> &middot; <span class="say">"stop listening"</span> &middot; <span class="say">"help"</span> / <span class="say">"what can I say"</span> &middot; <span class="say">"undo that"</span> &middot; <span class="say">"do that again"</span></td></tr>
+</tbody></table>
+<p>The December 24 idea guide explains how "Update voice commands" was designed {R:docs/Omnex_Idea_Update_Voice_Commands.pdf}.</p>
+
+<h4>Teach a command by voice</h4>
+<ol class="steps">
+<li>Say <span class="say">"when I say work mode, open VS Code and open Chrome"</span>.</li>
+<li>Rename it with <span class="say">"call it focus instead"</span>. List yours with <span class="say">"list my custom commands"</span>.</li>
+<li>Remove one with <span class="say">"forget the command work mode"</span>. It asks first. {ASK}</li>
+<li>Each step still asks first if it would on its own {R:src/components/voicepage/SetupSheets.tsx}.</li>
+</ol>
+
+<h4>Build a command in the editor</h4>
+<ol class="steps">
+<li>Voice page, <b>Create</b> tile, <b>New command</b> {R:src/components/voicepage/SetupSheets.tsx}.</li>
+<li>Under <b>What you'll say</b>, type the phrase. Use blanks in braces, for example <code>search youtube for {thing}</code> or <code>set a timer for {minutes:number} minutes</code> {R:src/components/voice/CustomCommandEditor.tsx}.</li>
+<li>Under <b>What it should do (plain words)</b>, write the job, then press <b>Make the steps</b>. Your home AI picks steps from voice control's own actions only. You can also build or fix the steps by hand.</li>
+<li>Open <b>Other ways to run it</b> for other phrasings, a <b>Keyboard shortcut</b> (works in any app), a schedule (days and a time) or an event: <b>When a game starts</b> or <b>When Omnex starts</b> {R:src/lib/voice/custom.ts}.</li>
+<li>Press <b>Test</b> to see the steps without running them, then <b>Save</b>. <b>Run it now</b> runs it once.</li>
+</ol>
+
+<h4>Let Omnex find commands for your apps and projects</h4>
+<ol class="steps">
+<li>Say <span class="say">"update voice commands"</span> (or <span class="say">"find new voice commands"</span>), or press <b>Update voice commands</b> on the <b>Create</b> tile {R:src/lib/voice/catalog.ts}.</li>
+<li>Omnex lists your apps, projects and folders. It lists folder names only and always skips EverBetter {R:git:0a686ab}.</li>
+<li>Your home AI suggests phrases in batches. Code checks each one. The review stays open until you answer, even if the window closes {R:git:c723b13}.</li>
+<li>Answer each one in the review, or later under <b>Waiting for your OK</b> on the Voice page home. <b>OK</b> turns it on. <b>No</b> keeps it off and it is not suggested again {R:git:aeff581}.</li>
+<li>To choose folders, open <b>What to scan</b> on the Create tile: code folders, and names or paths to never scan {R:src/components/voice/LearnedCommandsSettings.tsx}.</li>
+</ol>
+
+<h4>Pick a voice from the Voice Library</h4>
+<ol class="steps">
+<li>Voice page, <b>Voices</b> tile, then <b>Open the voice library</b>. Or say <span class="say">"open the voice library"</span> {R:src/components/VoiceLibrary.tsx}.</li>
+<li>Filter by <b>Gender</b>, <b>Accent</b>, <b>Style</b>, <b>Engine</b> and <b>Favorites</b>, or search by name. Sort by <b>Name</b> or <b>Recently used</b>.</li>
+<li>Press <b>Preview</b> on a card to hear it. Press <b>Use as main voice</b> to pick it. The star adds a favorite.</li>
+<li>By voice: <span class="say">"next voice"</span>, <span class="say">"previous voice"</span>, <span class="say">"list voices"</span>, <span class="say">"preview the noir voice"</span>, <span class="say">"use the british assistant"</span>, <span class="say">"switch to the storyteller voice"</span>, <span class="say">"favorite this voice"</span> {R:src/lib/voice/catalog.ts}.</li>
+<li>Change the voice quickly with <span class="say">"speak faster"</span>, <span class="say">"speak slower"</span>, <span class="say">"use a british voice"</span> or <span class="say">"use a female voice"</span>.</li>
+</ol>
+
+<h4>Make voice lines in Voice Studio</h4>
+<ol class="steps">
+<li>Turn on Advanced mode (say <span class="say">"advanced mode on"</span>). Then open the <b>Argus</b> hub pill and the <b>Voice Studio</b> tab. Or say <span class="say">"open voice studio"</span> {R:src/lib/pillHubs.ts}.</li>
+<li>Keep <b>Studio (free, on this PC)</b> selected. <b>ElevenLabs (costs money)</b> is the paid tab {R:src/pages/VoiceStudioPage.tsx}.</li>
+<li>Under <b>Projects</b>, press <b>New</b>. A project holds one script: a game's dialogue, a video's narration or an audiobook chapter.</li>
+<li>Work through the four steps: <b>1 Characters</b> (pick a voice per character, or <b>Match voices by name</b>), <b>2 Script</b>, <b>3 Takes</b> and <b>4 Export</b> {R:src/pages/LocalVoiceStudio.tsx}.</li>
+<li>In <b>2 Script</b>, use <b>Type lines</b>, <b>Import a script</b>, <b>AI writes lines</b> (the local model in LM Studio) or <b>From Omnex</b> (the last chat answer).</li>
+<li>In <b>3 Takes</b>, pick <b>Several takes, I pick</b> or <b>One best take (auto-check and retry)</b>. <b>Voice the whole script</b> runs a queue with <b>Pause</b>, <b>Resume</b> and <b>Retry failed</b>.</li>
+<li>In <b>4 Export</b>, choose WAV, MP3 or OGG (Godot), subtitles (SRT, WebVTT or both) and where: the Voice Studio folder, any folder, or <b>Straight into a Godot game</b>.</li>
+<li>To make a new voice, open the <b>New voice</b> tab: <b>Describe it</b>, <b>Sliders</b>, <b>Mix voices</b> or <b>From my recording</b>. A recording needs the box <b>This is my own voice, or I have the right to use it.</b></li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<h4>Voice control "Jarvis" (round 1)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Wake phrase</b></td><td>Listens for "Hey Omnex" (changeable). Heard on this PC only {R:src-tauri/src/voice.rs}.</td><td>Listening tile; <span class="say">"change the wake word to jarvis"</span></td></tr>
+<tr><td><b>Hotkey and mic button</b></td><td>Start a command without the wake phrase. Ctrl+Shift+Space by default.</td><td>Press the hotkey or the round mic button.</td></tr>
+<tr><td><b>Hearing</b></td><td>Local (today: Parakeet with whisper.cpp as backup) or cloud (OpenAI, costs money) {R:src/components/VoiceControlSettings.tsx}.</td><td>Listening tile, <b>Hearing</b>.</td></tr>
+<tr><td><b>Understanding</b></td><td>Built-in commands first, with no AI. Anything else goes to the AI you choose: <b>Built-in commands only</b>, <b>Local AI</b> or <b>Cloud AI</b> {R:src/lib/voice/commands.ts}.</td><td>Listening tile, <b>Understanding</b>.</td></tr>
+<tr><td><b>Voice panel</b></td><td>Shows what was heard, what ran and how long each step took {R:src/components/VoiceControl.tsx}.</td><td>Appears when you speak.</td></tr>
+<tr><td><b>Press any button by name</b></td><td>Clicks a visible Omnex button, tab or link by its label. Risky labels ask first; money buttons are never pressed by voice.</td><td><span class="say">"click save"</span>, <span class="say">"press the export button"</span></td></tr>
+</tbody></table>
+
+<h4>Round 2: free, PC control, 204 commands</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>204 zero-token commands</b></td><td>Omnex pages and buttons, chat, the Code page, notes, automation, usage questions, timers, math and units {R:git:95f15de} {R:src/lib/voice/catalog.ts}.</td><td>Say them.</td></tr>
+<tr><td><b>Windows PC control</b></td><td>Apps, windows, browser tabs, sound, media, folders, files, keys, Windows Settings pages, screenshots, lock and power. Closing, pressing keys, typing into other apps and every power change need a confirm, enforced in Rust. Only plain Windows calls are used, never a command line built from speech {R:src-tauri/src/pc.rs}.</td><td><span class="say">"open godot"</span>, <span class="say">"open sound settings"</span></td></tr>
+<tr><td><b>Safe typing</b></td><td>Typing stops when the text looks like a password or card number, or the window looks like a sign-in. Win+R and Win+X are refused.</td><td><span class="say">"type hello world"</span> {ASK}</td></tr>
+<tr><td><b>Undo</b></td><td>Puts back a window, the volume or a new empty folder where possible.</td><td><span class="say">"undo that"</span></td></tr>
+<tr><td><b>Several commands per sentence</b></td><td>Splits "X and then Y" into steps {R:src/lib/voice/smart.ts}.</td><td><span class="say">"take a note buy milk and then open notes"</span></td></tr>
+<tr><td><b>Follow-ups</b></td><td>"it", "the same" and "again" use what you just did, for 5 minutes.</td><td><span class="say">"close it"</span>, <span class="say">"do the same for Godot"</span></td></tr>
+<tr><td><b>Slot questions</b></td><td>Asks for one missing detail, then carries on.</td><td><span class="say">"set a timer"</span></td></tr>
+<tr><td><b>Local engines by default</b></td><td>whisper.cpp hearing, Kokoro speech through sherpa-onnx kept warm, and LM Studio with thinking off (about a second) {R:src-tauri/src/voice_tts.rs}.</td><td>Default.</td></tr>
+<tr><td><b>Speech servers</b></td><td>Orpheus and Chatterbox on this PC as voice choices. Any server with the OpenAI speech API works.</td><td>Voices tile, <b>Local speech server</b>.</td></tr>
+<tr><td><b>Fast voice for quick replies</b></td><td>With a slow realistic voice, Kokoro says short replies at once and the main voice reads answers.</td><td>Voices tile; on by default.</td></tr>
+<tr><td><b>Everyday helpers</b></td><td>Time, date, timers, reminders, sums, units, coin, die and random number. No AI.</td><td><span class="say">"flip a coin"</span>, <span class="say">"pick a number between 1 and 10"</span></td></tr>
+</tbody></table>
+
+<h4>Unlimited, custom and self-made commands</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>No count limit</b></td><td>Scanning, saving, loading and matching have no cap. Commands for this PC live in their own never-synced tables. An index keeps one match at 0.34 ms with 10,000 commands {R:git:c723b13} {R:src/lib/voice/learnedIndex.ts}. {MEAS}</td><td>Automatic.</td></tr>
+<tr><td><b>Custom command editor</b></td><td>Plain words become steps; a step builder fine-tunes them. Blanks like <code>{thing}</code> fill from what you say {R:src/components/voice/CustomCommandEditor.tsx}.</td><td>Create tile, <b>New command</b>.</td></tr>
+<tr><td><b>Triggers</b></td><td>Other phrasings, a keyboard shortcut, a schedule, or an event (a game starts, Omnex starts). "Headphones plugged in" is listed but not available on this PC {R:src/lib/voice/custom.ts}.</td><td>Editor, <b>Other ways to run it</b>.</td></tr>
+<tr><td><b>Omnex makes commands by itself</b></td><td>From new apps and projects, things you say again and again, requests that failed, and requests you repeat in chats. Safe ones (open, show, play, search) turn on with a note. Ones that close, delete, send or type wait for your OK {R:src/components/voice/AutoCommandsSettings.tsx}.</td><td>Create tile, <b>Omnex makes commands by itself</b>; <b>Make commands now</b>.</td></tr>
+<tr><td><b>Kept review</b></td><td>Background AI batches pause and resume. Your review stays until you answer.</td><td>Voice page home, <b>Waiting for your OK</b>.</td></tr>
+<tr><td><b>Export and import</b></td><td>Saves every command for this PC to a file, and loads one back (imported commands arrive switched off) {R:src/components/voice/LearnedCommandsSettings.tsx}.</td><td>Create tile, <b>Export</b> / <b>Import</b>.</td></tr>
+<tr><td><b>Commands list</b></td><td>Every command with who made it (Built-in, Made by me, Made by Omnex, Suggested), times used, last run, phrasings, shortcut and schedule. <b>Test</b> shows steps without running them {R:git:360891c}.</td><td><b>Commands</b> tile.</td></tr>
+</tbody></table>
+
+<h4>Update voice commands</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>PC scan</b></td><td>Finds apps, projects, folders, Omnex projects and chats. Folder names only. EverBetter is always skipped {R:src-tauri/src/voice_scan/mod.rs} {R:src/lib/voice/learned.ts}.</td><td><span class="say">"update voice commands"</span></td></tr>
+<tr><td><b>Home AI suggestions</b></td><td>Your home AI writes phrases. Code checks every phrase before you see it. In the live run, 149 items gave commands such as "play rove games" and "browse coding stuff" {R:git:0a686ab}. {MEAS}</td><td>Runs after the scan.</td></tr>
+<tr><td><b>Approve or decline</b></td><td>OK turns a command on. No keeps it off for good.</td><td>The review, or <b>Waiting for your OK</b>.</td></tr>
+</tbody></table>
+
+<h4>Voice Library</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>One voice list</b></td><td>Merges the Kokoro voices, the local speech servers' voices and the voice lab's <code>library.json</code>. Designed voices are marked Original. Voices that copy a real actor or celebrity are never offered {R:src/lib/voice/library.ts}.</td><td><span class="say">"open the voice library"</span></td></tr>
+<tr><td><b>Filters, favorites, preview</b></td><td>Search, filters, sort, a star per voice and a Preview button {R:src/components/VoiceLibrary.tsx}.</td><td>Voices tile.</td></tr>
+<tr><td><b>British Assistant main voice</b></td><td>The gated Orpheus clone (<code>clone:omnex-justin</code>) on port 8095, streamed. Falls back to the older clone on 8091, then Kokoro's George. Quick replies use George {R:git:b441182}.</td><td>Default main voice.</td></tr>
+<tr><td><b>Voice library commands</b></td><td>Open, next, previous, list, preview, favorite, unfavorite and switch by name or style.</td><td>See the phrases above.</td></tr>
+</tbody></table>
+
+<h4>Voice Studio (local)</h4>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Projects</b></td><td>One script per project, with characters, lines, takes and exports. Saved under <code>G:\OmnexWork\voice-projects</code>, else Omnex's data folder {R:src-tauri/src/voice_studio/projects.rs}.</td><td>Voice Studio, <b>Projects</b>, <b>New</b>.</td></tr>
+<tr><td><b>Engines</b></td><td>Orpheus (best, main), Kokoro (instant drafts), Chatterbox (copies a clip), ElevenLabs (costs money). The engine can change per line {R:src-tauri/src/voice_studio/mod.rs}.</td><td><b>Engine</b> menu; <b>Engine for this line</b>.</td></tr>
+<tr><td><b>Scripts</b></td><td>Type, import, let the local AI write lines, or take the last chat answer. Emotion tags, sliders and direction notes per line.</td><td><b>2 Script</b>.</td></tr>
+<tr><td><b>Takes</b></td><td>Pick from several takes, or let it check and retry for one best take. A batch queue voices the whole script.</td><td><b>3 Takes</b>.</td></tr>
+<tr><td><b>New voices</b></td><td>By description, sliders, mixing voices, or your own recording with consent. Saved to the Voice Library.</td><td><b>New voice</b> tab.</td></tr>
+<tr><td><b>Effects</b></td><td>ffmpeg presets: Robot, Radio, Phone, Monster, Small creature, Echo / cave, Megaphone; rooms: Small room, Hall, Outdoors, Helmet; noise cleanup {R:src/pages/LocalVoiceStudio.tsx}.</td><td>Characters and export settings.</td></tr>
+<tr><td><b>Export</b></td><td>WAV, MP3 or OGG, an optional joined file, SRT or WebVTT subtitles, and a manifest. A Godot export stays inside the chosen project folder.</td><td><b>4 Export</b>.</td></tr>
+<tr><td><b>Lines library</b></td><td>Every generated line, searchable, to reuse in a project.</td><td><b>Lines library</b> tab.</td></tr>
+<tr><td><b>Studio voice commands</b></td><td>Five phrases {R:src/lib/voice/studioCommands.ts}.</td><td><span class="say">"read this in the storyteller voice"</span>, <span class="say">"make 5 lines for my shopkeeper"</span>, <span class="say">"make a new voice that sounds like a gruff old pirate"</span>, <span class="say">"voice all the lines"</span>, <span class="say">"export the voice lines to godot"</span></td></tr>
+<tr><td><b>Code page voice panel</b></td><td>Voice lines for the open game project: links a studio project to the folder, writes and voices lines, exports to <code>res://audio/dialogue</code> {R:src/components/code/VoicePanel.tsx}.</td><td><b>Code</b> hub, a local session, the mic button <b>Voice lines for this game (Voice Studio)</b>.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>All voice settings start with <code>device.</code>, so they stay on this PC and never sync {R:src/lib/voice/engines.ts}.</p>
+<table class="set"><colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Setting</th><th>Where in the app</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Turn on voice control</b><br><code>device.voice.enabled</code></td><td>Voice page, Listening</td><td>Off</td><td>Everything else works only while this is on.</td></tr>
+<tr><td><b>Start listening</b><br><code>device.voice.start</code></td><td>Listening</td><td>Wake phrase</td><td>Wake phrase plus hotkey, or hotkey and mic button only.</td></tr>
+<tr><td><b>Wake phrase</b><br><code>device.voice.wakePhrase</code></td><td>Listening</td><td>Hey Omnex</td><td>The words that wake voice control.</td></tr>
+<tr><td><b>Hotkey</b><br><code>device.voice.hotkey</code></td><td>Listening</td><td>Ctrl+Shift+Space</td><td>Starts and ends a command.</td></tr>
+<tr><td><b>Hearing</b><br><code>device.voice.hearing</code></td><td>Listening</td><td>Local</td><td>Local speech server or OpenAI.</td></tr>
+<tr><td><b>Understanding</b><br><code>device.voice.understanding</code></td><td>Listening</td><td>Local AI</td><td>Off, local AI or cloud AI for requests that are not commands.</td></tr>
+<tr><td><b>Local AI model</b><br><code>device.voice.localModel</code></td><td>Listening</td><td>Empty (the running local model, LM Studio first)</td><td>Which home model understands.</td></tr>
+<tr><td><b>Speaking</b><br><code>device.voice.speaking</code></td><td>Voices tile</td><td>Local speech server</td><td>Natural voice, speech server, Windows voices, cloud voice or off.</td></tr>
+<tr><td><b>Speech server</b><br><code>device.voice.serverUrl</code></td><td>Voices tile</td><td><code>http://127.0.0.1:8095</code></td><td>The local speech server address.</td></tr>
+<tr><td><b>Server voice</b><br><code>device.voice.serverVoice</code></td><td>Voices tile</td><td><code>clone:omnex-justin</code></td><td>The British Assistant.</td></tr>
+<tr><td><b>Natural voice and speed</b><br><code>device.voice.naturalSid</code>, <code>naturalSpeed</code></td><td>Voices tile</td><td>3 (af_heart), 1.0</td><td>The Kokoro voice and speed (0.5 to 2).</td></tr>
+<tr><td><b>Fast voice for quick replies</b><br><code>device.voice.fastQuick</code></td><td>Voices tile</td><td>On</td><td>Kokoro says short replies when the main voice is slow.</td></tr>
+<tr><td><b>Listen for a follow-up</b><br><code>device.voice.followUp</code></td><td>Listening, Speed</td><td>On</td><td>About 8 seconds without the wake phrase after each command.</td></tr>
+<tr><td><b>Silent replies</b><br><code>device.voice.replies</code></td><td>Listening, Speed</td><td>Short (not silent)</td><td>Silent: built-in commands just act and show the result.</td></tr>
+<tr><td><b>Keep each command's recording</b><br><code>device.voice.saveAudio</code></td><td>Settings tile, Privacy</td><td>Off</td><td>Saves WAV files in the data folder (<code>voice/commands</code>).</td></tr>
+<tr><td><b>Taught commands</b><br><code>device.voice.macros</code></td><td>Create tile</td><td>None</td><td>Commands taught with "when I say".</td></tr>
+<tr><td><b>What to scan</b><br><code>device.voice.scan</code></td><td>Create tile</td><td>Found automatically</td><td>Code folders and names to never scan {R:src/lib/voice/learned.ts}.</td></tr>
+<tr><td><b>Omnex makes commands by itself</b><br><code>device.voice.auto</code></td><td>Create tile</td><td>When idle (never in Game mode); home AI only; all four sources on</td><td>How often, which AI, and from what {R:src/lib/voice/autoCommands.ts}.</td></tr>
+<tr><td><b>Voice Library</b><br><code>device.voice.favorites</code>, <code>libraryPath</code>, <code>recentVoices</code></td><td>Voices tile, Voice library</td><td>None; voice lab default file</td><td>Favorites, the library file and recently used voices {R:src/lib/voice/library.ts}.</td></tr>
+</tbody></table>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Turn on voice control and say "Hey Omnex, what time is it". Omnex should answer in the British Assistant voice.</li>
+<li>Say "open notepad", then "type hello" and confirm, then "close it". Notepad should open, get the text, and ask save, don't save or cancel.</li>
+<li>Say "set the volume to 30 percent", then "undo that".</li>
+<li>Say "when I say test mode, open notepad and open youtube", then "test mode".</li>
+<li>Say "update voice commands" and approve two suggestions. Say one of them.</li>
+<li>Say "open the voice library", "next voice", then "use the british assistant".</li>
+<li>In Voice Studio, make a project with two lines, voice them with Kokoro, and export to a folder.</li>
+</ol>
+<p>{AUTO} Commands and matching: <code>voiceCommands</code>, <code>voiceSmart</code>, <code>voiceText</code> and <code>voiceEngines</code> tests {R:tests/ui/voiceSmart.test.mjs} {R:tests/ui/voiceCommands.test.mjs}. PC control: <code>voicePc.test.mjs</code> {R:tests/ui/voicePc.test.mjs}. Custom and learned commands: <code>voiceCustom</code>, <code>voiceLearned</code>, <code>voiceLearnedIndex</code> and <code>voiceAuto</code> tests plus <code>src-tauri/src/voice_scan/tests*.rs</code> {R:tests/ui/voiceCustom.test.mjs} {R:src-tauri/src/voice_scan/tests.rs}. Library: <code>voiceLibrary.test.mjs</code> {R:tests/ui/voiceLibrary.test.mjs}. Studio: five <code>voiceStudio*.test.mjs</code> files {R:tests/ui/voiceStudioProject.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>The 204-command count is from December 24. Later updates added more. Trust the <b>Commands</b> tile over the PDFs.</li>
+<li>Round 1 closed windows only after a confirm. Voice control 3 changed this: a saved window now closes at once, and unsaved work asks.</li>
+<li>Cloud hearing and cloud voices cost money and are blocked in offline mode.</li>
+<li>The "headphones plugged in" event is not available on this PC.</li>
+<li>{NT} Voice Studio's Godot export, mixing voices and voices from your own recording have not been tried end to end on this PC.</li>
+<li>{NT} Schedules and event triggers for custom commands have not been tried on the real PC.</li>
+<li>Commands made for this PC do not sync to the Mac.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Voice control on/off", "<b>Argus</b> hub, <b>Voice</b> tab, <b>Listening</b> tile, <b>Turn on voice control</b>"],
+["Wake phrase, hotkey, mic button", "<span class=\"say\">\"Hey Omnex\"</span>, Ctrl+Shift+Space, or the round mic button"],
+["PC control by voice", "<span class=\"say\">\"open notepad\"</span>, <span class=\"say\">\"volume up\"</span>, <span class=\"say\">\"take a screenshot\"</span>"],
+["Chained commands and follow-ups", "<span class=\"say\">\"take a note buy milk and then open notes\"</span>; <span class=\"say\">\"close it\"</span>"],
+["Teach a command by voice", "<span class=\"say\">\"when I say work mode, open VS Code and open Chrome\"</span>"],
+["Custom command editor", "Voice page, <b>Create</b> tile, <b>New command</b>"],
+["Update voice commands", "<span class=\"say\">\"update voice commands\"</span>, then approve under <b>Waiting for your OK</b>"],
+["Commands Omnex makes by itself", "Create tile, <b>Omnex makes commands by itself</b>"],
+["Voice Library", "<span class=\"say\">\"open the voice library\"</span>, or the <b>Voices</b> tile"],
+["Voice Studio (free)", "Advanced mode, <b>Argus</b> hub, <b>Voice Studio</b> tab"],
+["Voice lines for a game", "<b>Code</b> hub, the <b>Voice lines for this game</b> button"]
+]</script>

@@ -1,0 +1,60 @@
+<section>
+<h2 id="dramatic">21. Voice-built dramatic protocols and more JARVIS wit</h2>
+<p class="grp-intro">Owner's answer 7: create any protocol by voice, and Argus announces it with lights, sound and a HUD card. Answer 11: more JARVIS wit, film-style lines, still calm [73]. Both are built. Chapter 8.1 has the ready-made protocols and the step kinds [23].</p>
+
+<h3>21.1 Every protocol phrase</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"create a protocol called House Party: dim the lights to purple, open Spotify, set volume to 60"</span></td><td>Turns the words into steps, reads them back and asks to save [73], [76].</td><td>A colon, commas, "that" or no punctuation all work [73]. {ASK}</td></tr>
+<tr><td><span class="say">"yes"</span> / <span class="say">"save it"</span></td><td>Saves it [22].</td><td>Nothing is saved without a yes [73].</td></tr>
+<tr><td><span class="say">"run House Party protocol"</span>, <span class="say">"House Party protocol"</span>, <span class="say">"engage House Party protocol"</span></td><td>The dramatic run below [73], [22].</td><td></td></tr>
+<tr><td><span class="say">"change House Party to ..."</span></td><td>Replaces the steps [73].</td><td>Reads back and asks to save, like create [76]. {ASK}</td></tr>
+<tr><td><span class="say">"add open Steam to the House Party protocol"</span></td><td>Adds steps [73].</td><td>Reads back and asks to save [76]. {ASK}</td></tr>
+<tr><td><span class="say">"rename the House Party protocol to Party Time"</span></td><td>Renames it [73].</td><td>A ready-made one is copied, then hidden [73].</td></tr>
+<tr><td><span class="say">"delete the House Party protocol"</span></td><td>Deletes it [73].</td><td>{ASK} A ready-made one is hidden [73].</td></tr>
+<tr><td><span class="say">"list my protocols"</span></td><td>Names them all [73].</td><td></td></tr>
+<tr><td><span class="say">"stand down"</span></td><td>Undoes protocols [23].</td><td>Runs without the show [73].</td></tr>
+</table>
+
+<h3>21.2 How he understands the steps</h3>
+<ol class="tight">
+<li>The name ends at the first step word, so "House Party" is the name above [73].</li>
+<li>The built-in rules run first. "Dim the lights to purple" becomes two steps: the color, then 30% brightness [73].</li>
+<li><b>New: voice steps.</b> Omnex's own safe voice commands can be steps, such as "open the downloads page" or a website [73], [76].</li>
+<li>A voice step is refused when its risk is not "safe", when it sends text to the AI, types or presses keys, or runs another protocol [73].</li>
+<li>The home AI handles what is left [73].</li>
+<li>A sentence without "and" or commas is split at its step words when that helps. Spoken numbers become digits [73].</li>
+<li>Unknown parts are named: <span class="reply">"I didn't understand 'juggle oranges'. Shall I save it without that part? Or say it again."</span> [73].</li>
+</ol>
+
+<h3>21.3 The dramatic run</h3>
+<div class="flowx">
+<div class="st"><b>1. Announce</b>"Initiating House Party protocol, sir." while the steps start [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Sound</b>A short power-up made in the app. No sound file, nothing downloaded. Skipped in do not disturb [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. HUD card</b>The steps tick off (&#9702; &#9656; &#10003; &#10007;), 280 ms apart, with a meter [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Lights</b>A brightness accent, or a cyan flash and back [73].</div><div class="ar">&rarr;</div>
+<div class="st"><b>5. Close</b>The protocol's own line, or "House Party protocol complete, sir.", plus any failed step [73].</div>
+</div>
+<p>The ready-made Gaming, Work, Night, Focus and Movie protocols get the same show [73].</p>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Control card setting</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>Dramatic protocols (<code>dramatic</code>)</td><td>on / off</td><td>on</td><td>The announcement, the HUD card and the light accent</td></tr>
+<tr><td>Play a short sound when a protocol starts (<code>protoSound</code>)</td><td>on / off</td><td>on</td><td>The power-up sound; shown while Dramatic protocols is on</td></tr>
+</table>
+<p class="small">Source: [73], [76]. Both are stored in <code>device.argus.control</code>, so they stay on this PC [73].</p>
+
+<h3>21.4 More JARVIS wit</h3>
+<ul class="tight">
+<li>New line pools for acknowledgements, completions, errors and protocols. Examples: <span class="reply">"As you wish, sir."</span>, <span class="reply">"Done, sir. Shall I alert the media?"</span>, <span class="reply">"I've taken the liberty of seeing to it, sir."</span>, <span class="reply">"A minor setback, sir: ..."</span> [73], [77].</li>
+<li>The wit setting sets the odds of a witty line: neutral 0, light 0.35, lots 0.75 [73].</li>
+<li><b>The default is now "lots"</b>. It was "light". The chat prompt asks for calm, gentle, never-mean wit [73].</li>
+<li>In the professional style (at work) he stays plain [73].</li>
+<li>The same line never comes twice in a row. "Sir" follows your form of address [73].</li>
+<li>A bare "Done." and "That didn't work: ..." now come out in his words [73].</li>
+<li>Small talk has more witty lines for thanks, praise, hello, good night, bye, "how are you" and more [73].</li>
+<li>CRT Bot shares the wit setting, so its playful lines come up more often too [73].</li>
+</ul>
+<div class="how"><b>Not verified on the real PC:</b> the light accent with your SignalRGB setup; how loud the sound is; voice steps run through the live controller {NT} [73].</div>
+</section>

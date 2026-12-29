@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useProviders } from "../lib/providers";
+import { pickerHint } from "../lib/setupHints";
+import { isRemovedKey, isSmartPick, SMART_PICK } from "../lib/smartPickKey";
 
 /** 5.9: smart model picker. Speed, price and usage left next to each model (refreshed every minute). */
 export interface ModelHint { key: string; tokensPerSec: number | null; avgLatencyMs: number | null; inputPerM: number | null; outputPerM: number | null; usageLeft: number | null; subscription: boolean; local: boolean; best: boolean }
@@ -44,7 +46,8 @@ const ORDER = ["claude-cli", "codex-cli", "anthropic", "openai", "gemini", "open
 /** Value format: "providerId::modelId". */
 /** emptyLabel (5.6): adds a first option with an empty value, e.g. "Workflow default", so an unset value never looks like a real model. */
 /** quick (5.8): Fast / Thinking / Best for code on top; onQuick tells the caller which one was picked. */
-export function ModelPicker(props: { value: string; onChange: (v: string) => void; disabled?: boolean; emptyLabel?: string; quick?: boolean; onQuick?: (id: string) => void }) {
+/** smart (2026-12-28): offers Smart pick (local) on top; quick offers it too. */
+export function ModelPicker(props: { value: string; onChange: (v: string) => void; disabled?: boolean; emptyLabel?: string; quick?: boolean; smart?: boolean; onQuick?: (id: string) => void }) {
   const { statuses, models, errors } = useProviders();
   const hints = useHints();
   const best = [...hints.values()].find((h) => h.best);
@@ -78,21 +81,23 @@ export function ModelPicker(props: { value: string; onChange: (v: string) => voi
       aria-label="Model"
     >
       {props.emptyLabel !== undefined && <option value="">{props.emptyLabel}</option>}
+      {/* Smart pick (2026-12-28, lib/smartPick.ts): the quick or the smart local model, picked per message. */}
+      {(props.quick || props.smart) && <option value={SMART_PICK}>★ Smart pick (local)</option>}
       {quick.length > 0 && (
         <optgroup label="Quick picks">
-          {best && <option value={best.key}>★ Smart pick · {best.key.split("::")[1]}{hintText(best)}</option>}
+          {best && <option value={best.key}>★ Best right now · {best.key.split("::")[1]}{hintText(best)}</option>}
           {quick.map((q) => <option key={q.id} value={`quick:${q.id}`}>{q.label} · {q.model}</option>)}
         </optgroup>
       )}
-      {!knownValue && vp && <option value={props.value}>{vm} ({vp})</option>}
+      {!knownValue && vp && !isSmartPick(props.value) && !isRemovedKey(props.value) && <option value={props.value}>{vm} ({vp})</option>}
       {statuses.filter((p) => p.available || !OPTIONAL.has(p.id) || p.id === vp).map((p) => {
         const list = models.get(p.id);
-        const tag = p.kind === "cloud" ? "☁" : p.kind === "local" ? "⌂" : "⚙";
+        const tag = p.kind === "cloud" ? "☁" : "⌂";
         if (!p.available || p.blockedByOffline) {
           return (
             <optgroup key={p.id} label={`${tag} ${p.label}`}>
               <option disabled value="">
-                {p.blockedByOffline ? "Blocked: offline mode is on" : p.detail}
+                {p.blockedByOffline ? "Blocked: offline mode is on" : pickerHint(p)}
               </option>
             </optgroup>
           );

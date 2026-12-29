@@ -1,0 +1,114 @@
+<section class="flow">
+<h2 id="page">2. The Camera page, tab by tab</h2>
+<p>The page has two columns. The live preview, the camera source and the webcam picker are on the left. Six tabs are on the right: <b>Live</b>, <b>Gestures</b>, <b>Face &amp; body</b>, <b>Games</b>, <b>Scan &amp; record</b> and <b>Settings</b>. The page opens on Live. The header has three buttons: <b>&#127919; Calibrate camera</b>, <b>&#10024; Teach a new gesture</b> and <b>&#9211; Force camera off</b>.</p>
+
+<div class="shot"><span class="ttl">Camera</span> &nbsp; <span class="live">Camera on</span> &nbsp; <span style="color:#9aa1ae">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</span>
+<div class="bar"><span class="p">Live</span><span>Gestures</span><span>Face &amp; body</span><span>Games</span><span>Scan &amp; record</span><span>Settings</span></div></div>
+
+<h3>The tabs (new layout)</h3>
+<p>Camera Part 6 regrouped the page into fewer, clearer tabs, with Gestures as its own tab. Old tab names still work when a voice command or a link asks for them: "ask" opens Live, "moves" opens Face &amp; body, "scan", "record" and "call" open Scan &amp; record, "mouse" opens Gestures and "people" opens Settings &rarr; Privacy &amp; cloud.</p>
+<table class="sm">
+<thead><tr><th style="width:18%">Tab</th><th style="width:40%">What is on it</th><th>Was</th></tr></thead>
+<tr><td><b>Live</b></td><td>The <b>Gestures hub</b> (new December 27, Section 16), then Show-and-ask: What is this?, Read this, Show me how this works, your own question, the answer list.</td><td>Show &amp; ask</td></tr>
+<tr><td><b>Gestures</b></td><td>What your hands do, Your swipes and waves, the Hands-free mouse, Find and test (search, Try it, Teach a new gesture, Restore defaults), and the <b>Active</b> and <b>Disabled</b> lists (Section 4).</td><td>New. The old "Sign and move commands" setting moved here.</td></tr>
+<tr><td><b>Face &amp; body</b></td><td>Your expressions (with the new <b>Head-move sensitivity</b>), Hand signs and moves, Body and pose (with the new <b>Body model</b>) (Section 10).</td><td>Face &amp; moves</td></tr>
+<tr><td><b>Games</b></td><td>Every camera game, the game settings, scores and trophies.</td><td>New here; also on the Companion page's Games card.</td></tr>
+<tr><td><b>Scan &amp; record</b></td><td>Three sub-tabs: <b>Scan</b>, <b>Record</b> and <b>Call</b>.</td><td>Three separate tabs</td></tr>
+<tr><td><b>Settings</b></td><td>Seven sub-tabs, one category at a time: General, Tracking, Hands-free mouse, Privacy &amp; cloud, Storage &amp; models, Companion reactions, Coming later. The last one you opened is remembered on this PC (Section 7).</td><td>One long page</td></tr>
+</table>
+
+<h3>Force camera off (new)</h3>
+<p>The red <b>Force camera off</b> button (with a power symbol in front) sits at the top right of the Camera page. One press stops the camera, presence and gesture tracking, a running recording and a call, all at once. The camera then stays off, even after Omnex restarts, until you press <b>Turn camera on</b>. While it is blocked, anything that asks for the camera gets the message <i>"The camera was force-stopped. Press &ldquo;Turn camera on&rdquo; to use it again."</i></p>
+<div class="how"><b>Force camera off vs. Camera off:</b> <b>Camera off</b> under the preview (and the voice command "turn off the camera") turns the camera off for now; a feature set to "Whenever Omnex runs" or a button press can turn it on again. <b>Force camera off</b> blocks every feature until you press Turn camera on.</div>
+
+<h3>Left column: the live preview</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Part</th><th>What it does</th></tr></thead>
+<tr><td><b>Preview</b></td><td>Shows the webcam like a mirror. The top right shows the real size, for example "1280 &times; 720 at 30 fps".</td></tr>
+<tr><td><b>Camera on / off tag</b></td><td>Red while the camera is on. Hover over it to see who is using it: Camera page, presence and gestures, show-and-ask, scanning, recording or call.</td></tr>
+<tr><td><b>Camera off / Turn camera on</b></td><td>Turns the preview off or on. With the camera off, the preview says "Nothing is recorded or sent anywhere."</td></tr>
+<tr><td><b>Debug overlay</b></td><td>Draws the hand skeleton, the fingertip trail, the sign and its score on the preview.</td></tr>
+<tr><td><b>Watch me (presence and gestures)</b></td><td>Shows what the local models see. A face box turns green once you count as "there" (amber before). Blue dots mark your hand points. The last gesture shows on the preview for 2.5 s. A status line reads, for example, <i>"You're there. Hand: palm. Smile 40%. Checking 10&times; a second."</i> The box is greyed out until <b>Sees you</b> or <b>Gestures</b> is set to something other than Off.</td></tr>
+<tr><td><b>Camera source</b> (new)</td><td><b>This PC's camera</b> {DEF:This PC's camera} or <b>Phone camera</b>. The phone works over your private link (Tailscale or home Wi-Fi). With the phone, a status line says "Phone camera connected &middot; <i>N</i> pictures a second" or what to do on the phone (Section 15). This setting stays on this PC.</td></tr>
+<tr><td><b>Camera</b></td><td>Picks the webcam. If the saved one is unplugged, the first webcam is used. Hidden while the phone is the source.</td></tr>
+<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720 or 1920 &times; 1080. {DEF:1280 &times; 720} Hidden while the phone is the source.</td></tr>
+<tr><td><b>Frame rate</b></td><td>15, 24, 30 or 60 fps. {DEF:30 fps} The webcam gives the closest it can.</td></tr>
+</table>
+
+<h3>Live (show and ask, and the Gestures hub)</h3>
+<p class="small">New December 27: at the top of the Live tab, above Show and ask, is the <b>Gestures: what you can do</b> section, with a guide by activity, practice, profiles and the quick menu (Section 16).</p>
+<p>Hold something up to the camera, then press a button. The local vision model in the Eyes slot answers. The panel header says "local vision model (Eyes slot)".</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What happens</th></tr></thead>
+<tr><td><b>What is this?</b></td><td>Takes a picture and asks what it is. By default the answer is one or two sentences and ends with "Want details?".</td></tr>
+<tr><td><b>Read this</b></td><td>Reads all the text it can see, exactly as written. Use it for labels, letters, signs and screens.</td></tr>
+<tr><td><b>Show me how this works</b></td><td>Asks the model only for the object's name. Then it starts a short lesson on that thing from your offline wikis, with a spoken quiz ("That looks like a &hellip; Here's a short lesson."). When the wikis don't have it, it asks voice control, 2.5 s later, to explain simply in a few short steps ("Here's a quick explanation.").</td></tr>
+<tr><td><b>Tell me more</b></td><td>Shows up when the last answer ends with "Want details?". It asks again about the same picture for the full explanation and speaks it.</td></tr>
+<tr><td><b>Ask a cloud AI</b></td><td>Shows under an answer when Show-and-ask is set to "Local + cloud when I ask". It asks the cloud model about the same picture. With "Cloud allowed" the cloud answers on its own when the local model can't.</td></tr>
+<tr><td><b>Ask your own question</b></td><td>Type a question in the box ("Or ask your own question about it&hellip;") and press <b>Ask</b> or Enter.</td></tr>
+<tr><td><b>Answer list</b></td><td>The last 12 answers, each with the picture, the model's name and how many seconds it took. <b>Copy for AI Chat</b> appears under an answer only if Show-and-ask's "Pictures processed" setting is not "Local only". It copies the picture so you can paste it into AI Chat with Ctrl+V.</td></tr>
+</table>
+
+<h3>Scan &amp; record &rarr; Scan</h3>
+<p>Hold a page flat in front of the camera, ideally against something darker.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What happens</th></tr></thead>
+<tr><td><b>Scan page</b></td><td>Takes a picture, finds the page's four corners and straightens it. It says "Found the page and straightened it." If no edges are found, it keeps the whole picture and suggests a darker background.</td></tr>
+<tr><td><b>Save as PDF</b></td><td>Saves a one-page A4 PDF, centered, upright or sideways to match the page.</td></tr>
+<tr><td><b>Text to Notes</b></td><td>The vision model reads the page's text. It is saved as a new note named "Scan" plus the date and time. Omnex has no separate text-reading engine, so this needs the Eyes slot.</td></tr>
+<tr><td><b>Save picture</b></td><td>Saves the straightened page as a PNG picture.</td></tr>
+<tr><td><b>Read QR codes and barcodes</b></td><td>Reads every code in the picture and shows each one's type and text. A web link gets an <b>Open link</b> button. Every code gets <b>Copy</b>. If nothing is found, it says "Hold it closer and steadier."</td></tr>
+<tr><td><b>Live scan</b> / Stop live scan</td><td>Keeps reading the preview a little more than once a second and adds each new code to "Codes found by live scan". <b>Clear the list</b> empties it.</td></tr>
+<tr><td><b>Read it with a cloud AI</b></td><td>Shows when Scanning allows the cloud; reads the page text with the cloud model.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h3>Scan &amp; record &rarr; Record</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Start / Stop recording</b></td><td>Records a clip. A red timer shows the length. The clip is written to disk every 3 seconds while you record.</td></tr>
+<tr><td><b>Take photo</b></td><td>Saves a PNG photo of the webcam. The camera must be on.</td></tr>
+<tr><td><b>Describe this photo</b> (new)</td><td>The local vision model describes the last photo. <b>Ask a cloud AI</b> appears as Recording's "Pictures processed" setting allows.</td></tr>
+<tr><td><b>Record the screen too</b></td><td>Windows asks which screen or window to share. The screen fills the video and you go in the bottom-right corner. {DEF:off}</td></tr>
+<tr><td><b>Microphone</b></td><td>Records your voice too. {DEF:on}</td></tr>
+<tr><td><b>Live captions</b></td><td><b>.srt beside the clip</b>, <b>In the video</b> (burned in), or <b>Off</b>. Captions come from the local hearing model and also show on the preview while you record. They need the microphone. {DEF:.srt}</td></tr>
+<tr><td><b>CRT Bot in the corner of clips</b></td><td>Draws CRT Bot in the bottom-left corner of the video. {DEF:off}</td></tr>
+<tr><td><b>CRT Bot photo-bombs photos</b></td><td>CRT Bot jumps into the bottom-right corner of photos in its victory pose. {DEF:off}</td></tr>
+<tr><td><b>Recordings, photos and scans</b></td><td>The 50 newest files: kind, name, size, <b>Open</b> and <b>Show</b> (in File Explorer). A clip with captions says "+ captions". <b>Open folder</b> and <b>Refresh</b> sit on top.</td></tr>
+</table>
+<p class="small">Leaving the Camera page finishes a running clip and saves it.</p>
+
+<h3>Scan &amp; record &rarr; Call</h3>
+<p>Press <b>Call CRT Bot</b> for a full-window, face-to-face call. CRT Bot is big in the middle and you are in a small window. A hint line reads "it sees you on this PC only &middot; Esc ends the call". What voice control hears and answers shows as a line under CRT Bot.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What it does</th></tr></thead>
+<tr><td><b>Talk</b></td><td>Starts voice control listening, so you can speak to CRT Bot.</td></tr>
+<tr><td><b>Studio view</b></td><td>Shows only you, full size, with CRT Bot in the bottom-left corner. It is meant for OBS (Section 9). <b>Back to the call</b> returns.</td></tr>
+<tr><td><b>End call</b> or Esc</td><td>Ends the call and gives the camera back.</td></tr>
+</table>
+<p>During a call, CRT Bot sees you and reacts to your gestures even if Gestures is set to Off, as long as Calls is not Off. Section 5 lists its reactions.</p>
+
+<h3>Gestures</h3>
+<p>The gesture manager: every gesture the camera acts on outside games, in an Active and a Disabled list, with search and a Try-it test. Section 4 covers it in full. The Hands-free mouse panel is here too (Section 13).</p>
+
+<h3>Face &amp; body</h3>
+<p>Three panels: <b>Your expressions</b>, <b>Hand signs and moves</b> (needs Gestures on) and <b>Body and pose</b> (each use off until you turn it on), plus live readings of what the camera notices. New here: <b>Head-move sensitivity</b> and <b>Body model</b>. Section 10 lists every setting.</p>
+
+<h3>Games</h3>
+<p>The Companion page's Games panel, here on the Camera page: every camera game, its settings and the scoreboard with trophies (Section 10).</p>
+
+<h3>Settings</h3>
+<p>Seven sub-tabs: <b>General</b> (when the camera may be on, gesture sensitivity, GPU priority), <b>Tracking</b> (tracking, the auto-improver, health, self-improve, calibration and setups), <b>Hands-free mouse</b>, <b>Privacy &amp; cloud</b> (more than one person, face recognition, where pictures are processed), <b>Storage &amp; models</b>, <b>Companion reactions</b> and <b>Coming later</b>. Section 7 lists every setting with its default.</p>
+
+<h3>Other places the camera shows up</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Place</th><th>What is there</th></tr></thead>
+<tr><td><b>Companion page &rarr; Home &rarr; Camera</b></td><td>The same switches in one panel: Sees you, Say hi when I sit down, Mirror me (wave back, smile back, wink back), Expressions, Gestures, Show-and-ask, a <b>Look at this</b> button (show-and-ask), Notice when I hold something up, and <b>Open the Camera page</b>. The panel header shows "&#9679; camera on" in red.</td></tr>
+<tr><td><b>Library &rarr; My library</b></td><td>A "Camera recordings, photos and scans" shelf with the 12 newest files, marked "on this PC only".</td></tr>
+<tr><td><b>Companion page &rarr; Games card</b></td><td>Quick buttons (Rock paper scissors, Simon says, Staring contest), today's challenge and <b>More games&hellip;</b> for every game, scores, trophies and game settings. Also the <b>Games</b> ring in his right-click menu.</td></tr>
+<tr><td><b>Desktop companion</b></td><td>A blinking red <b>Camera on</b> pill in its top-left corner whenever any feature uses the camera.</td></tr>
+<tr><td><b>Voice control</b></td><td>Camera and camera-game phrases (Section 3). They appear in the voice catalog under "Camera".</td></tr>
+<tr><td><b>The Omnex phone app</b></td><td>Home &rarr; <b>CRT Bot</b> &rarr; <b>Use this phone as your PC's camera</b> streams the phone's camera to this PC (Section 15). The same screen has phone camera games.</td></tr>
+</table>
+</section>

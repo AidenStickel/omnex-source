@@ -1,5 +1,6 @@
 // Typed wrappers around backend commands. The only place React calls invoke().
 
+import type { LibraryPassage } from "./library";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 
@@ -88,7 +89,7 @@ export interface Message {
   origin?: string | null;
 }
 
-export type ProviderKind = "mock" | "local" | "cloud";
+export type ProviderKind = "local" | "cloud";
 
 export interface ModelInfo {
   id: string;
@@ -189,6 +190,8 @@ export interface UsageInfo {
   inputTokens: number | null;
   outputTokens: number | null;
   costUsd: number | null;
+  /** 5.12: the tokens were estimated (the provider reported none for this answer). */
+  estimated?: boolean;
 }
 
 export type ChatEvent =
@@ -201,6 +204,8 @@ export interface SendResult {
   streamId: string;
   before: Message[];
   assistantMessage: Message;
+  /** 5.14 (N187): library passages this answer was given. */
+  library?: LibraryPassage[];
 }
 
 export type Privacy = "check" | "allow" | "redact";
@@ -248,12 +253,14 @@ export const api = {
     web = false,
     deep = false,
     researchId: string | null = null,
+    library = false,
   ) => {
     const ch = new Channel<ChatEvent>();
     ch.onmessage = onEvent;
     return invoke<SendResult>("chat_send", {
       deep,
       researchId,
+      library,
       conversationId,
       providerId,
       model,
@@ -529,6 +536,8 @@ export interface Task {
   requiresApproval: boolean;
   approved: boolean;
   checkpointToMemory: boolean;
+  /** N183: for a completed task, "pass" when its checks were set and passed, else "none". */
+  proof?: "pass" | "none" | "";
 }
 
 export interface Attempt {

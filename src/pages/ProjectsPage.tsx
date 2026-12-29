@@ -1,12 +1,14 @@
 // Workspaces (4.2): project profiles, memory, snapshots, export/restore and
 // conversation import.
 
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ModelPicker } from "../components/ModelPicker";
+import { liveKey } from "../lib/smartPickKey";
 import {
   api,
   errorText,
+  NAVIGATE,
   notifyConversationsChanged,
   notifyProjectsChanged,
   onProjectsChanged,
@@ -20,8 +22,14 @@ import {
 import { useSettings } from "../lib/settings";
 import { MemoryPanel } from "../components/MemoryPanel";
 import { KnowledgePanel } from "../components/KnowledgePanel";
+import { isPillTheme } from "../lib/themes";
+import { HubActions } from "../components/pills/PillShell";
+import { LibraryHome } from "../components/libai/LibraryHome";
+import "../pills-libai.css";
 
-type Tab = "profile" | "memory" | "knowledge" | "snapshots" | "import";
+type Tab = "profile" | "memory" | "knowledge" | "kit" | "snapshots" | "import";
+// N198: the tool kit tab loads only when opened.
+const KitPanel = lazy(() => import("../components/KitPanel"));
 const GLOBAL = "__global__";
 
 export const KIND_LABELS: Record<MemoryKind, string> = {
@@ -83,7 +91,7 @@ function ProfileTab({ p, onSaved }: { p: Project; onSaved: (p: Project) => void 
       <div className="field">
         <span>Default model for new chats</span>
         <div className="row">
-          <ModelPicker value={form.defaultModel ?? "mock::mock-claude-style"} onChange={(v) => setForm({ ...form, defaultModel: v })} />
+          <ModelPicker smart value={liveKey(form.defaultModel)} onChange={(v) => setForm({ ...form, defaultModel: v })} />
           {form.defaultModel && (
             <button className="btn btn-sm btn-ghost" onClick={() => setForm({ ...form, defaultModel: null })}>
               Clear
@@ -266,8 +274,8 @@ function ImportTab({ p }: { p: Project }) {
         </li>
       </ol>
       <p className="muted small">
-        Imported chats go into "{p.name}". They open with the offline mock model selected, so nothing is sent until you choose
-        a model. Importing the same file twice skips duplicates.
+        Imported chats go into "{p.name}". They continue on the project's default model, or on the plan that matches the
+        source (ChatGPT or Claude). Nothing is sent until you write. Importing the same file twice skips duplicates.
       </p>
       <button className="btn btn-primary" onClick={() => void run()} disabled={busy}>
         {busy ? "Importing…" : "Choose export file…"}
@@ -326,9 +334,27 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
     }
   }
 
+  const pills = isPillTheme(settings.theme);
+  const show = (id: string, t: Tab = "profile") => {
+    setSelected(id);
+    setTab(t);
+    window.setTimeout(() => document.getElementById("la-projects")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
+
   return (
     <div className="page projects-page">
       <h1>Projects</h1>
+      {/* Pill Tabs (P2-D): the Library hub opens with one search over everything, Continue cards and a table. */}
+      {pills && (
+        <>
+          <HubActions>
+            <button className="btn btn-primary" onClick={() => { sessionStorage.setItem("omnex.newNote", "1"); window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "notes" })); }}>＋ New note</button>
+            {settings.advancedMode && p && <button className="btn" onClick={() => show(p.id, "import")} title="Import ChatGPT or Claude conversations into a project">Import</button>}
+          </HubActions>
+          <LibraryHome projects={projects} onProject={(id) => show(id)} />
+          <h2 id="la-projects">Projects</h2>
+        </>
+      )}
       {msg && <div className="alert" onClick={() => setMsg(null)}>{msg}</div>}
       <div className="split">
         <aside className="project-list">
@@ -385,6 +411,7 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
                   ["profile", "Profile"],
                   ["memory", "Memory"],
                   ["knowledge", "Knowledge"],
+                  ["kit", "Tool kit"],
                   ["snapshots", "Snapshots & export"],
                   ["import", "Import"],
                 ] as [Tab, string][]
@@ -397,6 +424,7 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
             {tab === "profile" && <ProfileTab p={p} onSaved={() => load()} />}
             {tab === "memory" && <MemoryPanel projectId={p.id} onChanged={load} />}
             {tab === "knowledge" && <KnowledgePanel project={p} />}
+            {tab === "kit" && <Suspense fallback={<p className="muted">Loading…</p>}><KitPanel projectId={p.id} /></Suspense>}
             {tab === "snapshots" && <SnapshotsTab p={p} />}
             {tab === "import" && <ImportTab p={p} />}
           </section>

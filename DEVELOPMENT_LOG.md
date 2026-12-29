@@ -1,3 +1,354 @@
+## 2026-12-28 18:55 — Mac hand control, Code progress card, 32k context; handoff (Claude, account 1)
+
+- Merged auto, auto-mute, auto-voice into overhaul (25 worker commits, no conflicts). `auto` fast-forwarded to f6a76e9.
+- Mac: hands on screen + hands-free mouse + voice close via Accessibility/Quartz (camera/mac.rs, macmap.rs + 6 tests); macOS private API for see-through windows; macos.yml gained an Intel/Apple Silicon/both choice. Intel build 7b5b974 compiled on GitHub, in Versions with a showcase PDF. Not run on a Mac yet.
+- Code page: Home sessions show the model name (b33fe8f); live progress card with phase, bar, steps, elapsed time and Done summary, plus a thinking counter from the agent stream (f6a76e9).
+- Ollama: 32k context (owner approved) so Claude Code at Home fits; Ollama 0.40.26 speaks the Anthropic format on :11434.
+- CI: Spotify card test flake fixed (0931494). f6a76e9 installed on the PC at 18:46 with a backup first; voice hearing resumed after the restart.
+- Checks: npm build (start-up JS 1500/1500 KB), cargo test 1,580, clippy clean, related UI tests pass.
+
+## 2026-12-28 05:20 — Pipeline unblocked (Claude, account 2)
+
+- glovesScreen passed 3 of 3 outside the full suite, so it joined the flaky re-run list (scripts/auto/run-ui-tests.mjs). Cleared the empty cargo-lock left by the stopped b3062fd run and restarted the pipeline. 05:15 handoff archived.
+
+## 2026-12-28 — Handoff resumed: floating Automation button merged, baseline label fixed, glove reset step corrected (Claude, account 2)
+
+- **Floating Automation button** finished and merged (25cce76): own always-on-top window, drag anywhere, on/off switch, card. Checks: tsc, 248 UI test files, npm run build (start-up JS 1495/1500 KB), cargo test 1572 passed, clippy clean. Real page pictured with mocked calls. NOT tried: real drag across monitors and focus behavior (main Omnex only, so after install).
+- **Golden baseline** now records the installed commit (installed.json), not the repo's HEAD, which may be ahead by then. The code step was tested alone; the whole script has not run yet.
+- **Smart Glove Guide + BUILD.md**: Wi-Fi reset is EN, then BOOT right after for 4 s. Holding BOOT at power-up starts upload mode (firmware reads it only after start).
+- Removed a leftover empty G:\OmnexWork\cargo-lock from the interrupted widget builder.
+- Next build is queued (G:\OmnexWork\auto\queue-next.ps1): it starts from `auto` only after 61fcce8 installs and the baseline is taken.
+
+## 2026-12-28 — Overnight: Pill Tabs everywhere, Spotify, voice + camera fixes, full autonomy system, handoff (main session, Claude)
+
+- Merged to overhaul (016b5f1): Pill Tabs phase 1+2 (all hubs), Spotify for Argus, Mock AI test-only + Roadmap page removed, Home Smart pick, voice fixes (Kokoro normalizer + CMUdict, failed-take fallback, long replies checked), muted-mic warning, Argus flicker fix (quiet-hours sleep), camera self-heal, hand mode 30 fps + clap + mic-by-name + health follows providers, autonomy page + scripts + golden baseline + Versions folder drop.
+- Main Omnex (N:\Omnex) installed by hand at e5e506c; settings carried over via WMI/node (AppData is redirected for this app). Pipeline passed every check for 61fcce8 and waits for the install window; baseline + 24/7 worker follow automatically.
+- Floating automation widget: WIP on worktree-agent-a969b018c8605b0d3 (674be02). Old Dec 1 handoff archived to docs/handoffs/. New HANDOFF_NOW.md written (account 1 at 85% weekly).
+
+## 2026-12-27 — Argus (JARVIS-like hologram companion, five parts), Gestures hub, lessons without voice lag (main session, Claude)
+
+- **Lessons:** every lesson/quiz/guided line is made ahead in the main voice and plays whole (voice/v3/prerender.ts, lessons/prepare.ts); brain gets a caption-free 2,500-char excerpt and 90 s; short sentences join into fewer voice requests; setup runs in the background so the voice command can't trip the 15 s watchdog.
+- **Argus:** original holographic companion (Pulse Core rings that morph into a wave ring when speaking), voice char:atlas with restore, real frequency bands. Then five parallel builders, merged: Control, Guardian, Hands, Talk, Mind (spec 2026-12-27-argus-jarvis.md, owner's 20 answers; briefings wired to Mind's calendar and Guardian's notes).
+- **Also:** quiet mode by voice; Camera Gestures hub (owner's 12 answers); models catalog gets qwen4; Ollama fast card setting (GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM=1) in a launcher; wallpaper watcher (outside the repo) shows the hologram wallpaper only while Omnex runs.
+- **Measured after the 64 GB RAM upgrade:** qwen4:35b-a3b 14.2 tok/s, 10/10 logic; qwen3:1.7b 131.8 tok/s; LM Studio qwen3.5-4b always thinks first (avoid for voice); Atlas voice 0.6x real time.
+- **Fixes:** G: drive was full (~400 GB of old builder target folders deleted); Linux clippy dead-code in Guardian/Mind helpers.
+- **Checks:** npm build OK, start-up 1493/1500; UI 1403/1403; cargo 1,378; clippy clean. Not tested on real hardware: SignalRGB calls, mic/voiceprint/barge-in, camera hub, Hands on real apps, email/Discord.
+
+## 2026-12-26 evening — Camera + companion waves merged on overhaul (main session, Claude)
+
+- **Camera Part 6:** regrouped Camera page (Live, Gestures, Face & body, Games, Scan & record, Settings with sub-tabs) and the gesture manager (Active/Disabled lists, on/off, change, delete/restore, per-gesture sensitivity, search, Try-it). Old "Sign and move commands" migrates unchanged.
+- **Owner's 10 answers** (spec 2026-12-26-camera-companion-next.md): hands-free mouse (finger + head, SendInput, armed only on purpose), multi-person (main user lock default, opt-in local face recognition via MediaPipe Image Embedder, guest mode, anyone), window climbing/riding + multi-monitor follow me + screen awareness (app reactions; local screen read only on ask), memory of you (routines + moments, local, deletable) + lessons (guided on-screen + wiki quizzes), phone (CRT Bot screen + widget + hand-off, RPS/Simon/fingers on the phone camera, phone as PC webcam over the live link, /v1/companion check-in; minSdk 24 -> 28). No puppet mode, CRT Bot only, focus/wellbeing undecided.
+- **Calibration:** Tracking Accuracy Guide (26 pp) listed 15 limits; 13 fixed, 5 and 10 partly (protected diverse pools, learned swipes/waves, 5/s while voice busy, label checks, backlight, Lite/Full/Heavy body model, punch/dodge/freeze scoring, true blind test, preview shape, length hints).
+- **Air drawings** (check, X, circle, arrow) now work outside games through the gesture manager.
+- **Fixes:** Code page permission race (answered card cleared before the agent hears it; PR #1 CI); phone button name, stale text, 113 moves, mouse auto-off 120 s; private docs folders git-ignored.
+- **Checks:** npm build OK, start-up 1484/1500; UI 1258/1258; cargo 1,313; clippy clean; flutter analyze clean, 192 tests. Nothing tested on real hardware.
+
+## 2026-12-26 — Companion Part 1d-A built: the companion's chat page and the prompt hub (branch companion-part1d-chat, not merged; Claude builder agent)
+
+Spec: the "Part 1d" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1d-chat.md. The branch was cut from overhaul dc45f5d.
+
+- **No Rust. No start-up file changed.** The start-up script is 9 bytes bigger (ChatPane becomes an export). `npm run build` shows 1499 / 1500 KB.
+- **Where**: a Chat tab on the Companion page (lazy) and an "Ask <name> anything…" line under the live preview. Character names come from `character(...)`; none are written in the code.
+- **The page**: AI Chat's own pane, unchanged. Beside it:
+  - the live mini sprite and its mood, its name and a light line of its own
+  - which AI is working and its speed
+  - Stop, Talk, Use my screen, Private and Compare with Claude
+  - jobs, offline knowledge (it asks when new knowledge is added), saved /commands and the settings
+- **Routing**:
+  - @claude, @chatgpt and @home route one message; @agent and @code go to the agent and to Code
+  - default AI: the AI in use, then the last one used, then the home AI
+  - Private: home AI only, and the chat is temporary
+  - coding requests go to a Code session, or ask first (setting)
+  - typed commands run through voice control (its confirms ask before risky steps); two or more steps show a plan that goes after 4 s unless changed
+  - "remember this" saves to shared memory
+- **One thread**: voice control's chat steps (caught while the companion is on), the desktop companion's box, the global shortcut (it now opens the companion's box, a setting) and the Home line.
+- **Answers**: a line under each answer (AI · time · tokens · cost). Where answers show is a setting. Long jobs announce when they finish. Threads are tagged "Companion" in history.
+- **Deferred**: library search limited to one source (needs Rust); the quick box flashes briefly; voice "ask" briefly opens AI Chat first.
+- **Checks**: `npm run build` OK; `node --test tests/ui` 826/826. Cargo was not run (no Rust changes).
+## 2026-12-26 — Companion Part 1d-B: CRT Bot only, rough-handling reactions, more interactivity (branch companion-part1d-play, not merged; Claude builder agent)
+
+Spec: the "Rough-handling reactions" and "More interactivity" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1d-play.md. Cut from overhaul dc45f5d.
+
+- **CRT Bot only:** the Vio, Axolotl and Holo Cube files are gone, and the default is `crt`.
+  - A saved old choice loads as CRT Bot (the settings fall back, and so does `character()`).
+  - "Switch to …" says "I'm the only one here!". The picker is a CRT Bot card.
+  - The wake prefixes are crt bot, crt, robot, bot, companion and buddy.
+- **Rough handling** (`rough.ts` and `src/companion/play.ts`):
+  - Reaction style setting: voice + bubble, bubble only, or sound only.
+  - 5 stages from "Ouch!" to "That's it, I'm out!". Patience refills 15 s after the last rough handling.
+  - Fed up, as a setting: sulk (30 s, back turned, rain cloud), storm off and hide (60 s), or throw a pixel at the cursor (an overlay window).
+  - Triggers: throws (a throw and its landing count as one), hard drops ("Oof!"), drags and long drags, wall bounces and poke spam.
+  - Making up: pet, sorry / my bad, a treat (voice, or drag the pixel snack from Feed onto it), or waiting.
+  - Day memory jokes at 5, 12, 20 … throws.
+  - Effects: dizzy stars, a 90 s bandage, and steam with an anger mark (fx glyphs drawn through `engine.overlay`).
+  - Toss game: cheers, a best distance that is saved, and it never gets fed up.
+- **More interactivity** (`desk.ts`, `toys.ts`, `PlayLayer.tsx`; pure rules in `interact.ts`, `screens.ts`, `comments.ts`, `micDetect.ts` and `deskPlay.ts`):
+  - Windows: it peeks from behind window sides (the sprite is masked), climbs a side and sits on the title bar, and naps in the top corner of your window before sleeping. It can push small windows by 2–5 px (a setting, off by default, never the window you are typing in).
+  - Cursor games: tag, hide and seek (click to find it) and follow the laser. While the laser key is held (default F8), a Rust thread moves a red dot window with the mouse.
+  - Toys: ball and yarn on its own, and you can toss them back. It also builds a block tower on the taskbar: one block about every 20 min, shown in an overlay window, saved, and it topples at 24.
+  - Right-click radial menu: Talk, Pet, Play (with a games ring and Photo), Feed, Hide, Sleep and Settings.
+  - File drop: it asks Summarize, Explain, Convert, Teach me this or File in Library. The first four open AI Chat with the file attached and a prompt. "File in Library" copies .zim wikis into the Library; other files go to AI Chat (deferred).
+  - Screens, as a setting: follow (walks off one side and in on the next), stay on one screen, or jump to the mouse's screen.
+  - Comments on what you are doing: local rules with a frequency slider.
+  - Mic reactions in the existing voice mic tap (`micTaps`): double clap, laugh, whistle. Never while voice is busy.
+  - Photo mode: it poses and saves a transparent PNG to Pictures\Omnex. The GIF is deferred.
+  - Hover: shy, ticklish, and a pose when you hold still.
+  - Idle toys and desk play never start while music plays, so CRT Bot's music chains keep going.
+- **Rust** (`companion/play.rs`): windows, nudge, monitors, laser, overlay, save photo and library file, with tests.
+- **Voice:** `companionCommands1d.ts`, `plan1d.ts` and `ops1d.ts`.
+- **Page:** a "Play" panel with every new setting.
+- **Checks:**
+  - `npm run build`: start-up 1,500 / 1,500 KB (1,499.6 KB; the base was 1,499.3).
+  - `node --test tests/ui`: 816 / 816.
+  - `cargo clippy --all-targets`: 0 warnings.
+  - `cargo test`: 1,213 passed, 0 failed (26 ignored).
+## 2026-12-26 — Camera / webcam features built (branch camera, not merged; Claude builder agent)
+
+Spec: docs/superpowers/specs/2026-12-26-camera.md (25 answers). Plan: docs/superpowers/plans/2026-12-26-camera.md. The branch was cut from overhaul daf404a. Companion files changed only additively: a Camera section, the camera light, gaze and a CSS tilt in the companion window (two lines in `runtime.ts`).
+
+- **Camera page** (new menu page "Camera", lazy through `CameraHost`):
+  - live mirrored preview with a red camera-on light, and a webcam picker with size and frame rate
+  - tabs: Show & ask, Scan, Record, Call, Settings
+  - The camera turns on while the page is open and off when you leave it.
+- **Settings**:
+  - Per feature (sees you, gestures, show-and-ask, scanning, recording, calls): when the camera may be on (off / while I use it / whenever Omnex runs), and where pictures are processed (local / local + cloud when asked / cloud allowed). Local is the default; background watching is off by default.
+  - Also: greet, mirror, expressions (off by default), notice-held, answer detail (short + "Want details?"), gesture sensitivity (few false triggers by default), GPU priority (voice first by default), captions (.srt by default), CRT Bot photo-bomb and corner, and the folder.
+  - The camera and folder keys start with `device.` and never sync.
+- **One shared stream** (`lib/camera/stream.ts`): each feature takes it by name and gives it back. When nobody uses it, the camera turns off. The companion window shows "Camera on" whenever it is on. Closing Omnex stops it.
+- **Local vision**:
+  - MediaPipe Tasks Vision runs as WebAssembly. The 13.8 MB wasm is shipped in dist; the JS is a lazy chunk.
+  - Three models download once through the Downloads tracker into `<install folder>\Omnex camera models` (else app data), checked against size and SHA-256 (`src-tauri/src/camera/models.rs`):
+    - face detector: 0.23 MB
+    - hand landmarker: 7.8 MB
+    - face landmarker: 3.8 MB, only when expressions are on
+  - The CSP gains `'wasm-unsafe-eval'`, `connect-src 'self'` and `media-src blob:`. A browser check under that CSP ran all three models (CPU and GPU) and the scan warp with no violations.
+- **Presence and the companion seeing you** (`presence.ts`, `loop.ts`, `actions.ts`):
+  - Detection is "a person is there" only; there is no face recognition.
+  - It greets on arrival: wake, wave and a spoken hi. There's no second hello within 10 minutes or after a glance away.
+  - CRT Bot looks at you.
+  - Playful mirroring: waves back, tilts with your head and smiles back when expressions are on.
+  - The loop ticks from a worker, so it keeps going minimized. With "voice first" it slows to once a second while voice is busy.
+- **Gestures** (`gestures.ts`): wave = wake + listen; thumbs up / down = yes / no to a question, else like / dislike; open palm = stop talking, else play / pause media; swipe / point = next / back in the tour, else next / previous song.
+- **Show-and-ask** (`showAsk.ts`): the local vision model in the Eyes slot (`senses_look`) answers.
+  - Ways in: voice ("what is this?", "read this", "show me how this works", "tell me more"), buttons on the Camera page and the Companion page, and noticing something held up.
+  - "Show me how this works" names the object and the companion explains it; lessons come in Part 2.
+  - "Copy for AI Chat" appears only when the setting allows the cloud.
+- **Scanning**: page detection, perspective warp, an A4 PDF, page text to Notes (through the vision model; Omnex has no OCR engine) and QR codes / barcodes (ZXing; Windows WebView2 has no BarcodeDetector).
+- **Recording and photos**:
+  - Clips: a canvas composite (webcam, optional screen with you in a corner, CRT Bot corner) recorded to WebM and written every 3 s.
+  - Live captions come from the local hearing model in 5 s pieces: a .srt beside the clip, or burned in.
+  - Photos can have CRT Bot photo-bomb them.
+  - Files are listed on the Record tab and in the Library (My library).
+- **Calls**: a full-window face-to-face call with a big CRT Bot that looks at you and mirrors you; you talk with voice control.
+  - "Studio view" shows you with CRT Bot in the corner, for OBS Window Capture → Virtual Camera.
+- **Deferred, with notes in the app**:
+  - device-to-device and people calls: they need video streaming over the link and a signalling / TURN server
+  - a real virtual camera: it needs a Windows driver
+  - phone as camera: the link sends photos, not frames
+  - a camera button inside the companion window's own chat box: that's the other builder's area
+- **Start-up budget:** still 1,500 / 1,500 KB.
+  - A static `showAsk` import from `scanRun` made the bundler split out `rolldown-runtime` (+2 KB). It's a dynamic import now.
+  - The Camera page loads through a tiny host chunk.
+- Tests:
+  - `tests/ui/camera*.test.mjs`: 5 files, 28 tests (settings, picker, files, captions, presence and gestures on synthetic landmarks, scan math, voice phrases, Camera page and Companion section screens)
+  - Rust: `camera::files` and `camera::models`, 7 tests
+
+## 2026-12-26 — Companion Part 1c built: AI status and usage commands, and throw to wake (branch companion-part1c, not merged; Claude builder agent)
+
+Spec: the "Part 1c", "Part 1c, 20 more answers" and "Also requested" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1c.md. The branch was cut from overhaul 0bd48b2. No Rust changes. No CRT Bot files were touched.
+
+- **Commands** (`companionCommands1c.ts`, 24 entries; the character's name may come first):
+  - how's my usage, what's Claude / ChatGPT doing, when does my limit reset, how are my code sessions, how's the home AI
+  - what's running, how much have I spent today, what did Claude finish, which AI was best today
+  - how much did local save me, when should I start a big job, what did my AIs do today, show my status
+  - job control: pause / resume, stop / cancel (asks first), retry failed, start next
+  - "switch to my other Claude / ChatGPT account" (asks first, names the account by nickname)
+  - "What's running", "how much have I spent today" and "when do my limits reset" keep their old spoken answers while the companion is off. "Switch accounts" still opens the Accounts page.
+  - Answers come short first, then "Want details?". The detail setting can give the full breakdown at once.
+  - A pending question listens without the wake word (`live.ask`): yes / no, or switch / pause / keep going at 98%. An unanswered question lapses after 20–30 s.
+- **Data**: only existing commands are used (`statusData.ts`, one snapshot, each part fails on its own).
+  - plans: `ai_accounts` and `plan_pace`
+  - jobs: `code_call` state, `agents_live`, `task_list`, `automation_status`, `improve_status` and `selfbuild_status`
+  - money: `usage_report` (today, 7 days, month), `plan_value` and `live_usage`
+  - home AI: `local_live` (graphics-card memory), `local_hardware` (RAM), `home_ai_queue`, `gpu_mode_get` and LM Studio's `local_models`
+  - router: `router_learned`
+  - Emails are dropped when the data is read. `scrub()` runs last on every spoken line and on the card. The tests check that no "@" ever appears.
+- **Status card** (`StatusCard.tsx`, the Neon mini dashboard in the character's color):
+  - Contents: bars per plan with resets in plain time, all accounts summed with the best one named, the forecast, jobs with %, and dollars plus plan value.
+  - Buttons: Usage, a "Switch to …" link with inline Yes / No, Pause / Resume, and opening a job (Code session, Inbox, Automation, Improve or Build itself).
+  - The window grows 236 px while the card shows. The card auto-hides after 20 s unless pinned (Card time setting) and refreshes every 10 s while open.
+- **Alerts** (`statusWatch.ts` in the main window, polling every ~45 s, started by `mainBridge`; logic in `statusAlerts.ts`):
+  - near a limit at the thresholds (worried, then sweating)
+  - weekly 95%, and at 98% the handoff offer: "yes" opens Usage & Stats and says how to write HANDOFF_NOW, because Omnex has no handoff action
+  - a reset (cheer), and jobs that finish, fail (plain words, a fix, and Retry / Open it) or need you
+  - an account switch made elsewhere
+  - at 98% with a job running: "switch account, pause the job, or keep going?"
+  - Quiet hours hold alerts until quiet ends. 98% and "needs you" still show, with no sound.
+  - Alert sounds: a chime per level or voice only. Check-ins: only alerts, every hour, or when you come back.
+  - Daily recap: on "good night", at a set time, or only when asked.
+- **Visuals**:
+  - The progress sign (the Part 1b countdown sign) shows a % bar while a job runs.
+  - Moods follow usage through the brain (`nearLimit` / `limitReset` events and a usage level that lowers its resting happiness).
+  - The working animation runs while a code session or agent runs. `WORK_STATE` in `statusLook.ts` is the one table: every character uses `thinking` now, so CRT Bot's future "typing" goes there.
+- **Throw to wake** (`runtime.ts`): grabbing a sleeping companion wakes it while it is carried. After it lands it is surprised, does the wake stretch, then asks the main window to resume wake-word listening if it was paused, and listens if click-to-call is on. It respects the `stopped` flag.
+- **Companion page**: a Status panel (card time, first answer, thresholds, alert sounds, check-ins, daily recap and time, finished summaries) and a "Show status" button.
+- **Start-up budget:** the base was at 1,499.99 KB. Two things made the bundler emit a separate `rolldown-runtime` chunk (+0.8 KB at start-up): `import * as` across lazy chunks, and a cycle between lazy chunks. Both are avoided now. Start-up is 1,499/1,500 KB.
+- **Checks:**
+  - npm run build OK (start-up JS 1,499/1,500 KB, styles 283/300 KB).
+  - node --test tests/ui: 782/782 with `--test-concurrency=4`. 27 of them are new, in `companionStatus` and `companionStatusAlerts`.
+  - At full default parallelism, 1–3 known timing tests fail (voice3Controller "Did you mean" / "Still thinking", voiceLearnMore "typed text learns"). They fail only while cargo runs alongside, and each file passes alone.
+  - cargo test: 1,204 passed (26 ignored). clippy --all-targets: 0 warnings.
+- **Deferred:**
+  - "Fastest" in "which AI was best today": Omnex keeps no per-model answer times for the cloud.
+  - Phone alerts: the owner skipped them.
+  - The "Switch" button on the 98% alert asks by voice. The card's own "Switch to …" link asks inline.
+  - Job % exists only for Code sessions (`planPct`). Automation tasks, outside sessions, Improve and Build itself show their state and how long they have run.
+  - "Pause" pauses the automation queue and Improve. Running Code sessions can only be stopped.
+- **Not verified live:** the card and the window growing on screen, chimes, throw to wake on the desktop, and alerts against real plan readings.
+## 2026-12-26 — CRT Bot: 30 new animations (branch crt-animations, not merged; Claude builder agent)
+
+Cut from overhaul 0bd48b2. Only CRT Bot's files plus small additive shared edits; no Rust, runtime, brain or page changes.
+
+- **The 30** (`src/lib/companion/chars/crtAnimsA.ts`, `crtAnimsB.ts`; art in `crtAnimArt.ts`; rig kit and screen canvas in `crtRig.ts`; dispatch, pools and the context table in `crtAnims.ts`): typing, reading, coffee, glitch, boot, shutdown, loadbar, radar, robodance, jump, juggle, sneeze, rocket, laser, thumbsup, facepalm, shrug, salute, clap, sit, tinker, charging, headphones, binoculars, hearteyes, pong, weather, clockface, victory, raincloud. Each is a 1.7–4 s one-shot that starts and ends near idle. "typing" is a base mode that loops while a job runs.
+- **Playing them:** general ids, `engine.play("coffee", now)`. `types.ts` adds `AnimId`, `AnimPool` and two optional `CharacterDef` fields: `anims` and `pools`. `state.ts` adds the 30 specs, `ANIM_STATES`, `ANIM_FALLBACK` and `isAnim`. `ALL_STATES` keeps only the core states, so the Companion Lab and the core sprite test are unchanged.
+- **Other characters:** `characters.ts` `withAnimFallback` shows the fallback state, for example coffee → rare1, victory → excited or raincloud → sorry. The one-shot also lasts as long as the fallback. Nothing crashes.
+- **Context pools for the brain** (`CRT.pools`, table in `crtAnims.ts`): working → typing; progress → loadbar, clockface; rare idle → 14 of them; cheer → victory, jump, clap, thumbsup, robodance; sorry → raincloud, facepalm; unsure → shrug; ack → salute, thumbsup; love → hearteyes; also startup, shutdown, error, scan, music, time, weather and charging. `brain.ts` was not touched, so nothing plays these yet.
+- **Shared rig:** `crtBody.ts` now holds the inks and the arm placement for `crt.ts` and the new files. The palette gained prop colors such as paper, red, green, coffee, blue, pink, greys, white-hot, yellow and confetti.
+- **GIFs:** `node scripts/companion-gifs.mjs crt <out> --new` renders every extra animation to `<out>/crt-new/` at 12 fps, followed by 0.4 s of idle, plus 24 fps versions for typing and robodance. Rendered to `G:\OmnexWork\scratch\companion-gifs\crt-new\`; contact sheets are in `_sheets\crt-new\`.
+- **Checks:**
+  - npm run build OK. Start-up JS is 1,499/1,500 KB, unchanged: all new code is in the lazy `characters` chunk.
+  - node --test tests/ui: 763 tests, all passed. The new `companionCrtNew.test.mjs` checks the frames, the palette, that nothing is cut off, that all 30 are distinct, the return to idle, the engine, and the fallbacks.
+  - No cargo run (no Rust changes).
+- **Deferred:** wiring the pools into the behaviour brain (owned by the other builder); sounds for the new animations.
+
+## 2026-12-26 — Companion Part 1b built: voice commands and the What's New tour (branch companion-part1b, not merged; Claude builder agent)
+
+Spec: the "Part 1b" section and the "What's new tour" bullet of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1b.md. The branch was cut from overhaul 797ff35, and overhaul 2366a6d (the stutter fix) is merged in.
+
+- **Start-up budget:** the whole companion phrase table (Part 1 and 1b) loads right after start-up. `VoiceControl.tsx` calls `installCompanion`, which uses `catalog.addCatalog`. Handlers, games, the tour and routines load on first use. Start-up JS is 1,499/1,500 KB. The changelog entry is in start-up. The companion's tour steps are in `src/lib/companion/tourSteps.ts`, which loads only with the tour.
+- **Start-up hooks (one line each):** `addActions(..., first)`; `ranHooks` in `runStep`, so the companion reacts to other commands; `followOverride` in the controller's `idle()`; the companion handler now gets `ctx`; App.tsx hands What's New to the companion while it is on.
+- **Commands** (`companionCommands1b.ts`, about 60 entries plus rules that run first): every phrase works with or without a name, including its own name. Synonyms feed the meaning ladder. Phrases that already meant something ("copy that", "good morning", "good job", "pause my downloads", "what's new") count only while the companion is on.
+  - Fun: 30 jokes and 25 facts that work offline, and the home AI adds new ones about a third of the time. "How are you feeling?" answers from the window's real moods and the brain's reason. Also tricks, a cursor high five, rock-paper-scissors, guess the number, catch and fetch.
+  - Attention: look at me, watch this, mute for an hour or N minutes (`muteFor`; it still animates), talk louder and softer. "Stop" and "never mind" halt what it is doing.
+  - Timers: remind me at a time, using the existing timers. Any timer becomes a countdown sign it holds. The focus timer runs 25/5 and turns focus mode on during work, with a cheer at each break. "Tell me when the download or the tasks finish" also works.
+  - Modes: focus, game, party and night, saved as `companion.mode` and applied on top of the saved settings. Game mode hides it until the game closes. Exit phrases end each mode.
+  - Personality: calmer and playful change personality and liveliness. Talk less and more change `replyLen`. "Call me X" uses `remember_fact`, which writes to memory and sets `userName`. "Your name is X" sets `name`, which also becomes a wake word.
+  - Pet care: fetch, good job and bad (the brain learns likes and dislikes), come say hi.
+  - Chat: let's chat keeps listening without the wake word until "bye". Also remember that, what do you remember about me, and forget that.
+  - Omnex: switch your brain (the companion's brain setting plus `model_slots`), improve yourself (`voice_teach`), how's my PC (`pc_status`; it sweats when the PC is hot), what's downloading, pause downloads (`downloads_pause_all`).
+  - Media: play music and dance, rate this song (`now_playing`, kept in `companion.songs`), songs I like.
+  - Info: calendar (local date and timers). Weather and news open a web search tab when online; offline it says "I need the internet for that". Look it up searches the web when online and the Library's offline wikis when offline.
+  - Routines: good morning, good night (night mode and quiet until 7 am), I'm back (a summary of downloads and timers since you left), I'm leaving (pauses the mic).
+  - Teach: "when I say X, do Y" works for anything Omnex knows.
+  - Capture: screenshot flash, note this, summarize this page (Omnex pages through the home AI), copy that.
+- **Follow-up listening:** the Companion page's 0–30 s now works after each answer. It lasts 20 s while a game, the tour or an offer waits, and 2 minutes in a chat. At 0 the Voice page's own window applies.
+- **What's New tour** (`whatsNew.ts`, `tourRun.ts`, `newsOffer.ts`): on the first launch of a new version with the companion on, it waves and asks "Want me to show you what's new?". The setting can also start the tour by itself or never (then the tab opens as before). In focus or game mode the question waits.
+  - The tour narrates each item of the newest changelog entry, opens the page and spotlights the element using the tour's own look. The companion flies near the element and points at it.
+  - It answers next, back, skip, later (resumes where it stopped), tell me more and repeat, by voice or with the card's buttons. "What's new?" and "what was new in 5.x?" work any time. The Companion page header has a What's new button.
+  - New changelog entry 5.13.0 "Companion". The version number is a placeholder for the release step.
+- **Companion window** (`src/companion/extras.ts`): the sign, catch (click the ball), fetch (drag and throw the ball; it runs to where the ball lands and brings it back), the high five, pointing, flash, sweat, lines in its bubble, party dancing and sparkle, night dimming, game-mode hiding, and its moods sent to the main window. Everything respects the runtime's `stopped` flag.
+- **Companion page:** a Commands panel with confirm style, follow-up seconds, what happens after an update, mode status with an End button, answer length, its name and what it calls you.
+- **Checks:**
+  - npm run build OK (start-up JS 1,499/1,500 KB).
+  - node --test tests/ui: 754 tests, 753 passed. The 1 failure is a timing test that varies under full parallel load (voiceHealthScreen "data: export", and on another run voice3Controller "Did you mean"). It already failed on the untouched branch, and every file passes when run alone.
+  - cargo test: 1,204 passed (26 ignored). clippy --all-targets: 0 warnings. No Rust changes.
+- **Deferred:**
+  - Summarize this page for other apps' windows: Omnex has no reader for another app's text.
+  - Spoken weather and headlines: they open in the browser, because Omnex has no weather or news source.
+  - "Tell me when a job finishes" polls the automation counts, because the job event has no payload.
+  - Night mode's "soft voice" only softens the companion's own sounds; the speaking voice has no volume setting.
+  - Fetch can't draw the ball outside the companion's small window. The ball disappears while it flies, and the companion runs to where it lands.
+- **Not verified live:** the desktop window's sign, ball and pointing, the What's New offer after a real version change, and screen coordinates on scaled displays.
+
+## 2026-12-26 — Companion Part 1 built: 4 pixel companions, desktop window, behaviour brain, voice, Companion page (worktree branch companion-part1, not merged; Claude builder agent)
+
+Spec docs/superpowers/specs/2026-12-25-companion-design.md (Part 1) plus the owner's additions during the build (one character at a time with GIFs, behaviour brain, companion voice commands); plan docs/superpowers/plans/2026-12-25-companion-part1.md. Branch companion-part1, cut from overhaul 7130f01.
+
+- **Sprite engine** (src/lib/companion/): palette-indexed hand-drawn grids, layered parts, rigs per character, state machine (base modes, one-shots, physical states; yawn → sleep → wake; poke counter: 4 → dizzy, 7 → annoyed), 12/24 fps frame clock, 48 × 48 pixel buffer, squash/stretch on the grid and rotation by exact quarter turns + three shears (no torn outlines), whole-number scaling (48–256 px, default 96).
+- **Characters** (row B): Vio (orb, spinning ring, cyan sparkles, light beam), Axolotl (gills, tail, little arms, swims), Holo Cube (4 spin frames, voxel split, beam), CRT Bot (screen faces, loading ring, talking waveform, walks, arms). Every state for all four incl. 3 rare idles each. GIFs of every animation: scripts/companion-gifs.mjs → G:\OmnexWork\scratch\companion-gifs\<character>.
+- **Desktop window** (src/companion/, lazy chunk; Rust src-tauri/src/companion/): transparent, frameless, always on top, off the taskbar, no focus stealing; click-through except on opaque pixels and the bubble (20 Hz cursor poll + set_ignore_cursor_events); wander / window edges (visible top edges from the OS window list, falls when the window moves) / follow mouse / stay; drag, throw with bounces, drop; hides in full screen per the 4 "when it shows" options; position saved; opens at launch when on.
+- **Behaviour brain** (brain.ts, appKinds.ts): voice > events > context > idle life; moods energy/boredom/happiness; utility chooser with cooldowns, no repeats, minimum hold; context: typing/coding → watches quietly, video → watches with no sounds, music → bobs to a beat; likes/dislikes learned (pets vs poke spam, "stop that", hiding it), bounded; "Show why" line.
+- **Voice**: main-window bridge forwards phase, levels, heard, reply and the real speaking level (WAV envelope of each reply clip, word pulses for the system voice; v3/speechMeter.ts); the character's name is an extra wake phrase ("Hey Vio"); click listens, double-click types; the voice pill hides while the companion shows; gesture cues [point] [wave] [nod] [happy] [excited] [sorry] [think] stripped from replies and acted out; companion voice commands (come here, corners, sit on this window, follow/stay/wander, hide/come back, nap/wake up, bigger/smaller, switch character, dance/wave/spin, cut it out) with name optional, settings kept in step. Soft WebAudio sounds per character.
+- **Companion page** (Look 1 "Live Stage"): header, Companion on, Test it, tabs; Home: live preview (real engine, Auto/brain + state chips, size, Show why), character picker, personality, where it lives, when it shows, how to call it (+ confirm style, follow-up seconds), behavior, speech bubble, screen vision, voice and brain, animation. Other tabs: what Parts 2–3 bring.
+- Checks: npm run build OK (start-up JS 1,499/1,500 KB), node --test tests/ui 714 passed, cargo test 1,202 passed (26 ignored), clippy --all-targets 0 warnings.
+- Not verified live: the real desktop window in Tauri (click-through, window edges, full-screen hiding, wake by name, speaking level) — checked only in tests and in the browser (lab page + Companion page). Mac: transparency needs macOSPrivateApi (not turned on); idle time and full-screen detection are Windows-only. Job done/failed reactions not wired (the automation event has no payload).
+
+## 2026-12-25 — Voice extras built: analytics, practice controls, panel buttons, health, data, benchmarks, autopilot (worktree branch, not merged; Claude builder agent)
+
+Spec docs/superpowers/specs/2026-12-25-voice-extras-design.md (goals 1–12) plus goal 13, the Self-improve autopilot (owner approved 2026-12-25: autopilot on one switch, off by default; may switch models when a benchmark winner passes its slot test, with a note; may download better models up to 10 GB each; with it on, new wordings don't wait for review). Plan docs/superpowers/plans/2026-12-25-voice-extras.md. Branch worktree-agent-a12bd60c177764b4e, cut from overhaul 113907f.
+
+- **Run log** (319be5e, f23fb6b): every turn keeps its ladder step (`via`), sureness, hearing/understanding/acting/speaking ms, failures and the recording name (Keep recordings); 1,000 entries, 400 days. The controller got one-line hooks only (v3/turnLog.ts, v3/quiet.ts).
+- **Analytics sheet** (new tile, lazy): today / 7 / 30 days / all time; first-try chart (SVG, one axis, table view), editable goals with progress bars (95%, 0.4 s, 2 s), speed per step, top and most-failed commands, where answers came from, history (search, date, worked/failed, step; Replay; Fix it), Benchmarks.
+- **Practice controls** (9496010): Quick (about 10 commands) / Full; Review before keeping (default for Full; never for runs nobody watches); Schedule a practice (time of day, off by default, fires only in the half hour after its time).
+- **Voice panel** (7feb290): live view (mic level, step, sureness), Repeat last, Teach this, Mute replies 1 h, push-to-talk (hold the mic button), warnings when a service is down, "You could also say …" tips (once per command per day). Quiet hours in Settings. The weekly recap goes to the Inbox only.
+- **Memory**: brain view (meanings, small-model held-out score and last retrain, 5 closest meanings for a phrase, mix-ups) and the autopilot switch.
+- **Health sheet** (new tile): service lights with Start, one Fix it, the start-up self-check (mic, hearing, speaking; a panel note only when something is wrong), export/import the voice brain (checked before anything is written; the old one kept as before-import.json), storage use. Rust: voice3/extras.rs (voice3_clip, voice3_export, voice3_import, voice3_storage, voice3_idle).
+- **Benchmarks**: hearing (own recordings, else this PC's voice saying past commands; model_slots/bench.rs voice_bench_hearing), thinking (hard past phrases through each local AI), voice (the Models benchmark per speaking voice); a winner (10+ points, or as good, 60%+ and 30% faster) gets an Inbox note and a "Switch (tested first)" button.
+- **Self-improve autopilot** (44b0957): idle 10 min and not Game mode; pauses when the owner is back; nightly quick practice + retrain, weekly full practice + self-made commands, monthly benchmarks (auto switch only through the slot test, with a note) and at most one better model download up to the size limit; results in the weekly Inbox recap.
+- **Final review fixes** (f2149ed): fresh reviewer found 8 Important; 4 minors re-graded Important (import safety, import during practice, typed 0 ms hearing, downloads for unused slots); all fixed test-first. Deferred minors are in the builder's report.
+- Checks at f2149ed: npm run build OK (start-up JS 1,493/1,500 KB), node --test tests/ui 677 passed, cargo test 1,194 passed (26 ignored), clippy --all-targets 0 warnings.
+- Not done here: the live check on the test copy (the main session runs it after merge). Not verified live: real benchmark runs, GetLastInputInfo idle readings, LM Studio start from Fix it, the save/open dialogs.
+
+## 2026-12-25 — Voice meaning ladder and self-teaching built (worktree branch, not merged; Claude builder agent)
+
+Spec docs/superpowers/specs/2026-12-25-voice-meaning-ladder-design.md, plan docs/superpowers/plans/2026-12-25-voice-meaning-ladder.md; owner's answers in memory omnex-decisions-voice-control-3. Branch worktree-agent-a2b76189b9a4edcce, cut from overhaul d99c2cb.
+
+- **Synonyms** (1f08d25): v3/synonyms.ts rewrites everyday wordings to built-ins only when the built-ins miss ("unpause", "keep playing", "kill notepad", "crank it up"…), also inside chains; "unpause the music" no longer asks "pause the music?".
+- **PC context** (1651861): Rust voice3_context (Windows media session via windows Media_Control + windows-future, open windows, front app; cached 1 s). resolve() adjusts two-meaning words and says what it picked: "stop" with music → stop + pause; timer just rang → stop; "unpause" with nothing paused → plays the last thing or "Nothing is paused right now."; play/pause when already in that state answers instead of toggling the media key; "close it" = front window. think() moved to v3/think.ts (controller size cap).
+- **Meaning-match** (886513e): Rust voice3_embed → LM Studio text-embedding-nomic-embed-text-v1.5; MeaningIndex keeps int8 vectors (3,000 examples < 4 MB); store kinds meanings, brainmodel (later quiz, drafts).
+- **Async ladder** (d5029a2): meaning-match → home AI (5 s, "Still thinking" at 1 s) → "Did you mean". "When I'm not sure" (guess and say what I did / always ask) and a sureness slider on Mic & switches. Risky guesses always ask. LM Studio off: returns at once. Stale plan cleared on "none". Loaded lazily.
+- **Learning sources** (3759a67): AI answer twice with no correction → rule; "wrong"/"undo" undo and ask; ✗ in the panel; typed voice-box text; 15 s watch after a failure (media, open apps, page, typed command; same link twice). Learned meanings only fill misses.
+- **Own small model** (c994228): softmax regression on the vectors, < 1 s for 2,000 × 768 here; used only when it beats nearest-neighbour and (after review) passes the owner-commands safety net.
+- **Train yourself / tuning / safety net** (6459542): spoken "train yourself", "retrain your brain"; quiz brain home AI (default) / bigger local / cloud; two-half self-test; batch kept only if the owner's past commands hold; sureness tuned; wake sensitivity, end-of-speech pause (new device.voice.endPauseMs) and mic boost get a live 20-command trial that rolls back by itself.
+- **Proof and undo** (4f09aca): Memory sheet trend, last practice before/after, Train/Retrain/Forget buttons, learned meanings with source (edit/delete); "forget that"; quiet panel note; weekly recap.
+- **Proposing abilities** (20e7cf2): third unmet request → custom-command draft or Build-itself idea, "Voice ideas waiting for you" on the Improve page; nothing changes before Approve.
+- **Final review fixes** (29cd502): fresh reviewer found 8 Important (owner gate separate and from a fixed per-run baseline; model goes through the net and only re-ranks; guesses never reach voice_teach/forget_fact; practice merges only what it added; PC readings older than 3 s are ignored; Memory Edit; recap = last full week; "never mind" after "wrong" learns nothing). Deferred minors are listed in the builder's report.
+- Checks at 29cd502: npm run build OK (start-up JS 1,486/1,500 KB), node --test tests/ui 598 passed, cargo test 1,187 passed (26 ignored), clippy --all-targets 0 warnings.
+- Not done here: the live check on the test copy (port 1440) — the main session runs it after merge. Not verified live: real LM Studio embeddings and thresholds, the WinRT media session, real home-AI quiz output.
+
+## 2026-12-25 — Downloads bar and page; voice mic/speaker pickers and switches (Claude account 1)
+
+- **Fast hearing fix** (d263874): Parakeet stayed off when sherpa-onnx was installed without the Kokoro voice; the program is now also found in the usual model/tool folders. The owner's "not listening" report: "Hey Omnex" listening was paused (Mic off, a sleep phrase, or a start-up mic error); turned back on in the test copy. The Yeti mic works (level 0.0012 quiet, threshold 0.01).
+- **Voice page → Mic & switches** (ed20ef4): microphone and speaker pickers (falls back to default when unplugged), mic boost 1–4×, level bar, Test speaker; replies and beeps play on the chosen speaker. "Everything on/off": a switch for every voice setting (new: sounds, talk over replies, ask again, learn corrections, memory, hotkey, mic button, say when downloads finish). Model pickers on the Voice page home. Logic: src/lib/voice/v3/switches.ts, devices.ts, allSwitches.ts.
+- **Downloads** (fca7c8e; owner's 8 answers in memory omnex-decisions-downloads; look = Concept 1 Steam Strip, docs/Omnex_Downloads_5_Concepts.pdf): always-visible bottom bar and a lazy Downloads page; one queue for Installs, Server installs, setup wizard, voice-task models, Ollama/LM Studio pulls, Library, version switcher, Omnex updates; one at a time; pause/resume/cancel, reorder, retry, open folder, speed limit, pause during Game mode; history in downloads-history.json; alerts: Inbox note, pop-up, chime, voice. Not routed: the phone APK (opens the browser) and voicelab (no downloads).
+- Checks at fca7c8e: npm run build OK (start-up JS 1,460/1,500 KB), 522 UI tests, 1,176 Rust tests, clippy 0 warnings.
+
+## 2026-12-25 — Chapter 14 done on overhaul; voice system rebuilt (Claude account 1)
+
+**Chapter 14 goal met** (docs/blueprint/AUTO.md rules): every item except N194 and N203 is ticked (23) or listed in docs/blueprint/QUESTIONS.md with a reason (10: N182, N187, N189, N190, N191, N197, N200, N204, N205, N206). Each merge into **overhaul** passed `npm run build`, `node --test tests/ui`, `cargo test` and `cargo clippy --all-targets` (latest 1f70c71: 1,142 Rust, 502 UI). Nothing pushed, published or merged to main.
+
+**Also merged on overhaul (owner requests):** voice control (204+ commands, free/local, PC control), Justin Brett Orpheus voice (real time on the RX 6600), 10 character voices, Voice Library, Voice Studio, "update voice commands" (now unlimited, own SQLite tables), custom commands + self-made commands, Voice control 3 (Parakeet + whisper hearing, never stuck, ask again, memory, close fix, scorecard), voice quality (voice lab :8095: tone, reply cache, pronunciation list), model slots (7 per-task model slots with recommendations), portable brain (model-free memory/rules/skills pack, switch with tests, encrypted export), the Voice page and Installs page (both Concept "Launcher"), phone "Hey Omnex" APK (test build at G:\OmnexWork\apk), Installs voice tools.
+
+**Fixes found live:** every window.confirm was skipped (Tauri's async confirm; askYes + dialog:allow-message); 177 learned commands hit the 16 KB setting cap; STATUS_STACK_OVERFLOW at start (8 MB main-thread stack on MSVC); the voice gate misheard "Omnex"; lib.rs command list moved to handlers.rs (N200 size limit).
+
+**PC crash 2026-12-24 20:13:** bug check 0x1A MEMORY_MANAGEMENT with five builders compiling; builds now use at most 3 jobs and per-builder target folders. After the restart the nonpaged-pool leak cleared and Docker/Tailscale started again (sync not re-checked).
+
+**Security note for the owner:** HKCU\Software\Microsoft\Edge\Extensions\llbjbkhnmlidjebalopleeepgdfgcpec loads a cracked IDM Edge add-on from %TEMP%; the owner was told and decides.
+
+**Running/paused:** phone 9.5 builder (offline phone commands, owner-trained wake word, phone-app control, streamed replies, arm64 APK) resumed after the PC work finished. Test copy (port 1440, G:\OmnexWork\testcopies\voice, own data) on 1f70c71.
+
+## 2026-12-24 — Overhaul blueprint: patches 0001–0004 added on branch overhaul (Claude account 1)
+
+- Owner set up the Omnex Starter Kit and said "Yes, add them". The kit's omnex folder now lives in docs/blueprint (BLUEPRINT.md, PATCHES.md, apply-patches.mjs, merge-roadmap.mjs, roadmap-additions.json, patches/, the PDF). The pi, test and public-page folders were moved out to Downloads\Omnex-Starter-Kit.
+- `node docs/blueprint/apply-patches.mjs --apply --upto N`, one patch at a time on the new branch overhaul (main untouched apart from a STATUS.md snapshot commit, 2d86a91):
+  - 0001 home AI fixes, ComfyUI pictures, share page fix (new comfy.rs): 540 tests passed.
+  - 0002 Improve rules (new improve.rs, no page yet): 550 passed, all 10 improve tests.
+  - 0003 Library page with Kiwix, datasets, archive tools (new library.rs, LibraryPage.tsx; new crate roxmltree 0.20): 559 passed; new ignored test library::tests::real_lists needs OMNEX_LISTS.
+  - 0004 Learn button (new learn.rs): 563 passed, 11 ignored.
+  - After each: npm run build OK (only the old large-chunk notice), clippy --all-targets clean. Counts are 2 above the blueprint's because main has the chat-order fix and its test.
+- Before applying, the patches were scanned: web addresses are the Kiwix catalog and test fixtures; nothing reads keys or launches programs.
+- Not tested with real engines: no real home model (Strata, llama.cpp, LM Studio chat model) and no real ComfyUI; both were stood in by fakes (below).
+- Public share-page patch (Downloads\Omnex-Starter-Kit\public-page) is not applied: there's no local clone of the public repo, and the live docs/s.html line 95 still uses s.cut unescaped.
+- Live test on a test copy (OMNEX_DATA_DIR, dev server on 1430, CDP 9333). No real chat model is on this PC (LM Studio has only an embedding model), so a fake llama.cpp server (:8080) and a fake ComfyUI (:8188) stood in; scripts kept in the session scratchpad.
+  - 0001 passed: a 2,002-word answer finished; context 65.5k read from meta.n_ctx (n_ctx_train ignored); Thought process panel opens; Thinking Off/Low send enable_thinking:false / reasoning_effort:low; max_tokens 8192, no temperature, include_usage, real token counts. ComfyUI: refuses a missing or non-API workflow; picture saved; unload → prompt → view → free → load, and free + load also after a failed picture; chat works afterwards; Images shows "ComfyUI · ready".
+  - 0003: real ArchWiki (38.3 MB) download paused at 3.0 MB, listed as "Stopped when Omnex closed" after a restart, Resume finished it, SHA-256 matched Kiwix. Offline mode refuses browse, lists and Learn politely.
+  - 0004: Start learning learned 14 pages for 3 topics (6 skipped as already saved).
+- Two bugs found live and fixed on overhaul, test first:
+  - Library showed "1,333 found" but no books: the live catalog now links the .zim itself, and book() only accepted .meta4 links. It now also takes a .zim link and uses the .meta4 beside it (verified live: same address + .meta4 returns the metalink). Test reads_the_catalog_when_it_links_the_zim_itself.
+  - Questions in "Learned from the web" (any project with documents) found nothing: fts_query requires every word ("what", "is", "does"). kb_keyword now falls back to fts_query_any (important words, OR, same quoting) when the every-word search is empty; chat-history search keeps every-word. Tests questions_find_pages_without_every_word and fts_query_is_safe. This predates the patches (4.3.0, d77c376).
+  - After the fixes: npm run build OK; cargo test 565 passed, 11 ignored; clippy clean. The fixes themselves were not re-run live.
+- Found on the way: the PC restarted on 2026-12-15; Docker (sync server) is not running, Tailscale can't reach its coordination server, and the installed Omnex is closed, so the Mac and phone are not syncing.
+
 ## 2026-12-05 — 5.12.0 published on every platform; chat-order fix on main (Claude account 1)
 
 - 5.12.0 is live for Windows, both Macs, Omnex-Mobile.apk 5.12.0+27 and the server kit. latest.json lists windows-x86_64, darwin-aarch64 and darwin-x86_64, all signed.
@@ -82,7 +433,8 @@
 ## 2026-12-04 — Release 5.8.5 published on every platform: pay what you want (Claude account 1)
 
 - Owner set up Ko-fi (https://ko-fi.com/omnex), kept PayPal, approved GitHub Pages. GitHub Sponsors is pending approval: when the link arrives set SPONSORS_URL (desktop.rs), sponsorsUrl (mobile/lib/support.dart) and add github: to the public .github/FUNDING.yml.
-- In the apps: Support card (Settings > About, phone Settings), P5 corner nudge (after a big update or 14 days, at most every 60 days, off via synced support.supported / support.nudgeOff). Installer: P3 welcome page via custom NSIS template src-tauri/windows/installer.nsi + hooks.nsh (Tauri's template engine mangles $$
+- In the apps: Support card (Settings > About, phone Settings), P5 corner nudge (after a big update or 14 days, at most every 60 days, off via synced support.supported / support.nudgeOff). Installer: P3 welcome page via custom NSIS template src-tauri/windows/installer.nsi + hooks.nsh (Tauri's template engine mangles $
+$
 , so the text lives in hooks.nsh) + branded sidebar bmp; passive updates skip it. Verified by building the installer and screenshotting the welcome page.
 - Public repo (AidenStickel/Omnex, commit 6c353e0): GitHub Pages download page in docs/ with the P6 popup (pay what you want, $0 allowed, links from the latest release via the GitHub API), README links to it, FUNDING.yml lists Ko-fi + PayPal. Live at https://aidenstickel.github.io/Omnex/.
 - Design docs: Omnex_Support_Designs.pdf, Omnex_Support_Popups_and_Pages.pdf (10 popups + 10 pages), Omnex_Download_Banners.pdf (10 banners), docs/github-makeover (10 local repo makeover mockups; serve.mjs on port 4173; site/assets is gitignored).
