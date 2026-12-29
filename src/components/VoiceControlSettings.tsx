@@ -10,6 +10,7 @@ import { VoiceLibrary } from "./VoiceLibrary";
 import { ReplyVoiceRow } from "./voice/ReplyVoiceRow";
 
 const PronunciationList = lazy(() => import("./voice/PronunciationList").then((m) => ({ default: m.PronunciationList })));
+const CloneIdleRow = lazy(() => import("./voice/CloneIdleRow").then((m) => ({ default: m.CloneIdleRow })));
 
 /** The voice lab's local speech servers (OpenAI-compatible). */
 const SERVER_PRESETS = [
@@ -258,6 +259,11 @@ export function VoiceControlSettings(props: { parts?: VoiceCardPart[] } = {}) {
         </span>
       </label>
       {p.speaking === "server" && <ReplyVoiceRow />}
+      {p.speaking === "server" && /^(clone|char):/i.test(p.serverVoice.trim()) && (
+        <Suspense fallback={null}>
+          <CloneIdleRow />
+        </Suspense>
+      )}
       <VoiceLibrary prefs={p} onUsed={(patch) => { setP({ ...p, ...patch }); if (patch.serverUrl) { setSrvUrl(patch.serverUrl); void checkServer(patch.serverUrl); } }} />
       </>)}
 

@@ -218,6 +218,11 @@ impl Streamer for Real {
             return Ok((mime, rx));
         }
         let base = crate::voice::server_base(&url).map_err(AppError::Invalid)?;
+        // Justin's voice on demand: load the model first when it was unloaded for being idle (clone_voice).
+        if crate::clone_voice::is_clone_target(&base, &voice) {
+            let _use = crate::clone_voice::Use::begin(true);
+            crate::clone_voice::get_ready(&base, &voice, text, None, false).await.map_err(AppError::Invalid)?;
+        }
         // Raw 24 kHz 16-bit mono: the phone plays it as it arrives (VOICE-API.md, `stream`).
         let mut body = crate::voice_library::stream_body(&voice, text, 1.0);
         body["response_format"] = json!("pcm");

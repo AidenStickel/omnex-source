@@ -13,8 +13,8 @@ macro_rules! omnex_handlers {
                 local_skills::local_skill_stats, local_skills::local_skill_models, local_skills::local_skill_memory_clear, local_skills::local_skill_project_set, local_skills::local_skill_project_sets,
                 local_skills::local_skill_export, local_skills::local_skill_publish, local_skills::local_skill_draft, local_skills::local_skill_open, local_skills::local_skill_preview, local_skills::local_skill_idle_secs,
                 local_skills::runner::local_skill_run, local_skills::runner::local_skill_answer, local_skills::runner::local_skill_stop,
-                planbuild::planbuild_start, planbuild::planbuild_list, planbuild::planbuild_stop, // N184
-                route_learn::router_learned, // N185
+                planbuild::planbuild_start, planbuild::planbuild_list, planbuild::planbuild_stop,
+                route_learn::router_learned,
                 brain::brain_overview, brain::brain_pack, brain::brain_test, brain::brain_switch, brain::brain_use, brain::brain_file, brain::brain_finetune,
                 voice3::voice3_store, voice3::voice3_app_names, voice3::extras::voice3_clip, voice3::extras::voice3_export, voice3::extras::voice3_import, voice3::extras::voice3_storage, voice3::extras::voice3_idle, model_slots::bench::voice_bench_hearing, voice3::voice3_data, voice3::hearing::hearing_transcribe, voice3::hearing::hearing_control, voice3::hearing::hearing_vocab_set, voice3::stream::hearing_stream_start, voice3::stream::hearing_stream_push, voice3::stream::hearing_stream_end, voice3::windows::voice3_windows, voice3::windows::voice3_close, voice3::windows::voice3_pc, voice3::context::voice3_context, voice3::embed::voice3_embed,
                 voice_scan::commands::voice_commands_scan, voice_scan::commands::voice_learned_open, voice_scan::commands::voice_scan_default_roots,
@@ -130,7 +130,7 @@ macro_rules! omnex_handlers {
                 backup::backup_restore,
                 fullbackup::fullbackup_roots, fullbackup::fullbackup_measure, fullbackup::fullbackup_free, fullbackup::fullbackup_pick, fullbackup::fullbackup_docker,
                 fullbackup::fullbackup_start, fullbackup::fullbackup_cancel, fullbackup::fullbackup_write, fullbackup::fullbackup_open,
-                office::office_new_code, // 5.12 (CORE-28)
+                office::office_new_code,
                 gateway::conversation_summarize,
                 gateway::conversation_summary,
                 knowledge::document_add,
@@ -314,7 +314,7 @@ macro_rules! omnex_handlers {
             argus_mind::mail::argus_mail_status, argus_mind::mail::argus_mail_save, argus_mind::mail::argus_mail_forget, argus_mind::mail::argus_mail_fetch, argus_mind::mail::argus_mail_send,
             auto::auto_overview, auto::auto_status, auto::auto_stop, auto::auto_resume, auto::auto_answer, auto::auto_run, auto::widget::auto_widget, // Autonomy
             // Ready on open, close.
-            ready::ready_status, ready::ready_run, ready::ready_stop, ready::close::ready_close, ready::close::ready_close_reply,
+            ready::ready_status, ready::ready_run, ready::ready_stop, ready::close::ready_close, ready::close::ready_close_reply, clone_voice::clone_voice,
             argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::tools::argus_brain_turn, argus_talk::know::argus_know_search, argus_talk::know::argus_wiki, argus_talk::argus_models, argus_talk::argus_loaded, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, argus_talk::hud::argus_hud_show, argus_talk::hud::argus_hud_edit, argus_talk::hud::argus_hud_screens,
         ]
     };

@@ -1692,6 +1692,15 @@
   "async": true
  },
  {
+  "id": "tauri:clone_voice::clone_voice",
+  "name": "clone_voice",
+  "module": "clone_voice",
+  "file": "src-tauri/src/clone_voice/mod.rs",
+  "registered": true,
+  "doc": "Justin's voice: \"status\", \"prerender\" (queue set lines), \"load\" (start it now) or \"unload\" (stop it now, only when Omnex started it).",
+  "async": true
+ },
+ {
   "id": "tauri:cloud::auth_accounts",
   "name": "auth_accounts",
   "module": "cloud",

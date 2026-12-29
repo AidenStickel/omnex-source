@@ -213,6 +213,12 @@ pub async fn voice_speak_stream(url: String, voice: String, text: String, speed:
     if text.trim().is_empty() {
         return Err(AppError::Invalid("Nothing to say.".into()));
     }
+    // Justin's voice on demand: load the model first when it was unloaded for being idle (clone_voice).
+    let clone = crate::clone_voice::is_clone_target(&base, &voice);
+    let _use = clone.then(|| crate::clone_voice::Use::begin(true));
+    if clone {
+        crate::clone_voice::get_ready(&base, &voice, &text, tone.as_deref(), false).await.map_err(AppError::Invalid)?;
+    }
     let mut r = crate::providers::http()
         .post(format!("{base}/v1/audio/speech"))
         .json(&{

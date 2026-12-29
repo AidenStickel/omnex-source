@@ -214,6 +214,7 @@
    "id": "file:voice",
    "name": "voice",
    "files": [
+    "src-tauri/src/clone_voice/mod.rs",
     "src-tauri/src/elevenlabs.rs",
     "src-tauri/src/voice.rs",
     "src-tauri/src/voice3/extras.rs",

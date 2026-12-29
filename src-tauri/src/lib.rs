@@ -105,6 +105,7 @@ mod phone_voice_stream;
 mod voice_tts;
 mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects, export
 mod voice_library;
+mod clone_voice; // Justin's voice on demand: idle unload, load on demand, set-line cache
 mod voice_pron; // pronunciation list for the voice lab's speech server
 mod pc;
 mod argus_control; // Argus Control: SignalRGB, wallpaper, game watcher
@@ -260,6 +261,7 @@ pub fn run() {
             dltrack::start(app.handle().clone(), &dir);
             companion::start(app.handle());
             ready::start(app.handle()); // Ready on open (spec 2026-12-27-ready-on-open)
+            clone_voice::start(app.handle()); // Justin's voice: unload when idle, load on demand
             gloves::start(app.handle()); // Smart gloves: listens on 127.0.0.1:9876 (every network with Gloves over Wi-Fi)
             auto::start(app.handle()); // Autonomy: worker reports into the Inbox every 15 s
             Ok(())

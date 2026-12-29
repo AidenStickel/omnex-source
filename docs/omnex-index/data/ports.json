@@ -198,15 +198,17 @@
   "id": "port:8094",
   "port": 8094,
   "files": [
+   "src-tauri/src/clone_voice/plan.rs",
    "src-tauri/src/installs/voicelab.rs",
    "src-tauri/src/ready/plan.rs"
   ],
-  "sample": "Server { key: \"clone-model\", name: \"Voice-copy model (Orpheus pretrained)\", port: 8094, scripts: &[\"start-orpheus-clone-llama.cmd\", \"start-o"
+  "sample": "pub const MODEL_PORT: u16 = 8094;"
  },
  {
   "id": "port:8095",
   "port": 8095,
   "files": [
+   "src-tauri/src/clone_voice/plan.rs",
    "src-tauri/src/installs/voicelab.rs",
    "src-tauri/src/model_slots/board.rs",
    "src-tauri/src/model_slots/recommendations.json",

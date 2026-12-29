@@ -311,7 +311,7 @@ pub fn short_needs_quick(text: &str, speed: f64, cached: bool) -> bool {
 }
 
 /// Whether the voice lab's reply cache has this line (asked before a short line; false when it can't tell).
-async fn in_reply_cache(base: &str, voice: &str, text: &str, tone: Option<&str>) -> bool {
+pub(crate) async fn in_reply_cache(base: &str, voice: &str, text: &str, tone: Option<&str>) -> bool {
     let mut q = vec![("voice", voice.trim()), ("text", text)];
     if let Some(t) = tone.filter(|t| !t.trim().is_empty()) {
         q.push(("tone", t));
@@ -332,8 +332,18 @@ pub async fn voice_speak_server(url: String, voice: String, text: String, speed:
         return Err(AppError::Invalid("Nothing to say.".into()));
     }
     let checked = checked == Some(true);
+    // Justin's voice on demand (clone_voice): a line kept on disk plays without the model; otherwise the model is
+    // loaded first when it was unloaded for being idle.
+    let clone = crate::clone_voice::is_clone_target(&base, &voice);
+    if clone && let Some(url) = crate::clone_voice::cached(&voice, tone.as_deref(), speed, &text) {
+        return Ok(url);
+    }
     if checked && text.chars().count() <= SHORT_LINE && short_needs_quick(&text, speed, in_reply_cache(&base, &voice, &text, tone.as_deref()).await) {
         return Err(AppError::Invalid(format!("{QUICK_VOICE} a short line the reply cache doesn't have")));
+    }
+    let _use = clone.then(|| crate::clone_voice::Use::begin(true));
+    if clone {
+        crate::clone_voice::get_ready(&base, &voice, &text, tone.as_deref(), checked).await.map_err(AppError::Invalid)?;
     }
     let mut body = json!({ "model": "tts-1", "input": text, "voice": voice.trim(), "response_format": "wav", "speed": speed.clamp(0.5, 2.0) });
     with_tone(&mut body, tone.as_deref());
@@ -359,6 +369,9 @@ pub async fn voice_speak_server(url: String, voice: String, text: String, speed:
     let bytes = r.bytes().await.map_err(|e| AppError::Invalid(format!("The speech server's audio didn't arrive: {e}")))?;
     if bytes.len() < 44 {
         return Err(AppError::Invalid("The speech server sent no audio.".into()));
+    }
+    if clone {
+        crate::clone_voice::keep(&voice, tone.as_deref(), speed, &text, &bytes);
     }
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
 }
