@@ -4,6 +4,9 @@
 //! across every screen (the virtual desktop), at most about 60 moves a second, and moves the small cursor ring
 //! (the companion overlay window "mouse") with it.
 //!
+//! Snap to buttons (snap.rs, snap_live.rs): the cursor is eased onto the control it is near and a click goes to that
+//! control's center; Windows only, a no-op elsewhere.
+//!
 //! Safety: nothing moves or clicks until the window arms it (`mouse_arm`), and disarming lets go of any button it
 //! still holds (a drag never stays stuck). macOS and Linux answer "not supported on this OS yet".
 
@@ -18,7 +21,7 @@ use crate::error::AppResult;
 use super::err;
 
 /// A rectangle in physical pixels (the virtual desktop or one screen).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Default)]
 pub struct Rect {
     pub x: i32,
     pub y: i32,
@@ -140,6 +143,7 @@ pub fn mouse_arm(app: AppHandle, on: bool) -> AppResult<bool> {
     if on {
         platform::ready()?;
     }
+    super::snap_live::armed(on, screens(&app), desk(&app));
     let (left, right) = {
         let mut s = st();
         s.armed = on;
@@ -158,6 +162,7 @@ pub fn mouse_arm(app: AppHandle, on: bool) -> AppResult<bool> {
             platform::button(true, false);
         }
         if let Some(w) = app.get_webview_window(RING) {
+            let _ = w.eval("window.ov&&window.ov({lock:false})");
             let _ = w.hide();
         }
     }
@@ -184,9 +189,20 @@ pub fn mouse_move(app: AppHandle, x: f64, y: f64) -> AppResult<bool> {
     }
     let d = desk(&app).ok_or_else(|| err("No screen found."))?;
     let (px, py) = to_pixel(d, x, y);
+    let held = {
+        let s = st();
+        s.left_down || s.right_down
+    };
+    let ((px, py), same, lock) = super::snap_live::step(px, py, held);
+    if same && lock.is_none() {
+        return Ok(true);
+    }
     let (ax, ay) = to_absolute(d, px, py);
     platform::move_abs(ax, ay);
     if let Some(w) = app.get_webview_window(RING).filter(|w| w.is_visible().unwrap_or(false)) {
+        if let Some(on) = lock {
+            let _ = w.eval(format!("window.ov&&window.ov({{lock:{on}}})"));
+        }
         let size = w.outer_size().map(|s| (s.width as i32, s.height as i32)).unwrap_or((96, 96));
         let _ = w.set_position(tauri::PhysicalPosition::new(px - size.0 / 2, py - size.1 / 2));
     }
@@ -210,6 +226,17 @@ pub fn mouse_button(button: String, op: String) -> AppResult<()> {
             s.left_down = down;
         }
     };
+    // Snapped: the click lands on the control's center (a text box: where the cursor is, inside it).
+    if matches!(op.as_str(), "down" | "click" | "double")
+        && let (Some(p), Some(d)) = (super::snap_live::click_point(), super::snap_live::desk().or_else(platform::virtual_desk))
+    {
+        let (ax, ay) = to_absolute(d, p.0, p.1);
+        platform::move_abs(ax, ay);
+        if op == "down" {
+            super::snap_live::pressed(p);
+        }
+    }
+    super::snap_live::clicked();
     match op.as_str() {
         "down" => {
             set(true);
@@ -230,6 +257,12 @@ pub fn mouse_button(button: String, op: String) -> AppResult<()> {
         _ => return Err(err("Unknown mouse action.")),
     }
     Ok(())
+}
+
+/// Snap to buttons: new settings (from the window's `camera.mouse.snap*` keys), or None to just ask how it runs.
+#[tauri::command]
+pub fn mouse_snap(cfg: Option<super::snap::SnapCfg>) -> super::snap_live::SnapInfo {
+    super::snap_live::configure(cfg)
 }
 
 /// Scrolls `lines` (positive = up, or right with `horizontal`).

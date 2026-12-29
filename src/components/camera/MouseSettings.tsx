@@ -1,12 +1,14 @@
 // Camera page → Settings → Hands-free mouse: which mode starts, speed, smoothing, acceleration, dead zone, what
 // clicks with the head mouse, the gesture that turns it on and off, auto-off, scrolling, and the corner calibration
-// ("point at / look at the 4 corners of your screens") for each mode.
-import { useEffect, useRef, useState } from "react";
+// ("point at / look at the 4 corners of your screens") for each mode; snap to buttons loads on its own (SnapSettings).
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ACTIVATE_LABEL, CLICK_LABEL, MODE_LABEL, type Activate, type ClickTrigger, type MouseMode } from "../../lib/camera/mouse/mouseCfg";
 import { boxFrom, boxProblem, CornerCapture, CORNER_LABEL, CORNERS, type Corner } from "../../lib/camera/mouse/calib";
 import type { Pt } from "../../lib/camera/mouse/pointer";
 import { Panel, Row, Seg } from "./CamParts";
 import { useMouseCfg, useMouseView, type SetMouse } from "./useMouse";
+
+const SnapSettings = lazy(() => import("./SnapSettings"));
 
 function Calibrate(props: { mode: MouseMode; onDone: (msg: string) => void; set: SetMouse }) {
   const { mode } = props;
@@ -115,6 +117,9 @@ export function MouseSettings() {
           <input type="range" min={0.2} max={3} step={0.1} value={m.scrollSpeed} onChange={(e) => set("scrollSpeed", Number(e.target.value))} aria-label="Scroll speed" />
         </Row>
       </Panel>
+      <Suspense fallback={<p className="cam-muted">Loading snap to buttons…</p>}>
+        <SnapSettings m={m} set={set} supported={v.supported} />
+      </Suspense>
       <Panel title="Clicking">
         <p className="cam-muted">Finger mouse: pinch to click, pinch and hold to drag, pinch your thumb and middle finger to right-click.</p>
         <Row label="Head mouse clicks with" sub="Hold it a little longer to right-click (except dwell)">

@@ -224,9 +224,10 @@ pub async fn handscreen_minimize(app: AppHandle, id: i64, back: Option<[i32; 4]>
     tauri::async_runtime::spawn_blocking(move || platform::minimize(id, back, &sc)).await.map_err(|e| err(e.to_string()))?
 }
 
-/// The real mouse at (x, y): "click", "down", "move" or "up" (only while armed).
+/// The real mouse at (x, y): "click", "down", "move" or "up" (only while armed). A tap ("click") snaps to the
+/// control it is near (snap to buttons, Windows), read off the main thread.
 #[tauri::command]
-pub fn handscreen_input(app: AppHandle, op: String, x: i32, y: i32) -> AppResult<()> {
+pub async fn handscreen_input(app: AppHandle, op: String, x: i32, y: i32) -> AppResult<()> {
     if !platform::SUPPORTED {
         return Err(err(NOT_SUPPORTED));
     }
@@ -234,6 +235,12 @@ pub fn handscreen_input(app: AppHandle, op: String, x: i32, y: i32) -> AppResult
         return Err(err("Hands on screen is off."));
     }
     let d = desk(&app)?;
+    let (x, y) = if op == "click" {
+        let sc = screens(&app);
+        tauri::async_runtime::spawn_blocking(move || super::snap_live::tap(x, y, &sc, Some(d))).await.unwrap_or((x, y))
+    } else {
+        (x, y)
+    };
     let (ax, ay) = to_absolute(d, x, y);
     match op.as_str() {
         "move" => platform::move_abs(ax, ay),

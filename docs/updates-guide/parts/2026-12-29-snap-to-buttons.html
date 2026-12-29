@@ -1,0 +1,90 @@
+<!-- title: src-tauri/src/camera/snap.rs | Snap rules (pick, pull, stickiness, fast moves, drags) -->
+<!-- title: src-tauri/src/camera/snap_live.rs | Settings, control cache and background reader -->
+<!-- title: src-tauri/src/camera/snap_uia.rs | Windows UI Automation reader near the cursor -->
+<!-- title: src-tauri/src/camera/mouse.rs | Hands-free mouse moves and clicks -->
+<!-- title: src/components/camera/SnapSettings.tsx | Snap to buttons settings panel -->
+<h3>What it is and why</h3>
+<p>Snap to buttons helps the camera mouse land on small targets. You approved it on December 29 ("Yes, build it"). A hand on camera jitters by about 20 to 40 pixels {ASSUME}. Small buttons across 4 monitors are hard to hit that way.</p>
+<p>Now the hand only has to get the cursor near a control. Omnex eases the cursor onto the closest button, link, tab, menu item, checkbox or text box. A pinch then clicks the middle of that control {R:src-tauri/src/camera/snap.rs}. Omnex finds the controls with Windows UI Automation, the same map Argus uses {R:src-tauri/src/camera/snap_uia.rs}. Everything runs on this PC. The rules are plain code. They use no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Click small buttons, links, tabs and checkboxes with the finger mouse or the head mouse.</li>
+<li>Tap buttons more reliably with Hands on screen: a quick pinch goes to the control it is near.</li>
+<li>See when the cursor holds a control: the cursor ring turns green.</li>
+<li>Choose how strongly it pulls, how near counts and how hard it holds on.</li>
+<li>Keep it out of games, full-screen videos and any program you list.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Do nothing to turn it on. Snap to buttons is on by default {R:src/lib/camera/mouse/mouseCfg.ts}.</li>
+<li>Turn on mouse mode: hold an open palm up for 2 seconds or say "mouse mode on".</li>
+<li>Point near a button and slow down. The cursor settles onto the button and the ring turns green.</li>
+<li>Pinch and let go. The click lands in the middle of the button.</li>
+<li>Move fast to cross the screen. Nothing snaps while you move fast.</li>
+<li>To change it, open the Camera page, Gestures, "Mouse settings and calibration", then the "Snap to buttons" panel {R:src/components/camera/SnapSettings.tsx}.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Near counts</b></td><td>A control counts when its edge is within the snap radius of the cursor. The distance is measured to the edge, so a wide button counts from its ends too {R:src-tauri/src/camera/snap.rs}.</td><td>Automatic in mouse mode.</td></tr>
+<tr><td><b>Aim</b></td><td>A control the cursor is inside wins; with several, the smallest wins. Otherwise the control the hand moves toward wins over the nearest one.</td><td>Automatic.</td></tr>
+<tr><td><b>Pull</b></td><td>The cursor eases toward the middle of the control over about a tenth of a second. It never jumps. A text box keeps the cursor inside it and does not pull it to the middle.</td><td>Pull strength setting.</td></tr>
+<tr><td><b>Stickiness</b></td><td>Once snapped, the cursor holds the control until the hand leaves it by a margin: 6, 14 or 26 pixels.</td><td>Stickiness setting.</td></tr>
+<tr><td><b>Fast moves</b></td><td>Above 1,200 pixels a second the pull lets go. It comes back below 720 pixels a second.</td><td>Automatic.</td></tr>
+<tr><td><b>Clicks on target</b></td><td>While snapped, a pinch click, right-click, double-click or drag start goes to the middle of the control. In a text box it goes where the cursor is {R:src-tauri/src/camera/mouse.rs}.</td><td>Pinch in mouse mode.</td></tr>
+<tr><td><b>Drags</b></td><td>While a button is held, nothing snaps. The cursor keeps the offset it had at the press, so it does not jump.</td><td>Pinch and hold.</td></tr>
+<tr><td><b>Green ring</b></td><td>The cursor ring turns green while it holds a control {R:public/companion-overlay.html}.</td><td>Automatic.</td></tr>
+<tr><td><b>Hands on screen taps</b></td><td>A quick pinch tap reads the controls at the tap once and clicks the one it is near {R:src-tauri/src/camera/handscreen.rs}.</td><td>Tap with Hands on screen.</td></tr>
+<tr><td><b>Safe targets</b></td><td>Close buttons never pull the cursor. Disabled controls, panes, documents and anything bigger than a quarter of the screen are skipped. Windows named EverBetter are skipped.</td><td>Automatic.</td></tr>
+<tr><td><b>Background reader</b></td><td>A background thread reads the controls in a box around the cursor, up to 10 times a second. It reads again only when the cursor has moved 60 pixels, the last read is 2 seconds old or a click may have changed the screen. It rests while the hand moves fast. After a slow read it waits twice as long as the read took. One read visits at most 400 elements and keeps at most 150 controls. The cursor never waits for it {R:src-tauri/src/camera/snap_live.rs}.</td><td>Runs only while mouse mode is on and snapping is on.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Snap to buttons</td><td>On</td><td>Camera page, Gestures, Mouse settings, Snap to buttons</td></tr>
+<tr><td>Pull strength</td><td>Medium (most of the way to the middle; Off, Light, Strong)</td><td>Same panel</td></tr>
+<tr><td>Snap radius</td><td>40 px (10 to 120)</td><td>Same panel</td></tr>
+<tr><td>Stickiness</td><td>Medium (14 px; Low 6, High 26)</td><td>Same panel</td></tr>
+<tr><td>Skip full-screen apps</td><td>On</td><td>Same panel</td></tr>
+<tr><td>Never snap in</td><td>Empty (program names, separated by commas)</td><td>Same panel</td></tr>
+</tbody></table>
+<p>They are saved as <code>camera.mouse.snap</code>, <code>snapPull</code>, <code>snapRadius</code>, <code>snapStick</code>, <code>snapSkipFull</code> and <code>snapApps</code> {R:src/lib/camera/mouse/mouseCfg.ts}. Pull Off still locks onto a control, so a pinch still lands on it.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Turn on mouse mode. Open a page with small links, such as a settings page.</li>
+<li>Point about one finger-width beside a link and hold still. The ring should turn green and the cursor should settle onto the link.</li>
+<li>Pinch. The link should open.</li>
+<li>Sweep across the screen quickly. The cursor should not stick to anything on the way.</li>
+<li>Click into a text box. The cursor should stay where you point inside it.</li>
+<li>Start a full-screen game or video. Nothing should snap there.</li>
+<li>Turn on Hands on screen and tap near a button. The button should be clicked.</li>
+</ol>
+<p>{AUTO} Rust unit tests cover the edge distance, the aim, the pull strengths, stickiness, fast moves, text boxes, drags, taps, which controls count and the skip rules {R:src-tauri/src/camera/snap.rs} {R:src-tauri/src/camera/snap_live.rs}. Page tests cover the settings and the panel {R:tests/ui/snapButtons.test.mjs} {R:tests/ui/snapButtonsScreen.test.mjs}.</p>
+<p>{MEAS} One snap step with 150 controls takes about 0.5 microseconds on this PC (debug build). One read of the controls near the cursor took about 150 ms in Chrome (218 elements) and 85 to 115 ms in the Claude app (138 to 238 elements) {R:src-tauri/src/camera/snap_uia.rs}.</p>
+<p>{AUTO} A simulated hand path with those read times puts the reader at about 15% of one processor core in Chrome, 12% in an Electron app and 2% in a native app. Ten seconds of nonstop aiming in Chrome costs about a third of one core. A still hand over Chrome costs about 7% {R:src-tauri/src/camera/snap_live.rs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The feel of the pull, the radius and the stickiness needs your live test with the camera.</li>
+<li>{NT} The reader's cost on your busiest windows needs a live check. The Camera page reports nothing about it yet.</li>
+<li>Programs without UI Automation (many games, some old apps) have no controls to snap to.</li>
+<li>Snapping works on Windows. On the Mac the cursor follows the hand as before.</li>
+<li>Hands on screen shows no green highlight. Only its tap clicks snap.</li>
+<li>A long list may hide controls past the first 400 elements read {INF}.</li>
+<li>Chrome and Electron apps answer UI Automation slowly. A new control may take up to about half a second to become a target there {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Snap to buttons", "On by default in mouse mode; Camera page, Gestures, Mouse settings, Snap to buttons"],
+["Pull strength, radius, stickiness", "Same panel"],
+["Never snap in a program", "Same panel, Never snap in"],
+["Hands on screen tap snap", "Tap with Hands on screen"]
+]</script>

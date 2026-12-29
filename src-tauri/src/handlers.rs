@@ -289,13 +289,13 @@ macro_rules! omnex_handlers {
             // Companion desktop life and screen help.
             companion::surfaces::companion_desk_wins, companion::surfaces::companion_win_rect, companion::surfaces::companion_screens,
             companion::screen_look::companion_screen_look,
-            // Camera: recordings, vision models.
+            // Camera: files, models.
             camera::camera_folder, camera::camera_folder_pick, camera::camera_files, camera::camera_write, camera::camera_open, camera::camera_read,
             camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,
             // Camera: hands-free mouse.
-            camera::mouse::mouse_info, camera::mouse::mouse_arm, camera::mouse::mouse_move, camera::mouse::mouse_button, camera::mouse::mouse_scroll, camera::mouse::mouse_ring,
+            camera::mouse::mouse_info, camera::mouse::mouse_arm, camera::mouse::mouse_move, camera::mouse::mouse_button, camera::mouse::mouse_scroll, camera::mouse::mouse_ring, camera::mouse::mouse_snap,
             camera::handscreen::handscreen_overlay, camera::handscreen::handscreen_frame, camera::handscreen::handscreen_arm, camera::handscreen::handscreen_at, camera::handscreen::handscreen_grab, camera::handscreen::handscreen_place, camera::handscreen::handscreen_minimize, camera::handscreen::handscreen_input,
-            // Phone: second camera, check-ins, alerts.
+            // Phone: camera, check-ins, alerts.
             camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
             // Smart gloves.
             gloves::gloves_status, gloves::gloves_set, gloves::gloves_pair, gloves::gloves_unpair, gloves::gloves_buzz,

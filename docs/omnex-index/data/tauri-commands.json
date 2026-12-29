@@ -1373,8 +1373,8 @@
   "module": "camera::handscreen",
   "file": "src-tauri/src/camera/handscreen.rs",
   "registered": true,
-  "doc": "The real mouse at (x, y): \"click\", \"down\", \"move\" or \"up\" (only while armed).",
-  "async": false
+  "doc": "The real mouse at (x, y): \"click\", \"down\", \"move\" or \"up\" (only while armed). A tap (\"click\") snaps to the control it is near (snap to buttons, Windows), read off the main thread.",
+  "async": true
  },
  {
   "id": "tauri:camera::handscreen::handscreen_minimize",
@@ -1473,6 +1473,15 @@
   "file": "src-tauri/src/camera/mouse.rs",
   "registered": true,
   "doc": "Scrolls `lines` (positive = up, or right with `horizontal`).",
+  "async": false
+ },
+ {
+  "id": "tauri:camera::mouse::mouse_snap",
+  "name": "mouse_snap",
+  "module": "camera::mouse",
+  "file": "src-tauri/src/camera/mouse.rs",
+  "registered": true,
+  "doc": "Snap to buttons: new settings (from the window's `camera.mouse.snap*` keys), or None to just ask how it runs.",
   "async": false
  },
  {

@@ -2,6 +2,15 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-29-snap-to-buttons",
+      "date": "2026-12-29",
+      "title": "Snap to buttons",
+      "summary": "The camera mouse eases the cursor onto the button, link, tab, checkbox or text box it is near, a pinch clicks the middle of it, the ring turns green while snapped, Hands on screen taps snap too, and games, full-screen apps and listed programs are left alone.",
+      "part": "2026-12-29-snap-to-buttons.html",
+      "commits": [],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
       "id": "2026-12-29-justin-on-demand",
       "date": "2026-12-29",
       "title": "Justin's voice on demand",
