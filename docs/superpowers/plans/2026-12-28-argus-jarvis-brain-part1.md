@@ -79,4 +79,55 @@ brains, speak while writing, barge-in, self-echo guard, what's new, panels).
 **Files:** create `src/lib/argus/brain/skills.ts`; test `tests/ui/brainSkills.test.mjs`.
 - [ ] When the same multi-step plan succeeds 2+ times, save it as a skill (steps with ability names + parameter slots) so the next request skips planning. Skills are never shown as commands; the Improve page lists them under Advanced with remove. Unmet requests ("I can't do that yet") are logged as wishes for the 24/7 worker (owner: self-learning automatic).
 
-## As built (fill in)
+## As built (2026-12-28, builder on a worktree branch from overhaul 6ee634e)
+Built: Tasks 1-7, the owner's extra direction (jobs, goals, home, build, initiative, "first try"), and Tasks 8-12
+from live testing. Updates Guide chapter `docs/updates-guide/parts/2026-12-28-argus-jarvis-brain.html`.
+
+- **Task 1.** `brain/abilities.ts` (types, `toOllamaTools`, `coerceArgs`, `validateArgs`, `riskOf` with a forced
+  "ask" for delete/send/post/buy/permanent names, builders `act`/`look`/`phraseAct`/`ext`); groups in
+  `brain/abilities/{pc,omnex,mind,home}.ts` (74 hand-made); `brain/generated.ts` turns every other ActionDef into an
+  ability (A2) and holds the registry `allAbilities()` (in generated.ts, not abilities.ts, to avoid an import cycle).
+  Broad actions (spotify, camera, argus_control, argus_mind, argus_fast) keep their generated ability (`covers: []`).
+  Not built: file move/rename/delete (no existing Omnex code; part 2 with computer use).
+- **Task 2.** `brain/loop.ts` `runBrain` (async generator; invalid tool → one retry → ask; risk gate via
+  `ctx.confirm`; 8-step cap; fast → smart on `[[SMART]]`, 2 failed steps, > 3 steps or a model error; text tool calls
+  parsed; streamed text gated so `[[SMART]]` and tool-call text are never spoken; honest "can't" = `unmet`).
+  `brain/pick.ts` (core 20 + best by words and nomic vectors, max 30). Rust `argus_talk/tools.rs`
+  `argus_brain_turn` (multi-message, tools, streamed text + tool calls). **FAST_CTX raised 4096 → 8192** everywhere
+  (chat, intent, tools) so the tool list fits and the fast model is never reloaded between talking and acting.
+- **Task 3.** `voice/v3/reflex.ts` `isReflex` + `routeFor` (reflex / brain / old; instant shortcuts setting keeps
+  exact built-ins at once; "several" sentences and unknown app names go to the brain). No controller change: the
+  existing `convo.take` hook (convo/runtime.ts) calls `brain/take.ts brainTake` after canned replies; the old ladder
+  stays the fallback (brain off, no model, model error with cloud help "never"). Custom commands moved under an
+  Advanced `<details>` in Voice settings. Routing test: 132 phrasings, 100% coverage, word picker 83%.
+- **Task 4.** `brain/knowledge.ts` + Rust `argus_talk/know.rs` (`argus_know_search`: folders, readmes/text,
+  modified-time cache, keyword scoring; TS re-ranks by nomic; `argus_wiki`: Omnex's ZIM reader on the set archive,
+  Library folder fallback). Idle re-read a minute after a request (at most every 30 min), not a persistent index.
+- **Task 5.** `brain/memory.ts` (setting `device.argus.brain.memory`, 300 entries; plain-rule fact extraction;
+  top-5 relevant in the system prompt; voice3 brain.json facts included; forget falls back to `forgetFact`).
+- **Task 6.** `brain/persona.ts` (JARVIS prompt, initiative by proactivity, awareness line, plan hint, progress
+  lines), `brain/settings.ts`, `components/argus/BrainRows.tsx` on the Argus talk card. Proactivity default changed
+  to "very" (often) in talk and guardian settings. Cloud help: on a model error, never / ask / auto → "use the cloud …".
+- **Task 7.** `brain/skills.ts` (second success of the same plan → skill with slots; a matching request runs the
+  steps with the loop's checks), wishes setting; `components/argus/BrainSkillsRows.tsx` under Improve, Advanced.
+- **Extra (owner direction).** `brain/jobs.ts` + `brain/jobRun.ts` (goal → plan via argus_intent JSON → spoken plan
+  → ~3 s to object → background job on the smart brain, own panel, check-ins = risky-step asks, report, queue on
+  shared resources, 16 steps). Home abilities (`abilities/home.ts`: SignalRGB, Home Assistant, performance, protocols,
+  build_something → Argus Mind build). Awareness from `lastContext()` (front app, open apps, media). First-try score
+  (`brain/firstTry.ts`, Analytics card, voice). Interview (`brain/interview.ts`, "get to know me").
+- **Task 8.** `argus/talk/hudLayout.ts` `layoutPanels` + `HudPanels.tsx` rewrite (two even columns, 3 a side,
+  "+N more", below the bubble, × everywhere, drag remembered in localStorage per monitor, "tidy the panels");
+  MAX_PANELS 5 → 9; the bubble narrows to the center while panels show. Drag stays inside the companion window.
+- **Task 9.** `resolve.ts splitApps` + routing (several apps → brain; built-in opens each).
+- **Task 10.** `lib/newsNotes.ts` merges the Updates Guide (newest first) with the changelog for the panel and briefing.
+- **Task 11.** Rust `argus_talk/hud_layer.rs` (WorkerW parent via 0x052C, HWND_BOTTOM fallback, always-on-bottom
+  off Windows) + `argus_hud_edit`; HUD window built non-focusable, not on top.
+- **Task 12.** `argus/hud/edit.ts` + `components/argus/hud/HudEdit.tsx` (drag/resize/×, Add to HUD, Reset, Done),
+  setting `device.argus.hudLayout`, voice abilities hud_edit / hud_add / hud_remove / hud_reset; widget buttons go
+  back to the main window as "do:<phrase>".
+- **Part 2 / left:** computer use and vision, Playwright browser, accounts (Gmail, Calendar, Discord, Steam),
+  clipboard / selected text / recent files in awareness, always-on screen summary, pointing + voice, panels dragged
+  outside the companion window, a persistent folder index, jobs longer than 16 steps, a weekly first-try report
+  push, typing URLs in the HUD picker (the HUD window takes no keyboard; voice works).
+- **Needs the owner's live test:** ability choice quality on qwen3:4b, the 8192 context on the RX 6600, the 1 s
+  first word with tools, goals and jobs, the HUD behind windows on this Windows build, panel dragging, the interview.

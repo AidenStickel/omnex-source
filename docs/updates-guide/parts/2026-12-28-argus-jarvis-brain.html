@@ -1,0 +1,107 @@
+<!-- title: src/lib/argus/brain/abilities.ts | Abilities as tools -->
+<!-- title: src/lib/argus/brain/generated.ts | Every voice action as an ability -->
+<!-- title: src/lib/argus/brain/loop.ts | Think, act, check -->
+<!-- title: src/lib/voice/v3/reflex.ts | The reflex layer and routing -->
+<!-- title: src/lib/argus/brain/take.ts | The brain at work in voice control -->
+<!-- title: src/lib/argus/brain/knowledge.ts | Search my stuff and the offline Wikipedia -->
+<!-- title: src/lib/argus/brain/memory.ts | Long-term memory -->
+<!-- title: src/lib/argus/brain/persona.ts | The JARVIS personality -->
+<!-- title: src/lib/argus/brain/skills.ts | Skills he writes himself -->
+<!-- title: src/lib/argus/brain/jobs.ts | Goals and background jobs -->
+<!-- title: src/lib/argus/talk/hudLayout.ts | HUD panels in two columns -->
+<!-- title: src/lib/argus/hud/edit.ts | Editing the full HUD -->
+<h3>What it is and why</h3>
+<p>Argus now works out what you mean and does it, without a command list. You said on December 28 that you did not want "to constantly be making new commands" and wanted him to "work exactly like a jarvis in the iron man movies" {R:docs/superpowers/plans/2026-12-28-argus-jarvis-brain-part1.md}.</p>
+<p>The local model on this PC reads each sentence. It calls Argus's abilities as tools, checks each result and then answers {R:src/lib/argus/brain/loop.ts}. The abilities wrap what Omnex already does: apps, windows, sound, Spotify, timers, notes, files, the web, the HUD, the camera, lights and smart home devices {R:src/lib/argus/brain/abilities.ts}. Every other voice action Omnex knows becomes an ability by itself {R:src/lib/argus/brain/generated.ts}. Everything runs on this PC unless you allow the cloud.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say anything in your own words: "get my little game thing going", "it's way too loud", "is it gonna rain".</li>
+<li>Ask for several things at once: "turn the music down and open Spotify". He does each one, in order.</li>
+<li>Give a big goal: "clean up my downloads". He says a short plan and runs it in the background with its own panel.</li>
+<li>Ask about your own notes, chats, documents and project readmes, or about the world from the offline Wikipedia.</li>
+<li>Tell him things once: "my sister's name is Maya". He keeps useful facts and "forget that" drops the newest.</li>
+<li>Control lights and smart home devices, and say "build me a timer app" to start a Code session.</li>
+<li>Arrange the HUD panels in two columns, drag them, close them, and edit the full HUD.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Talk to Argus as usual. Stop, mute, volume, hands, camera and yes or no still answer instantly {R:src/lib/voice/v3/reflex.ts}.</li>
+<li>Say <span class="say">"Hey Argus, turn the music down and open Spotify."</span> A "Working on it" panel lists the steps. He says what he did.</li>
+<li>Say <span class="say">"Lock it all down, I'm heading out."</span> He asks "Shall I lock the computer, sir?" and waits for your yes.</li>
+<li>Say <span class="say">"Clean up my downloads."</span> He says the plan. Say "no" or "wait" within about 3 seconds to stop it {R:src/lib/argus/brain/jobs.ts}.</li>
+<li>Say <span class="say">"Argus, get to know me."</span> He asks about 13 short questions and keeps your answers as memories.</li>
+<li>Say <span class="say">"Edit the HUD."</span> Drag, resize or remove its pieces, or use Add to HUD. Say "done" when finished {R:src/lib/argus/hud/edit.ts}.</li>
+<li>Open Companion, Argus: talk, "Understand, then act" to change the settings.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><thead><tr><th>Feature</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Abilities</td><td>74 hand-made abilities plus one for each other voice action: 115 in the tests, more once every command pack has loaded {AUTO}.</td></tr>
+<tr><td>Think, act, check</td><td>Up to 8 steps per request. A made-up ability or bad arguments get one retry, then he asks you {AUTO}.</td></tr>
+<tr><td>Safety</td><td>Undoable steps run at once. Delete, send, post, buy, lock and anything permanent always ask first {R:src/lib/argus/brain/abilities.ts}.</td></tr>
+<tr><td>Fast and smart brain</td><td>The voice model starts. The strong model takes over on "[[SMART]]", after 2 failed steps, or past 3 steps.</td></tr>
+<tr><td>Reflex layer</td><td>A few short commands and exact built-ins skip the model. A built-in "open X" for a program that isn't on the PC goes to the brain.</td></tr>
+<tr><td>Several apps at once</td><td>"Open Notepad and Spotify" opens both, never one app called "notepad and spotify" {R:src/lib/voice/v3/resolve.ts}.</td></tr>
+<tr><td>Knowledge</td><td>Search my stuff reads Omnex's notes, chats and documents and your picked folders. Wiki lookup reads the offline Wikipedia {R:src/lib/argus/brain/knowledge.ts}.</td></tr>
+<tr><td>Memory</td><td>Remember, recall and forget. Facts are picked from what you say by plain rules. The 5 that fit go into each request {R:src/lib/argus/brain/memory.ts}.</td></tr>
+<tr><td>Awareness</td><td>The window in front, open apps and what's playing go into each request, so "this" and "that" make sense.</td></tr>
+<tr><td>Skills</td><td>A multi-step plan that worked twice runs at once the next time. Listed under Improve, Advanced {R:src/lib/argus/brain/skills.ts}.</td></tr>
+<tr><td>Wishes</td><td>A request he couldn't do is kept for the 24/7 worker.</td></tr>
+<tr><td>Background jobs</td><td>Goals run with their own panel. Jobs that need the same thing wait. He reports when done.</td></tr>
+<tr><td>First-try score</td><td>A daily score: a request counts unless a correction or the same request follows within 30 seconds. Voice page, Analytics.</td></tr>
+<tr><td>HUD panels</td><td>Two even columns around Argus, 3 a side, then "+N more". A × on every panel. Drag a title bar to move it {R:src/lib/argus/talk/hudLayout.ts}.</td></tr>
+<tr><td>What's new</td><td>The briefing and panel show the newest Updates Guide entries first {R:src/lib/newsNotes.ts}.</td></tr>
+<tr><td>Full HUD</td><td>Behind your windows like a live wallpaper. Edit mode moves, resizes, adds and removes pieces {R:src-tauri/src/argus_talk/hud_layer.rs}.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Understand anything</td><td>On</td><td>Companion, Argus: talk, Understand, then act</td></tr>
+<tr><td>Instant shortcuts</td><td>On</td><td>Same place</td></tr>
+<tr><td>Cloud help</td><td>Ask each time (choices: Never, Automatic)</td><td>Same place</td></tr>
+<tr><td>Real-world tasks</td><td>Up to checkout (choices: Open the site, All the way with a yes)</td><td>Same place</td></tr>
+<tr><td>Show the steps</td><td>On a panel (choice: Panel and voice)</td><td>Same place</td></tr>
+<tr><td>Learn about me</td><td>On</td><td>Same place</td></tr>
+<tr><td>Offline Wikipedia</td><td>The mini English archive on drive G</td><td>Same place</td></tr>
+<tr><td>My folders</td><td>Documents and the coding folder</td><td>Same place</td></tr>
+<tr><td>Speaks up</td><td>Often (was "When it matters")</td><td>Companion, Argus: talk</td></tr>
+</tbody></table>
+<p>The settings are this PC's own (<code>device.argus.brain.*</code>, never synced) {R:src/lib/argus/brain/settings.ts}. The fast brain's context is now 8192 tokens everywhere, so talking and acting never reload the model {R:src-tauri/src/argus_talk/mod.rs}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Say "turn the music down and open Spotify". Check that both happen and the steps panel shows two ticks.</li>
+<li>Say "get my little game thing going". He should open your game or ask which one.</li>
+<li>Say "order me a pizza". He should say honestly what he can do and open a site at most.</li>
+<li>Say "lock the computer" and answer "no". Nothing should lock.</li>
+<li>Say "who was Napoleon". The Answers panel should name the offline Wikipedia.</li>
+<li>Show several panels and check the two columns, the × buttons and dragging. Say "tidy the panels".</li>
+<li>Say "HUD on". Click a browser window: it should stay in front of the HUD.</li>
+</ol>
+<p>{AUTO} 14 new test files cover the abilities, the loop with a fake model, 132 natural phrasings, the controller with a fake Ollama, knowledge, memory, skills, jobs, the panel layout and the HUD editor {R:tests/ui/brainRouting.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Nothing here was tried with the real model and microphone yet. How often qwen3:4b picks the right ability needs your live test.</li>
+<li>{NT} The HUD behind the windows uses the desktop's WorkerW window. Windows updates sometimes change it {INF}.</li>
+<li>Panels move only inside the window around Argus, not anywhere on the monitor.</li>
+<li>Computer use (seeing the screen, clicking like a person), the browser and accounts come in part 2.</li>
+<li>Clipboard, selected text and recent files are not in his awareness yet.</li>
+<li>A background job runs at most 16 steps. Very long jobs need part 2's job runner.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Say anything", "Talk normally; several asks in one sentence work"],
+["Big goal", "Say “clean up my downloads”; “no” within 3 s stops it"],
+["Memory", "“Remember …”, “what's my …”, “forget that”"],
+["Get to know me", "Say “Argus, get to know me”"],
+["Panels", "Drag a title bar; × closes; “tidy the panels”"],
+["Edit the HUD", "Say “edit the HUD”, then “done”"],
+["Settings", "Companion, Argus: talk, Understand, then act"]
+]</script>
