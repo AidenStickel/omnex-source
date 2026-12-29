@@ -26,7 +26,7 @@ import { allAbilities } from "./generated";
 import { abilityText, pickAbilities } from "./pick";
 import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
 import { ollamaModel, ollamaName } from "./model";
-import { brainSystem } from "./persona";
+import { brainSystem, progressLine } from "./persona";
 import { knowledgeExt } from "./knowledge";
 import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
 import { forgetFact } from "../../voice/v3/learning";
@@ -153,7 +153,8 @@ function stepsPanel(lines: string[]) {
 /** Takes a sentence (true) or leaves it to the older path (false). */
 export async function brainTake(text: string, d: Decision): Promise<boolean> {
   const h = rt.host as Host | null;
-  if (!h) return false;
+  // "Use the cloud, …" / "think hard, …" is the owner choosing the cloud path himself.
+  if (!h || /^(?:think harder|think hard|use the cloud)\b/i.test(text.trim())) return false;
   const raw = await settingsNow();
   const s: BrainSettings = decodeBrain(raw);
   if (!s.on) return false;
@@ -200,7 +201,7 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
         const mark = e.state === "start" ? "…" : e.state === "done" ? "✓" : e.state === "refused" ? "– not done" : "✗";
         lines[e.n - 1] = `${e.n}. ${e.label} ${mark}`;
         if (s.narrate === "panel" || talk.s.panels) stepsPanel(lines);
-        if (s.narrate === "voice" && e.state === "start") voice.line(`${e.label}.`);
+        if (s.narrate === "voice" && e.state === "start") voice.line(progressLine(e.label, e.n, p, sir));
       } else if (e.kind === "panel") showPanel({ id: e.panel.id, title: e.panel.title, lines: e.panel.source ? [...e.panel.lines, `Source: ${e.panel.source}`] : e.panel.lines, ttlMs: 30_000 });
       else if (e.kind === "done") {
         window.clearTimeout(slow);
@@ -211,7 +212,8 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
       } else if (e.kind === "error") {
         window.clearTimeout(slow);
         console.debug(`[argus brain] ${e.message}`);
-        if (!voice.spoke()) return void voice.end(), false;
+        if (!voice.spoke() && s.cloud === "never") return void voice.end(), false;
+        if (s.cloud !== "never") return void (await voice.end()), cloudHelp(text, h, s, sir);
         voice.line(`I'm afraid my thinking engine stumbled${sir}.`);
       }
     }
@@ -223,6 +225,16 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   if (s.learn) void learn(text, md);
   primeKnowledge(s.folders);
   if (still() && !rt.typing) void h.idle(true);
+  return true;
+}
+
+/** The local brain failed: a cloud AI, only as the owner allows (answer 9: never / ask each time / automatic). */
+async function cloudHelp(text: string, h: Host, s: BrainSettings, sir: string): Promise<boolean> {
+  const go = () => void h.command(`use the cloud ${text}`);
+  if (s.cloud === "auto") return go(), true;
+  const yes = await confirmOf(h)(`My own thinking isn't managing that${sir}. Shall I ask a cloud AI?`);
+  if (yes) go();
+  else void h.idle(true);
   return true;
 }
 

@@ -104,5 +104,5 @@ export function encodeGuardian(v: GuardianCfg[keyof GuardianCfg]): string {
 
 export function proactivityOf(raw: Record<string, string | undefined>): Proactivity {
   const v = raw[PROACTIVITY_KEY];
-  return v === "very" || v === "asked" ? v : "matters";
+  return v === "matters" || v === "asked" ? v : "very";
 }

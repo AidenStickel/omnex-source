@@ -1418,7 +1418,7 @@
   "field": "proactivity",
   "area": "Argus Talk",
   "type": "Proactivity",
-  "default": "\"matters\"",
+  "default": "\"very\"",
   "doc": "",
   "source": "src/lib/argus/talk/settings.ts",
   "device": false,

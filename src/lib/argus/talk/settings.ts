@@ -138,7 +138,8 @@ export interface TalkSettings extends ConvoSettings {
 
 export const TALK_DEFAULTS: TalkSettings = {
   ...CONVO_DEFAULTS,
-  proactivity: "matters",
+  // JARVIS brain decisions (2026-12-28, answer 6): "often, like JARVIS" by default.
+  proactivity: "very",
   personality: "adaptive",
   monitors: "stay",
   homeScreen: -1,

@@ -36,7 +36,7 @@ test("Argus talk card: defaults, every choice saves an argus.* setting, city sea
   });
   const q = (sel) => s.host.querySelector(sel);
   await settleUntil(() => !!q('select[aria-label="Speaks up"]'));
-  assert.equal(q('select[aria-label="Speaks up"]').value, "matters");
+  assert.equal(q('select[aria-label="Speaks up"]').value, "very");
   assert.equal(q('select[aria-label="Personality"]').value, "adaptive");
   assert.equal(q('select[aria-label="Monitors"]').value, "stay");
   await choose(q('select[aria-label="Speaks up"]'), "asked");

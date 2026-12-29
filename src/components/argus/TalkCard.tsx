@@ -18,6 +18,7 @@ import { Sel } from "../companion/p2/P2Parts";
 const EnrollVoice = lazy(() => import("./EnrollVoice").then((m) => ({ default: m.EnrollVoice })));
 const ConvoFull = lazy(() => import("./ConvoCard").then((m) => ({ default: m.ConvoFull })));
 const WelcomeSong = lazy(() => import("./WelcomeSong").then((m) => ({ default: m.WelcomeSong })));
+const BrainRows = lazy(() => import("./BrainRows").then((m) => ({ default: m.BrainRows })));
 const MorePanelsRows = lazy(() => import("./MorePanelsRows").then((m) => ({ default: m.MorePanelsRows })));
 const BARGE_KEY = `${SWITCH_PREFIX}bargeIn`;
 
@@ -142,6 +143,7 @@ export function TalkFull() {
         </Row>
       )}
       <Row label="Whisper mode" sub="You whisper or it's quiet hours: softer, shorter answers"><Toggle on={s.whisper} onChange={(v) => set("whisper", v)} label="Whisper mode" /></Row>
+      <Suspense fallback={null}><BrainRows /></Suspense>
       <h4>Spoken answers</h4>
       <Row label="Fast local answers" sub="Quick questions to a small model, hard ones to a strong one (Ollama, thinking off)"><Toggle on={s.fastVoice} onChange={(v) => set("fastVoice", v)} label="Fast local answers" /></Row>
       {s.fastVoice && <>

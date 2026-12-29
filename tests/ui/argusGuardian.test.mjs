@@ -37,9 +37,9 @@ test("settings: defaults, per-PC keys, the allow list and the proactivity settin
   assert.deepEqual(c.allowClose, ["signalrgb", "x"]);
   assert.deepEqual(parseAllow("not json"), []);
   assert.equal(PROACTIVITY_KEY, "argus.proactivity");
-  assert.equal(proactivityOf({}), "matters");
-  assert.equal(proactivityOf({ "argus.proactivity": "very" }), "very");
-  assert.equal(proactivityOf({ "argus.proactivity": "nonsense" }), "matters");
+  assert.equal(proactivityOf({}), "very");
+  assert.equal(proactivityOf({ "argus.proactivity": "matters" }), "matters");
+  assert.equal(proactivityOf({ "argus.proactivity": "nonsense" }), "very");
 });
 
 test("hogs: big graphics-memory users, never the home AI, the game or Windows; allow list marked", () => {

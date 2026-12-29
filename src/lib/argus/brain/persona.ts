@@ -63,3 +63,17 @@ export function brainSystem(o: PersonaOpts): string {
   if (o.fast) lines.push(`If it's a question you don't know or that needs careful thinking (not something to do), reply with exactly ${HANDOFF} and nothing else.`);
   return lines.join("\n");
 }
+
+const PROGRESS: Record<Persona, string[]> = {
+  argus: ["Right away{sir}.", "On it{sir}.", "Consider it in hand{sir}.", "Proceeding{sir}.", "Nearly there{sir}.", "Still at it{sir}. Rome wasn't built in a day.", "Making progress{sir}."],
+  buddy: ["On it!", "Working on it!", "Almost there!", "Still going!"],
+  neutral: ["Working on it.", "Next step.", "Almost done."],
+};
+
+/** A short spoken line for step `n` (said only when the owner chose to hear the steps): the step, then now and then
+ *  a word of wit so a long job doesn't sound like a list being read out. */
+export function progressLine(label: string, n: number, persona: Persona, sir: string): string {
+  const lines = PROGRESS[persona];
+  const wit = n > 1 && n % 3 === 0 ? ` ${lines[(n / 3) % lines.length].replace("{sir}", sir)}` : "";
+  return `${label}.${wit}`;
+}

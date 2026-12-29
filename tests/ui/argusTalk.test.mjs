@@ -21,14 +21,14 @@ const at = (h, m = 0) => new Date(2026, 11, 27, h, m).getTime();
 
 test("settings: defaults match the owner's answers, bad values fall back", () => {
   const d = decodeTalk({});
-  assert.equal(d.proactivity, "matters");
+  assert.equal(d.proactivity, "very", "JARVIS brain answer 6: often by default");
   assert.equal(d.personality, "adaptive");
   assert.equal(d.monitors, "stay");
   assert.ok(d.briefMorning && d.briefEvening && d.briefStatus && d.convo && d.ownerOnly && d.whisper && d.panels);
   assert.equal(d.quickModel, "qwen3:4b", "quick brain bench 2026-12-27: 10/10 logic at 66.7 tok/s");
   assert.equal(d.hardModel, "qwen4:35b-a3b");
   const s = decodeTalk({ [talkKey("proactivity")]: "loud", [talkKey("personality")]: "butler", [talkKey("convoSecs")]: "99", [talkKey("ownerMatch")]: "x", [talkKey("briefMorning")]: "0", [talkKey("quickModel")]: " " });
-  assert.equal(s.proactivity, "matters");
+  assert.equal(s.proactivity, "very");
   assert.equal(s.personality, "butler");
   assert.equal(s.convoSecs, 30);
   assert.equal(s.ownerMatch, TALK_DEFAULTS.ownerMatch);
