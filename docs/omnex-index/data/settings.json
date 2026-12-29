@@ -4542,6 +4542,17 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.panelsOff",
+  "key": "device.argus.panelsOff",
+  "field": "PANELS_OFF_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "The panels turned off (comma list, this PC only); none = all on.",
+  "source": "src/lib/argus/talk/morePanels.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.spotify",
   "key": "device.argus.spotify",
   "field": "SPOTIFY_KEY",
