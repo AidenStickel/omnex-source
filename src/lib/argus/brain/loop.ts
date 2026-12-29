@@ -31,6 +31,9 @@ export interface StepRecord {
   ok: boolean;
   result: string;
   label: string;
+  /** What to say if this step ends the request, and whether the model must see the result first. */
+  spoken?: string;
+  more?: boolean;
 }
 export type BrainEvent =
   | { kind: "say"; text: string }
@@ -59,6 +62,8 @@ export interface BrainCtx {
   smart?: boolean;
   startSmart?: boolean;
   maxSteps?: number;
+  /** The step cap once work on screen or a website starts (part 2, Task 3: the owner's "most steps" setting). */
+  longSteps?: number;
   stepMs?: number;
   /** ", sir" (or ""). */
   sir?: string;
@@ -69,6 +74,8 @@ export interface BrainCtx {
 }
 
 export const MAX_STEPS = 8;
+/** Work on screen takes more, smaller steps (read, click, read again). */
+export const LONG_STEPS = 16;
 export const STEP_MS = 15_000;
 const RESULT_MAX = 1200;
 
@@ -103,7 +110,7 @@ const CANT = /\b(?:i can(?:no|')t|i(?:'m| am) (?:not able|unable)|i don'?t have 
 /** Runs one request: think, act, check, until a spoken answer (events in order; the last is "done" or "error"). */
 export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): AsyncGenerator<BrainEvent> {
   const sir = ctx.sir ?? "";
-  const max = ctx.maxSteps ?? MAX_STEPS;
+  let max = ctx.maxSteps ?? MAX_STEPS;
   let brain: BrainKind = ctx.startSmart && ctx.smart ? "smart" : "fast";
   const msgs: ChatMsg[] = [{ role: "system", content: ctx.system }, ...(ctx.history ?? []), { role: "user", content: ctx.note ? `${ctx.note}\n\nThe owner said: ${said}` : said }];
   const tools = toOllamaTools(ctx.abilities);
@@ -166,6 +173,8 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
         msgs.push(toolMsg(name || "unknown", `Error: there is no ability called "${name}". Use one from the list, or answer in words.`));
         continue;
       }
+      // Part 2, Task 3: on-screen and website work reads, acts and reads again, so it gets more steps.
+      if (a.long) max = Math.max(max, ctx.longSteps ?? LONG_STEPS);
       const args = coerceArgs(a, call.function.arguments);
       const bad = validateArgs(a, args);
       if (bad) {
@@ -192,7 +201,7 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
       yield { kind: "step", n, name: a.name, label, state: "start" };
       const res = (await inTime(a.run(args, ctx.run).catch((e): AbilityResult => ({ ok: false, say: `It failed: ${e instanceof Error ? e.message : String(e)}` })), ctx.stepMs ?? STEP_MS)) ?? { ok: false, say: "It took too long." };
       const said2 = (res.say ?? "").replace(/\s+/g, " ").trim();
-      steps.push({ name: a.name, args, ok: res.ok, result: said2 || (res.ok ? "Done." : "It didn't work."), label });
+      steps.push({ name: a.name, args, ok: res.ok, result: said2 || (res.ok ? "Done." : "It didn't work."), label, spoken: res.spoken, more: res.more });
       if (res.undo) undo.push(res.undo);
       seen.set(key, resultText(res));
       yield { kind: "step", n, name: a.name, label, state: res.ok ? "done" : "failed", result: said2 };
@@ -204,7 +213,7 @@ export async function* runBrain(said: string, ctx: BrainCtx, model: ModelCall): 
     // One clear request, done and reported by the ability itself: say that, without a second pass through the model
     // (each pass costs seconds on a small card).
     const mine = steps.slice(before);
-    if (ctx.quickDone && invalid === badBefore && mine.length && mine.every((s) => s.ok && s.result && s.result !== "Done.") && !manyAsks(said)) return yield done(mine.map((s) => s.result).join(" "));
+    if (ctx.quickDone && invalid === badBefore && mine.length && mine.every((s) => s.ok && s.result && s.result !== "Done." && !s.more) && !manyAsks(said)) return yield done(mine.map((s) => s.spoken ?? s.result).join(" "));
     // A made-up ability or bad arguments twice: ask rather than guess.
     if (invalid >= 2 && !steps.some((s) => s.ok)) return yield done(`I'm not quite sure how to do that${sir}. Could you put it another way?`, { asking: true });
     if (brain === "fast" && ctx.smart && (failed >= 2 || steps.length > 3)) brain = "smart";

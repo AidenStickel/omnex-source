@@ -3,6 +3,7 @@
 //! behind the desktop icons that wallpaper apps draw into (Progman is asked to make it with message 0x052C). If no
 //! WorkerW turns up, the window goes to the bottom of the stack instead. It never takes focus and lets clicks through.
 //! "Edit the HUD" brings it to the front and takes clicks, so its pieces can be moved; "done" sends it back.
+//! Only in edit mode it can take the keyboard too, so a web page or folder can be typed into "Add to HUD".
 //! On a Mac and on Linux it is kept below normal windows (Tauri's always-on-bottom).
 
 use tauri::WebviewWindow;
@@ -25,6 +26,7 @@ pub fn inside_desktop(pos: (i32, i32), virtual_origin: (i32, i32)) -> (i32, i32)
 
 /// Behind every app window. `pos`/`size`: the window's place in physical pixels.
 pub fn to_background(win: &WebviewWindow, pos: (i32, i32), size: (u32, u32)) -> AppResult<Layer> {
+    let _ = win.set_focusable(false);
     let _ = win.set_always_on_top(false);
     let _ = win.set_ignore_cursor_events(true);
     #[cfg(windows)]
@@ -50,6 +52,8 @@ pub fn to_front(win: &WebviewWindow, pos: (i32, i32), size: (u32, u32)) -> AppRe
     let _ = win.set_always_on_bottom(false);
     win.set_always_on_top(true).map_err(err)?;
     win.set_ignore_cursor_events(false).map_err(err)?;
+    // Typing into "Add to HUD" (argus brain part 2, Task 10): focusable only while editing.
+    let _ = win.set_focusable(true);
     Ok("front")
 }
 
@@ -124,9 +128,11 @@ mod win32 {
     }
 
     pub fn detach(hwnd: HWND, pos: (i32, i32), size: (u32, u32)) {
-        // SAFETY: takes the HUD's own window back out of the desktop layer.
+        // SAFETY: takes the HUD's own window back out of the desktop layer and lets it take the keyboard.
         unsafe {
             SetParent(hwnd, std::ptr::null_mut());
+            let ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex & !(WS_EX_NOACTIVATE as isize));
             SetWindowPos(hwnd, std::ptr::null_mut(), pos.0, pos.1, size.0 as i32, size.1 as i32, SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
         }
     }

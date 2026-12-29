@@ -62,3 +62,23 @@ test("edit mode on the HUD window: pieces drag and close, the bar adds widgets a
   await settle();
   assert.deepEqual(s.sent("argus_hud_edit").at(-1).args, { on: false });
 });
+
+// Argus brain part 2, Task 10: in edit mode the HUD takes the keyboard, so a web page or folder can be typed in.
+test("edit mode: type a website into Add to HUD and pin it", async () => {
+  const { HudWindow } = await load("src/components/argus/hud/HudWindow.tsx");
+  const { emptySnapshot } = await load("src/lib/argus/hud/model.ts");
+  const SCREENS = { screens: [[0, 0, 1920, 1080]], main: 0 };
+  const s = await render(React.createElement(HudWindow, { initial: { screens: SCREENS, snap: emptySnapshot(0), now: 0, edit: true, layout: { moved: {}, added: [], removed: [] } } }), { settings_set: null, argus_hud_edit: "front" });
+  await s.click("Add to HUD");
+  const box = s.host.querySelector('[aria-label="Website to pin"]');
+  assert.ok(box, "a box to type the address");
+  assert.ok(s.host.querySelector('[aria-label="Folder or app to pin"]'));
+  await React.act(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set.call(box, "reddit.com");
+    box.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+  await settle();
+  await s.click("Pin");
+  await settle();
+  assert.match(s.sent("settings_set").at(-1).args.value, /"kind":"web","screen":0,"arg":"reddit.com"/);
+});

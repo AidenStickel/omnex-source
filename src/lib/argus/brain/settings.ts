@@ -25,6 +25,14 @@ export interface BrainSettings {
   folders: string[];
   /** Keep useful facts from conversations by itself (Task 5). */
   learn: boolean;
+  /** Part 2: read windows and click, type and press keys on screen for things no ability covers. */
+  screen: boolean;
+  /** Part 2: look at the screen with the local vision model when control names can't answer. */
+  vision: boolean;
+  /** Part 2, Task 3: the most steps for one request once work on screen or a website starts. */
+  steps: number;
+  /** Part 2, Task 6: a light summary of the window in front and the clipboard's text go with each request. */
+  glance: boolean;
 }
 
 export const BRAIN_KEYS = {
@@ -36,13 +44,17 @@ export const BRAIN_KEYS = {
   zim: "device.argus.brain.zim",
   folders: "device.argus.brain.folders",
   learn: "device.argus.brain.learn",
+  screen: "device.argus.brain.screen",
+  vision: "device.argus.brain.vision",
+  steps: "device.argus.brain.steps",
+  glance: "device.argus.brain.glance",
 } as const;
 
 export const DEFAULT_ZIM = "G:\\Apps\\library\\wikipedia_en_all_mini_2026-09.zim";
 /** "Documents" is the owner's Documents folder wherever it is. */
 export const DEFAULT_FOLDERS = ["Documents", "N:\\CodingStuff"];
 
-export const BRAIN_DEFAULTS: BrainSettings = { on: true, shortcuts: true, cloud: "ask", realWorld: "checkout", narrate: "panel", zim: DEFAULT_ZIM, folders: DEFAULT_FOLDERS, learn: true };
+export const BRAIN_DEFAULTS: BrainSettings = { on: true, shortcuts: true, cloud: "ask", realWorld: "checkout", narrate: "panel", zim: DEFAULT_ZIM, folders: DEFAULT_FOLDERS, learn: true, screen: true, vision: true, steps: 16, glance: true };
 
 const pick = <T extends string>(v: string | undefined, ok: readonly T[], d: T): T => (ok.includes(v as T) ? (v as T) : d);
 const flag = (v: string | undefined, d: boolean) => (v === "1" || v === "true" ? true : v === "0" || v === "false" ? false : d);
@@ -60,6 +72,10 @@ export function decodeBrain(raw: Record<string, string>): BrainSettings {
     zim: (raw[BRAIN_KEYS.zim] ?? d.zim).trim(),
     folders: folders === undefined ? d.folders : splitFolders(folders),
     learn: flag(raw[BRAIN_KEYS.learn], d.learn),
+    screen: flag(raw[BRAIN_KEYS.screen], d.screen),
+    vision: flag(raw[BRAIN_KEYS.vision], d.vision),
+    steps: [12, 16, 24, 30].includes(Number(raw[BRAIN_KEYS.steps])) ? Number(raw[BRAIN_KEYS.steps]) : d.steps,
+    glance: flag(raw[BRAIN_KEYS.glance], d.glance),
   };
 }
 

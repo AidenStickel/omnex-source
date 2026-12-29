@@ -47,8 +47,23 @@ export function Piece(props: { id: string; label: string; edit: boolean; pos?: P
   );
 }
 
+/** A web page or a folder/app to pin: typed in edit mode only (the HUD takes the keyboard just then; Argus brain
+ *  part 2, Task 10). Enter or Pin adds it. */
+function PinInput(props: { kind: Widget["kind"]; arg: "url" | "path"; title: string; onAdd: (kind: Widget["kind"], arg: string) => void }) {
+  const [v, setV] = useState("");
+  const go = () => v.trim() && (props.onAdd(props.kind, v.trim()), setV(""));
+  const label = props.arg === "url" ? "Website to pin" : "Folder or app to pin";
+  return (
+    <div className="ah-pin" data-hit>
+      <span>{props.title}</span>
+      <input data-hit value={v} placeholder={props.arg === "url" ? "reddit.com" : "C:\\Users\\you\\Downloads"} aria-label={label} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} />
+      <button type="button" data-hit disabled={!v.trim()} onClick={go}>Pin</button>
+    </div>
+  );
+}
+
 /** The edit bar on the main monitor: Add to HUD (the catalog), Reset, Done. */
-export function EditBar(props: { onAdd: (kind: Widget["kind"]) => void; onReset: () => void; onDone: () => void }) {
+export function EditBar(props: { onAdd: (kind: Widget["kind"], arg?: string) => void; onReset: () => void; onDone: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="ah-editbar" data-hit role="toolbar" aria-label="Edit the HUD">
@@ -60,7 +75,7 @@ export function EditBar(props: { onAdd: (kind: Widget["kind"]) => void; onReset:
         <div className="ah-picker" role="menu" aria-label="Add to HUD">
           {CATALOG.map((c) =>
             c.arg ? (
-              <div key={c.kind} className="ah-dim">{c.title}: say “pin {c.arg === "url" ? "reddit.com" : "my downloads folder"} to the HUD”</div>
+              <PinInput key={c.kind} kind={c.kind} arg={c.arg} title={c.title} onAdd={(k, a) => (props.onAdd(k, a), setOpen(false))} />
             ) : (
               <button key={c.kind} type="button" role="menuitem" data-hit onClick={() => (props.onAdd(c.kind), setOpen(false))}>{c.title}</button>
             ),

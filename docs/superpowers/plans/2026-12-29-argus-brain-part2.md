@@ -56,4 +56,59 @@ Scan installed apps and their menus/shortcuts where cheap (Start menu, a few com
 ### Task 10: HUD picker typing
 Let the HUD edit mode take keyboard input for "pin a website" (focusable input only in edit mode).
 
-## As built (fill in)
+## As built (2026-12-29, builder on a worktree branch from overhaul 26c7280)
+Built: Tasks 1-10, one commit each. Updates Guide chapter `docs/updates-guide/parts/2026-12-29-argus-brain-part2.html`.
+Speed rule kept: one fixed system prompt and one fixed ability list (CORE + the registry, PICK_MAX 30 → 35); every
+per-request detail (screen summary, clipboard, app hints, likely abilities) goes in `brainNote` next to the words.
+
+- **One Rust command.** `src-tauri/src/argus/brain2.rs` `argus_do(op, args)` carries every part 2 op (handlers.rs
+  was at 7,991/8,000 tokens): windows / focus / observe, look / find, web.*, steam, files.*, aware.*, point.*,
+  watch.*, apps. Runtime glue: `src/lib/argus/brain/part2.ts` (ext handlers per request, the Stop listener, the
+  glance loop, `part2Note`); one spread + one note line in take.ts.
+- **Task 1.** `brain/screen.ts` (pure) + `abilities/screen.ts`: screen_elements, click_element, type_text,
+  press_keys (the last two replace the older voice-action abilities of the same names: undoable, so they run),
+  scroll_screen, focus_window. Reuses `hands_uia.rs` (new `observe_window`/`info`) and Argus Hands' `argus_hands_act`
+  (banner, Esc / corner / voice stop, Rust hard limits) and `hands/plan.ts matchElement` + `hands/safety.ts`. Each
+  act re-reads the window and reports a diff. Enter in a chat app asks. `AbilityResult.spoken` (short line when the
+  step ends the request) and `.more` (the model must read it first) added; `quickDone` uses them. Mac AX not wired
+  (the ops answer "Windows only" off Windows).
+- **Task 2.** `argus/vision.rs` + `brain/vision.ts`: look_at_screen (in CORE) and find_on_screen; click_element
+  falls back to vision only when no control has the name ("found by vision"). qwen2.5vl:3b pulled, 3,200,627,168
+  bytes. Measured on the 8 GB card: loading it on the card evicted qwen3:4b, so `on_card` uses the card only with
+  ≥ 4.3 GB free, else `num_gpu 0` (processor, 768 px picture; 1024 px on the card). keep_alive 30 s, num_ctx 6144.
+  Refused while `companion_sense` says game / full screen. Read a test dialog correctly: 1.4 s warm on the card,
+  30 s on the processor.
+- **Task 3.** `Ability.long` (screen and web abilities) raises the step cap to the "Most steps" setting (16; 12/24/
+  30); others keep 8. Steps panel gets a Stop button (`act:brainstop` → `stoppedSince` in `still()` +
+  `argus_hands_stop`). Real-world "open" refuses clicks/typing in cart/checkout windows.
+- **Task 4.** `argus/web2.rs` + `brain/web.ts` + `abilities/web.ts` over the existing extension bridge (no
+  Playwright, no cloud AI): browser_open/read/click/type/key, gmail_check/draft/send, google_calendar_day/add,
+  discord_read/draft/send, steam_open (steam:// whitelist). Rust gate: acts only in tabs Argus opened; sends, posts,
+  submits, sign-ins → `needsYes` until confirmed; final buy only with real-world "all"; never sensitive fields or
+  blocked sites; page text wrapped as untrusted. gmail_send / discord_send ask through the loop (their names).
+- **Task 5.** `argus/files2.rs` + `brain/files.ts`: list_folder, move_files, rename_file, sort_folder (date / type /
+  name), delete_files (SHFileOperation FOF_ALLOWUNDO → Recycle Bin; restore via Shell.Application "undelete"). Undo
+  entries for all. Refuses system / program folders, Omnex data, the legacy install, .git, drive roots, EverBetter;
+  never overwrites. Plan's `create_folder` already existed (part 1 voice action), kept.
+- **Task 6.** `argus/aware2.rs` + `brain/aware.ts`: read_clipboard, selected_text (UIA TextPattern, else a quiet
+  Ctrl+C with the clipboard restored; never in terminals or password boxes), recent_files; glance every 8 s (only
+  on a new title or after 30 s; skipped in full-screen games) → `brainNote.screen` with a clipboard snippet (secrets
+  dropped by `looksSecret`). Setting "Notice my screen".
+- **Task 7.** `argus/point.rs` + `brain/point.ts` + `camera/handscreen/pointed.ts` (one line in handTick): whats_that,
+  close_this, put_that_there (undo = old rect). No hand → mouse cursor.
+- **Task 8.** `argus/watch.rs` (WH_MOUSE_LL / WH_KEYBOARD_LL, injected input ignored, UIA at clicks and focus) +
+  `brain/watch.ts`: watch_me, stop_watching, name_learned → part 1 skill of focus_app / click_element / type_text /
+  press_keys; `matchSkill` also accepts "do my / run the …". Secret boxes and sign-in windows never recorded. US
+  keyboard layout assumed for typed characters.
+- **Task 9.** `brain/appHints.ts` + argus_do "apps" (Start menu names, read once): front app's known shortcuts and
+  installed apps that were named go in the note.
+- **Task 10.** HUD edit mode focusable (`set_focusable`, WS_EX_NOACTIVATE cleared in `detach`); Add to HUD gets
+  boxes for a web page and a folder/app (`PinInput`).
+- **Not built / left:** Mac Accessibility for the screen abilities; screen clicks on buy/send/delete stay refused
+  even after a yes (Hands' hard limit; sends/buys go through the website path, which asks); vision on the processor
+  is slow; Gmail reply-in-thread is left to browser_click/type (no dedicated ability); watch-and-learn replays only
+  what has names.
+- **Needs the owner's live test:** screen steps on real apps with qwen3:4b choosing abilities, vision speed and
+  eviction behavior with the voice brain loaded, Gmail / Calendar / Discord labels in the real pages, Recycle Bin
+  restore, the watch hooks, pointing with hands on screen, HUD typing.
+
