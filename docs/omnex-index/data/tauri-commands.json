@@ -1404,6 +1404,15 @@
   "async": true
  },
  {
+  "id": "tauri:camera::handsnap::handscreen_snap",
+  "name": "handscreen_snap",
+  "module": "camera::handsnap",
+  "file": "src-tauri/src/camera/handsnap.rs",
+  "registered": true,
+  "doc": "Snaps a window: `how` as in `snap_rect`, or \"restore\"; `area` is the monitor's work area (physical px).",
+  "async": true
+ },
+ {
   "id": "tauri:camera::models::camera_model",
   "name": "camera_model",
   "module": "camera::models",

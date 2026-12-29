@@ -6,6 +6,7 @@
 //   and the finger mouse stops; both come back as they were when it turns off (pauseOthers / restoreOthers).
 import { handPose, palmCenter, type HandPose, type P3 } from "../gestures.ts";
 import { cameraKey } from "../settings.ts";
+import type { FlickSens } from "./flick.ts";
 
 /** Both open hands held up (palms toward the camera, fingers up) for `holdMs`, roughly still. Fires once per hold;
  *  a short dropout keeps the hold; it fires again only after the hands change. */
@@ -123,10 +124,20 @@ export interface HandScreenCfg {
   feel: "fast" | "steady";
   /** Show the speed meter on screen while it's on. */
   meter: boolean;
+  /** How easily a flick counts. */
+  flickSens: FlickSens;
+  /** Flick up maximizes. */
+  flickUp: boolean;
+  /** Let go on a monitor's top edge, side or corner: full screen, half, quarter. */
+  edges: boolean;
+  /** A maximized window let go where it was grabbed goes back to full screen. */
+  inPlace: boolean;
+  /** A quick double pinch on a title bar toggles full screen. */
+  dblTitle: boolean;
 }
 
-export const DEFAULT_HANDSCREEN: HandScreenCfg = { gesture: true, autoOffSecs: 4, size: "medium", tap: true, flick: true, crush: true, resize: true, jump: true, sticky: true, feel: "fast", meter: false };
-export const HS_KEYS = ["gesture", "autoOffSecs", "size", "tap", "flick", "crush", "resize", "jump", "sticky", "feel", "meter"] as const;
+export const DEFAULT_HANDSCREEN: HandScreenCfg = { gesture: true, autoOffSecs: 4, size: "medium", tap: true, flick: true, crush: true, resize: true, jump: true, sticky: true, feel: "fast", meter: false, flickSens: "medium", flickUp: true, edges: true, inPlace: true, dblTitle: true };
+export const HS_KEYS = ["gesture", "autoOffSecs", "size", "tap", "flick", "crush", "resize", "jump", "sticky", "feel", "meter", "flickSens", "flickUp", "edges", "inPlace", "dblTitle"] as const;
 
 const flag = (v: string | undefined, d: boolean) => (v === "1" || v === "true" ? true : v === "0" || v === "false" ? false : d);
 
@@ -136,6 +147,7 @@ export function decodeHandScreen(raw: Record<string, string | undefined>): HandS
   const n = Number(r("autoOffSecs"));
   const sz = r("size");
   const feel = r("feel");
+  const fs = r("flickSens");
   return {
     gesture: flag(r("gesture"), d.gesture),
     autoOffSecs: r("autoOffSecs") && Number.isFinite(n) ? Math.max(2, Math.min(30, n)) : d.autoOffSecs,
@@ -148,6 +160,11 @@ export function decodeHandScreen(raw: Record<string, string | undefined>): HandS
     sticky: flag(r("sticky"), d.sticky),
     feel: feel === "fast" || feel === "steady" ? feel : d.feel,
     meter: flag(r("meter"), d.meter),
+    flickSens: fs === "low" || fs === "medium" || fs === "high" ? fs : d.flickSens,
+    flickUp: flag(r("flickUp"), d.flickUp),
+    edges: flag(r("edges"), d.edges),
+    inPlace: flag(r("inPlace"), d.inPlace),
+    dblTitle: flag(r("dblTitle"), d.dblTitle),
   };
 }
 

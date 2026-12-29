@@ -1,0 +1,92 @@
+<!-- title: src/lib/camera/handscreen/flick.ts | Flick up and down, measured per monitor -->
+<!-- title: src/lib/camera/handscreen/snapzone.ts | Edge drops, previews and the title bar band -->
+<!-- title: src/lib/camera/handscreen/engine.ts | Hands on screen engine -->
+<!-- title: src/lib/camera/handscreen/snapRun.ts | Snaps, flashes and the held window for voice -->
+<!-- title: src-tauri/src/camera/handsnap.rs | Maximize on a monitor, halves and quarters -->
+<!-- title: src/lib/voice/handsWindowCommands.ts | Voice for the held window -->
+<!-- title: src/components/camera/HandsSnapRow.tsx | Flick and full screen settings -->
+<h3>What it is and why</h3>
+<p>Hands on screen can now put a window back to full screen and flicks work. You reported two problems on December 29: getting a window full screen again after dragging it "feels impossible", and flicking "isn't very responsive". You approved the fix ("Yes fix and add").</p>
+<p>Full screen was hard because a grab un-maximizes the window and the hands move it directly, which skips the drag-to-the-top maximize Windows does for a mouse {R:src-tauri/src/camera/handscreen.rs}. There was no way to maximize by hand at all.</p>
+<p>Flicks were hard for four reasons. The flick was measured in desktop pixels, and your desktop is four monitors side by side, so a flick down needed about 2.4 screen heights a second. The camera's filled-in guesses during motion blur were left out. A flick only counted while the fingers stayed pinched. Only flick down did anything {INF}. The flick is now measured against the monitor's height, uses the guesses, and still counts when your fingers open as it ends {R:src/lib/camera/handscreen/flick.ts}. The rules are plain code. They use no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Flick a held window up to make it full screen. Flick it down to minimize it.</li>
+<li>Drag a window to the top of any monitor to make it full screen on that monitor.</li>
+<li>Drag it to a monitor's left or right edge for half of that monitor, or to a corner for a quarter.</li>
+<li>See an outline and a label of where it will go before you let go.</li>
+<li>Grab a full-screen window and let go where you grabbed it: it goes back to full screen.</li>
+<li>Double pinch a title bar to toggle full screen.</li>
+<li>Say "maximize", "half left", "half right" or "restore" while you hold a window, or just after.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Say "hands on".</li>
+<li>Pinch a window's title bar and hold the pinch. The window follows your hand.</li>
+<li>For full screen, move your hand to the top of a monitor. A dashed outline fills that monitor and says "Full screen". Open your fingers.</li>
+<li>For half a monitor, move to its left or right edge. Between two monitors, pause at the edge for a moment until the outline shows.</li>
+<li>To flick, flick your wrist up or down about an eighth of the screen, fast, and open your fingers as you finish. The window flashes and says "Flick: full screen" or "Flick: minimized".</li>
+<li>If you grabbed a full-screen window by mistake, open your fingers without moving. It goes back to full screen.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Flick, measured per monitor</b></td><td>Counts at 12% of the monitor's height within 200 ms, at 1.2 monitor heights a second or faster (medium). Mostly up or down: more up or down than sideways. Timed in ms, so it reads the same at 30 and 60 checks a second {R:src/lib/camera/handscreen/flick.ts}.</td><td>Flick a held window.</td></tr>
+<tr><td><b>Flick as you let go</b></td><td>A flick that ended up to 150 ms before the fingers were seen opening still counts. In the middle of a hold, a flick must be 1.4 times faster, so a brisk drag is not a flick {R:src/lib/camera/handscreen/engine.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Blur guesses</b></td><td>The tracker's guesses while the camera loses a fast hand count for the distance. At least two real sights must show half the move {R:src/lib/camera/handscreen/flick.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Flick up: full screen</b></td><td>Maximizes the window on the monitor it is on. Flick down still minimizes, and the window comes back where it was. A full-screen window minimized this way comes back full screen {R:src/lib/camera/handscreen/snapRun.ts}.</td><td>Flick up.</td></tr>
+<tr><td><b>Edge drops</b></td><td>Top band (60 px, or 6% of the monitor's height): full screen on that monitor. Side bands (40 px, or 2.5% of its width): half. Corners: a quarter. Sizes come from the work area, so the taskbar stays visible. On an edge between two monitors, the hand must slow under 300 px a second for 220 ms first {R:src/lib/camera/handscreen/snapzone.ts}.</td><td>Drag to an edge.</td></tr>
+<tr><td><b>Preview</b></td><td>A soft, dashed outline of the target with its name ("Full screen", "Left half", "Top-left quarter") on the hands overlay {R:public/hand-screen-overlay.js}.</td><td>Shown while dragging.</td></tr>
+<tr><td><b>Let go in place</b></td><td>A full-screen window you grab and let go within 40 px of the grab point, or within 250 ms, goes back to full screen {R:src/lib/camera/handscreen/engine.ts}.</td><td>Grab and let go.</td></tr>
+<tr><td><b>Double pinch the title bar</b></td><td>Two quick pinches (within 450 ms, 80 px apart) on the same title bar toggle full screen. The first pinch still clicks. Inside the page, and on the caption buttons, two pinches are two clicks {R:src/lib/camera/handscreen/snapzone.ts}.</td><td>Double pinch.</td></tr>
+<tr><td><b>Voice for the held window</b></td><td>"Maximize" (or "full screen"), "half left", "half right" and "restore" act on the window your hand holds or let go of in the last 8 seconds. Otherwise "maximize" means the window in front, as before {R:src/lib/voice/handsWindowCommands.ts}.</td><td>Say it while holding.</td></tr>
+<tr><td><b>Snaps in Windows</b></td><td>Moves the window onto the target monitor, then maximizes it there. Halves and quarters allow for the invisible border Windows draws around windows, so they line up with the screen edges {R:src-tauri/src/camera/handsnap.rs}.</td><td>Automatic.</td></tr>
+<tr><td><b>Put it back</b></td><td>After a snap, "put it back" makes the window normal size, then returns it to where it was {R:src/lib/camera/handscreen/undo.ts}.</td><td>Say "put it back".</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Flick sensitivity</td><td>Medium (low: 16% at 1.7 heights a second; high: 9% at 0.9)</td><td>Camera page, Gestures, Hands on screen</td></tr>
+<tr><td>Flick up maximizes</td><td>On</td><td>Same place, Full screen row</td></tr>
+<tr><td>Edge snapping</td><td>On</td><td>Same place, Full screen row</td></tr>
+<tr><td>Let go in place: back to full screen</td><td>On</td><td>Same place, Full screen row</td></tr>
+<tr><td>Double pinch title bar</td><td>On</td><td>Same place, Full screen row</td></tr>
+<tr><td>Flick to minimize</td><td>On (unchanged)</td><td>Same place, Actions row</td></tr>
+</tbody></table>
+<p>Changes apply the next time you turn Hands on screen on {R:src/lib/camera/handscreen/activate.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Say "hands on". Grab a window and drag it to the top of your second monitor. The outline should fill that monitor. Let go: the window should go full screen there.</li>
+<li>Grab the full-screen window and let go without moving. It should stay full screen.</li>
+<li>Grab it, move it down a little, then flick up and open your fingers. It should flash and go full screen.</li>
+<li>Flick a window down. It should minimize. Restore it from the taskbar: it should be where it was.</li>
+<li>Drag a window slowly from one monitor to the next without stopping. It should not snap. Pause at the edge between them: "Right half" or "Left half" should show.</li>
+<li>Double pinch a window's title bar. It should go full screen. Double pinch again: normal size.</li>
+<li>Hold a window and say "half left". It should fill the left half of its monitor.</li>
+</ol>
+<p>{AUTO} Tests cover the flick at 30 and 60 checks a second, the guesses, the sensitivity levels, the edge zones and the slow rule between monitors, letting go in place, the double pinch, the voice phrases and "put it back" {R:tests/ui/handsSnap.test.mjs} {R:tests/ui/handsSnapVoice.test.mjs}. On made-up camera replays through the real tracker, 109 of 120 wrist flicks counted (55 of 60 down, 54 of 60 up) (8 to 10% of the picture in 0.12 to 0.15 s, let go as they end or up to 80 ms later); slow and brisk vertical drags never counted {MEAS}. The old flick counted none of those replays {MEAS}. Rust tests cover the halves, quarters, the move onto the target monitor and the invisible border {R:src-tauri/src/camera/handsnap.rs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Everything here needs your live test with your camera and four monitors.</li>
+<li>A flick whose fingers open in the first half of the flick usually does not count.</li>
+<li>On a Mac, full screen, halves and quarters are plain moves and resizes, and "restore" does nothing.</li>
+<li>Windows running as administrator can't be snapped, as before.</li>
+<li>A double pinch on a browser's tab strip also toggles full screen {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Full screen by hand", "Drag to a monitor's top edge, or flick up, then open your fingers"],
+["Half or quarter", "Drag to a monitor's side or corner (pause between monitors)"],
+["Back to full screen", "Grab a full-screen window and let go without moving"],
+["Toggle full screen", "Double pinch a title bar"],
+["By voice", "Hold a window and say maximize, half left, half right or restore"]
+]</script>

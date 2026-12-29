@@ -10,6 +10,7 @@ import { addActions, type Step } from "./commands.ts";
 import { addCatalog, CATALOG, type CatalogEntry } from "./catalog.ts";
 import { handsLive } from "../argus/hands/live.ts";
 import { matchGame } from "../argus/hands/games.ts";
+import { hsWindowFirst } from "./handsWindowCommands.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey|ok|okay] [argus] ";
@@ -99,6 +100,8 @@ export function installArgusHands() {
     (s) => (s.action === "argus_hands" ? `Argus: ${s.args.op}${s.args.arg ? ` ${s.args.arg}` : ""}` : null),
     true,
   );
+  // Hands on screen: "maximize", "half left"… for the window a hand holds (only then; first of all).
+  addActions([], [hsWindowFirst], () => null, true);
   addCatalog(HANDS_GAMES);
   // Screen tasks go last of all, so every existing phrase keeps winning.
   addCatalog(HANDS_SCREEN);

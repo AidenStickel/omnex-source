@@ -115,6 +115,8 @@ pub struct MouseInfo {
     pub message: String,
     pub desk: Option<Rect>,
     pub screens: Vec<Rect>,
+    /// Each screen's work area (the taskbar left out), in the same order.
+    pub work: Vec<Rect>,
 }
 
 fn screens(app: &AppHandle) -> Vec<Rect> {
@@ -131,7 +133,8 @@ pub(crate) fn desk(app: &AppHandle) -> Option<Rect> {
 #[tauri::command]
 pub fn mouse_info(app: AppHandle) -> MouseInfo {
     let ok = platform::SUPPORTED;
-    MouseInfo { supported: ok, message: if ok { String::new() } else { NOT_SUPPORTED.into() }, desk: desk(&app), screens: screens(&app) }
+    let work = app.available_monitors().map(|ms| ms.iter().map(|m| Rect { x: m.work_area().position.x, y: m.work_area().position.y, w: m.work_area().size.width as i32, h: m.work_area().size.height as i32 }).collect()).unwrap_or_default();
+    MouseInfo { supported: ok, message: if ok { String::new() } else { NOT_SUPPORTED.into() }, desk: desk(&app), screens: screens(&app), work }
 }
 
 /// Arms (mouse mode on) or disarms (off: any held button is let go and the ring hides).

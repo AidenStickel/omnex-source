@@ -1,6 +1,7 @@
 // Camera page → Gestures → Hands on screen: glowing hands on every monitor that grab, move, resize, minimize and close
 // windows (spec 2026-12-27-jarvis-next.md, "Hands on screen"). Turn it on or off, see how each action works, and
-// choose what's allowed (tap, flick, fist-crush, resize), the hand size, the both-hands gesture and auto-off.
+// choose what's allowed (tap, flick, fist-crush, resize, full screen and edge snapping), the hand size, the both-hands
+// gesture and auto-off.
 import { lazy, Suspense, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../../lib/api";
@@ -13,12 +14,16 @@ import { Check, Panel, Row, Seg } from "./CamParts";
 import { setCamera } from "./useCamera";
 
 const HandsFpsRow = lazy(() => import("./HandsFpsRow"));
+const HandsSnapRow = lazy(() => import("./HandsSnapRow"));
 
 const HOW = [
   "Pinch (thumb + index) over a window and move: it follows your hand across all your monitors. Let go to drop it.",
   "Pinch on a browser's tabs to drag a tab out, like with the mouse.",
   "Pinch the same window with both hands, then pull apart or push together to resize it.",
-  "Grab a window and throw it down fast to minimize it.",
+  "Flick a held window down to minimize it, or up to make it full screen. Letting go as you flick is fine.",
+  "Drag a window to the top of any monitor for full screen, to a side for half, to a corner for a quarter. An outline shows where it goes; between two monitors, pause at the edge.",
+  "A full-screen window you grab and let go where it was goes back to full screen. A quick double pinch on a title bar toggles full screen.",
+  "While holding a window (or just after), say “maximize”, “half left”, “half right” or “restore”.",
   "Let go of a window while still sweeping sideways and it jumps to the next monitor.",
   "Make a fist over a window and hold it still for half a second to close it. With unsaved work it asks first: thumbs up saves, a fist closes (the app asks to save), an open hand cancels.",
   "A quick pinch clicks.",
@@ -139,6 +144,9 @@ export function HandScreenPanel() {
           <Check on={c.crush} label="Fist to close" onChange={(x) => set("crush", x)} />
         </span>
       </Row>
+      <Suspense fallback={null}>
+        <HandsSnapRow c={c} set={set} />
+      </Suspense>
       <Row label="How hands follow" sub="Fast keeps a dragged window right under your hand">
         <Seg<HandScreenCfg["feel"]> label="How hands follow" value={c.feel} options={[["fast", "Fast"], ["steady", "Steady"]]} onChange={(x) => set("feel", x)} />
       </Row>

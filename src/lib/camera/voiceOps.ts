@@ -119,6 +119,8 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       // Hands on screen: glowing hands on every monitor that move, resize, minimize and close windows.
       const r = await import("./handscreen/run");
       if (arg === "undo") return { say: await r.undoHand() };
+      // "Maximize", "half left"… for the window a hand holds (voice/handsWindowCommands.ts).
+      if (arg.startsWith("snap:")) return { say: await r.snapHeldWindow(arg.slice(5) as "max" | "left" | "right" | "restore") };
       if (arg === "setup") return { say: await r.setupHands("voice") };
       if (arg === "reset") return { say: r.resetHands() };
       return { say: arg === "off" ? await r.stopHandScreen("voice") : await r.startHandScreen("voice") };

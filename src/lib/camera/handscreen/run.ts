@@ -1,6 +1,7 @@
 // Hands on screen, running (main window; loaded on "hands on" or the both-hands gesture, never at start-up). The
 // vision loop hands every frame to handTick while it's on: each hand is mapped onto the monitors (geo.ts), the
-// engine (engine.ts) decides taps, grabs, resizes, flicks and crushes, Rust moves and closes the windows
+// engine (engine.ts) decides taps, grabs, resizes, flicks, edge drops and crushes, Rust moves, snaps and closes the
+// windows (snapRun.ts for the snaps)
 // (src-tauri/src/camera/handscreen.rs) and the click-through overlay that covers every monitor draws the glowing
 // hand skeletons (public/hand-screen-overlay.html). While it's on, camera gestures and the finger mouse pause
 // (activate.ts). Off: "hands off", no hands for a few seconds, the camera forced off, or a camera game starting.
@@ -26,6 +27,9 @@ import { dragCfg, lastPlan } from "./speed";
 import { FpsGovernor, fpsLine, fpsNote, setHsFpsCap, FPS_HIGH } from "./fps60";
 import type { Pt } from "../mouse/pointer";
 import { notePoint } from "./pointed";
+import { FLICK_SENS } from "./flick";
+import type { SnapKind } from "./snapzone";
+import { overlayParts, runMinimize, runSnap, snapHeld, track } from "./snapRun";
 
 export type HsSource = "voice" | "gesture" | "button";
 export type HsOff = HsSource | "auto" | "forced" | "game";
@@ -55,6 +59,8 @@ let cfg: HandScreenCfg = DEFAULT_HANDSCREEN;
 let mouse: MouseCfg = DEFAULT_MOUSE;
 let desk: Rect = FOUR_DESK;
 let screens: Rect[] = FOUR_MONITORS;
+/** The screens' work areas (the taskbar left out): edge drops fill these. */
+let work: Rect[] = [];
 let engine: HandScreenEngine | null = null;
 let mapper: HandMapper | null = null;
 const pinches = new PinchFilter();
@@ -157,6 +163,13 @@ function hoverFor(id: number, p: Pt, now: number): Win | null {
 // ---------- doing what the engine says ----------
 
 const placing = new Map<number, { busy: boolean; next: { rect: Rect; size: boolean } | null }>();
+/** Each window's grab or move still on its way: a snap or minimize waits for it (and drops a waiting move). */
+const inflight = new Map<number, Promise<unknown>>();
+function settled(id: number): Promise<unknown> {
+  const p = placing.get(id);
+  if (p) p.next = null;
+  return inflight.get(id) ?? Promise.resolve();
+}
 const waitGrab = new Set<number>();
 const refused = new Set<number>();
 
@@ -167,7 +180,7 @@ function place(id: number, rect: Rect, size: boolean) {
   if (p.busy) return void (p.next = { rect, size });
   p.busy = true;
   const q = p;
-  void invoke("handscreen_place", { id, x: rect.x, y: rect.y, w: rect.w, h: rect.h, size })
+  const pr = invoke("handscreen_place", { id, x: rect.x, y: rect.y, w: rect.w, h: rect.h, size })
     .catch((e) => {
       refused.add(id);
       note(errText(e));
@@ -178,6 +191,7 @@ function place(id: number, rect: Rect, size: boolean) {
       q.next = null;
       if (n && on) place(id, n.rect, n.size);
     });
+  inflight.set(id, pr);
 }
 
 /** Real-mouse steps (tap, tab drags) run one after another; a waiting drag is replaced by a newer one. */
@@ -231,15 +245,16 @@ function crush(win: Win, now: number) {
 
 function runOp(op: Op, now: number) {
   undos.note(op);
+  track(op);
   hsFlag.undo = undos.size > 0;
-  if (op.op === "place" || op.op === "minimize") handChanged();
+  if (op.op === "place" || op.op === "minimize" || op.op === "snap") handChanged();
   switch (op.op) {
     case "place":
       return place(op.id, op.rect, op.size);
     case "grab":
       waitGrab.add(op.id);
       refused.delete(op.id);
-      void invoke<Rect | null>("handscreen_grab", { id: op.id, x: Math.round(op.at.x), y: Math.round(op.at.y) })
+      inflight.set(op.id, invoke<Rect | null>("handscreen_grab", { id: op.id, x: Math.round(op.at.x), y: Math.round(op.at.y) })
         .then((r) => {
           if (r) engine?.rebase(op.id, r);
           else {
@@ -252,11 +267,12 @@ function runOp(op: Op, now: number) {
           undos.forget(op.id);
           note(errText(e));
         })
-        .finally(() => waitGrab.delete(op.id));
+        .finally(() => waitGrab.delete(op.id)));
       return;
     case "minimize":
-      void invoke("handscreen_minimize", { id: op.id, back: [op.back.x, op.back.y, op.back.w, op.back.h] }).catch((e) => note(errText(e)));
-      return;
+      return runMinimize(op, (t) => note(t), settled(op.id));
+    case "snap":
+      return runSnap(op, (t) => note(t), settled(op.id));
     case "crush":
       return crush(op.win, now);
     case "click":
@@ -286,6 +302,16 @@ export async function undoHand(): Promise<string> {
   hover.clear();
   if (on) note(msg, center(d.rect), 2500);
   else publish({ msg });
+  return msg;
+}
+
+/** "Maximize", "half left", "half right", "restore" by voice: the window a hand holds or just held. */
+export async function snapHeldWindow(kind: SnapKind | "restore"): Promise<string> {
+  if (!on || !engine) return "Hands on screen is off.";
+  const e = engine;
+  const msg = await snapHeld(kind, screens, work, (id) => (e.drop(id), settled(id)));
+  hover.clear();
+  publish({ msg });
   return msg;
 }
 
@@ -337,7 +363,8 @@ function frame(skel: { id: number; pts: Pt[] }[], views: HandView[], now: number
   const main = screens.find((s) => s.x <= 0 && s.y <= 0 && s.x + s.w > 0 && s.y + s.h > 0) ?? desk;
   const at = toUnit(desk, { x: main.x, y: main.y + main.h });
   const m = cfg.meter && meterLine ? { t: meterLine, x: r4(at.x), y: r4(at.y) } : null;
-  const state = { h, w, c, n: left, m };
+  const { p, fx } = overlayParts(views, unitRect);
+  const state = { h, w: [...w, ...fx], c, n: left, m, p };
   const json = JSON.stringify(state);
   if (json === lastJson) return;
   lastJson = json;
@@ -449,18 +476,21 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     if (lp.loopSettings()?.f.game) return "Not during a camera game.";
     // Turning on also turns the camera back on after a force-off (like "turn on the camera").
     if (stream.forcedOff()) stream.allowAgain();
-    const info = await invoke<{ supported: boolean; desk: Rect | null; screens: Rect[] }>("mouse_info").catch(() => null);
+    const info = await invoke<{ supported: boolean; desk: Rect | null; screens: Rect[]; work?: Rect[] }>("mouse_info").catch(() => null);
     if (!info?.supported) {
       publish({ msg: "Hands on screen works on Windows and Mac for now." });
       return "Hands on screen works on Windows and Mac for now.";
     }
     desk = info.desk ?? FOUR_DESK;
     screens = info.screens?.length ? info.screens : FOUR_MONITORS;
+    work = info.work ?? [];
     const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
     cfg = decodeHandScreen(raw);
     mouse = decodeMouse(raw);
-    engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize, jump: cfg.jump, sticky: cfg.sticky });
+    const { flickUp, edges, inPlace, dblTitle } = cfg;
+    engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, ...FLICK_SENS[cfg.flickSens], tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize, jump: cfg.jump, sticky: cfg.sticky, flickUp, edges, inPlace, dblTitle });
     engine.screens = screens;
+    engine.work = work;
     personal = loadPersonal();
     setup = null;
     applyHands();
@@ -584,7 +614,7 @@ export function handTick(i: TickIn) {
     views = out.views;
     // A window was just let go: what was under each hand before the hold is out of date.
     for (const id of held) if (!engine.holding(id)) (held.delete(id), hover.clear());
-    for (const x of ins) if (engine.holding(x.id)) held.add(x.id);
+    for (const x of ins) if (engine.holding(x.id)) (held.add(x.id), (hsFlag.heldAt = Date.now()));
   }
   publish({ hands: ins.length, left: ins.length ? cfg.autoOffSecs : auto.left(i.now, offMs) });
   frame(skel, views, i.now, ins.length ? 0 : auto.left(i.now, offMs));

@@ -1,6 +1,8 @@
 // Hands on screen overlay: draws what Rust passes in window.hs({ h, w, c, n }).
 // h: hands [{ p: [x0, y0, ... x20, y20] (0..1 of this window), s: state, g: fist progress 0..1, f: 1 just grabbed }]
-// w: windows to outline [{ x, y, w, h (0..1), k: "hover" | "grab" | "fist" | "lost" (held, hand out of view) }];
+// w: windows to outline [{ x, y, w, h (0..1), k: "hover" | "grab" | "fist" | "lost" (held, hand out of view) |
+//    "flick" (a flick just fired: a bright flash with its label t) }];
+// p: where a held window goes if let go now (an edge drop) [{ x, y, w, h, t: label }];
 // c: { m: text, x, y } or null;
 // n: seconds before it turns off with no hands (0 = hands in view); m: the speed meter { t, x, y } or null.
 // Between camera checks the joints and outlines are filled in at the screen's own rate (requestAnimationFrame): each
@@ -20,7 +22,7 @@
   var leftEl = document.getElementById("left");
   var meterEl = document.getElementById("meter");
   var W = 0, H = 0, dpr = 1;
-  var target = { h: [], w: [] };
+  var target = { h: [], w: [], p: [] };
   var cur = {};
   // Filling in: the share of what is left covered each refresh, and the time between checks (ms, followed). Chosen
   // on tests/ui/handsDraw.test.mjs.
@@ -90,7 +92,7 @@
       if (gaps.length === 3) every += (mid - every) * (mid > 90 ? 0.6 : 0.25);
     }
     lastAt = now;
-    target = { h: s.h || [], w: s.w || [] };
+    target = { h: s.h || [], w: s.w || [], p: s.p || [] };
     var keep = {};
     target.h.forEach(function (hd, k) {
       if (!hd.p || hd.p.length < 42) return;
@@ -147,6 +149,35 @@
     cx.restore();
   }
 
+  // The edge drop's preview: the area it will fill, softly filled, dashed, with its name in the middle.
+  function preview(r, box) {
+    var x = r.x * W, y = r.y * H, w = r.w * W, h = r.h * H;
+    cx.save();
+    cx.fillStyle = "rgba(47, 230, 255, 0.10)";
+    cx.fillRect(x + 6, y + 6, Math.max(0, w - 12), Math.max(0, h - 12));
+    cx.strokeStyle = "rgba(160, 248, 255, 0.9)";
+    cx.lineWidth = 3;
+    cx.setLineDash([14, 8]);
+    cx.shadowColor = CYAN;
+    cx.shadowBlur = 12;
+    cx.strokeRect(x + 6, y + 6, Math.max(0, w - 12), Math.max(0, h - 12));
+    cx.restore();
+    if (r.t) {
+      cx.save();
+      cx.font = "600 20px system-ui, sans-serif";
+      cx.textAlign = "center";
+      cx.textBaseline = "middle";
+      cx.lineWidth = 4;
+      cx.strokeStyle = "rgba(4, 18, 26, 0.9)";
+      cx.strokeText(r.t, x + w / 2, y + h / 2);
+      cx.fillStyle = "#dffaff";
+      cx.fillText(r.t, x + w / 2, y + h / 2);
+      cx.restore();
+    }
+    box = grow(box, x, y, 20);
+    return grow(box, x + w, y + h, 20);
+  }
+
   function draw() {
     raf = 0;
     var now = performance.now();
@@ -164,22 +195,28 @@
     if (dirty) cx.clearRect(dirty.x0, dirty.y0, dirty.x1 - dirty.x0, dirty.y1 - dirty.y0);
     var box = null;
     var moving = false;
+    for (var pi = 0; pi < target.p.length; pi++) box = preview(target.p[pi], box);
     for (var i = 0; i < target.w.length; i++) {
       var r = target.w[i];
       var a = cur["w" + (r.i != null ? r.i : i)];
       if (place(a)) moving = true;
       var x = a.at[0] * W, y = a.at[1] * H, w = a.at[2] * W, h = a.at[3] * H;
       cx.save();
-      cx.strokeStyle = r.k === "fist" ? "rgba(255, 170, 70, 0.95)" : r.k === "grab" ? "rgba(160, 248, 255, 0.95)" : r.k === "lost" ? "rgba(160, 248, 255, 0.6)" : "rgba(47, 230, 255, 0.7)";
-      cx.lineWidth = r.k === "hover" ? 2 : 3;
+      cx.strokeStyle = r.k === "fist" ? "rgba(255, 170, 70, 0.95)" : r.k === "grab" ? "rgba(160, 248, 255, 0.95)" : r.k === "flick" ? "rgba(235, 255, 255, 1)" : r.k === "lost" ? "rgba(160, 248, 255, 0.6)" : "rgba(47, 230, 255, 0.7)";
+      cx.lineWidth = r.k === "hover" ? 2 : r.k === "flick" ? 5 : 3;
       if (r.k === "hover") cx.setLineDash([10, 6]);
       if (r.k === "lost") cx.setLineDash([4, 8]);
       cx.shadowColor = CYAN;
-      cx.shadowBlur = r.k === "hover" ? 0 : 14;
+      cx.shadowBlur = r.k === "hover" ? 0 : r.k === "flick" ? 30 : 14;
       cx.strokeRect(x + 1.5, y + 1.5, Math.max(0, w - 3), Math.max(0, h - 3));
       cx.restore();
       box = grow(box, x, y, 20);
       box = grow(box, x + w, y + h, 20);
+      if (r.k === "flick" && r.t) {
+        label(r.t, x + w / 2, y + h / 2);
+        box = grow(box, x + w / 2 - 100, y + h / 2, 14);
+        box = grow(box, x + w / 2 + 100, y + h / 2, 14);
+      }
       if (r.k === "lost") {
         label(LOST, x + w / 2, y + 20);
         box = grow(box, x + w / 2 - 100, y + 20, 14);

@@ -112,7 +112,7 @@ pub fn restored_at(normal_w: i32, normal_h: i32, max: Rect, grab: (i32, i32), gr
     keep_on_desk(Rect { x, y, w: normal_w, h: normal_h }, desk, 120)
 }
 
-fn screens(app: &AppHandle) -> Vec<Rect> {
+pub(super) fn screens(app: &AppHandle) -> Vec<Rect> {
     app.available_monitors()
         .map(|ms| ms.iter().map(|m| Rect { x: m.position().x, y: m.position().y, w: m.size().width as i32, h: m.size().height as i32 }).collect())
         .unwrap_or_default()
@@ -266,7 +266,7 @@ pub async fn handscreen_input(app: AppHandle, op: String, x: i32, y: i32) -> App
 }
 
 #[cfg(windows)]
-mod platform {
+pub(super) mod platform {
     use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, HWND, LPARAM, POINT, RECT};
     use windows_sys::Win32::Graphics::Dwm::{DwmGetWindowAttribute, DWMWA_CLOAKED};
     use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
@@ -419,7 +419,12 @@ mod platform {
         Ok((h, i))
     }
 
-    fn denied() -> crate::error::AppError {
+    /// A checked window's handle (handsnap.rs snaps it).
+    pub fn handle(id: i64, screens: &[Rect]) -> AppResult<HWND> {
+        checked(id, screens).map(|(h, _)| h)
+    }
+
+    pub fn denied() -> crate::error::AppError {
         // SAFETY: reads this thread's last error code.
         if unsafe { GetLastError() } == 5 {
             super::err("That window runs as administrator, so Windows won't let Omnex move it.")

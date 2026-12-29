@@ -273,20 +273,20 @@ macro_rules! omnex_handlers {
                 voice_studio::vs_preview_fx, voice_studio::vs_preview_design, voice_studio::vs_check_recording, voice_studio::vs_make_voice,
                 voice_studio::vs_library_voices, voice_studio::vs_lines_library, voice_studio::vs_transcribe, voice_studio::vs_ai, voice_studio::vs_pick_folder,
                 voice_studio::vs_pick_file, voice_studio::vs_read_script, voice_studio::vs_open_folder, voice_studio::vs_export, voice_studio::vs_godot_check, voice_studio::vs_fx_data,
-            // Voice quality: the pronunciation list.
+            // Voice quality: pronunciations.
             voice_pron::voice_pronunciations_get, voice_pron::voice_pronunciations_save,
             // Downloads queue.
             dltrack::commands::downloads_list, dltrack::commands::downloads_control, dltrack::commands::downloads_pause_all,
             dltrack::commands::downloads_settings_set, dltrack::commands::downloads_clear, dltrack::commands::downloads_open_folder,
             dltrack::commands::downloads_begin, dltrack::commands::downloads_report, dltrack::commands::downloads_end,
-            // Companion: the desktop companion window.
+            // Companion window.
             lyrics::lyrics_now_playing, lyrics::lyrics_lookup, lyrics::lyrics_captions, spotify::spotify_call,
             companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
             companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
             // Companion 1d.
             companion::play::companion_windows, companion::play::companion_nudge, companion::play::companion_monitors, companion::play::companion_laser,
             companion::play::companion_overlay, companion::play::companion_save_photo, companion::play::companion_library_file,
-            // Companion desktop life and screen help.
+            // Companion desk life, screen help.
             companion::surfaces::companion_desk_wins, companion::surfaces::companion_win_rect, companion::surfaces::companion_screens,
             companion::screen_look::companion_screen_look,
             // Camera: files, models.
@@ -294,8 +294,8 @@ macro_rules! omnex_handlers {
             camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,
             // Camera: hands-free mouse.
             camera::mouse::mouse_info, camera::mouse::mouse_arm, camera::mouse::mouse_move, camera::mouse::mouse_button, camera::mouse::mouse_scroll, camera::mouse::mouse_ring, camera::mouse::mouse_snap,
-            camera::handscreen::handscreen_overlay, camera::handscreen::handscreen_frame, camera::handscreen::handscreen_arm, camera::handscreen::handscreen_at, camera::handscreen::handscreen_grab, camera::handscreen::handscreen_place, camera::handscreen::handscreen_minimize, camera::handscreen::handscreen_input,
-            // Phone: camera, check-ins, alerts.
+            camera::handscreen::handscreen_overlay, camera::handscreen::handscreen_frame, camera::handscreen::handscreen_arm, camera::handscreen::handscreen_at, camera::handscreen::handscreen_grab, camera::handscreen::handscreen_place, camera::handscreen::handscreen_minimize, camera::handscreen::handscreen_input, camera::handsnap::handscreen_snap,
+            // Phone camera, check-ins, alerts.
             camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
             // Smart gloves.
             gloves::gloves_status, gloves::gloves_set, gloves::gloves_pair, gloves::gloves_unpair, gloves::gloves_buzz,

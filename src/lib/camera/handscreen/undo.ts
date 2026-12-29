@@ -14,6 +14,8 @@ export interface Done {
   max: boolean;
   /** A hand changed its size (kept when a flick follows). */
   sized?: boolean;
+  /** Snapped to full screen, a half or a quarter: made normal size again first. */
+  snapped?: boolean;
 }
 
 export const KEPT = 10;
@@ -32,13 +34,14 @@ export class UndoList {
     if (op.op === "grab") {
       const w: Win = op.win;
       this.held.set(op.id, { id: op.id, title: w.title, what: "moved", rect: { x: w.x, y: w.y, w: w.w, h: w.h }, max: w.max });
-    } else if (op.op === "place" || op.op === "minimize") {
+    } else if (op.op === "place" || op.op === "minimize" || op.op === "snap") {
       const d = this.held.get(op.id);
       if (!d) return;
       if (!this.list.includes(d)) this.add(d);
       if (op.op === "minimize") d.what = "minimized";
-      else if (op.size) d.what = "resized";
-      if (op.op === "place" && op.size) d.sized = true;
+      else if (op.op === "snap" || op.size) d.what = "resized";
+      if (op.op === "snap") d.snapped = d.sized = true;
+      else if (op.op === "place" && op.size) d.sized = true;
     }
   }
 
@@ -67,6 +70,7 @@ export class UndoList {
 export function restoreCalls(d: Done): [string, Record<string, unknown>][] {
   if (d.what === "closed") return [];
   const out: [string, Record<string, unknown>][] = [];
+  if (d.snapped) out.push(["handscreen_snap", { id: d.id, how: "restore", area: null }]);
   if (d.what === "minimized") out.push(["pc_action", { kind: "window_id", args: { id: d.id, op: "restore" }, confirmed: true }]);
   if (d.max && d.title) {
     // Back onto its monitor (a half-size window in the middle of it), then maximized again.

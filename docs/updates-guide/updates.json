@@ -2,6 +2,15 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-29-flick-full-screen",
+      "date": "2026-12-29",
+      "title": "Hands on screen: flicks and full screen",
+      "summary": "Flicks measured per monitor and counted as you let go; flick up for full screen; drag to a monitor's top, side or corner for full, half or quarter with a preview; a full-screen window let go in place stays full screen; double pinch a title bar; say maximize, half left, half right or restore while holding.",
+      "part": "2026-12-29-flick-full-screen.html",
+      "commits": [],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
       "id": "2026-12-29-hands-60fps",
       "date": "2026-12-29",
       "title": "60 fps hand tracking",
