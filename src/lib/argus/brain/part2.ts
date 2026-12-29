@@ -17,6 +17,7 @@ import { POINT_OPS, pointOps } from "./point";
 import { pointHistory } from "../../camera/handscreen/pointed";
 import { WATCH_OPS, watchOps, type Watched } from "./watch";
 import { parseSkills, SKILLS_KEY, type SkillStep } from "./skills";
+import { installedHint, keysHint, tidyApps } from "./appHints";
 import { decodeBrain } from "./settings";
 
 type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
@@ -155,11 +156,24 @@ export function glanceOn(on: boolean): void {
   void glanceTick();
 }
 
-/** What Argus notices for this request (screen summary, clipboard), for the note next to the owner's words. */
-export async function part2Note(raw: Record<string, string>): Promise<string> {
+// ---------- app hints (Task 9): installed apps (read once) and the front app's shortcuts ----------
+let apps: string[] | null = null;
+function installed(): string[] {
+  if (!apps) {
+    apps = [];
+    void invoke<string[]>("argus_do", { op: "apps" }).then((n) => void (apps = tidyApps(n)), () => void (apps = null));
+  }
+  return apps;
+}
+
+/** What Argus notices for this request (screen summary, clipboard, app hints), for the note next to the owner's
+ *  words (never the system prompt). */
+export async function part2Note(raw: Record<string, string>, said: string): Promise<string> {
   const s = decodeBrain(raw);
   glanceOn(s.glance);
-  if (!s.glance) return "";
+  const hints = [installedHint(said, installed())];
+  if (s.screen) hints.push(keysHint(glance?.exe ?? (await invoke<{ exe: string }>("argus_do", { op: "aware.front" }).then((r) => r.exe, () => ""))));
+  if (!s.glance) return hints.filter(Boolean).join("\n");
   const clip = await invoke<{ text: string }>("argus_do", { op: "aware.clipboard" }).then((r) => r.text, () => "");
-  return awareNote(glance, clip, Date.now());
+  return [awareNote(glance, clip, Date.now()), ...hints].filter(Boolean).join("\n");
 }

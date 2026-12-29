@@ -10,6 +10,7 @@
 //! - aware.front / aware.glance / aware.clipboard / aware.selection / aware.recent: awareness (aware2.rs).
 //! - point.what / point.close / point.move / point.place: pointing + voice (point.rs).
 //! - watch.start / watch.finish / watch.state: watch and learn (watch.rs).
+//! - apps: the installed apps' names from the Start menu, for app hints.
 //!
 //! Windows only where it touches the desktop; elsewhere the ops say so. Anything named EverBetter is never listed.
 
@@ -162,6 +163,7 @@ pub async fn argus_do(app: AppHandle, op: String, args: Option<Value>) -> AppRes
         }
         "watch.finish" => blocking(|| super::watch::finish().map(|(steps, skipped)| json!({ "steps": steps, "skipped": skipped }))).await,
         "watch.state" => Ok(json!({ "watching": super::watch::watching() })),
+        "apps" => blocking(|| Ok(json!(crate::actions::start_menu_apps().into_iter().map(|(n, _)| n).filter(|n| !blocked(n)).collect::<Vec<_>>()))).await,
         "steam" => {
             use tauri_plugin_opener::OpenerExt;
             let uri = super::web2::steam_uri(&arg(&a, "what", 20), &arg(&a, "name", 80)).ok_or_else(|| err("That Steam page isn't on Argus's list."))?;

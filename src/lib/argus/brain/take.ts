@@ -225,7 +225,7 @@ export async function makeCtx(text: string, h: Host, s: BrainSettings, fast: str
   const smart = !!smartModel && smartModel !== fast;
   const startSmart = smart && pickBrain(text, { followUp: false }) === "smart";
   const facts = h.store.brain.facts ?? [];
-  const screen = (await within(part2Note(raw), 300)) ?? "";
+  const screen = (await within(part2Note(raw, text), 300)) ?? "";
   const po = { memories: relevant(text, mems, facts), context: awareLine(), proactive: proactiveOf(raw[PROACTIVITY_KEY]), hint: [o.hint, likely].filter(Boolean).join("\n") || undefined, persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart, screen };
   const system = brainSystem({ ...po, split: true });
   const note = brainNote(po);
