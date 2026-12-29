@@ -96,11 +96,14 @@ export function learn(runs: Done[], skills: Skill[], run: Done): { runs: Done[];
   return { runs: [...runs, run].slice(-MAX_RUNS), skills: made ? [...skills, made].slice(-MAX_SKILLS) : skills, made };
 }
 
+/** "do my …", "run the …": a skill's name with a verb in front (part 2, Task 8: skills learned by watching). */
+const VERB = /^(?:please )?(?:do|run|start|replay|play|go through|perform)\s+(?:my |the )?/;
+
 /** The skill a request fits, with its steps filled in. */
 export function matchSkill(said: string, skills: Skill[]): { skill: Skill; steps: SkillStep[] } | null {
-  const n = normSaid(said);
+  const n0 = normSaid(said);
   for (const s of skills) {
-    const m = toRegex(s.pattern).exec(n);
+    const m = toRegex(s.pattern).exec(n0) ?? toRegex(s.pattern).exec(n0.replace(VERB, ""));
     if (!m) continue;
     const fill = (v: unknown): unknown => (typeof v === "string" ? v.replace(/\{(\d+)\}/g, (_x, i) => m[Number(i)] ?? "") : v);
     return { skill: s, steps: s.steps.map((st) => ({ name: st.name, args: Object.fromEntries(Object.entries(st.args).map(([k, v]) => [k, fill(v)])) })) };

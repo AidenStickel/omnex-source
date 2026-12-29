@@ -3,6 +3,7 @@
 #![cfg_attr(not(windows), allow(dead_code, unused_imports))]
 
 pub mod brain2; // Brain part 2: one command for the brain's senses and hands (argus_do)
+pub mod watch; // Brain part 2: watch and learn (the owner's clicks and keys, by name; never passwords)
 pub mod point; // Brain part 2: pointing + voice (what's that, close this, put that there)
 pub mod aware2; // Brain part 2: clipboard, selected text, recent files, the light screen summary
 pub mod files2; // Brain part 2: files with undo (Recycle Bin only)

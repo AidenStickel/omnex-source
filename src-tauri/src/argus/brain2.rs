@@ -9,6 +9,7 @@
 //! - files.list / files.move / files.mkdir / files.recycle / files.restore: files with undo (files2.rs).
 //! - aware.front / aware.glance / aware.clipboard / aware.selection / aware.recent: awareness (aware2.rs).
 //! - point.what / point.close / point.move / point.place: pointing + voice (point.rs).
+//! - watch.start / watch.finish / watch.state: watch and learn (watch.rs).
 //!
 //! Windows only where it touches the desktop; elsewhere the ops say so. Anything named EverBetter is never listed.
 
@@ -155,6 +156,12 @@ pub async fn argus_do(app: AppHandle, op: String, args: Option<Value>) -> AppRes
             let sub = op[6..].to_string();
             blocking(move || super::point::point(&sub, &a)).await
         }
+        "watch.start" => {
+            let _ = app.state::<crate::storage::Db>().audit("argus.watch", "start");
+            blocking(|| super::watch::start().map(|_| json!({ "ok": true }))).await
+        }
+        "watch.finish" => blocking(|| super::watch::finish().map(|(steps, skipped)| json!({ "steps": steps, "skipped": skipped }))).await,
+        "watch.state" => Ok(json!({ "watching": super::watch::watching() })),
         "steam" => {
             use tauri_plugin_opener::OpenerExt;
             let uri = super::web2::steam_uri(&arg(&a, "what", 20), &arg(&a, "name", 80)).ok_or_else(|| err("That Steam page isn't on Argus's list."))?;

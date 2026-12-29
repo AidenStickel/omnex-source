@@ -15,6 +15,8 @@ import { FILE_OPS, filesOps, type Listing } from "./files";
 import { AWARE_OPS, awareNote, awareOps, glanceDue, type Glance } from "./aware";
 import { POINT_OPS, pointOps } from "./point";
 import { pointHistory } from "../../camera/handscreen/pointed";
+import { WATCH_OPS, watchOps, type Watched } from "./watch";
+import { parseSkills, SKILLS_KEY, type SkillStep } from "./skills";
 import { decodeBrain } from "./settings";
 
 type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
@@ -25,6 +27,8 @@ export interface Part2Host {
 }
 
 const IDLE_MS = 6000;
+/** Watched steps waiting for their name between "that's it" and "call it …". */
+const watchHold: { steps: SkillStep[] | null } = { steps: null };
 let idle = 0;
 let live: ScreenOps | null = null;
 const errText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
@@ -119,6 +123,16 @@ export function part2Ext(h: Part2Host): Ext {
   // Task 7: pointing + voice (the hand on camera, else the mouse cursor).
   const p = pointOps({ history: pointHistory, now: () => Date.now(), point: (op, args) => invoke<Record<string, unknown>>("argus_do", { op: `point.${op}`, args }) });
   for (const k of POINT_OPS) out[k] = safe(p[k]);
+  // Task 8: watch and learn (saved with part 1's skills; the settings API, never the database directly).
+  const wt = watchOps({
+    start: async () => void (await invoke("argus_do", { op: "watch.start" })),
+    finish: () => invoke<{ steps: Watched[]; skipped: number }>("argus_do", { op: "watch.finish" }),
+    skills: async () => parseSkills((await invoke<Record<string, string>>("settings_get_all").catch(() => ({} as Record<string, string>)))[SKILLS_KEY]),
+    save: async (list) => void (await invoke("settings_set", { key: SKILLS_KEY, value: JSON.stringify(list) })),
+    now: () => Date.now(),
+    hold: watchHold,
+  });
+  for (const k of WATCH_OPS) out[k] = safe(wt[k]);
   return out;
 }
 
