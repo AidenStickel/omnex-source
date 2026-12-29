@@ -103,7 +103,7 @@ test("connected: now playing with buttons, playlists, switches, the listening lo
   assert.ok(f.ops.some((o) => o.op === "log_clear"));
   assert.match(s.text(), /Cleared 7 songs from the listening log/);
   await s.click("Disconnect");
-  await settleUntil(() => /Create app/.test(s.text()));
+  await settleUntil(() => /Create app/.test(s.text()) && /Disconnected/.test(s.text()));
   assert.match(s.text(), /Disconnected/);
 });
 

@@ -151,9 +151,9 @@ function Connect(props: { c: ReturnType<typeof useSpotify> }) {
   const disconnect = async () => {
     await sp("disconnect").catch(() => {});
     await refresh();
+    setMsg("Disconnected. The sign-in was forgotten on this PC.");
     const { refreshStatus } = await import("../../lib/spotify/runtime");
     await refreshStatus();
-    setMsg("Disconnected. The sign-in was forgotten on this PC.");
   };
   if (st?.connected)
     return (
