@@ -317,3 +317,34 @@ test("meaning ladder: a new wording runs by meaning-match and says what it did; 
   assert.match(c.ui.reply, /Did you mean “nuke notepad”/);
   assert.equal(sent("voice3_close").length, 0);
 });
+
+test("Fast Brain: “stop listening” said into the room asks first; said to Argus it mutes; inside a sentence never", async () => {
+  const { c, say } = make();
+  await c.listen(false);
+  await say("I told him to stop listening to that song");
+  assert.equal(c.ui.muted, false);
+  await c.listen(false);
+  await say("Stop listening.");
+  assert.equal(c.ui.muted, false, "not said to Argus: no mute yet");
+  assert.equal(c.ui.ask?.question, "Stop listening?");
+  await say("yes");
+  assert.equal(c.ui.muted, true, "yes mutes");
+  c.unmute();
+  await c.listen(false);
+  await say("Argus, stop listening");
+  assert.equal(c.ui.muted, true, "said to Argus: mutes at once");
+});
+
+test("Fast Brain: his own sentence coming back through the mic is ignored; the owner over him is heard", async () => {
+  const { c, say, sent } = make();
+  await c.listen(false);
+  c.guard.spoke("The weather today is sunny with a high of seventy two.", performance.now());
+  c.segEcho = true;
+  await say("the weather today is sunny");
+  assert.equal(sent("voice_understand").length, 0, "his echo never reaches understanding");
+  assert.equal(sent("pc_action").length, 0);
+  assert.ok(LISTENING.has(c.ui.phase));
+  c.segEcho = true;
+  await say("open notepad");
+  assert.equal(sent("pc_action")[0]?.args.kind, "open_app", "the owner's own words still work");
+});

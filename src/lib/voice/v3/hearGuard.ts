@@ -90,6 +90,10 @@ export class EchoMemory {
   clear() {
     this.list = [];
   }
+  /** What was said and is still kept (Fast Brain step 1: the echo words test, bargeIn.ts ownWords). */
+  recent(now: number): string[] {
+    return this.list.filter((e) => e.until > now).map((e) => e.text);
+  }
 }
 
 /** The mic limiter's curve: unchanged below 0.7, then a smooth bend that never passes 1. Input domain ±2 (the

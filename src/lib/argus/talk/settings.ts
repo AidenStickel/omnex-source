@@ -149,7 +149,7 @@ export const TALK_DEFAULTS: TalkSettings = {
   units: "f",
   location: "",
   convo: true,
-  convoSecs: 8,
+  convoSecs: 30,
   ownerOnly: true,
   ownerMatch: 0.5,
   whisper: true,

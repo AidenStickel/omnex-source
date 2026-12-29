@@ -24,6 +24,8 @@ import { logFail, logOk, noteClip, speakStart } from "./v3/turnLog";
 import { quietNow } from "./v3/quiet";
 import { meterTone, speechLevel } from "./v3/speechMeter";
 import { bargeLevel } from "../argus/talk/barge";
+import { BargeWatch, inEchoWindow, ownWords } from "./v3/bargeIn";
+import { stopCheck } from "./v3/stopGuard";
 import { speakableText } from "./speakable";
 import { appNames, hearText, hearingVocab } from "./v3/backend";
 import { BrainStore } from "./v3/brainStore";
@@ -44,7 +46,6 @@ import { bindFactHooks } from "./v3/factHooks";
 import { warmHomeAi } from "./v3/warmAi";
 import { switchOn } from "./v3/switches";
 import { addCorrection, learnLink, markWrong, recordEvent } from "./v3/learning";
-import { offerRoutine } from "./v3/routineOffer";
 import { LiveWords } from "./v3/live";
 import { Mic, micError } from "./v3/mic";
 import { resolve, type Decision } from "./v3/resolve";
@@ -114,6 +115,9 @@ export class VoiceController {
   barges = 0;
   /** This command was said to Argus: after the wake phrase, with his name, or typed (v3/stopGuard.ts). */
   addressed = false;
+  /** Talking over Argus, and whether the speech being heard began while he spoke (v3/bargeIn.ts). */
+  private bw = new BargeWatch();
+  private segEcho = false;
   private noFollow = false;
   endConversation = () => void (this.noFollow = true);
 
@@ -452,17 +456,20 @@ export class VoiceController {
     const ev = this.vad.push(this.speaking ? bargeLevel(level, speechLevel()) : level, now);
     if (ev === "start") {
       this.seg = [...this.preroll];
+      this.segEcho = inEchoWindow(this.speaking, this.echoUntil - 200, now);
       this.timer("command", null);
-      // Barge-in: talking over Omnex stops it at once.
-      if (this.speaking) (this.barges++, this.stopSpeaking());
       this.startLive(phase);
     } else if (this.seg) {
       this.seg.push(samples);
       if (this.live) this.live.push(downsample(samples, this.mic.rate, 16000));
     }
+    // Barge-in: only speech clearly louder than his own echo for 180 ms stops him, at once; the rest is his echo.
+    if (!this.speaking) this.bw.reset();
+    else if (this.bw.push(level, speechLevel(), now)) (this.barges++, (this.segEcho = false), this.stopSpeaking());
     if (ev === "end" && this.seg) {
       const s = concat(this.seg);
       this.seg = null;
+      if (this.speaking) return void this.live?.cancel();
       void this.onSegment(s, phase === "wake" ? "wake" : phase === "working" || phase === "speaking" ? "command" : phase);
     } else if (ev === "cancel") {
       this.seg = null;
@@ -626,7 +633,8 @@ export class VoiceController {
       return void this.idle(true);
     }
     // Our own voice coming back through the speakers is not a command.
-    if (performance.now() < this.lastSpoken.until && isEcho(text, this.lastSpoken.text)) return void this.idle(true);
+    const now = performance.now(), echo = (now < this.lastSpoken.until && isEcho(text, this.lastSpoken.text)) || (!woke && this.segEcho && ownWords(text, [...this.guard.echo.recent(now), this.lastSpoken.text]));
+    if (echo) return void (mode === "ask" || mode === "confirm" || mode === "slot" ? this.listenForReply(mode) : this.idle(true));
     // Older echoes, whisper's inventions on silence, letter soup (v3/hearGuard.ts).
     if (this.guard.blocks(text, mode !== "ask" && mode !== "confirm" && mode !== "slot", performance.now())) return void this.idle(true);
     // An answer ("yes", a detail) isn't the command: the run log and Repeat keep the words of the command.
@@ -659,13 +667,15 @@ export class VoiceController {
 
   /** A command: decide, then run, ask, or say it isn't one. */
   private async command(text: string) {
-    if (isWrong(text) && this.lastRun && Date.now() - this.lastRun.at < 60000) return void this.wrong(text);
+    if (isWrong(text) && this.lastRun && Date.now() - this.lastRun.at < 60000) return void import("./v3/wrongAsk").then((m) => m.wrongAsk(this as never, text));
     const d = this.decide(text);
     if (this.convo && (await this.convo.take(text, d))) return;
     this.timings.via = d.kind === "run" ? d.via : "";
     if (d.kind === "correction") return void this.corrected(d.meant);
     if (d.kind === "run") {
       this.againCount = 0;
+      // "Stop listening" mutes only when said to Argus; otherwise he asks first (v3/stopGuard.ts).
+      if (stopCheck(d.steps, text, this.addressed) === "ask") return void this.askFor("Stop listening?", YES_NO, opt([["yes", "Yes"], ["no", "No"]]), (id) => void (id === "yes" ? this.plan(d.steps, "") : this.idle(true)));
       noteCommand(text);
       if (d.picked) this.say(d.picked);
       return void this.plan(d.steps, "");
@@ -696,21 +706,6 @@ export class VoiceController {
     this.lastHeard = meant;
     this.set({ heard: meant });
     await this.command(meant);
-  }
-
-  /** "wrong" / "undo" right after a command: undo it, ask what was meant, learn the answer (v3/watch.ts). */
-  private async wrong(text: string) {
-    const said = this.prevHeard;
-    const last = this.lastRun!;
-    this.lastRun = null;
-    if (!/undo/.test(text)) this.store.update((b) => markWrong(b, last.id, ""));
-    const r = await this.undoLast();
-    return this.askFor(`${r === "Undone." ? "Undone. " : ""}What did you mean?`, [], [], () => this.idle(true), (more) => {
-      if (yesNo(more) === "no") return void (this.set({ reply: "Okay." }), this.idle(true)), true;
-      if (this.decide(more).kind === "run") this.store.update((b) => markWrong(addCorrection(b, said, more, "fix"), last.id, more));
-      void this.command(more);
-      return true;
-    });
   }
 
   /** The ✗ next to the last action, with what was meant (empty = just wrong). */
@@ -1077,7 +1072,7 @@ export class VoiceController {
     if (reply && (speakAnyway || (this.prefs.replies !== "silent" && !steps.every((s) => actionDef(s.action)?.pc || s.action === "open_page")))) this.say(reply);
     else this.sound("ok");
     if (follow && this.engines.speaking !== "off" && token === this.token) void this.followAnswer(before?.lastId ?? null, token);
-    if (finish && !(await offerRoutine(this as never))) void this.idle(true);
+    if (finish && !(await import("./v3/routineOffer").then((m) => m.offerRoutine(this as never)))) void this.idle(true);
   }
 
   /** The readout, the mistake log, favorites and routines. */

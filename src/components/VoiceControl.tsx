@@ -12,7 +12,6 @@ import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type Voic
 import { VOICE_DRAFT, VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
-import { startPhoneVoice } from "../lib/voice/phoneBridge";
 import { startTriggers } from "../lib/voice/triggers";
 import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
 import { reopenMics, rerouteMics } from "../lib/voice/v3/mic";
@@ -106,7 +105,13 @@ export function VoiceControl(props: { page: string }) {
 
   useEffect(() => ctl.subscribe(setUi), [ctl]);
   // Phone voice update: "Hey Omnex" from the phone runs here too (phone_voice.rs → phoneBridge.ts).
-  useEffect(() => startPhoneVoice(() => ctl.host, () => ctl.ui.macros), [ctl]);
+  // Loaded after start-up (Fast Brain step 1 needed the start-up room).
+  useEffect(() => {
+    let stop: (() => void) | null = null;
+    let gone = false;
+    void import("../lib/voice/phoneBridge").then((m) => void (!gone && (stop = m.startPhoneVoice(() => ctl.host, () => ctl.ui.macros)))).catch(() => {});
+    return () => void ((gone = true), stop?.());
+  }, [ctl]);
   useEffect(() => () => ctl.shutdown(), [ctl]);
   // The Downloads tracker: "LM Studio finished downloading" in your voice (a switch on the Voice page).
   useEffect(() => {
