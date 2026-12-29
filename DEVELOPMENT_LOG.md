@@ -1,3 +1,13 @@
+## 2026-12-29 01:35 — Brain part 1 + speed fix, HUD hearing fix, brain part 2, Justin on demand; main merged + tagged (Claude, account 1)
+
+- Argus brain part 1 (understand then act, memory, knowledge + offline Wikipedia, background jobs, panels in two columns, HUD behind windows, HUD edit) merged and installed; settings tuned (reply voice Auto, wake phrase Hey Argus).
+- Brain speed fix (e7fc0e3): same system prompt + ability list every request (changes in a note next to the words), no second pass for one clear action, warm-up. Measured 19 s -> 1.5 s per step.
+- HUD hearing fix (9993e45): "hard on"/"hot on"/"head on" -> HUD on/off; HUD and Argus boosted in the recognizer.
+- Brain part 2 (d9d1c5e): screen reader and hands, local vision qwen2.5vl:3b (3.2 GB, downloaded), computer-use loop, websites via the Chrome bridge, files with undo, awareness, pointing + voice, watch and learn, app hints, HUD typing.
+- Justin on demand (1b2b45c): voice-copy model unloads after 5 idle min (~1.9 GB VRAM), loads on demand, set lines cached on disk.
+- GitHub: PR #1 merged into main, tag stable-2026-12-29; AidenStickel/Omnex made private (owner); omnex-source stays public. Pipeline never-downgrade guard added.
+- Checks each step: npm build (start-up 1498/1500 KB), cargo test 1613, clippy clean, related UI tests.
+
 ## 2026-12-28 18:55 — Mac hand control, Code progress card, 32k context; handoff (Claude, account 1)
 
 - Merged auto, auto-mute, auto-voice into overhaul (25 worker commits, no conflicts). `auto` fast-forwarded to f6a76e9.

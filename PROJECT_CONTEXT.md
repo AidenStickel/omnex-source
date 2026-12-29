@@ -2,11 +2,12 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-28 18:55: main Omnex = f6a76e9; handoff written)
+## Resume here (updated 2026-12-29 01:35: main Omnex = 1b2b45c; owner shut Omnex down for the night)
 
-1. **Read `HANDOFF_NOW.md` first** (or type `/handoff resume`). Four owner questions are open there: Argus hearing test result, wake phrase "Hey Argus", the cut-off Code menu, pocketing the Mark-LVIII ideas.
-2. **New today:** Mac hand control (Intel Mac build in Versions, untested on hardware), Code page progress card + home-model label, Ollama 32k context, worker branches merged, `auto` fast-forwarded to f6a76e9.
-3. **Rules and gotchas:** `HANDOFF_NOW.md`; earlier ones in `docs/handoffs/`.
+1. Owner tests: brain part 1 (docs/Omnex_Argus_Brain_Test_List.pdf), part 2 (docs/Omnex_Argus_Brain_Part2_Test_List.pdf), Justin on demand (Voice -> Speaking status line).
+2. Open owner choices: Unfiltered chat mode (chat only; ask before the model download), hearing on the processor (test first), offline library set (Essentials ~60 GB / Coder ~140 GB), rename old files with "jarvis" in their names (public repo).
+3. Next build: Hearing & Voice Lab (memory omnex-decisions-jarvis-brain.md, hearing section). GPU: owner chose an RX 7900 XT; retune when installed (memory omnex-gpu-plan-7900xt.md).
+4. Rules: install each finished build (backup -> close -> install -> reopen) and tell the owner (memory feedback-install-each-update.md); handoff at 98% weekly.
 
 ### Older (2026-12-28 05:20): main Omnex = 61fcce8, pipeline restarted
 
