@@ -26,6 +26,7 @@ import { meterTone, speechLevel } from "./v3/speechMeter";
 import { bargeLevel } from "../argus/talk/barge";
 import { BargeWatch, inEchoWindow, ownWords } from "./v3/bargeIn";
 import { stopCheck } from "./v3/stopGuard";
+import { replyMode } from "./v3/replyVoice";
 import { speakableText } from "./speakable";
 import { appNames, hearText, hearingVocab } from "./v3/backend";
 import { BrainStore } from "./v3/brainStore";
@@ -1168,7 +1169,7 @@ export class VoiceController {
     speakStart();
     meterTone(tone); // the hologram companion shows the tone as speed and intensity
     // A slow main voice (Orpheus, Chatterbox) reads answers; quick replies stay on Kokoro when that's on.
-    const mode = replyEngine({ speaking: this.engines.speaking, long: long || (main && this.sp.preparedMain(t, tone)), fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
+    const mode = replyMode(replyEngine({ speaking: this.engines.speaking, long: long || (main && this.sp.preparedMain(t, tone)), fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice }), long || main, !!this.env.naturalVoice);
     if (this.pendingNotice) {
       t = `${this.pendingNotice} ${t}`;
       this.pendingNotice = null;

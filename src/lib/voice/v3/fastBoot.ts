@@ -3,11 +3,13 @@
 import { api } from "../../api";
 import { VOICE_PREFS_CHANGED } from "../engines";
 import { WAKE_KEY, wakeMigration } from "./wakeMove";
+import { REPLY_VOICE_KEY, setReplyVoice } from "./replyVoice";
 
 let busy = false;
 let fastModel = "";
 export async function startFastBrain(raw: Record<string, string>, ctl?: unknown): Promise<void> {
   void import("../fastBrainCommands").then((m) => m.installFastBrain()).catch(() => {});
+  setReplyVoice(raw[REPLY_VOICE_KEY]);
   // Always warm, and back after an Ollama restart or a stalled microphone (stallWatch.ts).
   fastModel = (raw["device.voice.localModel"] ?? "").startsWith("ollama::") ? raw["device.voice.localModel"].slice(8) : "";
   if (ctl) void Promise.all([import("./stallWatch"), import("./warmAi")]).then(([s, w]) => s.startStallWatch(ctl, () => fastModel, w.warmNow)).catch(() => {});

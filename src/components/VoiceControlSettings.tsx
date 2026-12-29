@@ -7,6 +7,7 @@ import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import { parseMacros, type Macro } from "../lib/voice/smart";
 import { BRITISH_ASSISTANT_FALLBACK_ID, BRITISH_ASSISTANT_ID, ORPHEUS_FALLBACK_URL, ORPHEUS_URL } from "../lib/voice/library";
 import { VoiceLibrary } from "./VoiceLibrary";
+import { ReplyVoiceRow } from "./voice/ReplyVoiceRow";
 
 const PronunciationList = lazy(() => import("./voice/PronunciationList").then((m) => ({ default: m.PronunciationList })));
 
@@ -256,6 +257,7 @@ export function VoiceControlSettings(props: { parts?: VoiceCardPart[] } = {}) {
           Use a fast voice for quick replies <span className="muted small">· with Orpheus or Chatterbox (realistic, a few seconds per reply), Kokoro says short replies at once and your chosen voice reads answers aloud. If the speech server isn't running, Kokoro speaks and Omnex says so once.</span>
         </span>
       </label>
+      {p.speaking === "server" && <ReplyVoiceRow />}
       <VoiceLibrary prefs={p} onUsed={(patch) => { setP({ ...p, ...patch }); if (patch.serverUrl) { setSrvUrl(patch.serverUrl); void checkServer(patch.serverUrl); } }} />
       </>)}
 
