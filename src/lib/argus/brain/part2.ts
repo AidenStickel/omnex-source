@@ -10,6 +10,7 @@ import type { Obs } from "../hands/plan";
 import { handsLive } from "../hands/live";
 import { screenOps, type ScreenDeps, type ScreenOps } from "./screen";
 import { visionOps, type FoundPoint, type LookAnswer } from "./vision";
+import { WEB_OPS, webOps } from "./web";
 import { decodeBrain } from "./settings";
 
 type Ext = Record<string, (a: Args) => Promise<AbilityResult>>;
@@ -86,5 +87,14 @@ export function part2Ext(h: Part2Host): Ext {
   const v = visionOps({ look, find }, s.vision);
   out.look_at_screen = safe(v.look_at_screen);
   out.find_on_screen = safe(v.find_on_screen);
+  // Task 4: websites in the owner's signed-in Chrome, and the accounts he named.
+  const w = webOps({
+    web: (op, args) => invoke<Record<string, unknown>>("argus_do", { op: `web.${op}`, args }),
+    confirm: h.confirm,
+    steam: async (what, name) => void (await invoke("argus_do", { op: "steam", args: { what, name } })),
+    sleep: (ms) => new Promise((r) => window.setTimeout(r, ms)),
+    now: () => new Date(),
+  });
+  for (const k of WEB_OPS) out[k] = safe(w[k]);
   return out;
 }

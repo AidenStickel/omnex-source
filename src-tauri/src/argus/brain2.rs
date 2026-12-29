@@ -5,12 +5,13 @@
 //!   window's controls with UI Automation (hands_uia.rs). Clicking and typing go through Argus Hands
 //!   (`argus_hands_act`: its banner, its stop keys and its hard limits apply).
 //! - look / find: the local vision model on a picture of the window in front (vision.rs), only when names can't help.
+//! - web.open / web.read / web.act, steam: websites in the owner's signed-in Chrome (web2.rs) and Steam's own pages.
 //!
 //! Windows only where it touches the desktop; elsewhere the ops say so. Anything named EverBetter is never listed.
 
 use serde::Serialize;
 use serde_json::{json, Value};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use super::hands_uia as uia;
 use crate::error::{AppError, AppResult};
@@ -124,6 +125,16 @@ pub async fn argus_do(app: AppHandle, op: String, args: Option<Value>) -> AppRes
         }
         "look" => super::vision::look(&app, &arg(&a, "question", 300), false, arg(&a, "area", 10) == "screen").await.map_err(err),
         "find" => super::vision::look(&app, &arg(&a, "what", 120), true, false).await.map_err(err),
+        "web.open" | "web.read" | "web.act" => {
+            let real = app.state::<crate::storage::Db>().setting_get(super::web2::REAL_WORLD_KEY).ok().flatten().unwrap_or_else(|| "checkout".into());
+            super::web2::web(&op[4..], &a, &real).await.map_err(err)
+        }
+        "steam" => {
+            use tauri_plugin_opener::OpenerExt;
+            let uri = super::web2::steam_uri(&arg(&a, "what", 20), &arg(&a, "name", 80)).ok_or_else(|| err("That Steam page isn't on Argus's list."))?;
+            app.opener().open_url(uri, None::<&str>).map_err(|e| err(e.to_string()))?;
+            Ok(json!({ "ok": true }))
+        }
         _ => Err(err("Unknown request.")),
     }
 }

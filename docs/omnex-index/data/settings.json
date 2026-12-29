@@ -1555,6 +1555,17 @@
   "device": false
  },
  {
+  "id": "setting:device.argus.brain.realWorld",
+  "key": "device.argus.brain.realWorld",
+  "field": "REAL_WORLD_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/argus/web2.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.brain.visionPlace",
   "key": "device.argus.brain.visionPlace",
   "field": "PLACE_KEY",
