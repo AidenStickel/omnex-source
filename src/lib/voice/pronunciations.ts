@@ -65,3 +65,24 @@ export function applyPronunciations(text: string, words: Record<string, string>)
   for (const [k, v] of rules) out = out.replace(new RegExp(`(?<![A-Za-z0-9])${escape(k.trim())}(?![A-Za-z0-9])`, "gi"), () => v);
   return out;
 }
+
+// The list as last read, so the reading rules leave its words alone and the quick voice can use it too.
+let known: Record<string, string> = {};
+let readAt = 0;
+export const knownWords = (): Record<string, string> => known;
+export function setKnownWords(words: Record<string, string>): void {
+  known = words;
+  readAt = Date.now();
+}
+/** Reads the saved list again when it is older than a minute (it can be edited in Settings). */
+export function refreshWords(): void {
+  if (typeof window === "undefined" || Date.now() - readAt < 60_000) return;
+  readAt = Date.now();
+  void import("@tauri-apps/api/core")
+    .then(({ invoke }) => invoke<{ words: Record<string, string> }>("voice_pronunciations_get"))
+    .then((r) => setKnownWords(r.words))
+    .catch(() => {});
+}
+
+/** For voices that don't read the list themselves (the quick voice, this computer's voice). */
+export const quickSay = (text: string): string => applyPronunciations(text, known);
