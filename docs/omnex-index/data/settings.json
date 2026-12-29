@@ -4575,6 +4575,17 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.hudLayout",
+  "key": "device.argus.hudLayout",
+  "field": "HUD_LAYOUT_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/hud/edit.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.newsSeenAt",
   "key": "device.argus.newsSeenAt",
   "field": "NEWS_SEEN_KEY",

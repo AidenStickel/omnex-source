@@ -130,6 +130,8 @@ export async function hudShow(on: boolean): Promise<boolean> {
       const act = e.payload?.action ?? "";
       if (act === "off") void hudShow(false);
       else if (act.startsWith("sp:")) void import("../../spotify/runtime").then((m) => m.cardAction(act.slice(3))).then(() => push()).catch(() => {});
+      // A HUD widget's button (lib/argus/hud/edit.ts): the same as saying it.
+      else if (act.startsWith("do:")) void ctl?.handleTyped(act.slice(3).slice(0, 200));
       else void push();
     });
     stops = [() => void closed.then((f) => f()), () => void ask.then((f) => f())];

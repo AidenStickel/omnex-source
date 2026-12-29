@@ -89,6 +89,15 @@
   "doc": "argus-hud-edit\";"
  },
  {
+  "id": "event:omnex://argus-hud-layout",
+  "name": "omnex://argus-hud-layout",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/hud/edit.ts"
+  ],
+  "doc": "Main window → HUD window: the layout setting changed (read it again)."
+ },
+ {
   "id": "event:omnex://argus-move",
   "name": "omnex://argus-move",
   "kind": "Tauri event (between windows and the backend)",

@@ -11,6 +11,9 @@ import { CardBody } from "../../../companion/HudCards";
 import { HudStore, HUD_EVENT, cleanPanel, type Panel } from "../../../lib/argus/talk/hud";
 import type { Scr } from "../../../lib/argus/talk/monitors";
 import { HUD_ASK_EVENT, HUD_DATA_EVENT, clockParts, emptySnapshot, hudLayout, motionOf, phaseLine, songTime, visiblePanels, whenLine, type HudPanel, type HudSnapshot, type Placed } from "../../../lib/argus/hud/model";
+import { api } from "../../../lib/api";
+import { addWidget, emptyLayout, encodeLayout, HUD_LAYOUT_EVENT, HUD_LAYOUT_KEY, movePiece, parseLayout, posKey, removePiece, type HudLayoutState, type Widget } from "../../../lib/argus/hud/edit";
+import { EditBar, Piece, WIDGET_ACTION } from "./HudEdit";
 import "../../../companion/hudPanels.css";
 import "./hudWindow.css";
 
@@ -155,7 +158,12 @@ function PanelView(props: { panel: HudPanel; s: HudSnapshot; now: number; cards:
 }
 
 /** The whole HUD: one layer per monitor. `initial` lets the screen test draw it without Tauri. */
-export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapshot; cards?: Panel[]; now?: number } }) {
+const PANELS = new Set<string>(["clock", "rings", "song", "system", "tasks", "calendar", "cards", "weather"]);
+const EDIT_EVENT = "omnex://argus-hud-edit";
+
+export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapshot; cards?: Panel[]; now?: number; edit?: boolean; layout?: HudLayoutState } }) {
+  const [edit, setEdit] = useState(props.initial?.edit ?? false);
+  const [lay, setLay] = useState<HudLayoutState>(props.initial?.layout ?? emptyLayout());
   const [scr, setScr] = useState<Screens>(props.initial?.screens ?? { screens: [[0, 0, window.innerWidth, window.innerHeight]], main: 0 });
   const [snap, setSnap] = useState<HudSnapshot>(props.initial?.snap ?? emptySnapshot());
   const cards = useRef(new HudStore());
@@ -177,6 +185,10 @@ export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapsh
       tick((x) => x + 1);
     });
     void emit(HUD_ASK_EVENT, {}).catch(() => {});
+    const loadLay = () => void api.settingsAll().then((r) => setLay(parseLayout(r[HUD_LAYOUT_KEY]))).catch(() => {});
+    loadLay();
+    const ed = listen<{ on?: boolean }>(EDIT_EVENT, (e) => setEdit(!!e.payload?.on));
+    const ly = listen(HUD_LAYOUT_EVENT, loadLay);
     // Every second: the clock and the cards' fades; ~8 times a second: clicks reach only the HUD's own buttons.
     const t1 = window.setInterval(() => (cards.current.prune(Date.now()), tick((x) => x + 1)), 1000);
     let through = true;
@@ -190,6 +202,8 @@ export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapsh
     return () => {
       void d.then((f) => f());
       void c.then((f) => f());
+      void ed.then((f) => f());
+      void ly.then((f) => f());
       window.clearInterval(t1);
       window.clearInterval(t2);
     };
@@ -197,14 +211,25 @@ export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapsh
 
   const now = props.initial?.now ?? Date.now();
   const screens = scr.screens.map(toScr);
-  const placed = hudLayout(screens, scr.main, visiblePanels(snap, cards.current.list.length));
+  const placed = hudLayout(screens, scr.main, visiblePanels(snap, cards.current.list.length)).filter((p) => !lay.removed.includes(p.panel));
+  const save = (next: HudLayoutState) => {
+    setLay(next);
+    void api.settingsSet(HUD_LAYOUT_KEY, encodeLayout(next)).catch(() => {});
+  };
   const reduce = typeof document !== "undefined" && document.documentElement.dataset.motion === "reduce";
   const motion = motionOf(snap.motion, reduce);
   const act = (a: string) => {
-    if (a === "off" || a.startsWith("sp:")) return void emit(HUD_ASK_EVENT, { action: a }).catch(() => {});
+    if (a === "off" || a.startsWith("sp:") || a.startsWith("do:")) return void emit(HUD_ASK_EVENT, { action: a }).catch(() => {});
     if (a.startsWith("open:")) void invoke("app_show_main", { page: a.slice(5) }).catch(() => {});
   };
-  const at = (i: number, col: Placed["col"]) => placed.filter((p) => p.screen === i && p.col === col);
+  const at = (i: number, col: Placed["col"]) => placed.filter((p) => p.screen === i && p.col === col && !lay.moved[posKey(i, p.panel)]);
+  const size = (r: Scr) => ({ w: r.right - r.left, h: r.bottom - r.top });
+  const widget = (w: Widget) => {
+    if (PANELS.has(w.kind)) return <PanelView panel={w.kind as HudPanel} s={snap} now={now} cards={cards.current} act={act} />;
+    if (w.kind === "cpu") return <PanelView panel="system" s={{ ...snap, meters: snap.meters.filter((m) => /cpu|processor/i.test(m.label)) }} now={now} cards={cards.current} act={act} />;
+    const b = WIDGET_ACTION[w.kind]?.(w);
+    return <Box title={b?.label ?? w.kind}>{b && <button type="button" className="ah-btn" data-hit onClick={() => act(b.action)}>{b.label}</button>}</Box>;
+  };
   return (
     <div ref={root} className={`ah-root ah-m-${motion}`} data-voice-ui>
       {screens.map((r, i) => (
@@ -222,13 +247,24 @@ export function HudWindow(props: { initial?: { screens: Screens; snap: HudSnapsh
             return list.length ? (
               <div key={col} className={`ah-col ah-col-${col}${i === scr.main && col === "center" ? " ah-col-main" : ""}`}>
                 {list.map((p) => (
-                  <div key={p.panel} className={`ah-slot ah-s-${p.panel}`}>
+                  <Piece key={p.panel} id={p.panel} label={p.panel} edit={edit} screen={size(r)} className={`ah-slot ah-s-${p.panel}`} onMove={(pos) => save(movePiece(lay, i, p.panel, pos))} onRemove={() => save(removePiece(lay, p.panel))}>
                     <PanelView panel={p.panel} s={snap} now={now} cards={cards.current} act={act} />
-                  </div>
+                  </Piece>
                 ))}
               </div>
             ) : null;
           })}
+          {placed.filter((p) => p.screen === i && lay.moved[posKey(i, p.panel)]).map((p) => (
+            <Piece key={p.panel} id={p.panel} label={p.panel} edit={edit} screen={size(r)} pos={lay.moved[posKey(i, p.panel)]} className={`ah-slot ah-s-${p.panel}`} onMove={(pos) => save(movePiece(lay, i, p.panel, pos))} onRemove={() => save(removePiece(lay, p.panel))}>
+              <PanelView panel={p.panel} s={snap} now={now} cards={cards.current} act={act} />
+            </Piece>
+          ))}
+          {lay.added.filter((w) => w.screen === i || (i === scr.main && w.screen >= screens.length)).map((w, k) => (
+            <Piece key={w.id} id={w.id} label={w.kind} edit={edit} screen={size(r)} pos={lay.moved[posKey(i, w.id)] ?? { x: 40 + 30 * k, y: 140 + 30 * k, w: 260 }} className="ah-widget" onMove={(pos) => save(movePiece(lay, i, w.id, pos))} onRemove={() => save(removePiece(lay, w.id))}>
+              {widget(w)}
+            </Piece>
+          ))}
+          {edit && i === scr.main && <EditBar onAdd={(kind) => save(addWidget(lay, kind, i).state)} onReset={() => save(emptyLayout())} onDone={() => (setEdit(false), void invoke("argus_hud_edit", { on: false }).catch(() => {}))} />}
         </div>
       ))}
     </div>

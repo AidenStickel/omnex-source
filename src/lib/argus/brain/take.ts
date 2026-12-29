@@ -7,6 +7,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { HUD_EVENT } from "../talk/hud";
+import { addWidget, emptyLayout, encodeLayout, HUD_LAYOUT_EVENT, HUD_LAYOUT_KEY, kindFromWords, parseLayout, pieceOf, removePiece, type HudLayoutState } from "../hud/edit";
 import { api } from "../../api";
 import type { Decision } from "../../voice/v3/resolve";
 import { isForbidden, needsConfirm, type Step } from "../../voice/commands";
@@ -23,7 +24,7 @@ import { showPanel } from "../talk/panels";
 import { talk } from "../talk/state";
 import { ensureModels, ollamaModels, quickBrain, smartBrain } from "../../convo/chatRun";
 import { addr, ownerName, persona, rt, type ConvoHost } from "../../convo/live";
-import type { AbilityCtx, StepOut } from "./abilities";
+import type { AbilityCtx, Args, StepOut } from "./abilities";
 import { allAbilities } from "./generated";
 import { abilityText, pickAbilities } from "./pick";
 import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
@@ -308,9 +309,33 @@ function moreExt(h: Host, md: ReturnType<typeof memoryDeps>) {
     job_status: async () => said((await import("./jobRun")).jobStatus()),
     cancel_jobs: async () => said((await import("./jobRun")).cancelJobs()),
     first_try_score: async () => said(scoreLine(loadTries(), Date.now())),
+    hud_edit: async (a: Args) => {
+      const on = a.on !== false;
+      if (on) await import("../hud/hudRt").then((m) => (m.hudShown() ? null : m.hudShow(true))).catch(() => null);
+      await invoke("argus_hud_edit", { on }).catch(() => null);
+      return said(on ? "The HUD is yours to arrange. Say “done” when finished." : "HUD saved, back behind your windows.");
+    },
+    hud_add: async (a: Args) => hudLayout((s) => {
+      const k = kindFromWords(`add ${String(a.what ?? "")}`);
+      return k ? { state: addWidget(s, k.kind, 0, k.arg).state, say: `Added to the HUD: ${String(a.what)}.` } : { state: s, say: `I can't put “${String(a.what)}” on the HUD yet.`, ok: false };
+    }),
+    hud_remove: async (a: Args) => hudLayout((s) => {
+      const k = kindFromWords(`add ${String(a.what ?? "")}`);
+      const id = k ? pieceOf(s, k.kind) : null;
+      return id ? { state: removePiece(s, id), say: `Taken off the HUD: ${String(a.what)}.` } : { state: s, say: "That isn't on the HUD.", ok: false };
+    }),
+    hud_reset: async () => hudLayout(() => ({ state: emptyLayout(), say: "The HUD is back to the way it was." })),
     tidy_panels: async () => (await emit(HUD_EVENT, { tidy: true }).catch(() => {}), said("The panels are back in their columns.")),
     get_to_know_me: async () => said(await interview(h, md)),
   };
+}
+
+/** Changes the full HUD's layout setting and tells the HUD window. */
+async function hudLayout(f: (s: HudLayoutState) => { state: HudLayoutState; say: string; ok?: boolean }) {
+  const r = f(parseLayout((await api.settingsAll().catch(() => ({} as Record<string, string>)))[HUD_LAYOUT_KEY]));
+  await api.settingsSet(HUD_LAYOUT_KEY, encodeLayout(r.state)).catch(() => {});
+  await emit(HUD_LAYOUT_EVENT, {}).catch(() => {});
+  return { ok: r.ok ?? true, say: r.say };
 }
 
 /** One free answer out loud (null: none within 45 s). */
