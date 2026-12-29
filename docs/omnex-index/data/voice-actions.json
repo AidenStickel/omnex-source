@@ -31,6 +31,22 @@
   "source": "src/lib/voice/commands.ts"
  },
  {
+  "id": "action:argus_fast",
+  "action": "argus_fast",
+  "group": "Argus",
+  "describe": "Argus: what's new (a quick briefing) and other Fast Brain ops.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "whats new"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
   "id": "action:argus_mind",
   "action": "argus_mind",
   "group": "Argus",

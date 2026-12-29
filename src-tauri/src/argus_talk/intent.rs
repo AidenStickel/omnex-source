@@ -30,15 +30,16 @@ pub struct IntentReply {
     pub tool_calls: Vec<Value>,
 }
 
-/// Ollama's /api/chat body for one intent request: not streamed, thinking off, temperature 0, kept loaded.
+/// Ollama's /api/chat body for one intent request: not streamed, thinking off, temperature 0, a 4096 context, and
+/// kept loaded for good (Fast Brain step 1: the voice models never go cold).
 pub fn intent_body(model: &str, system: &str, text: &str, format: Option<&Value>, tools: Option<&Value>, max_tokens: u32) -> Value {
     let mut b = json!({
         "model": model,
         "messages": [{ "role": "system", "content": system }, { "role": "user", "content": text }],
         "stream": false,
         "think": false,
-        "keep_alive": "30m",
-        "options": { "temperature": 0, "num_predict": max_tokens.clamp(8, 256), "num_ctx": 4096 }
+        "keep_alive": -1,
+        "options": { "temperature": 0, "num_predict": max_tokens.clamp(8, 256), "num_ctx": super::FAST_CTX }
     });
     if let Some(f) = format {
         b["format"] = f.clone();
@@ -128,6 +129,8 @@ mod tests {
         assert_eq!(b["options"]["temperature"], 0);
         assert_eq!(b["options"]["num_predict"], 256);
         assert_eq!(b["format"]["type"], "object");
+        assert_eq!(b["keep_alive"], -1);
+        assert_eq!(b["options"]["num_ctx"], 4096);
         assert!(b.get("tools").is_none());
         assert_eq!(b["messages"][1]["content"], "make it brighter");
         let t = json!([{ "type": "function" }]);

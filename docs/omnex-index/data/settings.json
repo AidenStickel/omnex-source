@@ -1238,7 +1238,7 @@
   "field": "convoSecs",
   "area": "Argus Talk",
   "type": "number",
-  "default": "8",
+  "default": "30",
   "doc": "Seconds of silence that end a conversation (4–30).",
   "source": "src/lib/argus/talk/settings.ts",
   "device": false,
@@ -4531,6 +4531,17 @@
   "device": true
  },
  {
+  "id": "setting:device.argus.newsSeenAt",
+  "key": "device.argus.newsSeenAt",
+  "field": "NEWS_SEEN_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "When \"what's new\" was last asked (ms): Omnex changes, reports and downloads after it count as new.",
+  "source": "src/lib/voice/v3/whatsNewRun.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.argus.spotify",
   "key": "device.argus.spotify",
   "field": "SPOTIFY_KEY",
@@ -4924,6 +4935,28 @@
   "default": "",
   "doc": "",
   "source": "src/lib/voice/v3/calibrateRun.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.voice.wakeMigrated",
+  "key": "device.voice.wakeMigrated",
+  "field": "WAKE_MIGRATED_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/voice/v3/wakeMove.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.voice.wakePhrase",
+  "key": "device.voice.wakePhrase",
+  "field": "WAKE_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "The one-time wake phrase move (owner, 2026-12-28): \"Hey Pal\" becomes \"Hey Argus\" (\"Argus\" alone wakes it too). Pure; fastBoot.ts writes it through the app's own settings call. Tests: tests/ui/fastBrainCommands.test.mjs.",
+  "source": "src/lib/voice/v3/wakeMove.ts",
   "device": true
  },
  {
@@ -5573,6 +5606,17 @@
   "default": "",
   "doc": "",
   "source": "src/components/localskills/ChatSkills.tsx",
+  "device": false
+ },
+ {
+  "id": "setting:omnex.voice.firstWords",
+  "key": "omnex.voice.firstWords",
+  "field": "FIRST_WORDS_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "Answers that aren't commands (this computer only, the last 200).",
+  "source": "src/lib/voice/v3/speedMeter.ts",
   "device": false
  },
  {

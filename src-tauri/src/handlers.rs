@@ -284,7 +284,7 @@ macro_rules! omnex_handlers {
             lyrics::lyrics_now_playing, lyrics::lyrics_lookup, lyrics::lyrics_captions, spotify::spotify_call,
             companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
             companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
-            // Companion Part 1d: windows, screens, overlays, photos, wiki.
+            // Companion 1d: windows, screens, photos, wiki.
             companion::play::companion_windows, companion::play::companion_nudge, companion::play::companion_monitors, companion::play::companion_laser,
             companion::play::companion_overlay, companion::play::companion_save_photo, companion::play::companion_library_file,
             // Companion desktop life and screen help.
@@ -307,7 +307,7 @@ macro_rules! omnex_handlers {
             // Argus awareness, screen watching, day log.
             argus::aware::argus_aware_active, argus::aware::argus_aware_state, argus::aware::argus_aware_forget_devices,
             argus::daylog::argus_daylog_summary, argus::daylog::argus_daylog_last, argus::daylog::argus_daylog_days, argus::daylog::argus_daylog_delete_day, argus::daylog::argus_daylog_clear, argus::daylog::argus_daylog_status,
-            // Argus Mind: memory, inbox, research, live answers.
+            // Argus Mind.
             argus_mind::argus_mind_ask, argus_mind::argus_search, argus_mind::argus_web, argus_mind::argus_read_page, argus_mind::argus_feed, argus_mind::argus_ics,
             argus_mind::argus_pc_diagnose, argus_mind::argus_pc_fix_run, argus_mind::notes::argus_toasts,
             argus_mind::mem::argus_mem_add, argus_mind::mem::argus_mem_search, argus_mind::mem::argus_mem_list, argus_mind::mem::argus_mem_days,
@@ -316,7 +316,7 @@ macro_rules! omnex_handlers {
             auto::auto_overview, auto::auto_status, auto::auto_stop, auto::auto_resume, auto::auto_answer, auto::auto_run, auto::widget::auto_widget, // Autonomy
             // Ready on open + close.
             ready::ready_status, ready::ready_run, ready::ready_stop, ready::close::ready_close, ready::close::ready_close_reply,
-            argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::argus_models, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, argus_talk::hud::argus_hud_show, argus_talk::hud::argus_hud_screens, // Argus: talk + full HUD
+            argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::argus_models, argus_talk::argus_loaded, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, argus_talk::hud::argus_hud_show, argus_talk::hud::argus_hud_screens, // Argus: talk + full HUD
         ]
     };
 }

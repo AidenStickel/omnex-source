@@ -961,6 +961,7 @@
    "id": "storage:omnex.voice.firstWords",
    "key": "omnex.voice.firstWords",
    "files": [
+    "src/lib/voice/v3/speedMeter.ts",
     "src/lib/voice/v3/turnLog.ts"
    ]
   },

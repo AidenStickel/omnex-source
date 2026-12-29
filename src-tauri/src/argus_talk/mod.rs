@@ -35,16 +35,40 @@ pub fn model_ok(m: &str) -> bool {
     !m.is_empty() && m.len() <= 120 && m.chars().all(|c| c.is_ascii_alphanumeric() || "._:/-".contains(c))
 }
 
-/// Ollama's /api/chat request: streamed, thinking off, kept loaded for half an hour.
-pub fn chat_body(model: &str, system: &str, text: &str, max_tokens: u32) -> Value {
-    json!({
+/// Ollama's /api/chat request: streamed, thinking off. Fast Brain step 1: the fast brain (a small voice model) stays
+/// loaded for good (`keep_alive: -1`) with its own 4096 context, so the 32k context set for the Code page never slows
+/// or reloads it; the smart brain stays loaded for half an hour with Ollama's own context.
+pub fn chat_body(model: &str, system: &str, text: &str, max_tokens: u32, fast: bool) -> Value {
+    let mut b = json!({
         "model": model,
         "messages": [{ "role": "system", "content": system }, { "role": "user", "content": text }],
         "stream": true,
         "think": false,
         "keep_alive": "30m",
         "options": { "num_predict": max_tokens.clamp(16, 1024), "temperature": 0.6 }
-    })
+    });
+    if fast {
+        b["keep_alive"] = json!(-1);
+        b["options"]["num_ctx"] = json!(FAST_CTX);
+    }
+    b
+}
+
+/// The fast brain's context (tokens): enough for a spoken question, small enough to load and answer at once.
+pub const FAST_CTX: u32 = 4096;
+
+/// The model names in Ollama's /api/ps answer (what is loaded now).
+pub fn loaded_names(v: &Value) -> Vec<String> {
+    v.get("models").and_then(Value::as_array).map(|a| a.iter().filter_map(|m| m.get("name").or_else(|| m.get("model")).and_then(Value::as_str).map(String::from)).collect()).unwrap_or_default()
+}
+
+/// The models Ollama has loaded now; an error when Ollama doesn't answer (the stall watch then waits).
+#[tauri::command]
+pub async fn argus_loaded(app: AppHandle) -> AppResult<Vec<String>> {
+    let base = ollama(&app)?;
+    let r = crate::providers::http().get(format!("{base}/api/ps")).timeout(Duration::from_secs(3)).send().await.map_err(|e| bad(&format!("Ollama isn't answering: {e}")))?;
+    let v: Value = r.json().await.map_err(|_| bad("Ollama sent something odd."))?;
+    Ok(loaded_names(&v))
 }
 
 /// One line of Ollama's streamed answer: the new text and whether it's the last line. None for a bad line.
@@ -74,7 +98,7 @@ pub async fn argus_models(app: AppHandle) -> AppResult<Vec<String>> {
 
 /// A spoken answer from Ollama: each piece of text goes to `on_event` as it's written; the whole answer is returned.
 #[tauri::command]
-pub async fn argus_ask(app: AppHandle, model: String, system: String, text: String, max_tokens: Option<u32>, on_event: Channel<String>) -> AppResult<String> {
+pub async fn argus_ask(app: AppHandle, model: String, system: String, text: String, max_tokens: Option<u32>, fast: Option<bool>, on_event: Channel<String>) -> AppResult<String> {
     let text = text.trim().to_string();
     if text.is_empty() || text.chars().count() > MAX_TEXT || system.chars().count() > MAX_SYSTEM {
         return Err(bad("That question is too long for a spoken answer."));
@@ -87,7 +111,7 @@ pub async fn argus_ask(app: AppHandle, model: String, system: String, text: Stri
         let db = app.state::<Db>();
         let _ = db.audit("argus.ask", &model);
     }
-    let body = chat_body(&model, &system, &text, max_tokens.unwrap_or(260));
+    let body = chat_body(&model, &system, &text, max_tokens.unwrap_or(260), fast.unwrap_or(false));
     let r = crate::providers::http().post(format!("{base}/api/chat")).json(&body).timeout(Duration::from_secs(120)).send().await.map_err(|e| bad(&format!("Ollama isn't answering: {e}")))?;
     if !r.status().is_success() {
         return Err(bad(&format!("Ollama answered {}.", r.status())));
@@ -185,12 +209,29 @@ mod tests {
 
     #[test]
     fn chat_body_turns_thinking_off_and_streams() {
-        let b = chat_body("qwen3:1.7b", "sys", "hi", 5000);
+        let b = chat_body("qwen3:1.7b", "sys", "hi", 5000, false);
         assert_eq!(b["think"], false);
         assert_eq!(b["stream"], true);
         assert_eq!(b["options"]["num_predict"], 1024);
         assert_eq!(b["messages"][0]["role"], "system");
         assert_eq!(b["messages"][1]["content"], "hi");
+        assert_eq!(b["keep_alive"], "30m", "the smart brain: half an hour");
+        assert!(b["options"].get("num_ctx").is_none(), "the smart brain keeps Ollama's own context");
+    }
+
+    #[test]
+    fn the_fast_brain_stays_loaded_with_a_small_context() {
+        let b = chat_body("qwen3:4b", "sys", "hi", 160, true);
+        assert_eq!(b["keep_alive"], -1);
+        assert_eq!(b["options"]["num_ctx"], 4096);
+        assert_eq!(b["options"]["num_predict"], 160);
+    }
+
+    #[test]
+    fn loaded_models_parse() {
+        let v = json!({ "models": [{ "name": "qwen3:4b", "model": "qwen3:4b" }, { "model": "nomic-embed-text:latest" }] });
+        assert_eq!(loaded_names(&v), vec!["qwen3:4b".to_string(), "nomic-embed-text:latest".to_string()]);
+        assert!(loaded_names(&json!({})).is_empty());
     }
 
     #[test]

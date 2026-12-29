@@ -729,6 +729,15 @@
   "async": true
  },
  {
+  "id": "tauri:argus_talk::argus_loaded",
+  "name": "argus_loaded",
+  "module": "argus_talk",
+  "file": "src-tauri/src/argus_talk/mod.rs",
+  "registered": true,
+  "doc": "The models Ollama has loaded now; an error when Ollama doesn't answer (the stall watch then waits).",
+  "async": true
+ },
+ {
   "id": "tauri:argus_talk::argus_models",
   "name": "argus_models",
   "module": "argus_talk",

@@ -484,6 +484,19 @@
   "source": "src/lib/voice/argusMindCommands.ts"
  },
  {
+  "id": "voice:argus:speed-check-how-fast-argus-answers",
+  "group": "Argus",
+  "describe": "speed check (how fast Argus answers)",
+  "example": "speed check",
+  "phrases": [
+   "[hey|ok|okay] [argus|omnex|pal] speed check",
+   "[hey|ok|okay] [argus|omnex|pal] how fast are you [answering]",
+   "[hey|ok|okay] [argus|omnex|pal] (whats|what is) your speed",
+   "[hey|ok|okay] [argus|omnex|pal] (read|tell me) [your] (speed|answer times)"
+  ],
+  "source": "src/lib/voice/fastBrainCommands.ts"
+ },
+ {
   "id": "voice:argus:start-it-the-game-argus-saw",
   "group": "Argus",
   "describe": "start it (the game Argus saw)",
@@ -637,6 +650,22 @@
    "[hey] [argus|omnex|computer|companion] what did you (say|tell me) about {q}"
   ],
   "source": "src/lib/voice/argusMindCommands.ts"
+ },
+ {
+  "id": "voice:argus:what-s-new-a-quick-briefing",
+  "group": "Argus",
+  "describe": "what's new (a quick briefing)",
+  "example": "whats new",
+  "phrases": [
+   "[hey|ok|okay] [argus|omnex|pal] (whats|what is) new [with you|today]",
+   "[hey|ok|okay] [argus|omnex|pal] (whats|what is) up",
+   "[hey|ok|okay] [argus|omnex|pal] anything new",
+   "[hey|ok|okay] [argus|omnex|pal] what did i miss",
+   "[hey|ok|okay] [argus|omnex|pal] catch me up",
+   "[hey|ok|okay] [argus|omnex|pal] fill me in",
+   "[hey|ok|okay] [argus|omnex|pal] (give me|any) updates"
+  ],
+  "source": "src/lib/voice/fastBrainCommands.ts"
  },
  {
   "id": "voice:argus:what-s-on-my-calendar",

@@ -35,6 +35,15 @@ pub fn body_for(model: &str, texts: &[String]) -> serde_json::Value {
     serde_json::json!({ "model": model, "input": texts.iter().map(|t| t.chars().take(MAX_CHARS).collect::<String>()).collect::<Vec<_>>() })
 }
 
+/// Fast Brain step 1: Ollama's copy of the meaning model stays loaded for good (LM Studio ignores the field).
+pub fn body_kept(model: &str, texts: &[String], ollama: bool) -> serde_json::Value {
+    let mut b = body_for(model, texts);
+    if ollama {
+        b["keep_alive"] = serde_json::json!(-1);
+    }
+    b
+}
+
 /// Where the ladder's phrases go and which model: LM Studio's nomic (default), or Ollama's when the setting says so.
 pub fn target(setting: Option<&str>, ollama_base: Option<&str>) -> (String, String) {
     match setting.and_then(|s| s.strip_prefix("ollama::")).map(str::trim).filter(|m| !m.is_empty()) {
@@ -70,7 +79,7 @@ pub async fn embed_with(url: &str, model: &str, texts: &[String]) -> Result<Vec<
     let client = reqwest::Client::builder().no_proxy().timeout(batch_timeout(texts.len())).build().map_err(|e| e.to_string())?;
     let mut all = Vec::with_capacity(texts.len());
     for chunk in texts.chunks(BATCH) {
-        let r = client.post(url).json(&body_for(model, chunk)).send().await.map_err(|e| if e.is_timeout() { TOO_SLOW.to_string() } else { NOT_RUNNING.to_string() })?;
+        let r = client.post(url).json(&body_kept(model, chunk, url != EMBED_URL)).send().await.map_err(|e| if e.is_timeout() { TOO_SLOW.to_string() } else { NOT_RUNNING.to_string() })?;
         if !r.status().is_success() {
             return Err(NOT_RUNNING.into());
         }
@@ -107,6 +116,8 @@ mod tests {
         assert_eq!(target(Some("lmstudio"), None).1, EMBED_MODEL);
         assert_eq!(target(Some("ollama::nomic-embed-text"), Some("http://127.0.0.1:11434/")), ("http://127.0.0.1:11434/v1/embeddings".to_string(), "nomic-embed-text".to_string()));
         assert_eq!(body_for("nomic-embed-text", &["hi".into()])["model"], "nomic-embed-text");
+        assert_eq!(body_kept("nomic-embed-text", &["hi".into()], true)["keep_alive"], -1);
+        assert!(body_kept(EMBED_MODEL, &["hi".into()], false).get("keep_alive").is_none());
     }
 
     #[test]

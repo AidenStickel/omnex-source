@@ -75,7 +75,7 @@ async function refreshModels() {
   talk.models = await invoke<string[]>("argus_models").catch(() => []);
   // Load the quick model once (a cold load took ~7 s on the owner's PC); Ollama keeps it 30 minutes.
   const quick = modelFor("quick", talk.models, talk.s.quickModel, talk.s.hardModel);
-  if (!warmed && quick) (warmed = true), void invoke("argus_ask", { model: quick, system: "Answer with one word.", text: "Hello", maxTokens: 16, onEvent: new Channel<string>() }).catch(() => {});
+  if (!warmed && quick) (warmed = true), void invoke("argus_ask", { model: quick, system: "Answer with one word.", text: "Hello", maxTokens: 16, fast: true, onEvent: new Channel<string>() }).catch(() => {});
 }
 
 /** Each utterance: whispering, and (with a voiceprint) whether it's the owner. Runs while hearing does. */
