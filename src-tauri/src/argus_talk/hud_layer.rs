@@ -18,6 +18,7 @@ pub type Layer = &'static str;
 
 /// The window's spot inside a parent that covers the virtual screen (WorkerW does): its own position minus the
 /// virtual screen's top-left.
+#[cfg_attr(not(windows), allow(dead_code))]
 pub fn inside_desktop(pos: (i32, i32), virtual_origin: (i32, i32)) -> (i32, i32) {
     (pos.0 - virtual_origin.0, pos.1 - virtual_origin.1)
 }
