@@ -2,7 +2,7 @@
 // a soft card grouped Running / Needs you / Failed / Done / Paused (docs/overhaul-looks/preview/r2-cs-a.js, code).
 // "Projects" shows the classic environment list with its menus, so nothing from the side panel is lost.
 import { useState, type ReactNode } from "react";
-import { agentName, ago, stateOf, type Session, type Snapshot } from "../../lib/code";
+import { ago, sessionAgent, stateOf, type Session, type Snapshot } from "../../lib/code";
 import { Ico } from "./Ico";
 
 export type ColGroup = "run" | "need" | "fail" | "done" | "pause";
@@ -41,7 +41,7 @@ export function SessionsColumn(props: {
       <i className={"pc-st " + g} />
       <span>
         <b>{s.title}</b>
-        <small>{[agentName(s.agent), envName(s.envId), s.finished ? FINISHED[s.finished] ?? s.finished : g === "need" && s.waiting ? s.waiting : when(s.updatedAt)].filter(Boolean).join(" · ")}</small>
+        <small>{[sessionAgent(s), envName(s.envId), s.finished ? FINISHED[s.finished] ?? s.finished : g === "need" && s.waiting ? s.waiting : when(s.updatedAt)].filter(Boolean).join(" · ")}</small>
       </span>
     </button>
   );

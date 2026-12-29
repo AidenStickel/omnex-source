@@ -2,7 +2,7 @@
 // session title, the Transcript / Changes / Terminal tabs, the latest change as a small diff and the summary chips
 // (docs/overhaul-looks/preview/r2-cs-a.js, code). Drawn only in the Clean Slate look; the classic looks are unchanged.
 import { useEffect, useState } from "react";
-import { agentName, codeCall, stateOf, type FileDiff, type Host, type Session } from "../../lib/code";
+import { codeCall, sessionAgent, sessionAgentTitle, stateOf, type FileDiff, type Host, type Session } from "../../lib/code";
 import { boardLabel, proofLabel } from "../../lib/proof";
 import { placeName, placeOf } from "../../lib/homeAi";
 import { Ico } from "./Ico";
@@ -18,7 +18,7 @@ export function SessionLine({ s }: { s: Session }) {
     <small className="pc-line">
       <i className={"pc-st " + (st === "idle" ? (s.finished ? "done" : "pause") : st)} />
       <span>{label}</span>
-      <span>· <span title={s.accountLabel ?? "This computer's sign-in"}>{agentName(s.agent)}</span>{s.model && s.model !== "smart" ? ` · ${s.model[0].toUpperCase()}${s.model.slice(1)}` : ""}</span>
+      <span>· <span title={s.place === "home" ? sessionAgentTitle(s) : s.accountLabel ?? "This computer's sign-in"}>{sessionAgent(s)}</span>{s.place !== "home" && s.model && s.model !== "smart" ? ` · ${s.model[0].toUpperCase()}${s.model.slice(1)}` : ""}</span>
       <span>· {placeName(placeOf(s))}</span>
       {s.branch && <span title={s.worktree ?? undefined}>· {s.worktree ? "worktree" : "branch"} <code>{s.branch}</code></span>}
       {cost && <span title="Cost, plan used and context in use">· {cost}</span>}

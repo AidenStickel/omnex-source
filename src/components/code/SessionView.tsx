@@ -2,7 +2,7 @@
 // edit and approve, questions, the composer with @-mentions, and "keep going on another AI".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { agentName, codeCall, EFFORTS, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
+import { agentName, codeCall, EFFORTS, sessionAgent, sessionAgentTitle, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
 import { isAcp } from "../../lib/acp";
 import { MiniMarkdown } from "../../lib/miniMarkdown";
 import { api, errorText } from "../../lib/api";
@@ -289,7 +289,7 @@ function QuestionCard(props: { ev: CodeEvent; session: Session; host: Host; live
 function AskCard(props: { ev: CodeEvent; session: Session; host: Host; live: boolean; answered?: boolean | null }) {
   const [err, setErr] = useState<string | null>(null);
   const decide = (allow: boolean) => void codeCall({ type: "decide", id: props.session.id, rid: props.ev.rid, allow }, props.host).catch((e) => setErr(errorText(e)));
-  const name = agentName(props.session.agent);
+  const name = sessionAgent(props.session);
   const summary = rel(props.ev.summary ?? "", props.session.cwd);
   if (!props.live) {
     return <div className="cx-tool"><Ico n={props.answered ? "check" : "x"} s={13} /><span>{props.answered === null ? "Asked" : props.answered ? "Allowed" : "Denied"}: <code>{summary}</code></span></div>;
@@ -501,7 +501,7 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
         }
       })}
       {live && (s.status === "running" || s.status === "starting") && <div className="cx-msg cx-a cx-live-text">{md(live)}</div>}
-      {(s.status === "running" || s.status === "starting") && !live && <div className="cx-note cx-working"><span className="cx-spin" /> {agentName(s.agent)} is working…</div>}
+      {(s.status === "running" || s.status === "starting") && !live && <div className="cx-note cx-working"><span className="cx-spin" /> {sessionAgent(s)} is working…</div>}
       {s.status === "queued" && <div className="cx-note">Queued until another session finishes.</div>}
       {s.error && s.status === "failed" && <div className="cx-msg cx-a"><p className="cx-err">{s.error}</p></div>}
       <div ref={end} />
@@ -552,7 +552,7 @@ export function SessionComposer(props: { session: Session; host: Host; onModeCha
         host={props.host}
         sessionId={s.id}
         busy={busy}
-        placeholder={s.finished ? "This session is finished." : `Message ${agentName(s.agent)}…  Type @ for files, folders, notes, chats or web pages`}
+        placeholder={s.finished ? "This session is finished." : `Message ${sessionAgent(s)}…  Type @ for files, folders, notes, chats or web pages`}
         onStop={() => void codeCall({ type: "stop", id: s.id }, props.host).catch((e) => setErr(errorText(e)))}
         onSend={async (t) => {
           setErr(null);
@@ -565,7 +565,7 @@ export function SessionComposer(props: { session: Session; host: Host; onModeCha
         extra={
           <>
             <ModeChip mode={s.mode} worktree={!!s.worktree} onPick={(m) => void codeCall({ type: "setMode", id: s.id, mode: m }, props.host).catch((e) => setErr(errorText(e)))} />
-            <span className="cx-chip cx-ghost" title="Agent"><Ico n="code" s={12} />{agentName(s.agent)}{s.accountLabel ? ` · ${s.accountLabel}` : ""}</span>
+            <span className="cx-chip cx-ghost" title={sessionAgentTitle(s)}><Ico n="code" s={12} />{sessionAgent(s)}{s.accountLabel ? ` · ${s.accountLabel}` : ""}</span>
             {s.model && <span className="cx-chip cx-ghost">{s.model}</span>}
             <span className="cx-chip cx-ghost" title="Effort">{s.effort}</span>
           </>

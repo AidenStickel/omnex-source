@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { PlaceTag } from "./HomeAi";
 import { placeOf } from "../../lib/homeAi";
-import { agentName, ago, codeCall, isLiveOutside, stateOf, type Environment, type ExternalSession, type Host, type Session, type Snapshot } from "../../lib/code";
+import { ago, codeCall, sessionAgent, isLiveOutside, stateOf, type Environment, type ExternalSession, type Host, type Session, type Snapshot } from "../../lib/code";
 import "../../livesync.css";
 import type { DialogStyle, EnvStyle, PickerPlace } from "../../lib/looks";
 import { errorText } from "../../lib/api";
@@ -65,7 +65,7 @@ function EnvMenuButton(props: { e: Environment; act: EnvActions; host: Host }) {
 function SessRow(props: { s: Session; on: boolean; cls?: string; open: (id: string) => void }) {
   const s = props.s;
   return (
-    <button className={"cx-sess" + (props.cls ? " " + props.cls : "") + (props.on ? " cx-on" : "")} onClick={() => props.open(s.id)} title={`${s.title} · ${agentName(s.agent)}${s.waiting ? " · " + s.waiting : ""}`}>
+    <button className={"cx-sess" + (props.cls ? " " + props.cls : "") + (props.on ? " cx-on" : "")} onClick={() => props.open(s.id)} title={`${s.title} · ${sessionAgent(s)}${s.waiting ? " · " + s.waiting : ""}`}>
       <Dot s={s} />
       <span className="cx-st">{s.title}</span>
       {isLiveOutside(s) && <span className="cx-live" title={`Being written in ${s.origin === "codex" ? "Codex" : "Claude Code"} right now; it updates here live`}>Live</span>}

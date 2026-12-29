@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
 import { acpName, isAcp, rememberAcp, type AcpList } from "./acp";
 import { boardState, type Proof } from "./proof";
+import { HOME_AGENT_TITLE, homeAgentName } from "./homeAi";
 
 export interface EnvVar { key: string; value: string }
 export interface Environment {
@@ -99,6 +100,10 @@ export const MODES: { id: Mode; label: string; desc: string }[] = [
 export const modeLabel = (m: string) => MODES.find((x) => x.id === m)?.label ?? "Ask";
 /** N182: ACP agents (acp:pi) use the names from the PC's agent list (lib/acp.ts). */
 export const agentName = (a: string) => (isAcp(a) ? acpName(a) : a === "codex" ? "Codex" : "Claude Code");
+/** The name a session shows: the home model at Home (lib/homeAi.ts homeAgentName), else the agent. */
+export const sessionAgent = (s: Pick<Session, "agent" | "place" | "homeAi">) => homeAgentName(s) ?? agentName(s.agent);
+/** Hover text for a session's name. */
+export const sessionAgentTitle = (s: Pick<Session, "agent" | "place" | "homeAi">) => (homeAgentName(s) ? HOME_AGENT_TITLE : agentName(s.agent));
 
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 

@@ -20,6 +20,10 @@ const KEY = "omnex.codeHomeAi";
 
 export const placeOf = (s: { place?: string | null }): Place => (s.place === "home" ? "home" : "cloud");
 export const placeName = (p: Place) => (p === "home" ? "Home" : "Cloud");
+/** A Home session's name: the home model (Claude Code is only the tool that reads and edits files there; owner,
+ *  2026-12-28: "claude code is not what its building with"). Null for a Cloud session. */
+export const homeAgentName = (s: { place?: string | null; homeAi?: { model?: string } | null }) => (s.place === "home" ? s.homeAi?.model?.trim() || "Home AI" : null);
+export const HOME_AGENT_TITLE = "Your home AI on this PC (it uses the Claude Code tool to read and edit files; nothing goes to the cloud)";
 export const otherPlace = (p: Place): Place => (p === "home" ? "cloud" : "home");
 export const placeTitle = (p: Place, model?: string | null) =>
   p === "home" ? `Runs at Home on your home AI${model ? ` (${model})` : ""}` : "Runs on the Cloud with Claude Code's or Codex's own sign-in";

@@ -33,3 +33,12 @@ test("a missing server stops the start with its warning; a loading one asks once
   assert.match(checkLine(ready).text, /ready\. Models: qwen3-coder-30b/);
   assert.equal(checkLine(null).tone, "muted");
 });
+
+test("a Home session shows the home model's name, not Claude Code (owner, 2026-12-28)", async () => {
+  const { homeAgentName, HOME_AGENT_TITLE } = await import("../../src/lib/homeAi.ts");
+  assert.equal(homeAgentName({ place: "home", homeAi: { baseUrl: "http://127.0.0.1:11434", model: "qwen4:35b-a3b", effort: "medium" } }), "qwen4:35b-a3b");
+  assert.equal(homeAgentName({ place: "home", homeAi: null }), "Home AI");
+  assert.equal(homeAgentName({ place: "cloud" }), null);
+  assert.equal(homeAgentName({}), null);
+  assert.match(HOME_AGENT_TITLE, /home AI on this PC/);
+});
