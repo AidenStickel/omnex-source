@@ -47,3 +47,11 @@ test("progress lines: the step, with a word of wit now and then", () => {
   assert.equal(progressLine("Open Spotify", 1, "argus", ", sir"), "Open Spotify.");
   assert.match(progressLine("Open Discord", 3, "argus", ", sir"), /^Open Discord\. .*sir/);
 });
+
+test("initiative follows the speaks-up setting; what's on the PC explains 'this' and 'that'; a job's plan rides along", () => {
+  assert.match(brainSystem(base), /Take initiative/, "often by default");
+  assert.match(brainSystem({ ...base, proactive: "off" }), /don't suggest extra things/);
+  assert.match(brainSystem({ ...base, proactive: "important" }), /only when it really matters/);
+  assert.match(brainSystem({ ...base, context: "In front: Chrome. Playing: Daft Punk" }), /On the PC now: In front: Chrome.*"This", "that" and "it"/);
+  assert.match(brainSystem({ ...base, hint: "This is a background job. The plan: 1. x" }), /background job/);
+});

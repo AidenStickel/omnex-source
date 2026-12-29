@@ -33,9 +33,9 @@ export const PC_ABILITIES: Ability[] = [
     { words: ["pause", "play", "resume", "skip", "next song", "previous", "go back", "stop the music", "hold the music", "unpause"], label: (a) => ({ play: "Play", pause: "Pause", next: "Next track", previous: "Previous track" })[s(a, "op")] ?? "Media key" }),
   act("play_music", "Play a song, artist, playlist, mood or video by name (Spotify when installed, else YouTube).", schema([["query", str("what to play")], ["app", str("where", ["spotify", "youtube"]), false]]),
     (a) => ({ action: "play_media", args: { query: s(a, "query"), ...(s(a, "app") ? { app: s(a, "app") } : {}) } }), { words: ["play", "put on", "listen to", "music", "song", "playlist", "some", "tunes", "spotify", "youtube"], label: (a) => `Play ${s(a, "query")}` }),
-  act("spotify_queue", "Add a song to the Spotify queue.", schema([["query", str("the song")]]), (a) => ({ action: "spotify", args: { op: "queue_add", query: s(a, "query") } }), { words: ["queue", "up next", "after this", "add to the queue"] }),
-  act("spotify_like", "Like the song playing on Spotify (save it).", NONE, () => ({ action: "spotify", args: { op: "like" } }), { words: ["like this song", "save this song", "love this", "heart"] }),
-  act("spotify_shuffle", "Turn Spotify shuffle on or off.", schema([["on", { type: "boolean", description: "true = shuffle on" }]]), (a) => ({ action: "spotify", args: { op: "shuffle", on: a.on !== false } }), { words: ["shuffle", "mix it up", "random order"] }),
+  act("spotify_queue", "Add a song to the Spotify queue.", schema([["query", str("the song")]]), (a) => ({ action: "spotify", args: { op: "queue_add", query: s(a, "query") } }), { covers: [], words: ["queue", "up next", "after this", "add to the queue"] }),
+  act("spotify_like", "Like the song playing on Spotify (save it).", NONE, () => ({ action: "spotify", args: { op: "like" } }), { covers: [], words: ["like this song", "save this song", "love this", "heart"] }),
+  act("spotify_shuffle", "Turn Spotify shuffle on or off.", schema([["on", { type: "boolean", description: "true = shuffle on" }]]), (a) => ({ action: "spotify", args: { op: "shuffle", on: a.on !== false } }), { covers: [], words: ["shuffle", "mix it up", "random order"] }),
   look("whats_playing", "Say what song or video is playing now.", NONE, () => "whats playing", ["what song", "whats this song", "who sings", "playing", "track"], ["whats_playing"]),
 
   // System

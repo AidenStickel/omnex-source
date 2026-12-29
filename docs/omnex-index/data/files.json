@@ -349,6 +349,13 @@
    ]
   },
   {
+   "id": "storage:omnex.argus.firstTry",
+   "key": "omnex.argus.firstTry",
+   "files": [
+    "src/lib/argus/brain/firstTry.ts"
+   ]
+  },
+  {
    "id": "storage:omnex.argus.rgbLast",
    "key": "omnex.argus.rgbLast",
    "files": [

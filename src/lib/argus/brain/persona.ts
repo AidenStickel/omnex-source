@@ -22,9 +22,19 @@ export interface PersonaOpts {
   whisper?: boolean;
   /** The fast brain: it may hand a hard question to the smart brain. */
   fast: boolean;
-  /** A skill that worked before for a request like this (skills.ts). */
+  /** A skill that worked before, or a background job's plan. */
   hint?: string;
+  /** What's on the PC now (the window in front, open apps, what's playing). */
+  context?: string;
+  /** Speaks up by himself (owner answer 6, default often). */
+  proactive?: "off" | "important" | "often";
 }
+
+const INITIATIVE = {
+  off: "Do only what was asked; don't suggest extra things.",
+  important: "Mention something extra only when it really matters (a problem, a clash, a risk).",
+  often: "Take initiative: when it clearly helps, add one short suggestion or heads-up, or offer the obvious next step.",
+};
 
 const WHO: Record<Persona, string> = {
   argus: "You are Argus, the owner's AI on their Windows PC, in the manner of JARVIS from the Iron Man films: calm, precise, loyal, with a dry British wit that never gets in the way.",
@@ -56,10 +66,12 @@ export function brainSystem(o: PersonaOpts): string {
     `Your words are spoken aloud. ${len} Plain words, no lists, no markdown, no emoji. Details belong on the screen, not in speech.`,
     "Never ask the owner to create commands or to use a command list.",
     REAL[o.realWorld],
+    INITIATIVE[o.proactive ?? "often"],
     `Now: ${o.clock}.`,
   ];
+  if (o.context) lines.push(`On the PC now: ${o.context.slice(0, 400)}. "This", "that" and "it" usually mean these.`);
   if (o.memories?.length) lines.push(`What you know about the owner:\n${o.memories.slice(0, 5).map((m) => `- ${m.slice(0, 160)}`).join("\n")}`);
-  if (o.hint) lines.push(`This worked before for a request like this: ${o.hint.slice(0, 300)}`);
+  if (o.hint) lines.push(o.hint.slice(0, 600));
   if (o.fast) lines.push(`If it's a question you don't know or that needs careful thinking (not something to do), reply with exactly ${HANDOFF} and nothing else.`);
   return lines.join("\n");
 }

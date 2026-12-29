@@ -165,8 +165,9 @@ export const NONE: JSONSchema = { type: "object", properties: {} };
 const text = (r: StepOut | { ok: boolean; say: string }) => r.say.replace(/\s+/g, " ").trim();
 
 /** An ability that runs one voice action (the step's own rules, undo and log apply). */
-export function act(name: string, description: string, params: JSONSchema, toStep: (a: Args) => Step, o: { risk?: Risk; words?: string[]; riskOf?: (a: Args) => Risk; label?: (a: Args) => string } = {}): Ability {
-  const covers = [toStep(sample(params)).action];
+export function act(name: string, description: string, params: JSONSchema, toStep: (a: Args) => Step, o: { risk?: Risk; words?: string[]; riskOf?: (a: Args) => Risk; label?: (a: Args) => string; covers?: string[] } = {}): Ability {
+  // A broad action (Spotify, camera, Argus Control, Argus Mind) keeps its own generated ability too: covers [].
+  const covers = o.covers ?? [toStep(sample(params)).action];
   return {
     name, description, params, risk: o.risk ?? "undoable", riskOf: o.riskOf, words: o.words, covers, label: o.label,
     run: async (a, ctx) => {

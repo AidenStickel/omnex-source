@@ -36,6 +36,11 @@ export const MIND_ABILITIES: Ability[] = [
   act("calculate", "Work out a sum exactly (no guessing).", schema([["expr", str("the sum, like 12 * 7 or 15% of 80")]]), (a) => ({ action: "calc", args: { expr: s(a, "expr") } }), { risk: "safe", words: ["times", "plus", "minus", "divided", "percent of", "how much is", "calculate", "math"] }),
   act("convert_units", "Convert units: length, weight, volume, temperature, data, speed.", schema([["query", str("like 5 miles to km")]]), (a) => ({ action: "convert", args: { query: s(a, "query") } }), { risk: "safe", words: ["convert", "in km", "to celsius", "how many", "pounds", "inches"] }),
 
+  // Background jobs (jobs.ts) and the first-try score (firstTry.ts)
+  ext("job_status", "Say which background jobs are running or waiting.", NONE, "safe", ["jobs", "whats running", "how is the job", "background"]),
+  ext("cancel_jobs", "Stop every background job.", NONE, "undoable", ["stop the job", "cancel the job", "stop all jobs", "never mind the job"]),
+  ext("first_try_score", "How often Argus got requests right the first time: today and the last 7 days.", NONE, "safe", ["first try", "first-try score", "how am i doing", "how often do you get it right"]),
+
   // Memory (Task 5, memory.ts)
   ext("remember", "Keep a fact about the owner for later (likes, people, projects, habits).", schema([["fact", str("the fact, short, like: the owner's game project is RovePlay")]]), "undoable", ["remember", "dont forget", "keep in mind", "my favorite", "i like", "call me"]),
   ext("recall", "Look up what the owner told Argus before (facts kept in memory).", schema([["query", str("what to look for")]]), "safe", ["do you remember", "what did i tell you", "what is my", "whats my", "my favorite", "who is"]),

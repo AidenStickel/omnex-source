@@ -9,6 +9,7 @@ import {
   type Goals, type Range, type Source,
 } from "../../../lib/voice/v3/analytics";
 import { answerSamples, speedSummary } from "../../../lib/voice/v3/speedMeter";
+import { loadTries, scoreLine } from "../../../lib/argus/brain/firstTry";
 import { voiceController } from "../../VoiceControl";
 import { BarChart, BarList } from "./Chart";
 import { HistoryCard } from "./HistoryCard";
@@ -92,6 +93,11 @@ export function AnalyticsSheet() {
             <h4>Time to first word: {ms(fw.p50)} median / {ms(fw.p90)} 90%</h4>
             <p className="small muted">From the end of what you said to Argus's first sound ({fw.n} {fw.n === 1 ? "reply" : "replies"}; the goal is 1 s median). Say “Argus, speed check” to hear it.</p>
             {Object.entries(fw.byVia).map(([k, v]) => <div key={k} className="small">{k}: {ms(v.p50)} median · {v.n}</div>)}
+          </div>
+          <div className="card" aria-label="First-try score">
+            <h4>First try</h4>
+            <p className="small">{scoreLine(loadTries(), Date.now())}</p>
+            <p className="small muted">A request counts unless a correction or the same request follows within 30 s. Say “Argus, how am I doing on first tries” to hear it.</p>
           </div>
         </div>
         <div className="vp-stack">

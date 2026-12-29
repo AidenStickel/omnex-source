@@ -30,8 +30,11 @@ import { brainSystem, progressLine } from "./persona";
 import { knowledgeExt } from "./knowledge";
 import { addMemory, encodeMemories, extractFacts, memoryExt, MEMORY_KEY, parseMemories, relevant, type Memory } from "./memory";
 import { forgetFact } from "../../voice/v3/learning";
+import { loadTries, noteNow, scoreLine } from "./firstTry";
+import { CLOSING, keepLine, OPENING, QUESTIONS, STOP } from "./interview";
 import { addWish, doneOf, learn as learnSkill, matchSkill, parseRuns, parseSkills, parseWishes, runSkill, RUNS_KEY, SKILLS_KEY, WISHES_KEY } from "./skills";
-import { decodeBrain, FAST_MODEL_KEY, type BrainSettings } from "./settings";
+import { decodeBrain, FAST_MODEL_KEY, PROACTIVITY_KEY, proactiveOf, type BrainSettings } from "./settings";
+import { lastContext } from "../../voice/v3/context";
 
 type Host = ConvoHost & { ctx?: (confirmed: boolean) => RunCtx };
 
@@ -165,15 +168,30 @@ export async function brainTake(text: string, d: Decision): Promise<boolean> {
   const fast = want && models.includes(want) ? want : quickBrain();
   const route = routeFor(text, d, { brain: !!fast, shortcuts: s.shortcuts, apps: h.apps ?? [] });
   if (route !== "brain") return false;
+  // A big goal: a spoken plan, then a background job (jobs.ts).
+  const { isGoal } = await import("./jobs");
+  if (isGoal(text)) return (await import("./jobRun")).startGoal(text, h, s, fast, smartBrain(), raw);
   return think(text, h, s, fast, smartBrain(), raw);
 }
 
-async function think(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string, raw: Record<string, string>): Promise<boolean> {
+/** What Argus is aware of now (owner: the window in front, what's open and playing), for "this" and "that". */
+function awareLine(): string {
+  const pc = lastContext();
+  if (!pc) return "";
+  const bits = [pc.frontApp ? `In front: ${pc.frontApp}` : "", pc.openApps.length ? `Open: ${pc.openApps.slice(0, 8).join(", ")}` : "", pc.media === "playing" ? `Playing: ${pc.lastMedia || "something"}` : "", pc.lastCommand ? `Last request: ${pc.lastCommand}` : ""];
+  return bits.filter(Boolean).join(". ").slice(0, 400);
+}
+
+export interface Made {
+  ctx: BrainCtx;
+  md: ReturnType<typeof memoryDeps>;
+  persona: ReturnType<typeof persona>;
+}
+
+/** Everything the loop needs for one request (shared by spoken requests and background jobs). */
+export async function makeCtx(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string, raw: Record<string, string>, o: { hint?: string; still?: () => boolean } = {}): Promise<Made> {
   const mems = parseMemories(raw[MEMORY_KEY]);
-  const c = h as unknown as VoiceController;
   const now = Date.now();
-  const heard = h.ui?.heard;
-  const still = () => h.ui?.heard === heard;
   const sir = addr();
   const all = allAbilities();
   void embedAll(all);
@@ -185,9 +203,19 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   const smart = !!smartModel && smartModel !== fast;
   const startSmart = smart && pickBrain(text, { followUp: false }) === "smart";
   const facts = h.store.brain.facts ?? [];
-  const system = brainSystem({ memories: relevant(text, mems, facts), persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart });
+  const system = brainSystem({ memories: relevant(text, mems, facts), context: awareLine(), proactive: proactiveOf(raw[PROACTIVITY_KEY]), hint: o.hint, persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart });
   const md = memoryDeps(h, mems);
-  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...memoryExt(md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still };
+  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...memoryExt(md), ...moreExt(h, md), ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still: o.still };
+  return { ctx, md, persona: p };
+}
+
+async function think(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string, raw: Record<string, string>): Promise<boolean> {
+  noteNow(text);
+  const c = h as unknown as VoiceController;
+  const heard = h.ui?.heard;
+  const still = () => h.ui?.heard === heard;
+  const sir = addr();
+  const { ctx, md, persona: p } = await makeCtx(text, h, s, fast, smartModel, raw, { still });
 
   // Back to listening while it works: talking over it stops it.
   if (!rt.typing) void h.idle(true, "Working on it… (you can talk again)");
@@ -200,7 +228,7 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
     const run: BrainCtx = { ...ctx, confirm: async (q) => (window.clearTimeout(slow), await voice.end(), (voice = speech(c)), ctx.confirm(q)) };
     // A plan that worked twice before runs at once (Task 7); everything else is thought through.
     const skill = matchSkill(text, parseSkills(raw[SKILLS_KEY]));
-    const events = skill ? runSkill(skill.steps, run) : runBrain(text, run, ollamaModel({ fast, smart: smart ? smartModel : "" }));
+    const events = skill ? runSkill(skill.steps, run) : runBrain(text, run, ollamaModel({ fast, smart: ctx.smart ? smartModel : "" }));
     for await (const e of events) {
       if (e.kind === "say") voice.line(e.text);
       else if (e.kind === "step") {
@@ -269,6 +297,38 @@ function memoryDeps(h: Host, start: Memory[]) {
 async function learn(said: string, md: ReturnType<typeof memoryDeps>) {
   const found = extractFacts(said);
   if (found.length) await md.save(found.reduce((l, f) => addMemory(l, f.text, Date.now(), f.kind), await md.load()));
+}
+
+/** Jobs, the first-try score and the get-to-know-me interview, for their abilities. */
+function moreExt(h: Host, md: ReturnType<typeof memoryDeps>) {
+  const said = (say: string) => ({ ok: true, say });
+  return {
+    job_status: async () => said((await import("./jobRun")).jobStatus()),
+    cancel_jobs: async () => said((await import("./jobRun")).cancelJobs()),
+    first_try_score: async () => said(scoreLine(loadTries(), Date.now())),
+    get_to_know_me: async () => said(await interview(h, md)),
+  };
+}
+
+/** One free answer out loud (null: none within 45 s). */
+const askFree = (h: Host, q: string) => new Promise<string | null>((done) => {
+  const t = window.setTimeout(() => done(null), 45_000);
+  const ask = h.askFor as unknown as (q: string, o: [], l: [], a: () => void, free: (text: string) => Promise<boolean>) => Promise<void>;
+  void ask.call(h, q, [], [], () => {}, async (text) => (window.clearTimeout(t), done(text), true));
+});
+
+/** "Argus, get to know me": one question at a time, each answer kept as a memory. */
+async function interview(h: Host, md: ReturnType<typeof memoryDeps>): Promise<string> {
+  const sir = addr();
+  await h.speak(OPENING(sir), false, undefined, true);
+  let kept = 0;
+  for (const q of QUESTIONS) {
+    const a = await askFree(h, q.ask);
+    if (a === null || STOP.test(a.trim())) break;
+    const line = keepLine(q, a);
+    if (line) (kept++, await md.save(addMemory(await md.load(), line, Date.now(), "fact")));
+  }
+  return CLOSING(kept, sir);
 }
 
 /** Skills and wishes (Task 7): a multi-step plan that worked is kept; the second time it becomes a skill. What he

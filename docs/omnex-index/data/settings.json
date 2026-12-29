@@ -5081,6 +5081,17 @@
   "device": false
  },
  {
+  "id": "setting:omnex.argus.firstTry",
+  "key": "omnex.argus.firstTry",
+  "field": "TRY_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/brain/firstTry.ts",
+  "device": false
+ },
+ {
   "id": "setting:omnex.argus.rgbLast",
   "key": "omnex.argus.rgbLast",
   "field": "LAST_KEY",

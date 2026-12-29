@@ -15,7 +15,7 @@ const { installConvo } = await load("src/lib/convo/runtime.ts");
 
 const call = (name, args = {}) => ({ function: { name, arguments: args } });
 
-function make(turns, raw = {}) {
+function make(turns, raw = {}, extra = {}) {
   const heard = [];
   const calls = [];
   let turn = 0;
@@ -31,6 +31,7 @@ function make(turns, raw = {}) {
     argus_brain_turn: () => turns[Math.min(turn++, turns.length - 1)],
     argus_intent: () => ({ content: JSON.stringify({ kind: "chat" }), tool_calls: [] }),
     voice_understand: () => new Promise(() => {}),
+    ...extra,
   };
   mockIPC(async (cmd, args) => {
     calls.push({ cmd, args });
@@ -100,4 +101,18 @@ test("reflexes and exact built-ins never wait for the brain; the brain off sends
   await off.c.listen(false);
   await off.say("get my little game thing going would you", 150);
   assert.equal(off.sent("argus_brain_turn").length, 0);
+});
+
+test("a big goal: a spoken plan, then a background job with its own panel and a report", async () => {
+  const plan = { content: JSON.stringify({ steps: ["Open the downloads folder", "Make a folder for old files"] }), tool_calls: [] };
+  const { c, say, sent } = make([{ content: "", tool_calls: [call("open_folder", { place: "downloads" })] }, { content: "Downloads is open and tidy, sir.", tool_calls: [] }], {}, { argus_intent: () => plan });
+  await c.listen(false);
+  await say("clean up my downloads", 4200);
+  const turns = sent("argus_brain_turn");
+  assert.ok(turns.length >= 2, `job turns: ${turns.length}`);
+  assert.equal(turns[0].args.model, "qwen4:35b-a3b", "a job thinks with the smart brain");
+  assert.match(turns[0].args.messages[0].content, /background job\. The plan: 1\. Open the downloads folder/);
+  assert.ok(sent("pc_action").some((x) => x.args.kind === "open_folder"), JSON.stringify(sent("pc_action").map((x) => x.args.kind)));
+  const panels = sent("plugin:event|emit").filter((x) => JSON.stringify(x.args).includes("job-"));
+  assert.ok(panels.length > 0, "the job's HUD panel");
 });

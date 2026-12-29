@@ -135,6 +135,8 @@ async function take(text: string, d: Decision): Promise<boolean> {
   const bare = stripLeadName(text, meName());
   if (bare && bare !== text.trim() && d.kind !== "run" && d.kind !== "correction" && h.decide(bare).kind === "run") return void h.command(bare), true;
   const now = Date.now();
+  // First-try score (JARVIS brain): a correction counts against the request before it.
+  if (d.kind === "correction") void import("../argus/brain/firstTry").then((m) => m.noteNow(text, true)).catch(() => {});
   // "Set a timer for five, no, ten minutes" means ten.
   const meant = d.kind === "correction" ? null : selfCorrect(bare || text, (t) => h.decide(t));
   if (meant) return void h.command(meant), true;
