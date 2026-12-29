@@ -13,6 +13,7 @@ import { wikiFacts, within } from "./offlineWiki";
 import { avoided, preferHard } from "./learn";
 import { momentLine } from "./replies";
 import { meName, nowMood, ownerName, persona, rt, sayLine, serious } from "./live";
+import { HANDOFF_RULE, pickBrain } from "../voice/v3/twoBrains";
 
 let models: string[] = [];
 let loadedAt = 0;
@@ -65,7 +66,10 @@ export async function chatAnswer(text: string, more: boolean, looked = ""): Prom
   const knowledge = !more && !looked && (webAsk || isKnowledge(asked));
   const offline = rt.s.knowledge === "offline" && !webAsk;
   // The tools already did the thinking: the quick model words the answer.
-  const route = looked ? "quick" : chatRoute(asked, preferHard(h.store.brain), knowledge && !offline && isLive(asked));
+  const base = looked ? "quick" : chatRoute(asked, preferHard(h.store.brain), knowledge && !offline && isLive(asked));
+  // Fast Brain step 1, Task 3: the smart brain also for writing, planning, code and follow-ups to a smart answer.
+  const prev = rt.mem.lastReply(now);
+  const route = base === "quick" && !looked && pickBrain(asked, { followUp: prev?.route === "hard" && now - prev.at < 120_000 }) === "smart" ? "hard" : base;
   const model = pick(route);
   if (!model) return sayLine(p === "argus" ? `I'm afraid my thinking engine isn't running just now${rt.s.address === "sir" ? ", sir" : ""}. Start Ollama and ask me again.` : "The local AI isn't running right now. Start Ollama and try again.");
   const whisper = p === "argus" && whispering(inHours(quietHours()));
@@ -79,7 +83,10 @@ export async function chatAnswer(text: string, more: boolean, looked = ""): Prom
   });
   const { streamReply } = await import("../argus/talk/talkAnswer");
   await before;
-  const r = await streamReply({ model, system, text: more ? `${asked}\n\n(Tell me more: give the fuller version.)` : asked, maxTokens: chatTokens(route, more, whisper), ctl: h as unknown as import("../voice/controller").VoiceController });
+  // The fast brain answers first and hands a question it isn't sure of to the smart brain ("Let me think about that.").
+  const smart = route === "quick" ? pick("hard") : null;
+  const handoff = smart && smart !== model ? { model: smart, system, maxTokens: chatTokens("hard", more, whisper) } : undefined;
+  const r = await streamReply({ model, system: handoff ? `${system}\n\n${HANDOFF_RULE}` : system, text: more ? `${asked}\n\n(Tell me more: give the fuller version.)` : asked, maxTokens: chatTokens(route, more, whisper), ctl: h as unknown as import("../voice/controller").VoiceController, fast: route === "quick", handoff });
   if (!r.said) return sayLine(p === "argus" ? `I'm afraid I lost my train of thought${rt.s.address === "sir" ? ", sir" : ""}. Ask me again?` : "Sorry, I lost that one. Ask me again?");
   rt.mem.add({ who: "me", text: r.said, at: Date.now(), route, model });
   h.set({ reply: r.said, plan: [] });

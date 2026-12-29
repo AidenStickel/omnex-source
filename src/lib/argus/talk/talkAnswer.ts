@@ -9,7 +9,9 @@ import type { VoiceController } from "../../voice/controller";
 import { TELL_EVENT } from "../../companion/events";
 import { inHours, quietHours } from "../../voice/v3/quiet";
 import { systemPrompt } from "./personality";
-import { isPlainQuestion, modelFor, pickRoute, Sentences } from "./route";
+import { isPlainQuestion, modelFor, pickRoute } from "./route";
+import { Speakable } from "../../voice/v3/firstSentence";
+import { handoffState, HANDOFF_SAY } from "../../voice/v3/twoBrains";
 import { talk, whispering } from "./state";
 import { splitSentences } from "../../voice/text";
 
@@ -71,7 +73,7 @@ async function answer(text: string, model: string, fallback: (text: string) => v
   const hard = pickRoute(text) === "hard";
   const whisper = whispering(inHours(quietHours()));
   const system = systemPrompt(talk.style, { userName: talk.userName, whisper, replyLen: talk.replyLen });
-  const r = await streamReply({ model, system, text, maxTokens: whisper ? 60 : hard ? 320 : 160 });
+  const r = await streamReply({ model, system, text, maxTokens: whisper ? 60 : hard ? 320 : 160, fast: !hard });
   if (r.failed && !r.said) return fallback(text);
 }
 
@@ -84,6 +86,12 @@ export interface StreamOpts {
   thinking?: string;
   /** The voice controller (default: the main window's). */
   ctl?: VoiceController;
+  /** Fast Brain step 1: a small model kept loaded for good with a 4096 context (Rust argus_ask `fast`). */
+  fast?: boolean;
+  /** Fast Brain step 1: when the fast brain answers only [[SMART]] (twoBrains.ts), this smart brain answers instead. */
+  handoff?: { model: string; system: string; maxTokens: number };
+  /** Something already being said (a filler): the answer waits for it to end. */
+  before?: Promise<void>;
 }
 
 /** Asks a local Ollama model and speaks the answer sentence by sentence as it's written (each made ahead while the
@@ -91,7 +99,17 @@ export interface StreamOpts {
  *  Resolves with what was said, and whether the model failed. */
 export async function streamReply(o: StreamOpts): Promise<{ said: string; failed: boolean; ms: number }> {
   const c = o.ctl ?? (await ctlOf());
-  const cut = new Sentences();
+  // Fast Brain step 1, Task 4: the first clause is spoken as soon as it's written (firstSentence.ts).
+  const cut = new Speakable();
+  // Task 3: the fast brain's answer is held until it's clear it isn't the handover.
+  let sofar = "";
+  let gate = (o.handoff ? "wait" : "no") as "yes" | "no" | "wait";
+  const feed = (piece: string) => {
+    if (gate === "no") return cut.push(piece);
+    sofar += piece;
+    gate = handoffState(sofar);
+    return gate === "no" ? cut.push(sofar) : [];
+  };
   const queue: string[] = [];
   let done = false;
   let failed = false;
@@ -104,14 +122,19 @@ export async function streamReply(o: StreamOpts): Promise<{ said: string; failed
     poke();
   };
   const ch = new Channel<string>();
-  ch.onmessage = (piece) => ((got = true), cut.push(piece).forEach(push));
+  ch.onmessage = (piece) => ((got = true), feed(piece).forEach(push));
   bubble(o.thinking ?? "…");
   const t0 = performance.now();
-  invoke<string>("argus_ask", { model: o.model, system: o.system, text: o.text, maxTokens: o.maxTokens, onEvent: ch })
+  invoke<string>("argus_ask", { model: o.model, system: o.system, text: o.text, maxTokens: o.maxTokens, fast: o.fast ?? false, onEvent: ch })
     // Nothing streamed (the channel failed): the whole answer still comes back.
-    .then((all) => (!got && typeof all === "string" && cut.push(all).forEach(push), cut.end().forEach(push)))
+    .then((all) => {
+      if (!got && typeof all === "string") feed(all).forEach(push);
+      if (gate === "wait" && sofar.trim()) (gate = "no"), cut.push(sofar).forEach(push);
+      if (gate !== "yes") cut.end().forEach(push);
+    })
     .catch(() => (failed = true))
     .finally(() => ((done = true), poke()));
+  await o.before;
   const said = await speakLines(async () => {
     for (;;) {
       if (queue.length) return queue.shift() ?? null;
@@ -119,6 +142,12 @@ export async function streamReply(o: StreamOpts): Promise<{ said: string; failed
       await new Promise<void>((r) => (wake = r));
     }
   }, c);
+  if ((gate as string) === "yes" && o.handoff) {
+    // The fast brain wasn't sure: say so at once (pre-rendered), then the smart brain answers.
+    console.debug(`[argus] ${o.model} handed over to ${o.handoff.model}`);
+    const before = c.speak(HANDOFF_SAY, false, undefined, true);
+    return streamReply({ ...o, model: o.handoff.model, system: o.handoff.system, maxTokens: o.handoff.maxTokens, fast: false, handoff: undefined, ctl: c, before });
+  }
   if (said) bubble(said);
   const ms = Math.round(performance.now() - t0);
   console.debug(`[argus] ${o.model} answered in ${ms} ms`);
