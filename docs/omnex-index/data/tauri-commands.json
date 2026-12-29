@@ -1373,7 +1373,7 @@
   "module": "camera::handscreen",
   "file": "src-tauri/src/camera/handscreen.rs",
   "registered": true,
-  "doc": "The real mouse at (x, y): \"click\", \"down\", \"move\" or \"up\" (only while armed). A tap (\"click\") snaps to the control it is near (snap to buttons, Windows), read off the main thread.",
+  "doc": "The real mouse at (x, y): \"click\", \"down\", \"sdown\", \"move\" or \"up\" (only while armed). A tap (\"click\") and a drag start that snaps (\"sdown\") land on the control they are near (snap to buttons, Windows), read off the main thread. Right-clicks, the wheel, zoom and keys go to handkeys.rs (also while mouse mode is on).",
   "async": true
  },
  {

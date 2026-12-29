@@ -1,0 +1,130 @@
+<!-- title: src/lib/camera/handsplus/guard.ts | Fewer missed and accidental clicks -->
+<!-- title: src/lib/camera/handsplus/layer.ts | Every new gesture, frame by frame -->
+<!-- title: src/lib/camera/handsplus/airtap.ts | The air tap -->
+<!-- title: src/lib/camera/handsplus/moves.ts | Your own hand moves and the library -->
+<!-- title: src/lib/camera/handsplus/plusRun.ts | Doing what the gestures say -->
+<!-- title: src-tauri/src/camera/handkeys.rs | Right-click, wheel, zoom and keys -->
+<!-- title: src/components/camera/HandsPlusPanel.tsx | Hands on settings -->
+<h3>What it is and why</h3>
+<p>This is the big hands on update. It covers both modes equally: mouse mode (your hand is the cursor) and hands on screen (grab, move and resize windows). You picked its features in 15 answers on December 29. Your biggest pain was missed or accidental clicks, then losing your hand.</p>
+<p>Clicks got two fixes. A light pinch, where your fingers stop just short of touching, now counts after 60 ms. A click is ignored while your hand moves fast, at the very edge of the camera's view, as your hand comes back into view, or in a fist {R:src/lib/camera/handsplus/guard.ts}. Mouse mode now reads the pinch the same way hands on screen does {R:src/lib/camera/handsplus/pinchRead.ts}.</p>
+<p>Everything new is plain code. It uses no AI and no tokens, and it runs on this PC {R:src/lib/camera/handsplus/layer.ts}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Click with a pinch or an air tap: a quick dip of your index finger.</li>
+<li>Right-click with your thumb on your middle finger. Scroll with two fingers up, moved up or down.</li>
+<li>Hold a shape with your second hand while the other drives: copy, paste, undo, switch window.</li>
+<li>Pinch with both hands at once and pull apart to zoom; turn them to rotate.</li>
+<li>Swipe an open palm to change virtual desktop. Hold four fingers up for Alt-Tab.</li>
+<li>Thumbs up to play or pause, swipe two fingers to skip, turn an open palm like a dial for volume.</li>
+<li>Hold an L and talk: what you say is typed where your cursor is.</li>
+<li>Record your own hand moves, or pick from a library, and give each any action.</li>
+<li>Say "click that", "drag this there" or "close those two" while you point.</li>
+<li>Hold an open palm a second to start hands on, and a fist a second to stop.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Hold one open palm up, facing the camera, for a second. Hands on screen starts (or mouse mode, if you picked it).</li>
+<li>Look at the hints panel at the top right of your main monitor. It lists what your hands can do right now.</li>
+<li>Pinch quickly to click, or dip your index finger and bring it back. A small label flashes when a gesture is recognized.</li>
+<li>Touch your thumb to your middle fingertip to right-click.</li>
+<li>Hold two fingers up and move your hand up or down to scroll. Faster moves scroll farther.</li>
+<li>Bring your second hand up and hold two fingers still to copy, three to paste.</li>
+<li>To record a move, open Camera, Gestures, "Hands on: more gestures", press "Record a move", draw it in the air 3 to 5 times with a pause after each, press "Check it", draw it once more, then name it and pick what it runs.</li>
+<li>To stop, hold a fist for a second on the taskbar or an empty spot, or say "hands off".</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Light pinches</b></td><td>A pinch up to 1.35 times looser than normal counts when the fingers close within 300 ms of being open, to under 60% of your usual open gap, and stay there 60 ms {R:src/lib/camera/handsplus/guard.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Click guard</b></td><td>No click while the hand moves faster than 2.4 hand sizes a second, touches the picture's edge, began its pinch within 260 ms of coming back into view, is a fist, or within 150 ms of the last click {R:src/lib/camera/handsplus/guard.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Same pinch in both modes</b></td><td>Mouse mode reads the pinch in 3D on the finger pads, like hands on screen, with the same close and open points {R:src/lib/camera/handsplus/pinchRead.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Losing your hand (mouse mode)</b></td><td>The cursor glides on for 120 ms, then waits. A drag stays down and nothing clicks for up to 450 ms. The hand back in time carries on with no jump {R:src/lib/camera/handsplus/lost.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Hand lost cue</b></td><td>The hints panel says the hand is lost after 160 ms without it {R:src/lib/camera/handsplus/hints.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Air tap</b></td><td>The index finger bends 24 degrees within 220 ms at its knuckle (in 3D) and comes halfway back within 320 ms, the palm still. The cursor holds still during the dip, and the click goes where you pointed when it began {R:src/lib/camera/handsplus/airtap.ts}.</td><td>Dip your index finger.</td></tr>
+<tr><td><b>Right-click</b></td><td>Thumb on the middle fingertip, nearer it than the index. A pointing hand's thumb resting on its curled middle finger never right-clicks {R:src/lib/camera/handsplus/poses.ts}.</td><td>Thumb to middle finger.</td></tr>
+<tr><td><b>Two-finger scroll</b></td><td>Speed is followed over about 60 ms; faster moves scroll extra; wobbles do nothing. Hands on screen scrolls where the hand is {R:src/lib/camera/handsplus/scroll.ts}.</td><td>Two fingers up, move up or down.</td></tr>
+<tr><td><b>Second hand shortcuts</b></td><td>With two hands in view, the one holding a shortcut shape still for 0.32 s runs it once: two fingers copy, three paste, thumb and pinky undo, index and pinky Alt-Tab {R:src/lib/camera/handsplus/catalog.ts}.</td><td>Hold the shape.</td></tr>
+<tr><td><b>Two-hand zoom and rotate</b></td><td>Both hands pinch within 300 ms of each other, not on one window: Ctrl + wheel one step per 12% change in their distance, and a rotate key per 40 degrees. Both on one window is still the resize {R:src/lib/camera/handsplus/twohand.ts}.</td><td>Pinch both, pull apart.</td></tr>
+<tr><td><b>Desktop swipe</b></td><td>An open palm moved 20% of the picture's width within 0.38 s: Win + Ctrl + Left or Right {R:src/lib/camera/handsplus/swipes.ts}.</td><td>Swipe an open palm.</td></tr>
+<tr><td><b>Alt-Tab</b></td><td>Four fingers up, thumb tucked, held 0.35 s: Alt stays down and Tab is pressed. Move sideways to pick (7% of the picture per window). Drop the shape to switch {R:src/lib/camera/handsplus/swipes.ts}.</td><td>Hold four fingers.</td></tr>
+<tr><td><b>Media</b></td><td>Thumbs up held 0.5 s plays or pauses. Two fingers swiped 17% sideways skip (1.2 s cooldown). An open palm held still 0.3 s, then turned, changes the volume a step per 18 degrees {R:src/lib/camera/handsplus/swipes.ts}.</td><td>The gesture.</td></tr>
+<tr><td><b>Dictation</b></td><td>The L held 0.45 s starts the microphone. Letting go types what you said with the local hearing model, up to 60 s {R:src/lib/camera/handsplus/dictate.ts}.</td><td>Hold an L, talk, let go.</td></tr>
+<tr><td><b>Your own moves</b></td><td>3 to 5 takes become a template (32 points, centered, scaled); a check take must be recognized before saving. Actions: keys, an app, a voice or Argus command, a macro of up to 8 steps, or a built-in {R:src/lib/camera/handsplus/moves.ts} {R:src/lib/camera/handsplus/recorder.ts}.</td><td>Record a move.</td></tr>
+<tr><td><b>Library</b></td><td>Circle both ways, check mark, Z, triangle, V, up arrow and square {R:src/lib/camera/handsplus/moves.ts}.</td><td>Add from the library.</td></tr>
+<tr><td><b>Gesture manager</b></td><td>The second hand's shapes, swipes, media gestures and your moves are in the Active and Disabled lists: on or off, change the action, delete, and Try-it {R:src/lib/camera/gestureList.ts}.</td><td>Camera, Gestures.</td></tr>
+<tr><td><b>Point and talk</b></td><td>"Click that", "double click that" or "open this", "right click that", "drag this there", "close those two" (or three) act where you point or rested {R:src/lib/voice/handsPointCommands.ts} {R:src/lib/camera/handsplus/pointTalk.ts}.</td><td>Point and say it.</td></tr>
+<tr><td><b>Coaching</b></td><td>When the same trouble happens 3 times in 20 s, Argus suggests the right way once. At most one tip every 90 s, 4 a session {R:src/lib/camera/handsplus/coach.ts}.</td><td>Automatic.</td></tr>
+<tr><td><b>Hints panel and flashes</b></td><td>Up to five lines of what your hands can do now, and a short label for each recognized gesture. Nothing else is drawn {R:public/hand-screen-hints.js}.</td><td>Automatic.</td></tr>
+<tr><td><b>Palm on, fist off</b></td><td>One open palm held 1 s starts hands on. A fist held 1 s stops it. In hands on screen the stop fist counts only off a window, because a fist over a window closes it {R:src/lib/camera/handsplus/onoff.ts}.</td><td>Hold the palm or fist.</td></tr>
+<tr><td><b>Snap on everything</b></td><td>Hands on screen's right-clicks, air taps and tab drag starts land on the control they are near, like taps {R:src-tauri/src/camera/handkeys.rs} {R:src-tauri/src/camera/handscreen.rs}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Open palm 1 s starts; fist 1 s stops</td><td>On; on</td><td>Camera page, Gestures, Hands on: more gestures</td></tr>
+<tr><td>The palm starts</td><td>Hands on screen</td><td>Same panel</td></tr>
+<tr><td>Ignore moving and edge clicks; catch light pinches</td><td>On; on</td><td>Same panel, Clicking</td></tr>
+<tr><td>Air tap; thumb + middle right-click; two-finger scroll</td><td>On</td><td>Same panel, Clicking</td></tr>
+<tr><td>Snap right-clicks and drags too</td><td>On</td><td>Same panel, Clicking</td></tr>
+<tr><td>Hold through a lost hand (mouse mode)</td><td>On</td><td>Same panel</td></tr>
+<tr><td>Second hand shortcuts; pinch both to zoom</td><td>On; on</td><td>Same panel, Two hands</td></tr>
+<tr><td>Rotate keys</td><td>Ctrl+R and Ctrl+Shift+R (empty turns rotate off)</td><td>Same panel</td></tr>
+<tr><td>Desktops; Alt-Tab; media; dictation; my moves</td><td>All on</td><td>Same panel</td></tr>
+<tr><td>Gesture hints panel; recognized flashes</td><td>On; on</td><td>Same panel</td></tr>
+<tr><td>Coach me; out loud</td><td>On; off (a bubble)</td><td>Same panel</td></tr>
+<tr><td>Each shortcut's, swipe's, media gesture's and move's action</td><td>As in the feature table</td><td>Camera page, Gestures, Active and Disabled lists</td></tr>
+</tbody></table>
+<p>Voice: "show gesture hints", "hide gesture hints", "coach me" and "stop coaching me" change these at any time {R:src/lib/voice/handsPointCommands.ts}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Hold an open palm up for a second. Hands on screen should start and the hints panel should show.</li>
+<li>Pinch lightly, fingers almost touching, over a button. It should click.</li>
+<li>Sweep your hand across quickly while pinching. Nothing should click.</li>
+<li>Point and dip your index finger quickly over a link. It should click there.</li>
+<li>Touch your thumb to your middle fingertip over the desktop. The right-click menu should open.</li>
+<li>Hold two fingers up over a long page and move up and down. It should scroll smoothly.</li>
+<li>Select text with a pinch-drag in mouse mode, then hold two fingers still with your other hand. The text should be copied.</li>
+<li>Over a photo in Photos, pinch with both hands at once and pull apart. It should zoom in.</li>
+<li>Swipe an open palm to the right. The next virtual desktop should show. Swipe back.</li>
+<li>Hold four fingers up, move sideways, then drop them. Alt-Tab should open, pick, and switch.</li>
+<li>With music playing, hold a thumbs up. It should pause. Turn an open palm slowly clockwise: the volume should rise.</li>
+<li>In Notepad, hold an L, say a sentence, and let go. The sentence should be typed.</li>
+<li>Add "Circle (clockwise)" from the library with index + pinky and "Copy". Draw it: it should copy.</li>
+<li>Point at a window for a moment, then at another, and say "close those two". Both should close (unsaved work asks first).</li>
+<li>Hold a fist for a second on the taskbar. Hands on should stop.</li>
+</ol>
+<p>{AUTO} Tests cover every part at 30 and 60 checks a second {R:tests/ui/handsPlusClicks.test.mjs} {R:tests/ui/handsPlusGestures.test.mjs} {R:tests/ui/handsPlusLayer.test.mjs} {R:tests/ui/handsPlusMoves.test.mjs} {R:tests/ui/handsPlusPoint.test.mjs} {R:tests/ui/handsPlusCoach.test.mjs} {R:tests/ui/handsPlusScreen.test.mjs}. On made-up camera traces, light taps (fingers stopping 0.25 to 0.3 hand sizes apart) clicked 64 of 88 times at 30 checks a second and 79 of 88 at 60, against 8 and 20 before in mouse mode and 4 and 3 in hands on screen {MEAS}. Full taps all clicked in both modes {MEAS}. Taps during fast sweeps, at the picture's edge and on a returning hand clicked 0 times in both modes, against 30 of 30 before in mouse mode {MEAS}. Hands on screen already ignored taps during sweeps {MEAS}. On the long turning-hand holds the light-pinch gate added up to 3 false pinch starts in 288 s on the two hardest sets and none on the others {MEAS}. Rust tests cover the op words and the refused key combos {R:src-tauri/src/camera/handkeys.rs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Everything here needs your live test with your camera and monitors.</li>
+<li>Right-click, scrolling, zoom, Alt-Tab and keys work on Windows for now. On a Mac those steps say so.</li>
+<li>In hands on screen the stop fist works only off a window: the taskbar, an empty spot or Omnex itself.</li>
+<li>In mouse mode, moves drawn with the index finger alone, or with any shape, are ignored: the index finger moves the cursor there.</li>
+<li>A second hand holding two fingers still copies even if you meant to scroll with it. Scroll with your driving hand.</li>
+<li>Rotate presses keys; few apps rotate with them {INF}.</li>
+<li>Dictation types into the app in front; voice control refuses password boxes {INF}.</li>
+<li>The hints panel in mouse mode uses the hands overlay window over every monitor {R:src/lib/camera/handsplus/mouseGlue.ts}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Start or stop", "Open palm 1 s starts; fist 1 s (off a window) stops"],
+["Click", "Pinch, even lightly, or dip your index finger"],
+["Right-click", "Thumb to middle fingertip"],
+["Scroll", "Two fingers up, move up or down"],
+["Copy, paste, undo", "Second hand holds two fingers, three fingers, or thumb and pinky"],
+["Zoom", "Pinch both hands together and pull apart"],
+["Switch", "Palm swipe for desktops; four fingers held for Alt-Tab"],
+["Media", "Thumbs up; two-finger swipe; turn an open palm"],
+["Dictate", "Hold an L, talk, let go"],
+["Point and talk", "Say click that, drag this there, close those two"]
+]</script>

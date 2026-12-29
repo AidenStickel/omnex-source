@@ -58,6 +58,8 @@ export interface MouseStep {
   /** Where to steer (camera picture), null: leave the cursor. */
   steer: Pt | null;
   freeze: boolean;
+  /** The layer took the main hand over (a right-click, scrolling, Alt-Tab…): a pinch just starting is dropped. */
+  busy?: boolean;
   /** The stop fist was held. */
   off: boolean;
 }
@@ -92,7 +94,7 @@ export function mouseStep(hand: Hand | null, steerAt: Pt | null, dragging: boole
   let off = false;
   if (plusCfg.fistOff && !hand.predicted) off = onoff.update({ pose: plusPose(hand) === "fist" ? "fist" : "other", palm: palmOf(hand), fistOk: true }, true, now) === "off";
   const fin: HandIn = { pinch: busy ? Infinity : pinch, midPinch: Infinity, two: false, twoY: 0 };
-  return { fin, steer: steerAt, freeze: out.freeze || busy, off };
+  return { fin, steer: steerAt, freeze: out.freeze || busy, busy, off };
 }
 
 /** A pinch click from the finger mouse: may it happen now? (A refusal is counted for coaching.) */

@@ -1002,6 +1002,15 @@
   "doc": "The voice command and the Settings card's Calibrate button meet here."
  },
  {
+  "id": "event:omnex:hand-moves",
+  "name": "omnex:hand-moves",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/camera/handsplus/store.ts"
+  ],
+  "doc": "Fired on window when the list changes (the Camera page and a running hands on reload it)."
+ },
+ {
   "id": "event:omnex:lightbox",
   "name": "omnex:lightbox",
   "kind": "Window event (inside one window)",

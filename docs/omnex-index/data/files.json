@@ -434,6 +434,13 @@
    ]
   },
   {
+   "id": "storage:omnex.camera.handMoves.v1",
+   "key": "omnex.camera.handMoves.v1",
+   "files": [
+    "src/lib/camera/handsplus/store.ts"
+   ]
+  },
+  {
    "id": "storage:omnex.camera.handScreen.personal",
    "key": "omnex.camera.handScreen.personal",
    "files": [

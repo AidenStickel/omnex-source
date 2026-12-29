@@ -5257,6 +5257,17 @@
   "device": false
  },
  {
+  "id": "setting:omnex.camera.handMoves.v1",
+  "key": "omnex.camera.handMoves.v1",
+  "field": "MOVES_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/camera/handsplus/store.ts",
+  "device": false
+ },
+ {
   "id": "setting:omnex.camera.handScreen.sessions",
   "key": "omnex.camera.handScreen.sessions",
   "field": "SESSIONS_KEY",

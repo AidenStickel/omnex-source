@@ -324,6 +324,8 @@ function fingerPlus(i: MouseIn, g: NonNullable<typeof px>) {
     pointer.reset();
     return ring(true, "");
   }
+  // Taken over mid-pinch (a right-click, a fist…): that pinch never becomes a click.
+  if (r.busy && finger.state === "pinch") finger.reset();
   const out = r.fin === "skip" ? { evs: [], freeze: false, look: finger.state === "drag" ? "drag" : "" } : finger.update(r.fin, i.now);
   if (r.steer && !out.freeze && !r.freeze) {
     const p = pointer.update(r.steer, boxFor(cfg, "finger"), i.now) ?? (easing() ? pointer.pos : null);
