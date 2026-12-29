@@ -4775,12 +4775,12 @@
  {
   "id": "setting:device.voice.localModel",
   "key": "device.voice.localModel",
-  "field": "HOME_KEY",
+  "field": "FAST_MODEL_KEY",
   "area": "Other stored keys",
   "type": "",
   "default": "",
-  "doc": "",
-  "source": "src/lib/voice/v3/health.ts",
+  "doc": "The model names: fast = the voice model setting, smart = Argus's hard model.",
+  "source": "src/lib/argus/brain/settings.ts",
   "device": true
  },
  {

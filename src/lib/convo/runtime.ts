@@ -26,6 +26,9 @@ import { moodFromFace, MOOD_OFFER, offerOk, statusQuip } from "./signature";
 import { chatAnswer, ensureModels, haveBrain, quickBrain, whileLooking } from "./chatRun";
 import { historyBlock } from "./context";
 import { wantsTools } from "../argus/agent/tools";
+import { knownApp } from "../voice/v3/reflex";
+
+const APP_STEPS = new Set(["open_app", "switch_app"]);
 import { tryIntent } from "./intentHook";
 import { exactAnswer, exactFirst } from "./exact";
 import { followOn, selfCorrect } from "./correct";
@@ -96,7 +99,8 @@ async function plainly(text: string, bare: string, d: Decision, now: number): Pr
     if (say) return void sayLine(say, { owner: text, intent: "exact" }), true;
   }
   const p = pickPlainer(bare || text, d, (t) => h.decide(t), controlLive.protocols.map((x) => x.name), h.apps ?? []);
-  if (!p) return false;
+  // "Get my little game thing going" is no program called "little game thing": left to the brain (JARVIS part 1).
+  if (!p || p.d.steps.some((s) => APP_STEPS.has(s.action) && typeof s.args.name === "string" && !knownApp(s.args.name, h.apps ?? []))) return false;
   rt.mem.add({ who: "owner", text, at: now, intent: "cmd" });
   await h.plan(p.d.steps, "");
   return true;
@@ -147,8 +151,10 @@ async function take(text: string, d: Decision): Promise<boolean> {
   }
   const last = rt.mem.lastReply(now);
   if (!haveBrain() && rt.s.chat) await Promise.race([ensureModels(), new Promise((r) => window.setTimeout(r, 1500))]);
-  if (d.kind !== "run" && d.kind !== "correction" && (await tools(text))) return true;
   const r = routeOf(text, decided(d), { smallTalk: rt.s.smallTalk, chat: rt.s.chat, persona: persona(), sinceReply: last ? now - last.at : Number.POSITIVE_INFINITY, brain: haveBrain() });
+  // JARVIS brain (argus/brain): understand, then act with Omnex's abilities. Canned replies and the reflex layer stay instant.
+  if (!CANNED.has(r.kind) && d.kind !== "correction" && (await import("../argus/brain/take").then((m) => m.brainTake(text, d)).catch(() => false))) return true;
+  if (d.kind !== "run" && d.kind !== "correction" && (await tools(text))) return true;
   switch (r.kind) {
     case "command":
     case "unclear":
@@ -289,6 +295,9 @@ function multi(text: string, d: Decision): boolean {
   void askPart(0);
   return true;
 }
+
+/** Replies that are instant and fixed: never sent to the brain. */
+const CANNED = new Set(["small", "rate", "fixReply", "address", "callMe", "selfhelp"]);
 
 const TYPED = new Set(["small", "rate", "fixReply", "address", "callMe", "selfhelp"]);
 

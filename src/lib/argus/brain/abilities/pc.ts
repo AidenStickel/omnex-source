@@ -21,7 +21,7 @@ export const PC_ABILITIES: Ability[] = [
   act("snap_window", "Snap a window to the left or right half of the screen.", schema([["side", str("which half", ["left", "right"])], ["name", str("program name"), false]]),
     (a) => ({ action: "snap_window", args: { side: s(a, "side"), ...(s(a, "name") ? { name: s(a, "name") } : {}) } }), { words: ["snap", "left side", "right side", "half", "side by side"] }),
   act("show_desktop", "Show the desktop (minimize every window; again brings them back).", NONE, () => ({ action: "show_desktop", args: {} }), { words: ["desktop", "minimize everything", "hide everything", "clear the screen"] }),
-  look("list_open_apps", "Say which programs are open now (or how many windows one has).", schema([["name", str("program name"), false]]), (a) => (s(a, "name") ? `how many ${s(a, "name")} windows are open` : "what apps are open"), ["whats open", "running", "open apps", "programs open"]),
+  look("list_open_apps", "Say which programs are open now (or how many windows one has).", schema([["name", str("program name"), false]]), (a) => (s(a, "name") ? `how many ${s(a, "name")} windows are open` : "what apps are open"), ["whats open", "running", "open apps", "programs open"], ["whats_open"]),
 
   // Sound and music
   act("set_volume", "Set the PC's sound volume to a percent.", schema([["level", num("0 to 100", 0, 100)]]), (a) => ({ action: "volume", args: { op: "set", level: String(Math.round(Number(a.level))) } }),
@@ -36,10 +36,10 @@ export const PC_ABILITIES: Ability[] = [
   act("spotify_queue", "Add a song to the Spotify queue.", schema([["query", str("the song")]]), (a) => ({ action: "spotify", args: { op: "queue_add", query: s(a, "query") } }), { words: ["queue", "up next", "after this", "add to the queue"] }),
   act("spotify_like", "Like the song playing on Spotify (save it).", NONE, () => ({ action: "spotify", args: { op: "like" } }), { words: ["like this song", "save this song", "love this", "heart"] }),
   act("spotify_shuffle", "Turn Spotify shuffle on or off.", schema([["on", { type: "boolean", description: "true = shuffle on" }]]), (a) => ({ action: "spotify", args: { op: "shuffle", on: a.on !== false } }), { words: ["shuffle", "mix it up", "random order"] }),
-  look("whats_playing", "Say what song or video is playing now.", NONE, () => "whats playing", ["what song", "whats this song", "who sings", "playing", "track"]),
+  look("whats_playing", "Say what song or video is playing now.", NONE, () => "whats playing", ["what song", "whats this song", "who sings", "playing", "track"], ["whats_playing"]),
 
   // System
-  look("pc_status", "How busy and hot this PC is: processor, memory, graphics card, disk, temperature.", NONE, () => "how is my pc doing", ["pc", "computer", "cpu", "gpu", "ram", "memory", "temperature", "hot", "slow", "disk", "space", "performance", "lag"]),
+  look("pc_status", "How busy and hot this PC is: processor, memory, graphics card, disk, temperature.", NONE, () => "how is my pc doing", ["pc", "computer", "cpu", "gpu", "ram", "memory", "temperature", "hot", "slow", "disk", "space", "performance", "lag"], ["pc_status"]),
   act("open_windows_settings", "Open a Windows Settings page.", schema([["page", str("settings page", SETTINGS_PAGES)]]), (a) => ({ action: "windows_settings", args: { page: s(a, "page") } }), { words: ["settings", "bluetooth", "wifi", "network", "display", "sound settings", "windows update", "notifications"] }),
   act("lock_pc", "Lock the computer.", NONE, () => ({ action: "power", args: { op: "lock" } }), { risk: "ask", words: ["lock", "lock up", "im leaving", "lock the computer"], label: () => "Lock the computer" }),
   act("take_screenshot", "Take a screenshot (saved in the Omnex data folder).", NONE, () => ({ action: "screenshot", args: {} }), { words: ["screenshot", "screen shot", "capture the screen", "snap the screen"] }),

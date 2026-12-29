@@ -1,0 +1,233 @@
+// Argus JARVIS brain, Task 3: the running part. The conversation layer (convo/runtime.ts take) hands every sentence
+// here first; the reflex layer (voice/v3/reflex.ts) keeps stop, mute, volume and exact built-ins instant, and every
+// other sentence is understood and done by the think → act → check loop (loop.ts) on the local model, with Omnex's own
+// code as its abilities. Argus says something within 1 s ("Let me check."), speaks the answer while it's written,
+// shows the steps on a HUD panel (or says them, the narrate setting), asks before anything risky and keeps listening.
+// False = not taken (a reflex, the brain off, no local model, or the model failed): the older path answers.
+import { invoke } from "@tauri-apps/api/core";
+import { api } from "../../api";
+import type { Decision } from "../../voice/v3/resolve";
+import { isForbidden, needsConfirm, type Step } from "../../voice/commands";
+import { ranHooks, runStep, type RunCtx } from "../../voice/registry";
+import { readOnly } from "../agent/tools";
+import { YES_NO } from "../../voice/v3/choice";
+import { SLOW_MS } from "../../voice/v3/flow";
+import { pickBrain } from "../../voice/v3/twoBrains";
+import { routeFor } from "../../voice/v3/reflex";
+import { Speakable } from "../../voice/v3/firstSentence";
+import type { VoiceController } from "../../voice/controller";
+import { speakLines } from "../talk/talkAnswer";
+import { showPanel } from "../talk/panels";
+import { talk } from "../talk/state";
+import { ensureModels, ollamaModels, quickBrain, smartBrain } from "../../convo/chatRun";
+import { addr, ownerName, persona, rt, type ConvoHost } from "../../convo/live";
+import type { AbilityCtx, StepOut } from "./abilities";
+import { allAbilities } from "./generated";
+import { abilityText, pickAbilities } from "./pick";
+import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
+import { ollamaModel, ollamaName } from "./model";
+import { brainSystem } from "./persona";
+import { decodeBrain, FAST_MODEL_KEY, type BrainSettings } from "./settings";
+
+type Host = ConvoHost & { ctx?: (confirmed: boolean) => RunCtx };
+
+let last: Record<string, string> = {};
+/** Read fresh for each request (one quick call), so a changed setting counts at once. */
+async function settingsNow(): Promise<Record<string, string>> {
+  last = await api.settingsAll().catch(() => last);
+  return last;
+}
+
+// ---------- the ability list's meaning vectors (nomic-embed, once) ----------
+const vectors = new Map<string, number[]>();
+let embedding: Promise<void> | null = null;
+const embed = (texts: string[]) => invoke<number[][]>("voice3_embed", { texts: texts.map((t) => `classification: ${t}`) });
+function embedAll(list: ReturnType<typeof allAbilities>): Promise<void> {
+  embedding ??= (async () => {
+    const todo = list.filter((a) => !vectors.has(a.name));
+    for (let i = 0; i < todo.length; i += 32) {
+      const part = todo.slice(i, i + 32);
+      const v = await embed(part.map(abilityText));
+      part.forEach((a, j) => v[j] && vectors.set(a.name, v[j]));
+    }
+  })().catch(() => {}).finally(() => (embedding = null));
+  return embedding;
+}
+const within = <T>(p: Promise<T>, ms: number): Promise<T | null> => Promise.race([p.catch(() => null), new Promise<null>((r) => window.setTimeout(() => r(null), ms))]);
+
+// ---------- speaking while it works ----------
+function speech(c: VoiceController) {
+  const cut = new Speakable();
+  const queue: string[] = [];
+  let closed = false, any = false, wake: (() => void) | null = null;
+  const poke = () => (wake?.(), (wake = null));
+  const add = (s: string) => {
+    any = true;
+    queue.push(s);
+    void c.prepareSpeech(s, true);
+    poke();
+  };
+  const said = speakLines(async () => {
+    for (;;) {
+      if (queue.length) return queue.shift() ?? null;
+      if (closed) return null;
+      await new Promise<void>((r) => (wake = r));
+    }
+  }, c);
+  return {
+    token: (t: string) => cut.push(t).forEach(add),
+    line: (s: string) => (cut.end().forEach(add), add(s)),
+    spoke: () => any,
+    end: () => (cut.end().forEach(add), (closed = true), poke(), said),
+  };
+}
+
+// ---------- Omnex's code, for the abilities ----------
+const READ_EXTRA = new Set(["read_notes", "argus_fast", "describe_screen", "automation_status", "limit_reset", "whats_playing"]);
+const FAILED = /^(?:that didn'?t work|sorry|i couldn'?t|couldn'?t|there'?s no|i can'?t|no such|nothing (?:found|matched))/i;
+const undos: (() => Promise<void>)[] = [];
+
+function abilityCtx(h: Host): AbilityCtx {
+  const quiet = (): RunCtx | null => {
+    const x = h.ctx?.(true);
+    return x ? { ...x, speak: async () => {} } : null;
+  };
+  const one = async (st: Step, x: RunCtx): Promise<StepOut> => {
+    const r = await runStep(st, x);
+    for (const f of ranHooks) try { f(st, r); } catch { /* a card failing doesn't stop the step */ }
+    return { ok: !FAILED.test(r.say ?? ""), say: r.say ?? "", undo: r.undo };
+  };
+  return {
+    step: async (st) => {
+      const x = h.ctx?.(true);
+      if (!x) return { ok: false, say: "Voice control isn't ready." };
+      if (isForbidden(st)) return { ok: false, say: "That's something I never do (money, passwords)." };
+      return one(st, x);
+    },
+    phrase: async (text, ro) => {
+      const d = h.decide(text);
+      const x = quiet();
+      if (d.kind !== "run" || !x || d.steps.some((s) => s.missing || isForbidden(s) || needsConfirm(s))) return { ok: false, say: "That isn't available right now." };
+      if (ro && !d.steps.every((s) => readOnly(s) || READ_EXTRA.has(s.action))) return { ok: false, say: "That isn't available right now." };
+      const out: string[] = [];
+      let ok = true;
+      for (const s of d.steps) {
+        const r = await one(s, x);
+        ok &&= r.ok;
+        if (r.say) out.push(r.say);
+      }
+      return { ok, say: out.join(" ") };
+    },
+    call: (cmd, args) => invoke(cmd, args),
+    ask: (question, choices) => new Promise((done) => {
+      const opts = choices.map((label, i) => ({ id: String(i), words: [label.toLowerCase().replace(/[^a-z0-9 ]+/g, ""), ["first", "second", "third"][i], `number ${i + 1}`] }));
+      const t = window.setTimeout(() => done(null), 25_000);
+      void h.askFor(`${question} ${choices.length ? choices.join(", or ") + "?" : ""}`.trim(), opts, choices.map((label, i) => ({ id: String(i), label })), (id) => (window.clearTimeout(t), done(choices[Number(id)] ?? null)));
+    }),
+    undo: async () => {
+      const u = undos.pop();
+      if (u) return u().then(() => "Undone.", () => "I couldn't undo that.");
+      return h.ctx ? h.ctx(true).undo() : "There's nothing I can undo.";
+    },
+    now: () => Date.now(),
+  };
+}
+
+/** Asks yes or no out loud; anything but a clear yes (or no answer in 25 s) is no. */
+const confirmOf = (h: Host) => (q: string) => new Promise<boolean>((done) => {
+  const t = window.setTimeout(() => done(false), 25_000);
+  void h.askFor(q, YES_NO, [{ id: "yes", label: "Yes" }, { id: "no", label: "No" }], (id) => (window.clearTimeout(t), done(id === "yes")));
+});
+
+const historyOf = (now: number): ChatMsg[] => rt.mem.recent(now).slice(-6).map((t) => ({ role: t.who === "owner" ? "user" : "assistant", content: t.text.slice(0, 400) }));
+const clock = () => new Date().toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+
+/** The steps panel beside Argus. */
+function stepsPanel(lines: string[]) {
+  if (lines.length) showPanel({ id: "brain-steps", title: "Working on it", lines: lines.slice(-6), ttlMs: 20_000 });
+}
+
+/** Takes a sentence (true) or leaves it to the older path (false). */
+export async function brainTake(text: string, d: Decision): Promise<boolean> {
+  const h = rt.host as Host | null;
+  if (!h) return false;
+  const raw = await settingsNow();
+  const s: BrainSettings = decodeBrain(raw);
+  if (!s.on) return false;
+  await within(ensureModels(), 1500);
+  const models = ollamaModels();
+  const want = ollamaName(raw[FAST_MODEL_KEY] ?? "");
+  const fast = want && models.includes(want) ? want : quickBrain();
+  const route = routeFor(text, d, { brain: !!fast, shortcuts: s.shortcuts, apps: h.apps ?? [] });
+  if (route !== "brain") return false;
+  return think(text, h, s, fast, smartBrain());
+}
+
+async function think(text: string, h: Host, s: BrainSettings, fast: string, smartModel: string): Promise<boolean> {
+  const c = h as unknown as VoiceController;
+  const now = Date.now();
+  const heard = h.ui?.heard;
+  const still = () => h.ui?.heard === heard;
+  const sir = addr();
+  const all = allAbilities();
+  void embedAll(all);
+  // Web lookups only when knowledge is "web" or the owner asked for it online.
+  const web = rt.s.knowledge === "web" || /\b(?:online|internet|web|google)\b/i.test(text);
+  const query = vectors.size ? await within(embed([text]).then((v) => v[0]), 400) : null;
+  const abilities = pickAbilities(text, all, { query: query ?? undefined, vectors, without: web ? undefined : new Set(["web_lookup", "read_web_page"]) });
+  const p = persona();
+  const smart = !!smartModel && smartModel !== fast;
+  const startSmart = smart && pickBrain(text, { followUp: false }) === "smart";
+  const system = brainSystem({ persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart });
+  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: abilityCtx(h), confirm: confirmOf(h), smart, startSmart, sir, still };
+
+  // Back to listening while it works: talking over it stops it.
+  if (!rt.typing) void h.idle(true, "Working on it… (you can talk again)");
+  let voice = speech(c);
+  ctx.onToken = (t) => voice.token(t);
+  const slow = window.setTimeout(() => !voice.spoke() && still() && voice.line(`Let me check${sir}.`), SLOW_MS);
+  const lines: string[] = [];
+  let result: { text: string; steps: StepRecord[]; unmet?: boolean } | null = null;
+  try {
+    for await (const e of runBrain(text, { ...ctx, confirm: async (q) => (window.clearTimeout(slow), await voice.end(), (voice = speech(c)), ctx.confirm(q)) }, ollamaModel({ fast, smart: smart ? smartModel : "" }))) {
+      if (e.kind === "say") voice.line(e.text);
+      else if (e.kind === "step") {
+        const mark = e.state === "start" ? "…" : e.state === "done" ? "✓" : e.state === "refused" ? "– not done" : "✗";
+        lines[e.n - 1] = `${e.n}. ${e.label} ${mark}`;
+        if (s.narrate === "panel" || talk.s.panels) stepsPanel(lines);
+        if (s.narrate === "voice" && e.state === "start") voice.line(`${e.label}.`);
+      } else if (e.kind === "panel") showPanel({ id: e.panel.id, title: e.panel.title, lines: e.panel.source ? [...e.panel.lines, `Source: ${e.panel.source}`] : e.panel.lines, ttlMs: 30_000 });
+      else if (e.kind === "done") {
+        window.clearTimeout(slow);
+        if (e.undo?.length) undos.push(...e.undo);
+        if (undos.length > 20) undos.splice(0, undos.length - 20);
+        if (!e.spoken && e.text) voice.line(e.text);
+        result = { text: e.text, steps: e.steps, unmet: e.unmet };
+      } else if (e.kind === "error") {
+        window.clearTimeout(slow);
+        console.debug(`[argus brain] ${e.message}`);
+        if (!voice.spoke()) return void voice.end(), false;
+        voice.line(`I'm afraid my thinking engine stumbled${sir}.`);
+      }
+    }
+  } finally {
+    window.clearTimeout(slow);
+  }
+  await voice.end();
+  if (result) remember(text, result, p);
+  if (still() && !rt.typing) void h.idle(true);
+  return true;
+}
+
+/** The turn goes into the conversation (follow-ups), Argus Mind's log and the answer card. */
+function remember(said: string, r: { text: string; steps: StepRecord[] }, p: string) {
+  const now = Date.now();
+  rt.mem.add({ who: "owner", text: said, at: now, intent: "brain" });
+  if (r.text) rt.mem.add({ who: "me", text: r.text, at: now, route: "quick", intent: "brain" });
+  rt.host?.set({ reply: r.text, plan: r.steps.map((x) => `${x.ok ? "✓" : "✗"} ${x.label}`) });
+  if (p === "argus") void import("../mind/ops").then((m) => {
+    m.recordTurn("you", said, "voice");
+    if (r.text) m.recordTurn("argus", r.text, "voice");
+  }).catch(() => {});
+  if (p === "argus" && r.text && !r.steps.length) void import("../talk/cardsRt").then((m) => m.answerShown(said, r.text)).catch(() => {});
+}

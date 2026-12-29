@@ -21,7 +21,8 @@ function make(picks) {
     calls.push({ cmd, args });
     if (cmd === "hearing_transcribe") return { text: heard.shift() ?? "", engine: "parakeet", ms: 90, confidence: 0.9 };
     if (cmd === "voice3_app_names") return ["Notepad", "Spotify"];
-    if (cmd === "settings_get_all") return {};
+    // The older tools path (Argus Brain 2) is what these test: the JARVIS brain is off here (brainApp.test.mjs has it on).
+    if (cmd === "settings_get_all") return { "device.argus.brain.on": "0" };
     if (cmd === "voice3_store") return "";
     if (cmd === "argus_models") return ["qwen3:4b"];
     if (cmd === "voice3_pc") return args.op === "pc_status" ? PC : null;

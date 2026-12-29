@@ -16,11 +16,11 @@ export const OMNEX_ABILITIES: Ability[] = [
   act("set_reminder", "Remind the owner of something after a while (a notification and Argus says it).", schema([["text", str("what to remind")], ["duration", str("how long from now, like 20 minutes")]]),
     (a) => ({ action: "reminder", args: { text: s(a, "text"), duration: s(a, "duration") } }), { words: ["remind", "reminder", "dont let me forget", "nudge me", "tell me in", "later"], label: (a) => `Remind you to ${s(a, "text")} in ${s(a, "duration")}` }),
   act("cancel_timers", "Cancel all running timers and reminders.", NONE, () => ({ action: "timers_cancel", args: {} }), { words: ["cancel the timer", "stop the timer", "cancel reminders", "no more timers"] }),
-  look("timers_status", "Say how long is left on running timers and reminders.", NONE, () => "how much time is left", ["time left", "how long left", "timer status", "my timers"]),
+  look("timers_status", "Say how long is left on running timers and reminders.", NONE, () => "how much time is left", ["time left", "how long left", "timer status", "my timers", "time is left"], ["timers_status"]),
 
   // Notes
   act("save_note", "Save a note (a sentence to keep).", schema([["text", str("the note")]]), (a) => ({ action: "new_note", args: { text: s(a, "text") } }), { words: ["note", "write down", "jot", "remember to", "make a note", "add to my notes"], label: (a) => `Save a note: ${clip(s(a, "text"), 60)}` }),
-  look("read_notes", "Read the newest notes aloud.", NONE, () => "read my notes", ["read my notes", "my notes", "what did i write"]),
+  look("read_notes", "Read the newest notes aloud.", NONE, () => "read my notes", ["read my notes", "my notes"], ["read_notes"]),
 
   // Web
   act("web_search", "Open a web search in the browser (Google, YouTube or Bing).", schema([["query", str("what to search")], ["engine", str("search engine", ["google", "youtube", "bing"]), false]]),
@@ -61,5 +61,5 @@ export const OMNEX_ABILITIES: Ability[] = [
   act("camera_power", "Turn the webcam on or off.", schema([["on", { type: "boolean", description: "true = on" }]]), (a) => ({ action: "camera", args: { op: "power", arg: a.on === false ? "off" : "on" } }), { words: ["camera", "webcam", "watch me", "look at me"] }),
   act("hands_on_screen", "Turn hands-on-screen on or off (glowing hands that move windows with the camera).", schema([["on", { type: "boolean", description: "true = on" }]]), (a) => ({ action: "camera", args: { op: "hands", arg: a.on === false ? "off" : "on" } }), { words: ["hands", "hand control", "hands on screen"] }),
   look("whats_new", "A quick briefing: time, reminders, what happened while away, Omnex changes, messages and alerts.", NONE, () => "whats new", ["whats new", "what did i miss", "catch me up", "anything new", "whats up", "updates", "briefing"]),
-  look("omnex_status", "How Omnex is doing: sync, Claude and ChatGPT usage, what it's building.", NONE, () => "how is omnex doing", ["omnex status", "sync", "usage", "how much have i used"]),
+  look("omnex_status", "How Omnex is doing: sync, Claude and ChatGPT usage, what it's building.", NONE, () => "how is omnex doing", ["omnex status", "sync", "usage", "how much have i used"], ["omnex_status"]),
 ];

@@ -31,6 +31,10 @@ const pick = (route: Route) => modelFor(route, talk.models.length ? talk.models 
 export const haveBrain = () => !!pick("quick");
 /** The quick model Ollama really has (the setting's, else the next one down the ladder). */
 export const quickBrain = () => pick("quick") ?? "";
+/** The strong model Ollama really has (the JARVIS brain's smart brain). */
+export const smartBrain = () => pick("hard") ?? "";
+/** The models Ollama has (empty until read). */
+export const ollamaModels = () => (talk.models.length ? talk.models : models);
 
 
 /** Says "One moment" while the tools work, unless they are done before `ms`. */

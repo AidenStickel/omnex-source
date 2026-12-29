@@ -13,7 +13,9 @@ const { mockIPC } = await import("@tauri-apps/api/mocks");
 const { VoiceController } = await load("src/lib/voice/controller.ts");
 const { installConvo } = await load("src/lib/convo/runtime.ts");
 
-function make(raw = {}) {
+// The older conversation path is what these test: the JARVIS brain is off (brainApp.test.mjs has it on).
+function make(raw0 = {}) {
+  const raw = { "device.argus.brain.on": "0", ...raw0 };
   const heard = [];
   const calls = [];
   const answers = {

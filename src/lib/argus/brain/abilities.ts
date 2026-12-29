@@ -177,9 +177,9 @@ export function act(name: string, description: string, params: JSONSchema, toSte
 }
 
 /** An ability answered by a built-in phrase that only looks (the weather, what's playing, how the PC is doing). */
-export function look(name: string, description: string, params: JSONSchema, toPhrase: (a: Args) => string, words?: string[]): Ability {
+export function look(name: string, description: string, params: JSONSchema, toPhrase: (a: Args) => string, words?: string[], covers?: string[]): Ability {
   return {
-    name, description, params, risk: "safe", words,
+    name, description, params, risk: "safe", words, covers,
     run: async (a, ctx) => {
       const r = await ctx.phrase(toPhrase(a), true);
       return { ok: r.ok, say: text(r) || "Nothing came back." };

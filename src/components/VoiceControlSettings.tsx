@@ -278,7 +278,9 @@ export function VoiceControlSettings(props: { parts?: VoiceCardPart[] } = {}) {
       <p className="muted small">Omnex acts as soon as it understands and talks while it already listens again. Talking over a short reply stops it. The voice panel shows how long each step took.</p>
       </>)}
 
-      {show("commands") && (<>
+      {show("commands") && (<details className="small">
+      <summary>Advanced: custom commands and phrase lists</summary>
+      <p className="muted small">You never need these: Argus understands plain words and works out the steps himself. They stay here for anyone who wants their own shortcuts.</p>
       <h4>Your custom commands</h4>
       {macros.length ? (
         <ul className="small">
@@ -290,11 +292,11 @@ export function VoiceControlSettings(props: { parts?: VoiceCardPart[] } = {}) {
           ))}
         </ul>
       ) : (
-        <p className="muted small">None yet. Say: “when I say work mode, open VS Code and open Chrome and open Godot”. Each step still asks first if it would on its own.</p>
+        <p className="muted small">None yet. Each step still asks first if it would on its own.</p>
       )}
 
       <LearnedCommandsSettings />
-      </>)}
+      </details>)}
 
       {show("privacy") && (<>
       <h4>Privacy</h4>
