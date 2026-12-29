@@ -50,6 +50,8 @@ export function startCards(voice?: () => Promise<VoiceController>) {
   const d = listen<{ name: string; ok: boolean; error?: string | null }>(DOWNLOAD_DONE_EVENT, (e) => show("alerts", downloadAlert(e.payload ?? {})));
   const t = window.setInterval(() => void activityTick(), 1000);
   stops = [() => void a.then((f) => f()), () => void d.then((f) => f()), () => window.clearInterval(t)];
+  // More panels when something happens (morePanelsRun.ts): downloads, a full graphics card, a new song, reminders.
+  void import("./morePanelsRun").then((m) => (stops.length ? stops.push(m.watchMore()) : undefined)).catch(() => {});
 }
 
 export function stopCards() {
@@ -191,6 +193,8 @@ export function timersCancelled() {
 /** A reply from the conversation layer (chatRun.ts). */
 export function answerShown(question: string, answer: string) {
   show("answers", answerCard(question, answer));
+  // Answers & lookups: the key facts or list beside it, when the answer has them.
+  void import("./morePanelsRun").then((m) => m.showMore("answers", { answer: { q: question, a: answer } })).catch(() => {});
 }
 
 /** A Guardian line that was said or shown (watch.ts deliver); info lines don't pop up. */
@@ -207,6 +211,7 @@ export function alertShown(key: string, title: string, text: string, level: GAle
 export function onStep(st: Step, r: RunResult) {
   if (!talk.argus || !talk.s.panels) return;
   if (st.action === "timers_cancel") return timersCancelled();
+  if (st.action === "whats_playing") void import("./morePanelsRun").then((m) => m.showMore("music")).catch(() => {});
   const c = cardForStep(st.action, st.args as Record<string, unknown>, r.say ?? "");
   if (c) return show(c.group, c.card);
   // The countdown card covers a new timer; the rest keep their plain panel (PC stats, search results, times).

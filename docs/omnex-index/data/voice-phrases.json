@@ -188,6 +188,17 @@
   "source": "src/lib/voice/argusMindCommands.ts"
  },
  {
+  "id": "voice:argus:hide-a-hud-panel",
+  "group": "Argus",
+  "describe": "hide a HUD panel",
+  "example": "hide pc details",
+  "phrases": [
+   "[hey|ok|okay] [argus|omnex|pal] (hide|dismiss) {panel}",
+   "[hey|ok|okay] [argus|omnex|pal] close [the] {panel} panel"
+  ],
+  "source": "src/lib/voice/fastBrainCommands.ts"
+ },
+ {
   "id": "voice:argus:how-long-did-i-game",
   "group": "Argus",
   "describe": "how long did I game …",
@@ -470,6 +481,16 @@
    "[hey] [argus|omnex|computer|companion] send (it|that|the reply|the email|the message|my reply)"
   ],
   "source": "src/lib/voice/argusMindCommands.ts"
+ },
+ {
+  "id": "voice:argus:show-a-hud-panel",
+  "group": "Argus",
+  "describe": "show a HUD panel",
+  "example": "show pc details",
+  "phrases": [
+   "[hey|ok|okay] [argus|omnex|pal] (show|bring up|pop up) [me] {panel}"
+  ],
+  "source": "src/lib/voice/fastBrainCommands.ts"
  },
  {
   "id": "voice:argus:skills-waiting-for-my-ok",

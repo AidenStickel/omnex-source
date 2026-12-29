@@ -4883,6 +4883,17 @@
   "device": true
  },
  {
+  "id": "setting:device.voice.replyVoice",
+  "key": "device.voice.replyVoice",
+  "field": "REPLY_VOICE_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/voice/v3/replyVoice.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.voice.reviewPractice",
   "key": "device.voice.reviewPractice",
   "field": "REVIEW_KEY",

@@ -85,7 +85,10 @@ export async function startWelcome(): Promise<string> {
       celebrate: () => void emit(TELL_EVENT, { op: "celebrate", arg: "" }).catch(() => {}),
       lights: async () => (await import("../control/welcomeSweep.ts")).cyanSweep({ invoke: (cmd, args) => invoke(cmd, args), rgbOn: ctrl.rgbOn, port: ctrl.rgbPort, sleep }),
       brief: async () => {
-        const text = awayBriefing((await away).text, held);
+        // More panels (reminders, messages, PC details) pop up; their highlights join the briefing.
+        const more = await Promise.race([import("./morePanelsRun").then((m) => m.showMany(["reminders", "messages", "pc"])), new Promise<(string | null)[]>((ok) => setTimeout(() => ok([]), 1500))]).catch(() => [] as (string | null)[]);
+        const { narration } = await import("./morePanels");
+        const text = `${awayBriefing((await away).text, held)} ${narration(more)}`.trim();
         bubble(text);
         await speakText(text, ctl).catch(() => "");
       },

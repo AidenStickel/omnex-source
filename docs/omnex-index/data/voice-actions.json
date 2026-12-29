@@ -34,7 +34,7 @@
   "id": "action:argus_fast",
   "action": "argus_fast",
   "group": "Argus",
-  "describe": "Argus: what's new (a quick briefing) and other Fast Brain ops.",
+  "describe": "Argus: what's new (a quick briefing), speed check, show or hide a HUD panel.",
   "risk": "safe",
   "pc": false,
   "params": [
@@ -42,7 +42,9 @@
    "arg?: text"
   ],
   "examples": [
-   "whats new"
+   "whats new",
+   "speed check",
+   "show pc details"
   ],
   "source": "src/lib/voice/commands.ts"
  },

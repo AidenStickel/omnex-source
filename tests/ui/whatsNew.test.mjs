@@ -60,8 +60,8 @@ test("messages and alerts; reminders; nothing to say gives null", () => {
   assert.equal(remindersItem("One timer: 4 minutes left.").say, "One timer: 4 minutes left.");
 });
 
-test("the briefing's HUD panels: one per part, not the time or weather", async () => {
+test("the briefing's own HUD panel is “while you were away” (the rest have richer panels)", async () => {
   const { newsPanels } = await import("../../src/lib/voice/v3/newsPanels.ts");
-  const p = newsPanels([item("time", "noon"), item("messages", "2 unread"), item("omnex", "5.13")]);
-  assert.deepEqual(p.map((x) => [x.id, x.title]), [["news-messages", "Messages & reports"], ["news-omnex", "What's new in Omnex"]]);
+  const p = newsPanels([item("time", "noon"), item("away", "a download finished"), item("messages", "2 unread")]);
+  assert.deepEqual(p.map((x) => [x.id, x.title]), [["news-away", "While you were away"]]);
 });

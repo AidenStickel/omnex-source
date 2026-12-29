@@ -18,6 +18,7 @@ import { Sel } from "../companion/p2/P2Parts";
 const EnrollVoice = lazy(() => import("./EnrollVoice").then((m) => ({ default: m.EnrollVoice })));
 const ConvoFull = lazy(() => import("./ConvoCard").then((m) => ({ default: m.ConvoFull })));
 const WelcomeSong = lazy(() => import("./WelcomeSong").then((m) => ({ default: m.WelcomeSong })));
+const MorePanelsRows = lazy(() => import("./MorePanelsRows").then((m) => ({ default: m.MorePanelsRows })));
 const BARGE_KEY = `${SWITCH_PREFIX}bargeIn`;
 
 function useTalk() {
@@ -157,6 +158,7 @@ export function TalkFull() {
         <Row label="Answers and weather" sub="His answer to a question beside him"><Toggle on={s.cardsAnswers} onChange={(v) => set("cardsAnswers", v)} label="Answer cards" /></Row>
         <Row label="Alerts" sub="Downloads, PC Guardian warnings, low disk, camera on or off"><Toggle on={s.cardsAlerts} onChange={(v) => set("cardsAlerts", v)} label="Alert cards" /></Row>
         <Row label="What I'm doing" sub="On “what are you doing?” and while multi-step work runs"><Toggle on={s.cardsActivity} onChange={(v) => set("cardsActivity", v)} label="What I'm doing card" /></Row>
+        <Suspense fallback={null}><MorePanelsRows /></Suspense>
         <Row label="Try them"><button className="btn btn-sm" onClick={() => void import("../../lib/argus/talk/cards").then((m) => m.sampleCards(Date.now()).forEach((p) => showPanel(p)))}>Show sample cards</button></Row>
       </>}
       <h4>Full HUD</h4>

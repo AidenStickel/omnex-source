@@ -6,7 +6,7 @@ import { auto } from "../../auto/api";
 import type { DlSnapshot } from "../../downloads";
 import { notifications } from "../../notify";
 import type { RunCtx, RunResult } from "../registry";
-import { composeNews, gatherNews, messagesItem, omnexChanges, remindersItem, type NewsItem, type NewsSources } from "./whatsNew";
+import { composeNews, gatherNews, messagesItem, omnexChanges, remindersItem, type MessagesIn, type NewsItem, type NewsSources } from "./whatsNew";
 
 /** When "what's new" was last asked (ms): Omnex changes, reports and downloads after it count as new. */
 export const NEWS_SEEN_KEY = "device.argus.newsSeenAt";
@@ -40,20 +40,20 @@ function sources(ctx: RunCtx, seenAt: number): NewsSources {
       return { id: "away", say: `While you were away: ${two}`, lines: [two.length > 80 ? `${two.slice(0, 79)}…` : two] };
     },
     omnex: async () => omnexChanges((await import("../../changelog")).CHANGELOG, seenAt ? isoDay(seenAt) : ""),
-    messages: async () => {
-      const [list, ov, dl] = await Promise.all([
-        notifications.list(50).catch(() => []),
-        auto.overview().catch(() => null),
-        invoke<DlSnapshot>("downloads_list").catch(() => null),
-      ]);
-      const after = (iso: string) => Date.parse(iso) > seenAt;
-      return messagesItem({
-        unread: list.filter((n) => !n.read).map((n) => n.title),
-        approvals: (ov?.approvals ?? []).filter((a) => !a.answer).map((a) => a.title),
-        reports: (ov?.reports ?? []).filter((r) => r.kind !== "approval" && after(r.at)).map((r) => r.title),
-        downloads: (dl?.history ?? []).filter((j) => j.state === "done" && (j.endedAt ?? 0) > seenAt).map((j) => j.name),
-      });
-    },
+    messages: async () => messagesItem(await messagesNow(seenAt)),
+  };
+}
+
+/** Inbox unread, approvals waiting, the worker's reports and finished downloads after `seenAt` (ms). Also for the
+ *  Messages & reports panel (argus/talk/morePanelsRun.ts). */
+export async function messagesNow(seenAt: number): Promise<MessagesIn> {
+  const [list, ov, dl] = await Promise.all([notifications.list(50).catch(() => []), auto.overview().catch(() => null), invoke<DlSnapshot>("downloads_list").catch(() => null)]);
+  const after = (iso: string) => Date.parse(iso) > seenAt;
+  return {
+    unread: list.filter((n) => !n.read).map((n) => n.title),
+    approvals: (ov?.approvals ?? []).filter((a) => !a.answer).map((a) => a.title),
+    reports: (ov?.reports ?? []).filter((r) => r.kind !== "approval" && after(r.at)).map((r) => r.title),
+    downloads: (dl?.history ?? []).filter((j) => j.state === "done" && (j.endedAt ?? 0) > seenAt).map((j) => j.name),
   };
 }
 
@@ -66,11 +66,17 @@ export async function newsNow(ctx: RunCtx): Promise<{ say: string; items: NewsIt
   return r;
 }
 
-/** "What's new": spoken sentence by sentence in the main voice; the reply panel shows it too. */
+/** "What's new": spoken sentence by sentence in the main voice, with the matching HUD panels beside Argus and their
+ *  highlights the briefing doesn't already say (a full graphics card, the song playing). */
 export async function runWhatsNew(ctx: RunCtx): Promise<RunResult> {
+  // The panels start with the briefing; their highlights join it only if they're ready in time (never a wait).
+  const panels = import("../../argus/talk/morePanelsRun").then((m) => m.showMany(["reminders", "messages", "omnex", "pc", "music"])).catch(() => [] as (string | null)[]);
   const r = await newsNow(ctx);
   void import("./newsPanels").then((m) => m.showNews(r.items)).catch(() => {});
+  const more = await Promise.race([panels, new Promise<(string | null)[]>((ok) => setTimeout(() => ok([]), 300))]);
+  const { narration } = await import("../../argus/talk/morePanels");
+  const say = `${r.say} ${narration(more.slice(-2))}`.trim();
   const { speakText } = await import("../../argus/talk/talkAnswer");
-  void speakText(r.say).catch(() => {});
-  return { say: r.say, quiet: true };
+  void speakText(say).catch(() => {});
+  return { say, quiet: true };
 }
