@@ -225,7 +225,22 @@ export function suggestions(text: string, ctx: Pick<ResolveCtx, "learned">): str
 }
 
 /** "open notbad" → "Did you mean open Notepad?" when the app isn't on this computer but one is close. */
-function checkApps(d: Decision & { kind: "run" }, ctx: ResolveCtx): Decision {
+const APP_ACTIONS = new Set(["open_app", "switch_app"]);
+const OTHER_VERB = /^(?:type|play|search|turn|set|close|write|go|find|show|make|send|call|tell)\b/;
+/** "Open notepad and spotify" is two apps, not one called "notepad and spotify" (owner, 2026-12-28), unless an app
+ *  on this PC has that exact name. A part that starts another kind of request ("and type hello") leaves it alone. */
+export function splitApps(st: Step, apps: string[] = []): Step[] {
+  const name = String(st.args.name ?? "").trim();
+  if (!APP_ACTIONS.has(st.action) || !/\s(?:and|&)\s|,/.test(name)) return [st];
+  if (apps.some((a) => a.toLowerCase() === name.toLowerCase())) return [st];
+  const parts = name.split(/\s*,\s*(?:and\s+)?|\s+(?:and|&)\s+(?:then\s+)?/).map((p) => p.replace(/^(?:open|launch|start|run)\s+/, "").trim()).filter(Boolean);
+  if (parts.length < 2 || parts.length > 5 || parts.some((p) => OTHER_VERB.test(p) || p.split(" ").length > 4)) return [st];
+  return parts.map((p) => ({ ...st, args: { ...st.args, name: p } }));
+}
+
+function checkApps(d0: Decision & { kind: "run" }, ctx: ResolveCtx): Decision {
+  const split = d0.steps.flatMap((st) => splitApps(st, ctx.apps));
+  const d = split.length !== d0.steps.length ? { ...d0, steps: split, via: "built-in, several" } : d0;
   if (!ctx.apps?.length) return d;
   for (const st of d.steps) {
     if (st.action !== "open_app") continue;
