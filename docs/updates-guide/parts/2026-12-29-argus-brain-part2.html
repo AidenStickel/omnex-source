@@ -1,0 +1,108 @@
+<!-- title: src/lib/argus/brain/screen.ts | Reading windows and acting by name -->
+<!-- title: src/lib/argus/brain/vision.ts | Looking with the local vision model -->
+<!-- title: src-tauri/src/argus/vision.rs | Vision on the card or the processor -->
+<!-- title: src/lib/argus/brain/web.ts | Websites and accounts in your own Chrome -->
+<!-- title: src-tauri/src/argus/web2.rs | The rules for websites -->
+<!-- title: src/lib/argus/brain/files.ts | Files with undo -->
+<!-- title: src/lib/argus/brain/aware.ts | Clipboard, selection, recent files and the screen summary -->
+<!-- title: src/lib/argus/brain/point.ts | Pointing and voice -->
+<!-- title: src/lib/argus/brain/watch.ts | Watch and learn -->
+<!-- title: src/lib/argus/brain/appHints.ts | App hints -->
+<!-- title: src/components/argus/hud/HudEdit.tsx | Typing in the HUD's Add to HUD -->
+<h3>What it is and why</h3>
+<p>Argus can now work on anything on your screen, not only on what his abilities cover. You asked for an Argus that can do "anything at all" and that clicks and types like a person, with a local vision model {R:docs/superpowers/plans/2026-12-29-argus-brain-part2.md}. You chose this build before the Hearing and Voice Lab.</p>
+<p>He reads any window's buttons, boxes and links by name with Windows UI Automation. He clicks, types and presses keys through Argus Hands, then reads the window again to check {R:src/lib/argus/brain/screen.ts}. A local vision model looks at the screen only when names are missing {R:src/lib/argus/brain/vision.ts}. Everything runs on this PC.</p>
+<p>The ability list and the instructions stay the same for every request. Changing details go in a note next to your words. This keeps each step fast on the 8 GB card {R:tests/ui/brainSpeed.test.mjs}.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Ask for things in any app: "in Settings, open Bluetooth and search for mouse".</li>
+<li>Ask about the screen: "what does that error say?", "where's the settings gear?".</li>
+<li>Use your signed-in accounts in your own Chrome: read Gmail, draft an email, check or add a Google Calendar event, read Discord, open Steam friends or updates.</li>
+<li>Move, rename and sort files, and send files to the Recycle Bin. "Undo that" puts them back.</li>
+<li>Say "this" and "that": Argus knows the window in front, your clipboard, your selected text and your recent files.</li>
+<li>Point and talk with hands on screen: "what's that", "close this", "put that there".</li>
+<li>Teach him a task: "watch me do this", then "that's it, call it morning setup".</li>
+<li>Type a web address or folder into the HUD's Add to HUD while editing it.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Talk to Argus as usual. When no ability fits, a "Working on it" panel lists his screen steps. A banner says Argus is working on screen.</li>
+<li>Press <b>Stop</b> on the steps panel, press Esc, fling the mouse into a screen corner or say "stop" to end it at once {R:src/lib/argus/brain/part2.ts}.</li>
+<li>Say <span class="say">"Check my Gmail."</span> He opens Gmail in your Chrome, reads it and tells you what's new {R:src/lib/argus/brain/web.ts}.</li>
+<li>Say <span class="say">"Write an email to Dad saying I'll be there Sunday."</span> The draft waits in Chrome. Say <span class="say">"Send it."</span> He asks first.</li>
+<li>Say <span class="say">"Sort my downloads by date."</span> Then say <span class="say">"Undo that"</span> to put the files back {R:src/lib/argus/brain/files.ts}.</li>
+<li>Say <span class="say">"Delete the old installers in downloads."</span> He asks; a yes sends them to the Recycle Bin.</li>
+<li>Say <span class="say">"Argus, watch me do this."</span> Do the task. Say <span class="say">"That's it, call it save my notes."</span> Later say <span class="say">"Save my notes."</span> {R:src/lib/argus/brain/watch.ts}</li>
+<li>Open Companion, Argus: talk, "Understand, then act" for the new settings.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><thead><tr><th>Feature</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Screen reader and hands</td><td>Reads controls by name, clicks the named control's center, types into a named box, presses keys, scrolls and brings a window forward. Each step reports what changed {R:src/lib/argus/brain/screen.ts}.</td></tr>
+<tr><td>Hard limits</td><td>Never clicks buy, send, post or delete buttons, never types passwords or card numbers, never answers a Windows permission prompt. Enter in a chat app asks first {R:src-tauri/src/argus/hands.rs}.</td></tr>
+<tr><td>Vision fallback</td><td>qwen2.5vl:3b answers questions about the window or the whole screen. A point it finds always says "source: vision" {R:src-tauri/src/argus/vision.rs}.</td></tr>
+<tr><td>Computer-use loop</td><td>Read, act, read again. Work on screen or a website gets 16 steps by default. Other requests keep 8 {R:src/lib/argus/brain/loop.ts}.</td></tr>
+<tr><td>Websites</td><td>Opens, reads, clicks and types in tabs Argus opened in your Chrome, by label. No cloud AI drives it {R:src-tauri/src/argus/web2.rs}.</td></tr>
+<tr><td>Accounts</td><td>Gmail check, draft and send; Google Calendar day and add; Discord read, draft and send; Steam library, friends, downloads and store.</td></tr>
+<tr><td>Sends and buys</td><td>Every send, post or form submit waits for your spoken yes. The last buy click happens only with "All the way, with a yes".</td></tr>
+<tr><td>Files</td><td>List, move, rename, sort by month, kind or letter, and delete to the Recycle Bin. Each change has an undo. Windows and program folders are refused {R:src-tauri/src/argus/files2.rs}.</td></tr>
+<tr><td>Awareness</td><td>Clipboard text, selected text, recent files, and a summary of the window in front every 8 seconds. Secrets are never included {R:src/lib/argus/brain/aware.ts}.</td></tr>
+<tr><td>Pointing</td><td>Uses the pointing hand with hands on screen, else the mouse cursor. "Put that there" can be undone {R:src/lib/argus/brain/point.ts}.</td></tr>
+<tr><td>Watch and learn</td><td>Records clicks by control name, typed text and shortcuts. Password and sign-in boxes are skipped. Saved as a skill and replayed by name {R:src-tauri/src/argus/watch.rs}.</td></tr>
+<tr><td>App hints</td><td>The front app's well-known shortcuts and installed apps you named go in the note. They are never shown as a list {R:src/lib/argus/brain/appHints.ts}.</td></tr>
+<tr><td>HUD typing</td><td>In edit mode, Add to HUD has boxes for a web page and a folder or app. Outside edit mode the HUD never takes the keyboard {R:src/components/argus/hud/HudEdit.tsx}.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Use my screen</td><td>On</td><td>Companion, Argus: talk, Understand, then act</td></tr>
+<tr><td>Most steps</td><td>16 (choices: 12, 24, 30)</td><td>Same place</td></tr>
+<tr><td>Notice my screen</td><td>On</td><td>Same place</td></tr>
+<tr><td>See my screen</td><td>On</td><td>Same place</td></tr>
+<tr><td>Vision model</td><td>qwen2.5vl:3b</td><td>Same place</td></tr>
+<tr><td>Real-world tasks</td><td>Up to checkout (now also holds on screen and on websites)</td><td>Same place</td></tr>
+</tbody></table>
+<p>The settings are this PC's own and never sync {R:src/lib/argus/brain/settings.ts}. The vision model was downloaded once from Ollama's library: 3,200,627,168 bytes {MEAS}.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Open Windows Settings and say "open Bluetooth and devices". The click should land on that item, and the steps panel should show it.</li>
+<li>Say "what's on my screen?" with an error dialog open. The answer should read the dialog's text.</li>
+<li>Start a full-screen game and ask the same. Argus should say he won't look now.</li>
+<li>Say "check my Gmail". Chrome should open Gmail in the Omnex tab group.</li>
+<li>Draft an email, then say "send it" and answer "no". Nothing should be sent.</li>
+<li>Say "sort my downloads by date", then "undo that". The files should be back.</li>
+<li>With hands on screen, point at a window, hold, point at another monitor and say "put that there".</li>
+<li>Say "watch me do this", save a file in Notepad, say "that's it, call it quick save", then say "quick save".</li>
+<li>Say "edit the HUD", open Add to HUD, type reddit.com and press Pin.</li>
+</ol>
+<p>{AUTO} 11 new test files cover the screen hands with a fake window, the vision answers with a mock model, the loop, websites with a mocked bridge, files with a fake disk, awareness, pointing, watch and learn, app hints and the HUD typing {R:tests/ui/brainScreen.test.mjs}.</p>
+<p>{MEAS} On this PC, the vision model read a test dialog's text correctly. It took 1.4 seconds warm on the graphics card and 30 seconds on the processor. Loading it on the card pushed the voice brain off, so "auto" uses the processor when the card is full {R:src-tauri/src/argus/vision.rs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The screen steps, websites, files, awareness, pointing and watch and learn were not tried live with the microphone and the real model.</li>
+<li>Vision on the processor is slow, about 15 to 30 seconds a look {INF}. It runs on the card only when the card has room.</li>
+<li>Screen clicks on buy, send and delete buttons stay refused even after a yes. Sends and buys happen on websites, where the yes is asked.</li>
+<li>Gmail and Discord labels can change. A step may then say it can't find a button {INF}.</li>
+<li>Watch and learn assumes a US keyboard layout for typed text {ASSUME}.</li>
+<li>Restoring from the Recycle Bin uses Explorer's own Restore through PowerShell {NT}.</li>
+<li>Playwright was not added. The Chrome extension covers the websites.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Work on screen", "Ask normally; Stop on the steps panel, Esc or “stop” ends it"],
+["Look at the screen", "“What's on my screen?”, “what does that error say?”"],
+["Gmail", "“Check my Gmail”, “write an email to …”, “send it”"],
+["Calendar", "“Add dentist tomorrow at 3 to my calendar”"],
+["Files", "“Sort my downloads by date”, “undo that”"],
+["Point and talk", "Hands on screen: “what's that”, “put that there”"],
+["Watch and learn", "“Watch me do this” … “that's it, call it …”"],
+["Settings", "Companion, Argus: talk, Understand, then act"]
+]</script>

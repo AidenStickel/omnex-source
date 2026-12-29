@@ -2,6 +2,26 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-29-argus-brain-part2",
+      "date": "2026-12-29",
+      "title": "Argus brain part 2",
+      "summary": "Argus works on anything on your screen: he reads windows and clicks, types and presses keys by name, looks with a local vision model when names are missing, uses your signed-in Gmail, Google Calendar, Discord and Steam in your own Chrome (sends ask first), moves and sorts files with undo, notices your clipboard and screen, understands pointing, learns tasks by watching, and the HUD takes typing while you edit it.",
+      "part": "2026-12-29-argus-brain-part2.html",
+      "commits": [
+        "0ef3e66",
+        "082bcb8",
+        "eba1c39",
+        "5066d11",
+        "06013da",
+        "0eacbae",
+        "3e6ad7b",
+        "0bc8216",
+        "3eb95c1",
+        "a7b2c3f"
+      ],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
       "id": "2026-12-28-argus-jarvis-brain",
       "date": "2026-12-28",
       "title": "Argus JARVIS brain, part 1",
