@@ -26,7 +26,7 @@ pub struct Rect {
     pub h: i32,
 }
 
-pub const NOT_SUPPORTED: &str = "The hands-free mouse works on Windows for now. It isn't supported on this OS yet.";
+pub const NOT_SUPPORTED: &str = "The hands-free mouse works on Windows and Mac for now. It isn't supported on this OS yet.";
 
 /// The smallest rectangle around every screen (the virtual desktop). None without screens.
 pub fn union(screens: &[Rect]) -> Option<Rect> {
@@ -136,6 +136,9 @@ pub fn mouse_info(app: AppHandle) -> MouseInfo {
 pub fn mouse_arm(app: AppHandle, on: bool) -> AppResult<bool> {
     if !platform::SUPPORTED {
         return Err(err(NOT_SUPPORTED));
+    }
+    if on {
+        platform::ready()?;
     }
     let (left, right) = {
         let mut s = st();
@@ -262,8 +265,13 @@ mod platform {
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
     use super::Rect;
+    use crate::error::AppResult;
 
     pub const SUPPORTED: bool = true;
+
+    pub fn ready() -> AppResult<()> {
+        Ok(())
+    }
 
     pub fn virtual_desk() -> Option<Rect> {
         let r = unsafe { Rect { x: GetSystemMetrics(SM_XVIRTUALSCREEN), y: GetSystemMetrics(SM_YVIRTUALSCREEN), w: GetSystemMetrics(SM_CXVIRTUALSCREEN), h: GetSystemMetrics(SM_CYVIRTUALSCREEN) } };
@@ -296,11 +304,19 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+use super::mac::ms as platform;
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod platform {
     use super::Rect;
+    use crate::error::AppResult;
 
     pub const SUPPORTED: bool = false;
+
+    pub fn ready() -> AppResult<()> {
+        Ok(())
+    }
 
     pub fn virtual_desk() -> Option<Rect> {
         None

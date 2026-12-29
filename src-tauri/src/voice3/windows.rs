@@ -401,7 +401,32 @@ pub(crate) mod real {
         }
     }
 
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    impl Desk for RealDesk {
+        fn windows(&self) -> Vec<WinInfo> {
+            crate::camera::mac::desk_windows()
+        }
+        fn foreground(&self) -> Option<WinInfo> {
+            crate::camera::mac::desk_foreground()
+        }
+        fn exists(&self, id: isize) -> bool {
+            crate::camera::mac::desk_exists(id)
+        }
+        fn close(&self, id: isize) -> Result<(), String> {
+            crate::camera::mac::desk_close(id)
+        }
+        fn focus(&self, id: isize) -> Result<(), String> {
+            crate::camera::mac::desk_focus(id)
+        }
+        fn keys(&self, combo: &[&str]) -> Result<(), String> {
+            crate::camera::mac::desk_keys(combo)
+        }
+        fn wait(&self, ms: u64) {
+            wait_ms(ms)
+        }
+    }
+
+    #[cfg(not(any(windows, target_os = "macos")))]
     impl Desk for RealDesk {
         fn windows(&self) -> Vec<WinInfo> {
             vec![]

@@ -435,8 +435,8 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     if (stream.forcedOff()) stream.allowAgain();
     const info = await invoke<{ supported: boolean; desk: Rect | null; screens: Rect[] }>("mouse_info").catch(() => null);
     if (!info?.supported) {
-      publish({ msg: "Hands on screen works on Windows for now." });
-      return "Hands on screen works on Windows for now.";
+      publish({ msg: "Hands on screen works on Windows and Mac for now." });
+      return "Hands on screen works on Windows and Mac for now.";
     }
     desk = info.desk ?? FOUR_DESK;
     screens = info.screens?.length ? info.screens : FOUR_MONITORS;

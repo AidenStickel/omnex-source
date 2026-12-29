@@ -14,6 +14,9 @@
 pub mod cloud;
 pub mod files;
 pub mod handscreen;
+#[cfg(target_os = "macos")]
+pub mod mac;
+pub mod macmap;
 pub mod models;
 pub mod mouse;
 pub mod phone_cam;

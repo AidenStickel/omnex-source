@@ -15,7 +15,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 portable-pty = "0.9"
-tauri = { version = "2", features = ["tray-icon", "unstable"] }
+tauri = { version = "2", features = ["tray-icon", "unstable", "macos-private-api"] } # macos-private-api: see-through windows (hands overlay, HUD, companion) on a Mac
 tauri-plugin-opener = "2"
 tauri-plugin-updater = "2"
 # 5.12 (SRV-25): checks the version switcher's portable downloads with the updater key (already used by the updater).

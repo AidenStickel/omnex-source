@@ -22,7 +22,7 @@ export interface StartCtx {
 
 /** Why mouse mode can't start now, in plain words ("" = it can). */
 export function cantStart(c: StartCtx, mode: MouseMode): string {
-  if (!c.supported) return "The hands-free mouse works on Windows for now. It isn't supported on this OS yet.";
+  if (!c.supported) return "The hands-free mouse works on Windows and Mac for now. It isn't supported on this OS yet.";
   if (c.forcedOff) return "The camera is forced off. Press “Turn camera on” on the Camera page first.";
   if (c.game) return "A camera game is running. Mouse mode can start when it ends.";
   if (!c.cameraOk) return `Gestures are off, so the camera can't watch for the ${mode} mouse. Turn Gestures on in Camera, Gestures.`;

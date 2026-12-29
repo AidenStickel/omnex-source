@@ -29,7 +29,7 @@ export function MousePanel() {
   return (
     <Panel title="Hands-free mouse" right={v.on ? `${MODE_LABEL[v.mode]} on` : "Off"}>
       <p className="cam-muted">Control the real mouse with your hand or your head. It never turns on by itself: {turnOn} While it's on, other gestures pause, a ring follows the cursor, and it turns off after {m.autoOffSecs} seconds without seeing you.</p>
-      {v.supported === false && <p className="cam-err" role="alert">The hands-free mouse works on Windows for now. It isn't supported on this OS yet.</p>}
+      {v.supported === false && <p className="cam-err" role="alert">The hands-free mouse works on Windows and Mac for now. It isn't supported on this OS yet.</p>}
       <div className="cam-row">
         {v.on ? (
           <button className="btn btn-danger" disabled={busy} onClick={() => void go(null)}>Turn mouse mode off</button>

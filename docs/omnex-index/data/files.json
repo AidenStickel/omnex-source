@@ -419,6 +419,20 @@
    ]
   },
   {
+   "id": "storage:omnex.camera.handScreen.personal",
+   "key": "omnex.camera.handScreen.personal",
+   "files": [
+    "src/lib/camera/handscreen/setup.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.camera.handScreen.sessions",
+   "key": "omnex.camera.handScreen.sessions",
+   "files": [
+    "src/lib/camera/handscreen/meter.ts"
+   ]
+  },
+  {
    "id": "storage:omnex.camera.moodLog",
    "key": "omnex.camera.moodLog",
    "files": [
@@ -992,6 +1006,13 @@
    "key": "omnex.voiceStudioTab",
    "files": [
     "src/pages/VoiceStudioPage.tsx"
+   ]
+  },
+  {
+   "id": "storage:omnex.wakeTries",
+   "key": "omnex.wakeTries",
+   "files": [
+    "src/lib/voice/v3/wake.ts"
    ]
   }
  ]

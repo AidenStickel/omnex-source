@@ -4806,6 +4806,17 @@
   "device": true
  },
  {
+  "id": "setting:device.voice.muted",
+  "key": "device.voice.muted",
+  "field": "MUTE_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/voice/v3/mute.ts",
+  "device": true
+ },
+ {
   "id": "setting:device.voice.practiceSchedule",
   "key": "device.voice.practiceSchedule",
   "field": "SCHEDULE_KEY",
@@ -5056,6 +5067,17 @@
   "default": "",
   "doc": "",
   "source": "src/lib/camera/hub/reliability.ts",
+  "device": false
+ },
+ {
+  "id": "setting:omnex.camera.handScreen.sessions",
+  "key": "omnex.camera.handScreen.sessions",
+  "field": "SESSIONS_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/camera/handscreen/meter.ts",
   "device": false
  },
  {
@@ -5617,6 +5639,17 @@
   "default": "",
   "doc": "Where the request waits when the studio page isn't open yet (it reads and clears it on open).",
   "source": "src/lib/voice/studioCommands.ts",
+  "device": false
+ },
+ {
+  "id": "setting:omnex.wakeTries",
+  "key": "omnex.wakeTries",
+  "field": "WAKE_TRIES_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "The last speech that may have been a missed wake, on this computer only (for finding out why).",
+  "source": "src/lib/voice/v3/wake.ts",
   "device": false
  },
  {

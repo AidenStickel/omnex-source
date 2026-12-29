@@ -7376,7 +7376,7 @@
   "module": "voice3::hearing",
   "file": "src-tauri/src/voice3/hearing.rs",
   "registered": true,
-  "doc": "\"Know my words\": the owner's names. Parakeet reads hotwords only at start, so it restarts (about 3 s, whisper hears meanwhile) when the list changed and Omnex started it.",
+  "doc": "\"Know my words\": the owner's names. Parakeet reads hotwords only at start, so it restarts (about 3 s, whisper hears meanwhile) when the list differs from what it was started with and Omnex started it. `wakes`: the wake phrases.",
   "async": true
  },
  {

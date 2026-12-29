@@ -2158,6 +2158,17 @@
   "source": "src/lib/voice/cameraCommands.ts"
  },
  {
+  "id": "voice:camera:put-the-window-back",
+  "group": "Camera",
+  "describe": "put the window back",
+  "example": "put it back",
+  "phrases": [
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] put (it|that|the window) back [where it was]",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] undo (the|that) window [move]"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
   "id": "voice:camera:reaction-speed",
   "group": "Camera",
   "describe": "reaction speed",
@@ -2187,6 +2198,16 @@
   "phrases": [
    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] read (this|that) [for me|out loud|label|paper|note|sign|screen|text]",
    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what does (this|that) say"
+  ],
+  "source": "src/lib/voice/catalog.ts"
+ },
+ {
+  "id": "voice:camera:reset-my-hands",
+  "group": "Camera",
+  "describe": "reset my hands",
+  "example": "reset my hands",
+  "phrases": [
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (reset|forget|clear) my (hand|hands) [setup]"
   ],
   "source": "src/lib/voice/catalog.ts"
  },
@@ -2269,6 +2290,17 @@
    "(send|put|share) [the|my] (drawing|doodle) (in|into|to) [ai] chat"
   ],
   "source": "src/lib/voice/cameraCommands.ts"
+ },
+ {
+  "id": "voice:camera:set-up-my-hands",
+  "group": "Camera",
+  "describe": "set up my hands",
+  "example": "set up my hands",
+  "phrases": [
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (set up|setup) my (hand|hands) [again]",
+   "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (redo|run|start) [the|my] hand setup"
+  ],
+  "source": "src/lib/voice/catalog.ts"
  },
  {
   "id": "voice:camera:show-me-how-this-works",

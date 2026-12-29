@@ -7,8 +7,9 @@
 //! Safety: never Omnex's own windows, the desktop, the taskbar or other shell surfaces, never a borderless
 //! full-screen window (a game), never anything with EverBetter in its name (the owner's limit); every action checks
 //! the window again; the real mouse only moves while armed, and disarming lets go of a held button. Positions are
-//! physical pixels (Omnex is per-monitor DPI aware), across the virtual desktop. macOS and Linux: not supported yet.
-#![cfg_attr(not(windows), allow(dead_code))]
+//! physical pixels (Omnex is per-monitor DPI aware), across the virtual desktop. Mac: camera/mac.rs (owner, 2026-12-28).
+//! Linux: not supported yet.
+#![cfg_attr(not(any(windows, target_os = "macos")), allow(dead_code))]
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -22,7 +23,7 @@ use crate::error::AppResult;
 const LABEL: &str = "omnex-handscreen";
 /// The overlay's title (a hit on it means "look under it").
 pub const OVERLAY_TITLE: &str = "Omnex hands overlay";
-pub const NOT_SUPPORTED: &str = "Hands on screen works on Windows for now.";
+pub const NOT_SUPPORTED: &str = "Hands on screen works on Windows and Mac for now.";
 
 static ARMED: AtomicBool = AtomicBool::new(false);
 static LEFT_DOWN: AtomicBool = AtomicBool::new(false);
@@ -68,7 +69,7 @@ pub fn shell_class(class: &str) -> bool {
 }
 
 /// Browsers (a pinch on their tab strip drags with the real mouse, so a tab can tear off).
-pub const BROWSERS: &[&str] = &["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "chromium", "librewolf", "waterfox", "arc", "floorp", "zen"];
+pub const BROWSERS: &[&str] = &["chrome", "msedge", "firefox", "brave", "opera", "vivaldi", "chromium", "librewolf", "waterfox", "arc", "floorp", "zen", "safari"];
 
 pub fn is_browser(exe: &str) -> bool {
     let e = exe.to_lowercase();
@@ -174,6 +175,9 @@ pub fn handscreen_arm(on: bool) -> AppResult<bool> {
     if !platform::SUPPORTED {
         return Err(err(NOT_SUPPORTED));
     }
+    if on {
+        platform::ready()?;
+    }
     ARMED.store(on, Ordering::SeqCst);
     if !on && LEFT_DOWN.swap(false, Ordering::SeqCst) {
         platform::button(false);
@@ -266,6 +270,10 @@ mod platform {
     use crate::error::AppResult;
 
     pub const SUPPORTED: bool = true;
+
+    pub fn ready() -> AppResult<()> {
+        Ok(())
+    }
 
     struct Info {
         rect: Rect,
@@ -476,12 +484,19 @@ mod platform {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+use super::mac::hs as platform;
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod platform {
     use super::{Rect, WinAt};
     use crate::error::AppResult;
 
     pub const SUPPORTED: bool = false;
+
+    pub fn ready() -> AppResult<()> {
+        Ok(())
+    }
 
     pub fn window_at(_x: i32, _y: i32, _s: &[Rect]) -> Option<WinAt> {
         None

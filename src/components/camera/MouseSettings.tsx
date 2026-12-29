@@ -83,7 +83,7 @@ export function MouseSettings() {
   return (
     <>
       <Panel title="Hands-free mouse" right={v.on ? `${MODE_LABEL[v.mode]} on` : "Off"}>
-        {v.supported === false && <p className="cam-err" role="alert">The hands-free mouse works on Windows for now. It isn't supported on this OS yet.</p>}
+        {v.supported === false && <p className="cam-err" role="alert">The hands-free mouse works on Windows and Mac for now. It isn't supported on this OS yet.</p>}
         <Row label="Mode" sub="What “mouse mode on” and the hold gesture start">
           <Seg<MouseMode> label="Mouse mode" value={m.mode} onChange={(x) => set("mode", x)} options={[["finger", "Finger mouse"], ["head", "Head mouse"]]} />
         </Row>
