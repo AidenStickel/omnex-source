@@ -44,7 +44,7 @@ pub const WAKE_SCORE: &str = "2.0";
 const MAX_HOTWORDS: usize = 300;
 const PARAKEET_MARK: &str = "parakeet-tdt-0.6b";
 const LIVE_MARK: &str = "nemotron-speech-streaming";
-pub const CORE_WORDS: &[&str] = &["Omnex", "RovePlay", "Godot", "Spotify", "VS Code", "Notepad", "Claude", "ChatGPT", "GitHub", "lo-fi", "YouTube"];
+pub const CORE_WORDS: &[&str] = &["Omnex", "RovePlay", "Godot", "Spotify", "VS Code", "Notepad", "Claude", "ChatGPT", "GitHub", "lo-fi", "YouTube", "HUD", "HUD on", "HUD off", "Argus"];
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]

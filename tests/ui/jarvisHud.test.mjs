@@ -94,6 +94,9 @@ test("voice: 'HUD on', 'suit up', 'HUD off', 'hide the HUD' (wins over clearing 
   talkLive.argus = true;
   for (const t of ["hud on", "argus hud on", "hey argus show me the hud", "bring up the hud", "suit up", "full hud", "heads up display on"]) assert.equal(hud(t), "on", t);
   for (const t of ["hud off", "argus hud off", "hide the hud", "close the hud", "dismiss the hud", "hud away"]) assert.equal(hud(t), "off", t);
+  // What the recognizer hears instead of "HUD" (owner, 2026-12-28).
+  for (const t of ["hard on", "hot on", "hut on", "head on", "hood on", "had on", "argus hot on", "turn the hard on"]) assert.equal(hud(t), "on", t);
+  for (const t of ["hard off", "hot off", "head off", "argus hut off"]) assert.equal(hud(t), "off", t);
   assert.equal(hud("toggle the hud"), "toggle");
   assert.equal(hud("clear the panels"), null, "clearing the panels stays the panels'");
   talkLive.argus = false;

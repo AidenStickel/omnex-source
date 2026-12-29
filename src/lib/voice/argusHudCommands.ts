@@ -8,15 +8,18 @@ import { addCatalog, CATALOG, type CatalogEntry } from "./catalog.ts";
 
 const N = "[hey] [argus|hologram|companion] ";
 const HUD = "(hud|heads up display|helmet view)";
+/** What the recognizer hears instead of the short, unusual word "HUD" (owner, 2026-12-28: "goes with hard on or hot
+ *  on"). Only as the whole request with on/off, so "head on" inside a longer sentence keeps its own meaning. */
+const MISHEARD = "(hard|hot|hut|hood|heard|head|had|hug|hub|hurt|huh|whod|hud|hide|hut)";
 const st = (op: "on" | "off" | "toggle"): Step => ({ action: "argus_hud", args: { op } });
 const E = (describe: string, example: string, phrases: string[], to: () => Step): CatalogEntry => ({ group: "Argus Control", describe, example, phrases, to });
 
 export const HUD_CATALOG: CatalogEntry[] = [
   E("full HUD on every monitor", "hud on",
-    [`${N}${HUD} on [please]`, `${N}(show|open|bring up|pull up|turn on|activate|give me|start) [me] [the|my|your] [full] ${HUD} [please]`, `${N}full ${HUD}`, `${N}${HUD} mode [on]`, `${N}suit up`],
+    [`${N}${HUD} on [please]`, `${N}(show|open|bring up|pull up|turn on|activate|give me|start) [me] [the|my|your] [full] ${HUD} [please]`, `${N}full ${HUD}`, `${N}${HUD} mode [on]`, `${N}suit up`, `${N}[the] ${MISHEARD} on [please]`, `${N}turn [the] ${MISHEARD} on`],
     () => st("on")),
   E("hide the full HUD", "hud off",
-    [`${N}${HUD} off [please]`, `${N}(hide|close|dismiss|turn off|deactivate|kill|lose) [the|my|your] [full] ${HUD} [please]`, `${N}${HUD} (away|down)`],
+    [`${N}${HUD} off [please]`, `${N}(hide|close|dismiss|turn off|deactivate|kill|lose) [the|my|your] [full] ${HUD} [please]`, `${N}${HUD} (away|down)`, `${N}[the] ${MISHEARD} off [please]`, `${N}turn [the] ${MISHEARD} off`],
     () => st("off")),
   E("show or hide the full HUD", "toggle the hud", [`${N}toggle [the|my|your] [full] ${HUD}`], () => st("toggle")),
 ];
