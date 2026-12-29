@@ -2,12 +2,12 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-29 01:35: main Omnex = 1b2b45c; owner shut Omnex down for the night)
+## Resume here (updated 2026-12-29 08:35: main Omnex = 1e18741; handoff in HANDOFF_NOW.md)
 
-1. Owner tests: brain part 1 (docs/Omnex_Argus_Brain_Test_List.pdf), part 2 (docs/Omnex_Argus_Brain_Part2_Test_List.pdf), Justin on demand (Voice -> Speaking status line).
-2. Open owner choices: Unfiltered chat mode (chat only; ask before the model download), hearing on the processor (test first), offline library set (Essentials ~60 GB / Coder ~140 GB), rename old files with "jarvis" in their names (public repo).
-3. Next build: Hearing & Voice Lab (memory omnex-decisions-jarvis-brain.md, hearing section). GPU: owner chose an RX 7900 XT; retune when installed (memory omnex-gpu-plan-7900xt.md).
-4. Rules: install each finished build (backup -> close -> install -> reopen) and tell the owner (memory feedback-install-each-update.md); handoff at 98% weekly.
+1. Read HANDOFF_NOW.md first. Nothing is running; the 24/7 worker is paused (G:\OmnexWork\auto\STOP).
+2. Owner tests: big hands-on update (Updates Guide chapter 2026-12-29-hands-on-big-update), snap/flick, brain part 2 PDF.
+3. Desk mode: planned (docs/superpowers/plans/2026-12-29-argus-desk-mode.md), wait for the owner's go.
+4. New hardware ~2027-01-17 (RX 7900 XT, 4 TB NVMe, 1000 W PSU, 60 fps camera): retune per memory omnex-new-build-2027-01-15.md.
 
 ### Older (2026-12-28 05:20): main Omnex = 61fcce8, pipeline restarted
 

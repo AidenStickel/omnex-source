@@ -1,66 +1,85 @@
-# Omnex handoff: continue here (written 2026-12-28 ~18:55, account 1 at 86% weekly)
+# Omnex handoff: continue here (written 2026-12-29 ~08:35, account 1 at 93% weekly)
 
 **Purpose:** Let the owner's other Claude account continue Omnex exactly where this session stopped.
 
-**EX:** Main Omnex runs the newest build `f6a76e9` (installed 18:46, backup first). Today added: Mac hand control
-(Intel Mac build ready in Versions), the Code page progress card and home-model label, Ollama 32k context, and a merge
-of the worker's branches. Nothing is running. Three owner questions are open (below). The owner was testing whether
-Argus hears "Hey Pal" and the double clap; hearing traffic was confirmed after the restart, the owner's yes/no was
-not yet received.
-
-## How to resume
-1. Type **`/handoff resume`**.
-2. Read: this file → `CLAUDE.md` → memory `C:\Users\Aiden\.claude\projects\N--CodingStuff-Omnex\memory\MEMORY.md`
-   (`omnex-decisions-autonomy.md`, `omnex-pocketed-heynixi-ideas.md`, `reference-ollama-models-on-g.md`).
-3. Run `powershell -ExecutionPolicy Bypass -File scripts\handoff-status.ps1`.
+**EX:** The owner's Omnex (`N:\Omnex`) runs the newest build `1e18741`, installed 08:18 with a backup first. Today's
+builds are all merged into `overhaul`, pushed, installed and verified by tests: brain part 2, Justin on demand, snap
+to buttons, 60 fps hand tracking, working flicks with full-screen gestures, and the big 15-answer hands-on update.
+Nothing is running. The 24/7 worker is paused (`G:\OmnexWork\auto\STOP`). The owner still has to test everything
+live. Desk mode (projector table) is planned and saved, but the owner said build it later. New hardware arrives
+around 2027-01-17: a 1000 W PSU, RX 7900 XT 20 GB, 4 TB NVMe and a BALILA 60 fps camera. Retune everything then.
 
 ## What the owner asked for (newest first)
-| Request | Status |
+| Owner's words (short) | Status |
 |---|---|
-| `/handoff` | ✅ this file |
-| "test to see if argus can hear me" / "double clap doesnt seem to work" | ✅ Cause: voice stream stalled at 18:30 {INF: after the Ollama restart}; the 18:46 restart fixed it. Hearing log showed 4 phrases at 18:48. ⏳ Ask the owner: did Argus answer "Hey Pal", did the clap beep? Wake phrase is **"Hey Pal"** (setting `device.voice.wakePhrase`). |
-| "Yes, build and swap" | ✅ f6a76e9 installed 18:46 via `G:\OmnexWork\tmp\now\install-f6a76e9.ps1`; backup `G:\OmnexBackups\2026-12-28_1845_5.12.0_pre-install` (241 MB, checked) |
-| Progress tracker for the Code page ("doesn't show like anything is building") | ✅ f6a76e9: `src/lib/codeProgress.ts`, `src/components/code/RunProgress.tsx`, thinking count from `agent.rs` (`Out::Thinking`) |
-| "claude code is not what its building with" | ✅ b33fe8f: Home sessions show the model (`homeAgentName` in `src/lib/homeAi.ts`) |
-| Calculator app test with local AI (Code page, Home) | ⏳ Session was stopped by the swap. Owner can type "continue" or restart with `qwen3:4b` (fits the RX 6600; qwen4 took 20+ min before its first reply). Folder `N:\CodingStuff\calculator-test`, environment "Calculator test". |
-| "Yes, set 32k" | ✅ `OLLAMA_CONTEXT_LENGTH=32768` in `G:\Apps\Ollama\start-ollama-fast.cmd` (backup `.bak-20261228`) + user env var |
-| Mac build with everything + "hands on mode to work on mac" + Intel only | ✅ `Desktop\Omnex Stuff\Versions\2026-12-28_mac-intel_5.12.0_7b5b974_hands-on\` (dmg, What Changed PDF, showcase PDF). Compiled on GitHub (run 52424585038); **not yet run on a real Mac**. |
-| Mac showcase PDF | ✅ `docs/Omnex_Mac_Showcase.pdf` (also in Omnex Stuff\New) |
-| Reviews: heynixi, OpenJarvis, Jarvis Desktop, Mark-LVIII | ✅ heynixi + OpenJarvis + Jarvis Desktop ideas pocketed (13, memory note). ⏳ Mark-LVIII ideas not yet pocketed (owner not asked yet / no answer). |
-
-## Open owner questions (ask once, plainly; the owner often uses Remote Control)
-1. Did Argus answer "Hey Pal"? Did the double clap beep?
-2. Change the wake phrase to "Hey Argus"? (do it only with Omnex closed, or in Argus → Voice)
-3. Fix the cut-off environment menu on the Code page (opens upward off-screen)?
-4. Pocket the Mark-LVIII ideas: accessibility-tree screen agent, universal undo, quote-checked research, crash-proof background tasks, lip-sync, windows by app name, Face Lock + PIN, HUD appearance panel?
+| "/handoff" | This file |
+| "If I were to get 1 60fps camera for each of my 4 monitors…" | Answered: two cameras give most of the benefit; skip four |
+| "By the 17th… 1000W psu, 7900xt 20gb, 4tb nvme ssd, and a 60fps camera. List all benefits" | Answered; memory `omnex-new-build-2027-01-15.md` |
+| "Are there any GitHub skills that can help my existing camera system…" | Searched in Chrome; techniques sent to the builder (no downloads) |
+| 15 popup answers for "add as many features to hands on mode as possible" | **Built and installed** (`1e18741`); memory `omnex-decisions-hands-on-big-update.md` |
+| "Flicking isn't very responsive…" + "full screen again… feels impossible" → "Yes fix and add" | **Built and installed** (`1ac1c02`) |
+| "Yes, add 60 fps" / snap to buttons "Yes, build it" | **Built and installed** (`d29dd62`) |
+| "search… GitHub skills for Claude and also jarvis like tools" | Report given; top 5 ideas **not pocketed or planned yet** (owner didn't choose) |
+| Projector desk: PDF, demo video, "rewrite desk plan build… close as the video" → "Yes, start now" → **"cancel that… I will do that later"** | Plan + PDF + video done; **build cancelled by the owner; wait for their go** |
+| "Stay local only" (no hybrid/cloud) | Saved in memory `omnex-goal-local-claude.md` |
+| Wallpaper flicker when Omnex closed | Fixed in `G:\OmnexWork\hologram\omnex-wallpaper-watch.ps1` (ignores Chrome's omnex.exe helpers) |
+| Chrome extension "make it back off" | Built (`87cad2c`), copied into the loaded extension; owner must reload it |
+| "yes go ahead and do #1 offload justin" | Built and installed (`1b2b45c`) |
 
 ## Where things stand
-- `overhaul` @ `f6a76e9`, pushed, clean. Local `auto` fast-forwarded to `f6a76e9` (so the worker can't downgrade the
-  install). **The `auto` worktree `G:\OmnexWork\auto\wt-20261228b` has uncommitted worker edits** in
-  `src/lib/argus/talk/talkAnswer.ts`, `talkCommands.ts`, `talkOps.ts`: the worker's work in progress; leave them.
-- Worker branches `auto-hands`, `auto-mute`, `auto-mishears`, `auto-voice` are all merged into overhaul.
-- No STOP file; worker status idle. No jobs running from this session.
-- PR #1 (overhaul → main) open on the public repo; Auto-fix is on; last CI fix 0931494 (Spotify test flake).
+- Branch `overhaul` = origin/overhaul at `1e18741` (+ this handoff commit). `main` is unchanged since tag `stable-2026-12-29`.
+- Uncommitted: none after the handoff commit (STATUS.md is regenerated by the status script).
+- Running jobs: **none**. All builder agents finished. Their worktrees under `.claude/worktrees/` are leftovers (see Housekeeping).
+- Installed Omnex: `N:\Omnex\omnex.exe` from `1e18741`. Backups: `G:\OmnexBackups\2026-12-29_*_pre-install` (0043, 0130, 0313, 0716, 0817).
+- Usage: weekly 93% (resets 2026-12-31 02:00 UTC); extra-usage credits 31% of the monthly limit.
 
-## Done and verified
-- f6a76e9: `npm run build` (start-up JS **1500/1500 KB, at the limit**: any new start-up code must be lazy),
-  cargo test 1,580 passed, clippy clean, UI tests codeProgress/homeAi/pillCode/fileSizes pass.
-- Mac hand control (`src-tauri/src/camera/mac.rs`, `macmap.rs` with 6 tests): compiled on GitHub's Mac; untested on hardware.
+## What's done and verified
+| Build | What | Checks |
+|---|---|---|
+| `d9d1c5e` | Brain part 2 (screen/vision/web/files/awareness/pointing/watch-and-learn) | cargo 1605, clippy clean, installed |
+| `1b2b45c` | Justin on demand (voice-copy model unloads idle, set-line cache) | cargo 1613, installed |
+| `87cad2c` | Chrome extension back-off | tests/ui/extensionRetry 4/4 |
+| `d29dd62` | Snap to buttons + 60 fps hand tracking | cargo 1634, clippy clean, installed |
+| `1ac1c02` | Flicks relative to monitor height, flick up = full screen, edge drops, let go in place, double-pinch title bar, voice maximize/half | cargo 1637, clippy clean, installed |
+| `0435bc9..4614662` | Big hands-on update (15 answers) | cargo 1639, 68 new UI tests, installed as `1e18741` |
+| docs | Part 2 test list PDF, projector desk plan PDF (13-chapter Desk mode), Updates Guide PDF rebuilt (257 pages) | in `Desktop\Omnex Stuff\New` |
 
-## What's left
-1. Get the owner's answers to the open questions; act on them.
-2. If the owner tests the Mac: map results to `docs/Omnex_Mac_Showcase.pdf` section numbers; fix what fails
-   (rebuild: `gh workflow run macos.yml --ref overhaul -f arch=intel`, then download to Versions).
-3. Pocketed ideas stay unbuilt until the owner says go (memory `omnex-pocketed-heynixi-ideas.md`).
+## What's left (first step first)
+1. **Wait for the owner's live test results.** Test lists: hands-on (13 steps, in the 08:18 message and the Updates
+   Guide chapter `2026-12-29-hands-on-big-update`), snap/flick, part 2 (`docs/Omnex_Argus_Brain_Part2_Test_List.pdf`).
+   Fix whatever they report, then build → back up → install (see Gotchas for the exact routine).
+2. **Desk mode:** do NOT start until the owner says so. Plan: `docs/superpowers/plans/2026-12-29-argus-desk-mode.md`
+   (phases 1–3 need no projector). Demo video: `Desktop\Omnex Stuff\New\Argus_Projector_Desk_Demo.mp4`.
+3. **GitHub ideas** (offer, don't build): tool selection per request (isair/jarvis), SKILL.md support for Argus,
+   zero-cost watchers + nightly memory tidy (Sentient), HUD media panels + STOP + barge-in (eadmin2/jarvis_ai),
+   Graphify for development. Optional: two-camera depth (BALILA + old webcam).
+4. **Queued from before:** Hearing & Voice Lab; multi-ZIM look-up; offline library pick (Essentials ~60 GB / Coder ~140 GB) — owner hasn't chosen.
+5. **~2027-01-17 new hardware:** follow memory `omnex-new-build-2027-01-15.md` + `omnex-gpu-plan-7900xt.md`
+   (move models to the 4 TB NVMe, bigger brains, vision 7B, Justin full-time on GPU, large hearing model, camera 720p60, before/after tests).
+6. **Housekeeping (ask first or do carefully):** ~90 old agent worktrees in `.claude/worktrees/` and old `G:\OmnexWork\auto\wt-*`;
+   build caches `G:\OmnexWork\target-autoui`, `target-autowidget`, `target-merge`, `target-release-local` (G: ~135 GB free).
+   Never delete through a node_modules junction: `cmd //c rmdir "<wt>\node_modules"` first.
 
-## Rules to keep
-Never push `auto`, merge to main, publish, or touch keys/tokens; stage explicit paths and check for apk/png/wav/db
-before commits (public repo); downloads need the owner's OK unless covered by autonomy rules; stop at 95% weekly;
-anything touching `%APPDATA%` (Omnex settings, logs) must run via WMI (this app sees a stale copy); launch apps via
-WMI; responses start with Purpose/EX; Amazon is blocked for Claude.
+## Decisions and rules to keep
+- **Local only** for Argus (owner 2026-12-29). Never publish a release without approval. Ask before ANY download (file, source, size).
+- **After every finished build:** back up → close Omnex → install (`/S /D=N:\Omnex`) → reopen → tell the owner what to try (no need to ask).
+- Never write Omnex's settings DB while it runs; touch `%APPDATA%\com.omnex.app` only from WMI-launched processes.
+- Public repo hygiene: stage explicit paths; no screenshots, audio, APKs, DBs; no "jarvis" in new names, titles or tags.
+- Every response: Purpose + EX header, IEEE references, {INF}/{ASSUME}, one assertion per sentence. Owner often uses Remote Control: state questions in text.
+- Ask before changing Argus's voice, personality or look. Hands on: no fatigue/precision extras unless asked.
 
 ## Gotchas
-- qwen4 on the RX 6600 is mostly in RAM: the Code page's first Home step takes 20+ minutes. Use `qwen3:4b` for demos.
-- Voice can stall after Ollama restarts {INF}: toggle the mic button or restart Omnex.
-- The Code page Home server is `http://127.0.0.1:11434` (Ollama speaks Anthropic format; `/health` 404 counts as ready).
-- Mac code can't be compiled on this PC: use the macOS workflow (Intel-only option added).
+- Build/install routine (works): worktree `G:\OmnexWork\omnex-build\now-<sha>` + node_modules junction + `nosign.json`
+  `{"bundle":{"createUpdaterArtifacts":false}}`; `CARGO_TARGET_DIR=G:/OmnexWork/target-auto` under the shared lock
+  `mkdir G:/OmnexWork/cargo-lock`; `npx --no-install tauri build --config nosign.json`; stage to `G:\OmnexWork\auto\builds\<sha>`;
+  copy the newest `G:\OmnexWork\tmp\now\install-<sha>.ps1` (sed the sha + note) and run it via WMI; result in `result-<sha>.txt`.
+- Merges get blocked by regenerated `docs/omnex-index/data/*.json`: `git checkout -- docs/omnex-index/data/` first.
+- Builder agents' worktrees sometimes start on `main`: their briefs say `git reset --hard <sha>` first.
+- Flaky UI tests under load: convoController, voice3Controller "Did you mean", voiceCustomScreen, voiceLearnMore (pass alone).
+- Updates Guide PDF build needs playwright: `NODE_PATH="C:/Users/Aiden/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules" node docs/updates-guide/build.mjs`.
+- STATUS.md says 5.12.0 "NOT published" because the Omnex release repo is private now; that's expected.
+- Start-up JS is at 1498/1500 KB: new UI must be lazy-loaded.
+
+## How to resume
+Run `/handoff resume`. Read first: this file, `PROJECT_CONTEXT.md` ("Resume here"), the newest `DEVELOPMENT_LOG.md` entry.
+To restart the 24/7 worker, delete `G:\OmnexWork\auto\STOP` only if the owner wants autonomous work to continue.

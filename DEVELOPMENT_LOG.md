@@ -1,3 +1,11 @@
+## 2026-12-29 08:35 — Hands on: snap to buttons, 60 fps, flicks + full screen, big 15-answer update; desk plan; handoff (Claude, account 1)
+
+- Snap to buttons + 60 fps hand tracking (d29dd62), flick fix + full-screen gestures (1ac1c02), big hands-on update (0435bc9..4614662): click guard + light-pinch gate, hand-lost hold, air tap, finger right-click/scroll, shortcut hand + two-hand zoom/rotate, recorded moves + library, desktop swipe + Alt-Tab, dictation, point-and-talk + coaching, hints, palm on/fist off, snap everywhere, media gestures. All installed (main Omnex = 1e18741).
+- Chrome extension back-off (87cad2c); wallpaper watcher ignores the extension's omnex.exe helpers (G:\OmnexWork\hologram).
+- Projector desk: setup plan PDF (docs/Omnex_Argus_Projector_Desk_Plan.pdf), 3:18 demo video (Omnex Stuff\New), Desk mode plan docs/superpowers/plans/2026-12-29-argus-desk-mode.md. Build cancelled by owner until they say go.
+- Owner decisions: stay local only; new build ~2027-01-17 (1000 W PSU, RX 7900 XT, 4 TB NVMe, 60 fps camera). Updates Guide PDF rebuilt.
+- Checks: cargo test 1639, clippy clean, start-up JS 1498/1500 KB, 68 new hands UI tests. Handoff written (HANDOFF_NOW.md), worker paused.
+
 ## 2026-12-29 01:35 — Brain part 1 + speed fix, HUD hearing fix, brain part 2, Justin on demand; main merged + tagged (Claude, account 1)
 
 - Argus brain part 1 (understand then act, memory, knowledge + offline Wikipedia, background jobs, panels in two columns, HUD behind windows, HUD edit) merged and installed; settings tuned (reply voice Auto, wake phrase Hey Argus).
