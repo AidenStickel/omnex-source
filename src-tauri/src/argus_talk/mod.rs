@@ -20,6 +20,7 @@ use crate::storage::Db;
 
 pub mod hud;
 pub mod intent;
+pub mod know;
 pub mod song;
 pub mod tools;
 pub mod voiceprint;

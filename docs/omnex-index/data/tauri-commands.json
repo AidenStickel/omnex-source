@@ -783,6 +783,24 @@
   "async": true
  },
  {
+  "id": "tauri:argus_talk::know::argus_know_search",
+  "name": "argus_know_search",
+  "module": "argus_talk::know",
+  "file": "src-tauri/src/argus_talk/know.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
+  "id": "tauri:argus_talk::know::argus_wiki",
+  "name": "argus_wiki",
+  "module": "argus_talk::know",
+  "file": "src-tauri/src/argus_talk/know.rs",
+  "registered": true,
+  "doc": "",
+  "async": true
+ },
+ {
   "id": "tauri:argus_talk::song::argus_song",
   "name": "argus_song",
   "module": "argus_talk::song",

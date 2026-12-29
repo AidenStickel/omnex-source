@@ -27,6 +27,7 @@ import { abilityText, pickAbilities } from "./pick";
 import { runBrain, type BrainCtx, type ChatMsg, type StepRecord } from "./loop";
 import { ollamaModel, ollamaName } from "./model";
 import { brainSystem } from "./persona";
+import { knowledgeExt } from "./knowledge";
 import { decodeBrain, FAST_MODEL_KEY, type BrainSettings } from "./settings";
 
 type Host = ConvoHost & { ctx?: (confirmed: boolean) => RunCtx };
@@ -179,7 +180,7 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   const smart = !!smartModel && smartModel !== fast;
   const startSmart = smart && pickBrain(text, { followUp: false }) === "smart";
   const system = brainSystem({ persona: p, style: p === "argus" ? talk.style : undefined, address: rt.s.address, name: ownerName(), clock: clock(), realWorld: s.realWorld, fast: !startSmart && smart });
-  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: abilityCtx(h), confirm: confirmOf(h), smart, startSmart, sir, still };
+  const ctx: BrainCtx = { abilities, all, system, history: historyOf(now), run: { ...abilityCtx(h), ext: { ...knowledgeExt({ call: (c2, a) => invoke(c2, a), embed: (t) => embed(t).catch(() => null), zim: s.zim, folders: s.folders }) } }, confirm: confirmOf(h), smart, startSmart, sir, still };
 
   // Back to listening while it works: talking over it stops it.
   if (!rt.typing) void h.idle(true, "Working on it… (you can talk again)");
@@ -215,8 +216,18 @@ async function think(text: string, h: Host, s: BrainSettings, fast: string, smar
   }
   await voice.end();
   if (result) remember(text, result, p);
+  primeKnowledge(s.folders);
   if (still() && !rt.typing) void h.idle(true);
   return true;
+}
+
+/** Reads the owner's folders again while idle (a minute after a request, at most every 30 minutes), so the next
+ *  "search my stuff" finds the files already read. */
+let primed = 0;
+function primeKnowledge(folders: string[]) {
+  if (!folders.length || Date.now() - primed < 30 * 60_000) return;
+  primed = Date.now();
+  window.setTimeout(() => void invoke("argus_know_search", { folders, query: "readme", k: 1 }).catch(() => {}), 60_000);
 }
 
 /** The turn goes into the conversation (follow-ups), Argus Mind's log and the answer card. */
