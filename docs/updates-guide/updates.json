@@ -2,12 +2,23 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-29-hands-60fps",
+      "date": "2026-12-29",
+      "title": "60 fps hand tracking",
+      "summary": "Hand tracking checks up to 60 times a second with a 60 fps camera, drops to 30 by itself when it can't keep up or the camera gives about 30 (and tries 60 again later), shows the camera's real rate, and feels the same at 30 and 60.",
+      "part": "2026-12-29-hands-60fps.html",
+      "commits": [],
+      "status": "Built on a worktree branch from overhaul, not merged or released."
+    },
+    {
       "id": "2026-12-29-snap-to-buttons",
       "date": "2026-12-29",
       "title": "Snap to buttons",
       "summary": "The camera mouse eases the cursor onto the button, link, tab, checkbox or text box it is near, a pinch clicks the middle of it, the ring turns green while snapped, Hands on screen taps snap too, and games, full-screen apps and listed programs are left alone.",
       "part": "2026-12-29-snap-to-buttons.html",
-      "commits": [],
+      "commits": [
+        "c9b2eaa"
+      ],
       "status": "Built on a worktree branch from overhaul, not merged or released."
     },
     {

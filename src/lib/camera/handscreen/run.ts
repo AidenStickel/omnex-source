@@ -23,6 +23,7 @@ import { AutoOff, bindRun, decodeHandScreen, DEFAULT_HANDSCREEN, PALM_PX, pauseO
 import { askText, UnsavedAsk } from "./ask";
 import { hsFlag } from "./flag";
 import { dragCfg, lastPlan } from "./speed";
+import { FpsGovernor, fpsLine, fpsNote, setHsFpsCap, FPS_HIGH } from "./fps60";
 import type { Pt } from "../mouse/pointer";
 import { notePoint } from "./pointed";
 
@@ -35,6 +36,8 @@ export interface HsView {
   left: number;
   /** Hands in view now. */
   hands: number;
+  /** The camera's real frame rate, the checks a second and the cap now (60, or 30 after a drop): one line. */
+  fps: string;
 }
 
 export interface TickIn {
@@ -75,7 +78,11 @@ let watchdog = 0;
 let lastTick = 0;
 let ask: { win: Win; a: UnsavedAsk } | null = null;
 let card: { text: string; at: Pt; until: number } | null = null;
-let view: HsView = { on: false, msg: "", left: 0, hands: 0 };
+let view: HsView = { on: false, msg: "", left: 0, hands: 0, fps: "" };
+const gov = new FpsGovernor();
+/** The camera was asked for 50 fps or more (Frame rate 60). */
+let want60 = false;
+let fpsAt = 0;
 const subs = new Set<(v: HsView) => void>();
 /** Spotify with your hands (pinch-and-turn volume, flick to skip): loaded when hands on screen starts. */
 let music: typeof import("../../spotify/handsRt") | null = null;
@@ -358,6 +365,14 @@ function measure(m: Meter, began: number, entered: number, wall: number) {
   const gpu = (lastPlan()?.gpuHands ?? true) ? !!tune("track.gpuHands") || gpuFirst : gpuFirst;
   const done = performance.now();
   m.check({ at: entered, trackMs: Math.max(0, wall - began), engineMs: done - entered }, gpu);
+  // 60 fps when it keeps up, else 30 by itself (fps60.ts), and the real rates in the status line.
+  const g = gov.update({ now: done, wantHigh: want60, camFps: m.camFpsNow(), checkMs: Math.max(0, wall - began) + (done - entered) });
+  setHsFpsCap(g.cap);
+  if (g.changed) note(fpsNote(g, done), mainMid(), 4500);
+  if (done - fpsAt > 1000) {
+    fpsAt = done;
+    publish({ fps: fpsLine(m.camFpsNow(), m.perSecNow(), g.cap) });
+  }
   if (cfg.meter && done - meterAt > 500) {
     meterAt = done;
     meterLine = meterText(m.summary(Date.now()), m.perSecNow());
@@ -450,6 +465,9 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     setup = null;
     applyHands();
     gpuFirst = raw["camera.gpu"] === "camera";
+    want60 = Number(raw["camera.fps"]) >= 50;
+    gov.reset();
+    setHsFpsCap(FPS_HIGH);
     deps = { setGate: gr.setGate, mouseOn: mc.mouseOn, stopMouse: () => mc.stopMouse("button", true), startMouse: () => mc.startMouse(undefined, "button") };
     paused = await pauseOthers(deps);
     // The open palms on the way to the gesture may have paused the music: put it back.
@@ -512,7 +530,7 @@ export async function stopHandScreen(reason: HsOff): Promise<string> {
   mapper?.reset();
   await import("../loop").then((l) => l.want("handscreen", false)).catch(() => {});
   const msg = reason === "auto" ? "Hands off: I couldn't see your hands for a few seconds." : reason === "forced" ? "Hands off: the camera was turned off." : reason === "game" ? "Hands off for the camera game." : "Hands off.";
-  publish({ on: false, msg, left: 0, hands: 0 });
+  publish({ on: false, msg, left: 0, hands: 0, fps: "" });
   if (reason !== "voice") say(msg);
   return msg;
 }

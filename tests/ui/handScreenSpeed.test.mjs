@@ -20,13 +20,14 @@ test("outside hands on screen nothing changes; inside, faces about once a second
   assert.equal(hsPlan({ hs: true, voiceBusy: true, now: 5000, lastFaceAt: 0 }).gpuHands, false, "voice first and busy: the processor");
 });
 
-test("the rate follows the check time up to the camera's frame rate (at most 30)", () => {
-  assert.equal(HAND_FPS_MAX, 30);
-  assert.equal(camCap(undefined), 30);
-  assert.equal(camCap(60), 30, "the owner asked for 30");
+test("the rate follows the check time up to the camera's frame rate (at most 60)", () => {
+  assert.equal(HAND_FPS_MAX, 60, "the owner asked for 60 with a 60 fps camera (2026-12-29)");
+  assert.equal(camCap(undefined), 60);
+  assert.equal(camCap(60), 60);
+  assert.equal(camCap(120), 60, "never more than 60");
   assert.equal(camCap(15), 15, "a dim room's 15 fps camera: no checks of the same picture twice");
   assert.equal(camCap(29.97), 30);
-  assert.equal(camCap(0), 30);
+  assert.equal(camCap(0), 60);
   // Before: every model on the full picture on the processor, ~120-200 ms a check: the timer asks for 8 a second
   // (the floor) but a check still running skips the next one, so 1000 / 120-200 ms = 5-8 got done (measured 4-6).
   assert.equal(handRate({ rate: 0 }, 160, false, 30), 8);
@@ -36,6 +37,9 @@ test("the rate follows the check time up to the camera's frame rate (at most 30)
   assert.equal(handRate({ rate: 0 }, 20, false, 15), 15);
   assert.equal(handRate({ rate: 0 }, 20, true, 30), 10, "talking with voice first still caps it");
   assert.equal(handRate({ rate: 0 }, 10, false), 30, "the default cap stays 30");
+  // A 60 fps camera and checks of ~12 ms: the full 60; slower checks find their own rate under it.
+  assert.equal(handRate({ rate: 0 }, 12, false, 60), 60);
+  assert.equal(handRate({ rate: 0 }, 20, false, 60), 40);
 });
 
 test("the small copy keeps the picture's shape; small pictures go as they are", () => {
@@ -92,7 +96,7 @@ test("look-ahead: at most one frame, only while the hand moves", () => {
 });
 
 test("the loop: hands on screen gets the hand rate, the small copy, and skips the heavy models", () => {
-  assert.match(loopSrc, /if \(hsOn\(\) && !f\.game\) return handRate\(trackSettings\(\), tickMs, vb, camFps\(\)\)/);
+  assert.match(loopSrc, /if \(hsOn\(\) && !f\.game\) return handRate\(trackSettings\(\), tickMs, vb, Math\.min\(camFps\(\), hsFpsCap\(\)\)\)/, "up to the camera's rate and the 60/30 governor");
   assert.match(loopSrc, /hl\.detectForVideo\(src, /, "the hand model gets the small copy");
   assert.match(loopSrc, /if \(f\.mesh && !plan\)/, "no face mesh");
   assert.match(loopSrc, /if \(f\.pose && !plan\)/, "no body model");

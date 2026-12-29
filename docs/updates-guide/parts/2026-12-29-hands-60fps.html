@@ -1,0 +1,66 @@
+<!-- title: src/lib/camera/handscreen/fps60.ts | 60 fps governor (drop to 30, retry) -->
+<!-- title: src/lib/camera/handscreen/speed.ts | Hand tracking cap and the suggested camera mode -->
+<!-- title: src/lib/camera/mouse/pointer.ts | Timed pointer acceleration -->
+<!-- title: src/lib/camera/handscreen/pinch.ts | Timed pinch filter -->
+<!-- title: src/components/camera/HandsFpsRow.tsx | Camera for hands row -->
+<h3>What it is and why</h3>
+<p>Hand tracking can now check up to 60 times a second. You bought a 1080p60 webcam and approved this on December 29 ("Yes, add 60 fps"). Before, tracking stopped at 30 checks a second {R:src/lib/camera/handscreen/speed.ts}.</p>
+<p>When tracking can't keep up, it drops to 30 by itself and says so. It tries 60 again later {R:src/lib/camera/handscreen/fps60.ts}. The rules are plain code. They use no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Use Hands on screen, the finger mouse and hand games at up to 60 checks a second.</li>
+<li>Switch the camera to the suggested hands mode, 1280 × 720 at 60 fps, with one button.</li>
+<li>See the camera's real frame rate and the checks a second while Hands on screen is on.</li>
+<li>Ask "what's my FPS" while Hands on screen is on to hear those rates.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Open the Camera page, Gestures, Hands on screen.</li>
+<li>Press "Use 720p at 60 fps" in the "Camera for hands" row {R:src/components/camera/HandsFpsRow.tsx}. The camera settings' Frame rate list also offers 60 fps.</li>
+<li>Say "hands on". The line under the status shows, for example, "camera 60 fps · tracking 58 a second (up to 60)".</li>
+<li>If tracking can't keep up, a note says "Hands: down to 30 fps" and why. It tries 60 again after 1 minute.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>60 checks a second</b></td><td>Hand tracking checks as fast as a check allows, up to the camera's real frame rate, at most 60. It was at most 30 {R:src/lib/camera/track/trackSettings.ts}.</td><td>Camera set to 60 fps.</td></tr>
+<tr><td><b>Drop to 30 by itself</b></td><td>Drops to 30 when a check takes longer than a 60 fps frame (18.3 ms with 10% to spare) for 3 seconds, or the camera delivers fewer than 42 frames a second for 3 seconds. Retries after 1 minute, then 2, 4 and 8, up to 10 minutes {R:src/lib/camera/handscreen/fps60.ts}.</td><td>Automatic with Hands on screen.</td></tr>
+<tr><td><b>Real frame rate</b></td><td>Counts the camera's own pictures over the last 2 seconds {R:src/lib/camera/handscreen/meter.ts}.</td><td>Shown while Hands on screen is on.</td></tr>
+<tr><td><b>Same feel at 60</b></td><td>The cursor's acceleration curve is timed: a small precise move settles in the same time at 30 and 60 fps {R:src/lib/camera/mouse/pointer.ts}. The pinch filter uses the readings of the last 70 ms, so a bad frame is ignored at either rate {R:src/lib/camera/handscreen/pinch.ts}. Smoothing and hand speed were already timed.</td><td>Automatic.</td></tr>
+<tr><td><b>What's my FPS</b></td><td>With Hands on screen on, it says the camera's rate and the checks a second. Otherwise it answers about the game, as before {R:src/lib/argus/hands/voiceOps.ts}.</td><td>Say "what's my FPS".</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<table class="set"><thead><tr><th>Setting</th><th>Default</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td>Frame rate</td><td>30 fps (60 offered)</td><td>Camera page, camera settings</td></tr>
+<tr><td>Camera for hands</td><td>Suggests 1280 × 720 at 60 fps</td><td>Camera page, Gestures, Hands on screen</td></tr>
+</tbody></table>
+<p>The drop to 30 has no setting. It follows the camera's Frame rate: asked for 30, tracking stays at 30.</p>
+
+<h3>How to test it</h3>
+<ol class="steps">
+<li>Press "Use 720p at 60 fps". Say "hands on".</li>
+<li>Read the rate line. It should say about "camera 60 fps".</li>
+<li>Say "what's my FPS". Argus should say the same rates.</li>
+<li>Dim the room light. If the camera falls to about 30 frames a second, a note should say so within about 5 seconds.</li>
+</ol>
+<p>{AUTO} Tests cover the governor, the retry wait, the camera frame count, the timed pointer, the pinch filter at 30 and 60 fps and the hand speed {R:tests/ui/hands60.test.mjs}. Before the fix, a small move settled in about 283 ms at 60 fps against 400 to 500 ms at 30 fps {MEAS}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} The real rate with your new webcam and the graphics card needs your live test.</li>
+<li>The Camera page preview still runs at its own pace.</li>
+<li>The drop to 30 caps the checks. The camera keeps delivering 60 {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["60 fps hands", "Camera page, Gestures, Hands on screen, Use 720p at 60 fps"],
+["See the real rate", "The line under the Hands on screen status, or say what's my FPS"]
+]</script>
